@@ -1,14 +1,12 @@
 """Helpers shared by the API tests: games with seats, orders, tokens, and board edits."""
 
-import time
-
-import jwt
 from domain.board import Unit, UnitType
 from domain.orders import Order, OrderType
 from engine.topology.provinces import PROVINCES
 from fastapi.testclient import TestClient
 from main import app
 from storage.store import GAMES
+from tests.auth_helpers import TEST_JWT_SECRET, make_jwt
 
 client = TestClient(app)
 
@@ -28,14 +26,9 @@ def _new_game(power="FRANCE"):
 
 
 def _auth_headers(user_id="host", email="host@test.com"):
-    import jwt
+    from tests.auth_helpers import auth_headers
 
-    token = jwt.encode(
-        {"sub": user_id, "email": email, "aud": "authenticated"},
-        "test-secret-at-least-32-chars-long-12345",
-        algorithm="HS256",
-    )
-    return {"Authorization": f"Bearer {token}"}
+    return auth_headers(user_id, email, exp_offset=None)
 
 
 def _order_payload(**overrides):
@@ -214,22 +207,10 @@ def _dislodge_russia_in_silesia(game_id):
     )
 
 
-TEST_JWT_SECRET = "test-secret-at-least-32-chars-long-12345"
-
-
 def make_token(
     user_id: str, email: str, secret: str = TEST_JWT_SECRET, exp_offset: int = 3600
 ) -> str:
-    return jwt.encode(
-        {
-            "sub": user_id,
-            "email": email,
-            "aud": "authenticated",
-            "exp": int(time.time()) + exp_offset,
-        },
-        secret,
-        algorithm="HS256",
-    )
+    return make_jwt(user_id, email, secret=secret, exp_offset=exp_offset)
 
 
 def make_auth_headers(

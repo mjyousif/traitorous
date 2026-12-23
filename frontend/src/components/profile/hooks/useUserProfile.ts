@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiUrl, readErrorDetail } from '../../../lib/api';
-import { authedFetch } from '../../../lib/supabase';
+import { apiFetch, readErrorDetail } from '../../../lib/api';
 import type {
   CareerStats,
   UserGamesResponse,
@@ -70,7 +69,7 @@ export function useUserProfile({
     setErrorStatus(null);
     setErrorMessage(null);
 
-    authedFetch(apiUrl(`${basePath}/profile`), { signal: controller.signal })
+    apiFetch(`${basePath}/profile`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           const detail = await readErrorDetail(
@@ -112,7 +111,7 @@ export function useUserProfile({
     setStatsLoading(true);
     setStatsError(null);
 
-    authedFetch(apiUrl(`${basePath}/stats`), { signal: controller.signal })
+    apiFetch(`${basePath}/stats`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
           const detail = await readErrorDetail(
@@ -151,12 +150,8 @@ export function useUserProfile({
     setGamesLoading(true);
     setGamesError(null);
 
-    const params = new URLSearchParams({
-      page: String(page),
-      page_size: String(pageSize),
-    });
-
-    authedFetch(`${apiUrl(`${basePath}/games`)}?${params.toString()}`, {
+    apiFetch(`${basePath}/games`, {
+      query: { page, page_size: pageSize },
       signal: controller.signal,
     })
       .then(async (res) => {

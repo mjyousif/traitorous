@@ -11,15 +11,11 @@ from domain.requests import (
 )
 from engine.game_over import is_game_over
 from engine.order_utils import turn_label
-from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.secrecy import (
     resolve_seat_user,
-    sanitize_game_state_for_viewer,
-    sanitize_summary_for_viewer,
-    viewer_power_for,
 )
 from services import waiting_room
 from services.readiness import everyone_is_ready
@@ -58,11 +54,9 @@ async def _require_host(
 def _response(
     game: GameState, summary: MultiplayerGameSummary, current_user: AuthUser | None
 ) -> GameBootstrapResponse:
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user)),
-        provinces=get_topology(game.map_id).provinces,
-        summary=sanitize_summary_for_viewer(summary),
-    )
+    from api.admin_utils import bootstrap_response
+
+    return bootstrap_response(game, summary, current_user)
 
 
 @router.get(

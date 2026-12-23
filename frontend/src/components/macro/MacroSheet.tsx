@@ -1,22 +1,16 @@
-import { MessagesSquare } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import type { Order, Power, PowerMeta, Unit } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { OrderProgress } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import macroStyles from '../MacroSidebar.module.css';
-import {
-  PressUnreadBadge,
-  pressBadgeAnchor,
-} from '../tools/press/PressUnreadBadge';
 import { BottomSheet } from '../ui/BottomSheet';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './MacroSheet.module.css';
+import { MobilePressToggle } from './MobilePressToggle';
 import { OrderFooter } from './OrderFooter';
 import { PowerHeader } from './PowerHeader';
-import { SheetPowerSwitcher } from './SheetPowerSwitcher';
 import { useSheetSelection } from './useSheetSelection';
 
 export interface MacroSheetProps {
@@ -48,8 +42,6 @@ export interface MacroSheetProps {
   isClearingAll?: boolean;
   phaseContext: React.ReactNode;
   unitList: React.ReactNode;
-  canSwitchPower: boolean;
-  onSelectPower?: (power: Power) => void;
   onSelectUnit?: (unitId: string | null) => void;
   onHighlightProvinces: (provinces: string[]) => void;
   onFinalizeClick: () => void;
@@ -61,16 +53,14 @@ export interface MacroSheetProps {
 }
 
 /**
- * Phone bottom-sheet layout for live orders: a slim peek holding the power, a 1-tap switcher
- * when available, Finalize, and Resolve / Press; with consensus details, Clear All, and unit
- * cards tucked inside the raised body.
+ * Phone bottom-sheet layout for live orders: a slim peek holding the power, Finalize, and
+ * Resolve / Press; with consensus details, Clear All, and unit cards tucked inside the raised body.
  */
 export const MacroSheet: React.FC<MacroSheetProps> = ({
   sheetSnap,
   onSheetSnapChange,
   activePower,
   powerMeta,
-  finalizedPowers,
   units,
   orders,
   selectedUnitId,
@@ -93,8 +83,6 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   isClearingAll = false,
   phaseContext,
   unitList,
-  canSwitchPower,
-  onSelectPower,
   onSelectUnit,
   onHighlightProvinces,
   onFinalizeClick,
@@ -104,11 +92,6 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
   onOpenPress,
   pressToggleRef,
 }) => {
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  if (switcherOpen && (!canSwitchPower || locked)) {
-    setSwitcherOpen(false);
-  }
-
   const sheetBodyRef = useSheetSelection({
     isSheet: true,
     sheetSnap,
@@ -141,22 +124,11 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
               isSurrendered={isSurrendered}
               isFinalized={isFinalized}
               locked={locked}
-              canSwitchPower={canSwitchPower && Boolean(onSelectPower)}
-              powerSwitcherOpen={switcherOpen}
-              onTogglePowerSwitcher={() => setSwitcherOpen((open) => !open)}
               clearAllButton={clearAllButton}
               openingsButton={openingsButton}
               drawButton={drawButton}
               hypotheticalButton={hypotheticalButton}
               isClearingAll={isClearingAll}
-            />
-          )}
-          {canSwitchPower && onSelectPower && switcherOpen && (
-            <SheetPowerSwitcher
-              activePower={activePower}
-              finalizedPowers={finalizedPowers}
-              onSelectPower={onSelectPower}
-              onClose={() => setSwitcherOpen(false)}
             />
           )}
           <div
@@ -190,20 +162,12 @@ export const MacroSheet: React.FC<MacroSheetProps> = ({
               </div>
             )}
             {onOpenPress && (
-              <button
-                ref={pressToggleRef}
-                type="button"
-                data-testid="mobile-press-toggle"
-                className={cx(styles.mobilePressBtn, pressBadgeAnchor)}
+              <MobilePressToggle
+                buttonRef={pressToggleRef}
                 disabled={isClearingAll}
-                inert={isClearingAll || undefined}
+                inert={isClearingAll}
                 onClick={onOpenPress}
-                aria-label="Open Press"
-              >
-                <MessagesSquare size={16} aria-hidden="true" />
-                <span>Press</span>
-                <PressUnreadBadge />
-              </button>
+              />
             )}
           </div>
         </div>

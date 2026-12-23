@@ -12,7 +12,7 @@ clock stays with the players' clock routes in `turns.py` (`/api/games/{game_id}/
 import time
 from datetime import datetime
 
-from api.admin_utils import create_admin_log_entry, resolve_admin_actor
+from api.admin_utils import log_and_publish_admin_action
 from domain.game_state import (
     MAX_CLOCK_MINUTES,
     ClockMode,
@@ -24,15 +24,9 @@ from domain.requests import TimerDeadlineRequest
 from engine.phase_timer import host_pause, host_resume, host_set_deadline
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
-from security.secrecy import (
-    sanitize_game_state_for_viewer,
-    verify_admin_access,
-    viewer_ack_ids,
-    viewer_power_for,
-)
+from security.secrecy import verify_admin_access
 from services.order_guards import reject_if_game_over, reject_if_not_started
-from services.turn_service import publish_game_state, timer_players
-from storage.profiles import ensure_profile_loaded
+from services.turn_service import timer_players
 from storage.store import GAME_SUMMARIES, resolve_game
 
 router = APIRouter(tags=["Administrator & Creator Controls"])
@@ -61,24 +55,7 @@ def _require_clock(game: GameState) -> None:
 
 async def _log_and_publish(game: GameState, line: str, current_user: AuthUser | None) -> GameState:
     """Record the override for the players to acknowledge, then save and broadcast."""
-    actor_id = resolve_admin_actor(game.game_id, current_user)
-    await ensure_profile_loaded(actor_id)
-    summary_line = f"[ADMIN OVERRIDE] {line}"
-    game.admin_log.append(
-        create_admin_log_entry(
-            game.game_id,
-            season=game.season,
-            year=game.year,
-            phase=game.phase,
-            summary_lines=[summary_line],
-            actor_id=actor_id,
-        )
-    )
-    game.turn_history.insert(0, summary_line)
-    await publish_game_state(game, refresh=False, bump_revision=True)
-    return sanitize_game_state_for_viewer(
-        game, viewer_power_for(game.game_id, current_user), viewer_ack_ids(current_user)
-    )
+    return await log_and_publish_admin_action(game, line, current_user)
 
 
 def _describe_length(seconds: float) -> str:

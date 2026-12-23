@@ -54,13 +54,10 @@ def _sign_postgrest_jwt(role: str) -> str:
 
 
 def _rollback_headers(user_id: str = HOST["user_id"], email: str = HOST["email"]) -> dict[str, str]:
-    secret = os.getenv("SUPABASE_JWT_SECRET", "test-secret-at-least-32-chars-long-12345")
-    token = jwt.encode(
-        {"sub": user_id, "email": email, "aud": "authenticated"},
-        secret,
-        algorithm="HS256",
-    )
-    return {"Authorization": f"Bearer {token}"}
+    from tests.auth_helpers import TEST_JWT_SECRET, auth_headers
+
+    secret = os.getenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
+    return auth_headers(user_id, email, secret=secret, exp_offset=None)
 
 
 def _start_rest_v1_proxy(target_base: str) -> tuple[ThreadingHTTPServer, threading.Thread]:

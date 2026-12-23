@@ -9,9 +9,6 @@ Regression tests for holes found by playing odd games against the API.
   double-click cannot resolve two phases.
 """
 
-import time
-
-import jwt
 import pytest
 from api.internal import _require_internal_tick_auth
 from fastapi.routing import APIRoute
@@ -21,8 +18,9 @@ from scenarios.presets import seed_initial_multiplayer_lobbies
 from security.secrecy import saved_sandbox_guard
 from starlette.websockets import WebSocketDisconnect
 from storage.store import GAMES
+from tests.auth_helpers import TEST_JWT_SECRET, make_jwt
 
-JWT_SECRET = "test-secret-at-least-32-chars-long-12345"
+JWT_SECRET = TEST_JWT_SECRET
 ALICE_ID = "00000000-0000-0000-0000-00000000a11c"
 BOB_ID = "00000000-0000-0000-0000-000000000b0b"
 CAROL_ID = "00000000-0000-0000-0000-0000000ca201"
@@ -31,8 +29,7 @@ client = TestClient(app)
 
 
 def token(user_id: str, email: str) -> str:
-    payload = {"sub": user_id, "email": email, "aud": "authenticated", "exp": time.time() + 3600}
-    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+    return make_jwt(user_id, email, secret=JWT_SECRET)
 
 
 def alice() -> dict:

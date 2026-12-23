@@ -20,7 +20,6 @@
   "components/macro/OpeningsList.module.css": 1,
   "components/macro/OrderParameterControls.module.css": 1,
   "components/macro/OrderTypeTabs.module.css": 1,
-  "components/macro/SheetPowerSwitcher.module.css": 1,
   "components/macro/UnitMacroCard.module.css": 1,
   "components/map/hud/AdminTileInspector.module.css": 1,
   "components/map/hud/CoastPicker.module.css": 1,

@@ -1,6 +1,5 @@
 """Supabase PostgREST queries for `public.profiles`."""
 
-import time
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from urllib.parse import quote
@@ -8,18 +7,26 @@ from urllib.parse import quote
 import httpx
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
-    SupabaseUnavailable,
-    _elapsed_ms,
-    _execute_http,
+    _execute_read_list,
     _execute_write_op,
+    escape_ilike,
     get_headers,
     get_supabase_url,
     is_persistence_enabled,
-    logger,
 )
-from telemetry import record_supabase_query
 
 _PROFILE_ID_BATCH_SIZE = 100
+
+
+def _collect_profile_names(rows: list[object], target: dict[str, str]) -> dict[str, str]:
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("id"):
+            continue
+        raw_name = r.get("display_name")
+        clean = (raw_name or "").strip() if isinstance(raw_name, str) else ""
+        if clean and "@" not in clean:
+            target[str(r["id"])] = clean
+    return target
 
 
 async def load_profile_names_from_db(client: httpx.AsyncClient | None = None) -> dict[str, str]:
@@ -28,30 +35,17 @@ async def load_profile_names_from_db(client: httpx.AsyncClient | None = None) ->
         return {}
 
     url = f"{get_supabase_url()}/rest/v1/profiles?select=id,display_name"
-    start = time.perf_counter()
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        if resp.status_code != 200:
-            record_supabase_query("load_profiles", "error", resp.status_code, _elapsed_ms(start))
-            logger.warning("Supabase profiles read failed: HTTP %d %s", resp.status_code, resp.text)
-            return {}
-        rows = resp.json()
-        if not isinstance(rows, list):
-            record_supabase_query("load_profiles", "error", resp.status_code, _elapsed_ms(start))
-            return {}
-        profiles = {
-            str(r["id"]): (r.get("display_name") or "").strip()
-            for r in rows
-            if r.get("id")
-            and (r.get("display_name") or "").strip()
-            and "@" not in (r.get("display_name") or "")
-        }
-        record_supabase_query("load_profiles", "ok", resp.status_code, _elapsed_ms(start))
-        return profiles
-    except Exception as ex:
-        record_supabase_query("load_profiles", "error", 0, _elapsed_ms(start))
-        logger.warning("Supabase exception loading profiles: %s", ex)
+    rows = await _execute_read_list(
+        "load_profiles",
+        url,
+        get_headers(),
+        client=client,
+        label="profiles read",
+        raise_on_error=False,
+    )
+    if rows is None:
         return {}
+    return _collect_profile_names(rows, {})
 
 
 async def load_profile_names_by_ids_from_db(
@@ -83,33 +77,17 @@ async def load_profile_names_by_ids_from_db(
         chunk = unique_ids[i : i + _PROFILE_ID_BATCH_SIZE]
         in_list = ",".join(chunk)
         url = f"{base_url}?id=in.({in_list})&select=id,display_name"
-        start, status_code = time.perf_counter(), 0
-        try:
-            resp = await _execute_http("get", url, headers, client=client)
-            status_code = resp.status_code
-            if resp.status_code != 200:
-                record_supabase_query("load_profiles", "error", status_code, _elapsed_ms(start))
-                logger.warning(
-                    "Supabase profiles-by-id read failed: HTTP %d %s",
-                    resp.status_code,
-                    resp.text,
-                )
-                return None
-            rows = resp.json()
-            if not isinstance(rows, list):
-                record_supabase_query("load_profiles", "error", status_code, _elapsed_ms(start))
-                return None
-            for r in rows:
-                if not isinstance(r, dict) or not r.get("id"):
-                    continue
-                clean = (r.get("display_name") or "").strip()
-                if clean and "@" not in clean:
-                    profiles[str(r["id"])] = clean
-            record_supabase_query("load_profiles", "ok", status_code, _elapsed_ms(start))
-        except Exception as ex:
-            record_supabase_query("load_profiles", "error", status_code, _elapsed_ms(start))
-            logger.warning("Supabase exception loading profiles by ids: %s", ex)
+        rows = await _execute_read_list(
+            "load_profiles",
+            url,
+            headers,
+            client=client,
+            label="profiles-by-id read",
+            raise_on_error=False,
+        )
+        if rows is None:
             return None
+        _collect_profile_names(rows, profiles)
 
     return profiles
 
@@ -127,32 +105,20 @@ async def load_profile_name_from_db(
     url = (
         f"{get_supabase_url()}/rest/v1/profiles?id=eq.{quote(user_id, safe='')}&select=display_name"
     )
-    start = time.perf_counter()
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        if resp.status_code != 200:
-            record_supabase_query("load_profile", "error", resp.status_code, _elapsed_ms(start))
-            logger.warning("Supabase profile read failed: HTTP %d %s", resp.status_code, resp.text)
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            record_supabase_query("load_profile", "error", resp.status_code, _elapsed_ms(start))
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        if not rows:
-            record_supabase_query("load_profile", "ok", resp.status_code, _elapsed_ms(start))
-            return None
-        raw_name = rows[0].get("display_name")
-        clean = (raw_name or "").strip() if isinstance(raw_name, str) else ""
-        record_supabase_query("load_profile", "ok", resp.status_code, _elapsed_ms(start))
-        if not clean or "@" in clean:
-            return None
-        return clean
-    except SupabaseUnavailable:
-        raise
-    except Exception as ex:
-        record_supabase_query("load_profile", "error", 0, _elapsed_ms(start))
-        logger.warning("Supabase exception loading profile '%s': %s", user_id, ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list(
+        "load_profile",
+        url,
+        get_headers(),
+        client=client,
+        label=f"profile read ({user_id})",
+    )
+    if not rows:
+        return None
+    raw_name = rows[0].get("display_name")
+    clean = (raw_name or "").strip() if isinstance(raw_name, str) else ""
+    if not clean or "@" in clean:
+        return None
+    return clean
 
 
 async def load_profile_row_from_db(
@@ -170,31 +136,15 @@ async def load_profile_row_from_db(
         f"?id=eq.{quote(user_id, safe='')}"
         f"&select=id,display_name,avatar_url,created_at&limit=1"
     )
-    start = time.perf_counter()
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        if resp.status_code != 200:
-            record_supabase_query("load_profile_row", "error", resp.status_code, _elapsed_ms(start))
-            logger.warning(
-                "Supabase profile row read failed (%s): HTTP %d %s",
-                user_id,
-                resp.status_code,
-                resp.text,
-            )
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            record_supabase_query("load_profile_row", "error", resp.status_code, _elapsed_ms(start))
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        parsed = _parse_profile_rows(rows)
-        record_supabase_query("load_profile_row", "ok", resp.status_code, _elapsed_ms(start))
-        return parsed[0] if parsed else None
-    except SupabaseUnavailable:
-        raise
-    except Exception as ex:
-        record_supabase_query("load_profile_row", "error", 0, _elapsed_ms(start))
-        logger.warning("Supabase exception loading profile row '%s': %s", user_id, ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list(
+        "load_profile_row",
+        url,
+        get_headers(),
+        client=client,
+        label=f"profile row read ({user_id})",
+    )
+    parsed = _parse_profile_rows(rows)
+    return parsed[0] if parsed else None
 
 
 async def upsert_profile_display_name(
@@ -243,11 +193,6 @@ async def update_profile_avatar(
     )
 
 
-def _escape_ilike(value: str) -> str:
-    """Escape PostgREST `ilike` wildcard characters (`*`, `%`, `_`, `\\`)."""
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("*", "")
-
-
 def _parse_profile_rows(rows: object) -> list[dict[str, str | None]]:
     if not isinstance(rows, list):
         return []
@@ -283,7 +228,7 @@ async def search_profiles_in_db(
     clean_q = query.strip()
     if not is_persistence_enabled() or not clean_q:
         return []
-    escaped = _escape_ilike(clean_q)
+    escaped = escape_ilike(clean_q)
     if not escaped:
         return []
     safe_limit = max(1, min(int(limit), 50))
@@ -292,28 +237,14 @@ async def search_profiles_in_db(
         f"?display_name=ilike.{quote(f'*{escaped}*', safe='')}"
         f"&select=id,display_name,avatar_url,created_at&limit={safe_limit}"
     )
-    start = time.perf_counter()
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        if resp.status_code != 200:
-            record_supabase_query("search_profiles", "error", resp.status_code, _elapsed_ms(start))
-            logger.warning(
-                "Supabase profile search failed: HTTP %d %s", resp.status_code, resp.text
-            )
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            record_supabase_query("search_profiles", "error", resp.status_code, _elapsed_ms(start))
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        parsed = _parse_profile_rows(rows)
-        record_supabase_query("search_profiles", "ok", resp.status_code, _elapsed_ms(start))
-        return parsed
-    except SupabaseUnavailable:
-        raise
-    except Exception as ex:
-        record_supabase_query("search_profiles", "error", 0, _elapsed_ms(start))
-        logger.warning("Supabase exception searching profiles: %s", ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list(
+        "search_profiles",
+        url,
+        get_headers(),
+        client=client,
+        label="profile search",
+    )
+    return _parse_profile_rows(rows)
 
 
 async def load_profile_by_display_name_from_db(
@@ -328,38 +259,17 @@ async def load_profile_by_display_name_from_db(
     clean_name = display_name.strip()
     if not is_persistence_enabled() or not clean_name or "@" in clean_name:
         return []
-    escaped = _escape_ilike(clean_name)
+    escaped = escape_ilike(clean_name)
     url = (
         f"{get_supabase_url()}/rest/v1/profiles"
         f"?display_name=ilike.{quote(escaped, safe='')}"
         f"&select=id,display_name,avatar_url,created_at&limit=5"
     )
-    start = time.perf_counter()
-    try:
-        resp = await _execute_http("get", url, get_headers(), client=client)
-        if resp.status_code != 200:
-            record_supabase_query(
-                "lookup_profile_name", "error", resp.status_code, _elapsed_ms(start)
-            )
-            logger.warning(
-                "Supabase profile lookup failed (%s): HTTP %d %s",
-                clean_name,
-                resp.status_code,
-                resp.text,
-            )
-            raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-        rows = resp.json()
-        if not isinstance(rows, list):
-            record_supabase_query(
-                "lookup_profile_name", "error", resp.status_code, _elapsed_ms(start)
-            )
-            raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-        parsed = _parse_profile_rows(rows)
-        record_supabase_query("lookup_profile_name", "ok", resp.status_code, _elapsed_ms(start))
-        return parsed
-    except SupabaseUnavailable:
-        raise
-    except Exception as ex:
-        record_supabase_query("lookup_profile_name", "error", 0, _elapsed_ms(start))
-        logger.warning("Supabase exception looking up profile '%s': %s", clean_name, ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+    rows = await _execute_read_list(
+        "lookup_profile_name",
+        url,
+        get_headers(),
+        client=client,
+        label=f"profile lookup ({clean_name})",
+    )
+    return _parse_profile_rows(rows)

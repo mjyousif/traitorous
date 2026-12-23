@@ -556,9 +556,6 @@ describe('MacroSidebar sheet', () => {
       />,
     );
     expect(
-      screen.queryByTestId('sheet-power-switcher-trigger'),
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByText(
         (_, el) =>
           el?.tagName === 'SPAN' &&
@@ -576,9 +573,6 @@ describe('MacroSidebar sheet', () => {
       />,
     );
     expect(
-      screen.queryByTestId('sheet-power-switcher-trigger'),
-    ).not.toBeInTheDocument();
-    expect(
       screen.getByText(
         (_, el) =>
           el?.tagName === 'SPAN' &&
@@ -586,7 +580,7 @@ describe('MacroSidebar sheet', () => {
       ),
     ).toBeInTheDocument();
 
-    // Live multiplayer without sandboxMode renders the single-power sheet with no power switcher.
+    // Live multiplayer without sandboxMode renders the single-power sheet.
     rerender(
       <MacroSidebar
         {...baseProps()}
@@ -595,9 +589,6 @@ describe('MacroSidebar sheet', () => {
         sandboxMode={false}
       />,
     );
-    expect(
-      screen.queryByTestId('sheet-power-switcher-trigger'),
-    ).not.toBeInTheDocument();
     expect(screen.getByTestId('btn-finalize-orders')).toBeInTheDocument();
   });
 

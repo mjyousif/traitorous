@@ -254,7 +254,7 @@ def test_join_refuses_mid_match_seat_hopping_in_active_game():
 
 
 def test_adjudicate_masks_orders_when_turn_advances_before_lock(monkeypatch):
-    import api.turns as turns_mod
+    import api.admin_utils as admin_utils_mod
 
     gid = secret_plan_match()
     game = GAMES[gid]
@@ -271,7 +271,7 @@ def test_adjudicate_masks_orders_when_turn_advances_before_lock(monkeypatch):
             target="SIL",
         )
 
-    monkeypatch.setattr(turns_mod, "ensure_profile_loaded", advance_during_profile_load)
+    monkeypatch.setattr(admin_utils_mod, "ensure_profile_loaded", advance_during_profile_load)
 
     res = client.post(f"/api/adjudicate?game_id={gid}", headers=alice_headers())
     assert res.status_code == 200, res.text

@@ -87,11 +87,6 @@ export interface AdminTileInspectorProps {
   activePower: Power;
   isRelocating: boolean;
   onToggleRelocate: () => void;
-  onStageRelocateUnit?: (
-    unitId: string,
-    targetProv: string,
-    targetCoast?: string | null,
-  ) => boolean;
   onStageSpawnOrUpdateUnit: (
     province: string,
     power: Power,
@@ -172,6 +167,32 @@ export function AdminTileInspector({
           ]
       : []),
   ];
+
+  const renderUnitTypeButtons = (
+    isSelected: (choice: (typeof unitTypeChoices)[number]) => boolean,
+    getTestId: (choice: (typeof unitTypeChoices)[number]) => string,
+    onPick: (choice: (typeof unitTypeChoices)[number]) => void,
+  ) => (
+    <div className={floatingStyles.floatingMenuButtons}>
+      {unitTypeChoices.map((choice) => (
+        <button
+          key={choice.key}
+          type="button"
+          data-testid={getTestId(choice)}
+          className={floatingStyles.tacticalModeBtn}
+          data-state={isSelected(choice) ? 'hold' : undefined}
+          onClick={() => onPick(choice)}
+        >
+          {choice.unitType === 'A' ? (
+            <Swords size={13} />
+          ) : (
+            <Anchor size={13} />
+          )}{' '}
+          {choice.label}
+        </button>
+      ))}
+    </div>
+  );
 
   const compatibleMoveProvinces = unit
     ? Object.values(provinces)
@@ -298,39 +319,21 @@ export function AdminTileInspector({
             <div className={styles.adminInspectorControlsGrid}>
               <div className={styles.adminInspectorField}>
                 <span className={styles.adminInspectorSublabel}>Unit Type</span>
-                <div className={floatingStyles.floatingMenuButtons}>
-                  {unitTypeChoices.map((choice) => {
-                    const isActive =
-                      unit.unit_type === choice.unitType &&
-                      (choice.coast === null
-                        ? !unit.coast
-                        : unit.coast === choice.coast);
-                    return (
-                      <button
-                        key={choice.key}
-                        type="button"
-                        data-testid={choice.editTestId}
-                        className={floatingStyles.tacticalModeBtn}
-                        data-state={isActive ? 'hold' : undefined}
-                        onClick={() =>
-                          onStageSpawnOrUpdateUnit(
-                            provinceId,
-                            unit.power,
-                            choice.unitType,
-                            choice.coast,
-                          )
-                        }
-                      >
-                        {choice.unitType === 'A' ? (
-                          <Swords size={13} />
-                        ) : (
-                          <Anchor size={13} />
-                        )}{' '}
-                        {choice.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {renderUnitTypeButtons(
+                  (choice) =>
+                    unit.unit_type === choice.unitType &&
+                    (choice.coast === null
+                      ? !unit.coast
+                      : unit.coast === choice.coast),
+                  (choice) => choice.editTestId,
+                  (choice) =>
+                    onStageSpawnOrUpdateUnit(
+                      provinceId,
+                      unit.power,
+                      choice.unitType,
+                      choice.coast,
+                    ),
+                )}
               </div>
 
               <div className={styles.adminInspectorField}>
@@ -427,40 +430,19 @@ export function AdminTileInspector({
             <div className={styles.adminInspectorControlsGrid}>
               <div className={styles.adminInspectorField}>
                 <span className={styles.adminInspectorSublabel}>Unit Type</span>
-                <div className={floatingStyles.floatingMenuButtons}>
-                  {unitTypeChoices.map((choice) => {
-                    const isSelected =
-                      pendingSpawn?.unitType === choice.unitType &&
-                      pendingSpawn?.coast === choice.coast;
-                    return (
-                      <button
-                        key={choice.key}
-                        type="button"
-                        data-testid={choice.spawnTestId}
-                        className={floatingStyles.tacticalModeBtn}
-                        data-state={isSelected ? 'hold' : undefined}
-                        onClick={() =>
-                          setPendingSpawn((prev) =>
-                            prev?.unitType === choice.unitType &&
-                            prev?.coast === choice.coast
-                              ? null
-                              : {
-                                  unitType: choice.unitType,
-                                  coast: choice.coast,
-                                },
-                          )
-                        }
-                      >
-                        {choice.unitType === 'A' ? (
-                          <Swords size={13} />
-                        ) : (
-                          <Anchor size={13} />
-                        )}{' '}
-                        {choice.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                {renderUnitTypeButtons(
+                  (choice) =>
+                    pendingSpawn?.unitType === choice.unitType &&
+                    pendingSpawn?.coast === choice.coast,
+                  (choice) => choice.spawnTestId,
+                  (choice) =>
+                    setPendingSpawn((prev) =>
+                      prev?.unitType === choice.unitType &&
+                      prev?.coast === choice.coast
+                        ? null
+                        : { unitType: choice.unitType, coast: choice.coast },
+                    ),
+                )}
               </div>
 
               <div className={styles.adminInspectorField}>

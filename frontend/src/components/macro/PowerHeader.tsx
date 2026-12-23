@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, Flag, Handshake } from 'lucide-react';
+import { Eye, Flag, Handshake } from 'lucide-react';
 import type React from 'react';
 import { useMatchRules } from '../../hooks/useMatchRules';
 import { getPowerMeta } from '../../map/mapPackStore';
@@ -224,10 +224,6 @@ interface PowerHeaderProps {
   isFinalized: boolean;
   /** The past-turn lock: the sheet's row goes inert with the rest of its peek. */
   locked: boolean;
-  /** Phone sheet only: true when tapping the power opens the 1-tap 7-power switcher. */
-  canSwitchPower?: boolean;
-  powerSwitcherOpen?: boolean;
-  onTogglePowerSwitcher?: () => void;
   /** Optional Openings, Draw, Hypothetical Mode, and Clear buttons rendered right-aligned in the power header row. */
   openingsButton?: React.ReactNode;
   drawButton?: React.ReactNode;
@@ -245,9 +241,6 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
   isSurrendered,
   isFinalized,
   locked,
-  canSwitchPower = false,
-  powerSwitcherOpen = false,
-  onTogglePowerSwitcher,
   openingsButton,
   drawButton,
   hypotheticalButton,
@@ -272,52 +265,21 @@ export const PowerHeader: React.FC<PowerHeaderProps> = ({
         data-clearing={isClearingAll ? 'true' : undefined}
         inert={locked || undefined}
       >
-        {!isClearingAll &&
-          (canSwitchPower && onTogglePowerSwitcher ? (
-            <button
-              type="button"
-              className={styles.powerSwitcherTrigger}
-              data-testid="sheet-power-switcher-trigger"
-              aria-expanded={Boolean(powerSwitcherOpen)}
-              aria-haspopup="listbox"
-              aria-label={`Switch nation (current: ${powerMeta.shortName})`}
-              onClick={onTogglePowerSwitcher}
-            >
-              <span className={styles.powerCrestIcon}>
-                <PowerFlag power={activePower} width={22} height={15} />
+        {!isClearingAll && (
+          <>
+            <span className={styles.powerCrestIcon}>
+              <PowerFlag power={activePower} width={24} height={16} />
+            </span>
+            <div className={styles.macroSheetPower}>
+              <span
+                className={styles.powerNameText}
+                data-testid="power-name-text"
+              >
+                {powerMeta.shortName}
               </span>
-              <span className={styles.macroSheetPower}>
-                <span className={styles.powerSwitcherTitleRow}>
-                  <span
-                    className={styles.powerNameText}
-                    data-testid="power-name-text"
-                  >
-                    {powerMeta.shortName}
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className={styles.powerSwitcherChevron}
-                    data-open={powerSwitcherOpen ? 'true' : undefined}
-                    aria-hidden="true"
-                  />
-                </span>
-              </span>
-            </button>
-          ) : (
-            <>
-              <span className={styles.powerCrestIcon}>
-                <PowerFlag power={activePower} width={24} height={16} />
-              </span>
-              <div className={styles.macroSheetPower}>
-                <span
-                  className={styles.powerNameText}
-                  data-testid="power-name-text"
-                >
-                  {powerMeta.shortName}
-                </span>
-              </div>
-            </>
-          ))}
+            </div>
+          </>
+        )}
         <div className={styles.powerBannerActionsRight}>
           {!isClearingAll && statusBadge}
           {clearAllButton}

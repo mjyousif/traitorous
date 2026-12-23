@@ -2,7 +2,6 @@
 
 import time
 
-import jwt
 import pytest
 from storage.store import GAMES
 from tests.integration.api.turn_clock.helpers import (
@@ -23,17 +22,9 @@ pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
 
 
 def player_headers(power: str) -> dict:
-    token = jwt.encode(
-        {
-            "sub": f"user_{power}",
-            "email": f"{power}@example.com",
-            "exp": int(time.time()) + 3600,
-            "aud": "authenticated",
-        },
-        TEST_JWT_SECRET,
-        algorithm="HS256",
-    )
-    return {"Authorization": f"Bearer {token}"}
+    from tests.auth_helpers import auth_headers
+
+    return auth_headers(f"user_{power}", f"{power}@example.com", secret=TEST_JWT_SECRET)
 
 
 def host(client, gid: str, action: str, json=None, method="post"):

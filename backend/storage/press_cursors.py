@@ -1,7 +1,6 @@
 """Per-seat, per-channel press read cursor persistence in `public.press_read_cursors`."""
 
 import logging
-import time
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
@@ -11,7 +10,6 @@ from domain.board import PowerId, validate_power_id
 from storage import supabase
 from storage.press import _is_saved_game
 from storage.supabase import SupabaseUnavailable
-from telemetry import record_supabase_query
 
 logger = logging.getLogger("diplomacy.server")
 
@@ -48,29 +46,16 @@ async def load_press_cursors_from_db(
         f"?game_id=eq.{quote(db_id, safe='')}"
         f"&select=power,channel_key,last_read_seq"
     )
-    headers = supabase.get_headers()
-    start_time = time.perf_counter()
-    try:
-        c = client or supabase.get_http_client()
-        resp = await c.get(url, headers=headers, timeout=10.0)
-    except Exception as ex:
-        record_supabase_query(
-            "load_press_cursors", "error", 0, (time.perf_counter() - start_time) * 1000.0
-        )
-        raise SupabaseUnavailable(str(ex)) from ex
-
-    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-    if resp.status_code != 200:
-        record_supabase_query("load_press_cursors", "error", resp.status_code, elapsed_ms)
-        raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-    rows = resp.json()
-    if not isinstance(rows, list):
-        record_supabase_query("load_press_cursors", "error", resp.status_code, elapsed_ms)
-        raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+    rows = await supabase._execute_read_list(
+        "load_press_cursors",
+        url,
+        supabase.get_headers(),
+        client=client,
+    )
 
     cursors: dict[PowerId, dict[str, int]] = {}
     persisted: dict[tuple[PowerId, str], int] = {}
-    for row in rows:
+    for row in rows or []:
         try:
             power = validate_power_id(str(row["power"]))
             channel = str(row["channel_key"])
@@ -86,7 +71,6 @@ async def load_press_cursors_from_db(
 
     if persisted:
         _PERSISTED_CURSORS[game_id] = persisted
-    record_supabase_query("load_press_cursors", "ok", resp.status_code, elapsed_ms)
     return cursors
 
 
@@ -125,33 +109,24 @@ async def save_press_cursors_to_db(
     if not dirty_rows:
         return True
 
-    c = client or supabase.get_http_client()
-    start_time = time.perf_counter()
-    try:
-        headers = {**supabase.get_headers(), "Prefer": "resolution=merge-duplicates,return=minimal"}
-        url = f"{supabase.get_supabase_url()}/rest/v1/press_read_cursors?on_conflict=game_id,power,channel_key"
-        resp = await c.post(url, headers=headers, json=dirty_rows, timeout=10.0)
-        elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-        if resp.status_code not in (200, 201, 204):
-            record_supabase_query("save_press_cursors", "error", resp.status_code, elapsed_ms)
-            logger.warning(
-                "Supabase press cursors save failed for '%s': HTTP %d %s",
-                game_id,
-                resp.status_code,
-                resp.text,
-            )
-            return False
-        cache = _PERSISTED_CURSORS.setdefault(game_id, {})
-        for power, channel, seq_int in dirty_pairs:
-            cache[(power, channel)] = max(cache.get((power, channel), 0), seq_int)
-        record_supabase_query("save_press_cursors", "ok", resp.status_code, elapsed_ms)
-        return True
-    except Exception as ex:
-        record_supabase_query(
-            "save_press_cursors", "error", 0, (time.perf_counter() - start_time) * 1000.0
-        )
-        logger.warning("Supabase exception saving press cursors for '%s': %s", game_id, ex)
+    headers = {**supabase.get_headers(), "Prefer": "resolution=merge-duplicates,return=minimal"}
+    url = f"{supabase.get_supabase_url()}/rest/v1/press_read_cursors?on_conflict=game_id,power,channel_key"
+    ok = await supabase._execute_write_op(
+        "save_press_cursors",
+        "post",
+        url,
+        headers,
+        (200, 201, 204),
+        f"press cursors save for '{game_id}'",
+        client=client,
+        json_payload=dirty_rows,
+    )
+    if not ok:
         return False
+    cache = _PERSISTED_CURSORS.setdefault(game_id, {})
+    for power, channel, seq_int in dirty_pairs:
+        cache[(power, channel)] = max(cache.get((power, channel), 0), seq_int)
+    return True
 
 
 async def press_cursors_of(game_id: str) -> dict[PowerId, dict[str, int]]:

@@ -2,7 +2,6 @@
 
 import os
 
-import jwt
 import pytest
 from engine.game_record import build_game_record
 from engine.global_stats import sum_records
@@ -28,10 +27,9 @@ DAVE_ID = "00000000-0000-0000-0000-000000000d04"
 
 
 def make_jwt(uid: str, email: str) -> str:
-    secret = os.getenv("SUPABASE_JWT_SECRET", "k" * 32)
-    return jwt.encode(
-        {"sub": uid, "email": email, "aud": "authenticated"}, secret, algorithm="HS256"
-    )
+    from tests.auth_helpers import make_jwt as _make_jwt
+
+    return _make_jwt(uid, email, secret=os.getenv("SUPABASE_JWT_SECRET", "k" * 32), exp_offset=None)
 
 
 def _h(uid: str, email: str) -> dict[str, str]:

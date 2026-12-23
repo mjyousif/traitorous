@@ -108,6 +108,31 @@ export interface OrderProgress {
   unconfirmedCount: number;
 }
 
+export function indexActiveUnitsByProvince(
+  units: readonly Unit[],
+): Record<string, Unit> {
+  const byProvince: Record<string, Unit> = {};
+  for (const unit of units) {
+    if (!unit.is_dislodged) {
+      byProvince[unit.province] = unit;
+    }
+  }
+  return byProvince;
+}
+
+export function indexIssuesByUnit(
+  issues: readonly ValidationIssue[],
+): Record<string, ValidationIssue[]> {
+  const byUnit: Record<string, ValidationIssue[]> = {};
+  for (const iss of issues) {
+    for (const uid of iss.unit_ids) {
+      if (!byUnit[uid]) byUnit[uid] = [];
+      byUnit[uid].push(iss);
+    }
+  }
+  return byUnit;
+}
+
 export function computeOrderProgress({
   units,
   orders,
@@ -129,12 +154,7 @@ export function computeOrderProgress({
   isAdjustmentPhase: boolean;
   isRetreatPhase: boolean;
 }): OrderProgress {
-  const unitsByProv: Record<string, Unit> = {};
-  for (const u of units) {
-    if (!u.is_dislodged) {
-      unitsByProv[u.province] = u;
-    }
-  }
+  const unitsByProv = indexActiveUnitsByProvince(units);
 
   const rawMyUnits = units.filter((u) => u.power === activePower);
   const myUnits = isRetreatPhase
@@ -187,13 +207,7 @@ export function computeOrderProgress({
     (u) => orders[u.id]?.order_type === 'DISBAND',
   ).length;
 
-  const issuesByUnit: Record<string, ValidationIssue[]> = {};
-  for (const iss of myIssues) {
-    for (const uid of iss.unit_ids) {
-      if (!issuesByUnit[uid]) issuesByUnit[uid] = [];
-      issuesByUnit[uid].push(iss);
-    }
-  }
+  const issuesByUnit = indexIssuesByUnit(myIssues);
 
   // Compute confirmed / total actionable orders depending on current phase
   let totalActionableCount = myUnits.length;

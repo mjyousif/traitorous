@@ -429,7 +429,6 @@ export const MacroSidebar: React.FC<MacroSidebarProps> = (props) => {
         isClearingAll={isClearingAll}
         phaseContext={phaseContext}
         unitList={unitList}
-        canSwitchPower={false}
       />
     );
   }

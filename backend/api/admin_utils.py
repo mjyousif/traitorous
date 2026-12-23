@@ -5,19 +5,35 @@ import uuid
 from datetime import UTC, datetime
 
 from domain.board import PowerId, Unit, UnitType
-from domain.game_state import PHASES_BY_SEASON, AdminActionLogEntry, GameState
+from domain.game_state import (
+    PHASES_BY_SEASON,
+    AdminActionLogEntry,
+    GameState,
+    MultiplayerGameSummary,
+)
 from domain.orders import Order, OrderType, SimulationResult
-from engine.adjudicator.resolver import compute_current_builds, create_diplomacy_game
-from engine.order_utils import create_default_orders, put_into_civil_disorder
+from domain.requests import GameBootstrapResponse
+from engine.order_utils import (
+    bump_revisions,
+    create_default_orders,
+    put_into_civil_disorder,
+    recompute_phase_metadata,
+)
 from engine.topology.registry import get_topology
+from fastapi import HTTPException
 from security.auth import AuthUser
+from security.secrecy import (
+    sanitize_game_state_for_viewer,
+    sanitize_summary_for_viewer,
+    viewer_power_for,
+)
 from services.turn_service import publish_game_state
 from storage.phases import (
     append_resolved_phase,
     ensure_history_loaded,
     upsert_phase_at,
 )
-from storage.profiles import participant_name_for_id, resolve_display_name
+from storage.profiles import ensure_profile_loaded, participant_name_for_id, resolve_display_name
 from storage.store import (
     GAME_SUMMARIES,
     clear_ephemeral_sandboxes_for,
@@ -59,22 +75,7 @@ def keep_match_fields(restored: GameState, current: GameState | None) -> None:
 
 def reset_phase_state(state: GameState) -> None:
     """Recompute builds/retreats for ``state.phase`` and reset orders to phase defaults."""
-    if state.phase == "Adjustments":
-        topo = get_topology(state.map_id)
-        state.builds = compute_current_builds(
-            state.units, state.ownership, state.year, topology=topo
-        )
-        state.retreats = None
-    elif state.phase == "Retreats":
-        topo = get_topology(state.map_id)
-        state.builds = None
-        r_game = create_diplomacy_game(
-            state.units, state.ownership, state.season, state.year, "Retreats", topology=topo
-        )
-        state.retreats = r_game.get_state().get("retreats", {})
-    else:
-        state.builds = None
-        state.retreats = None
+    recompute_phase_metadata(state, force_retreats=True)
     state.orders = create_default_orders(state.units, state.phase, state.builds)
 
 
@@ -308,6 +309,95 @@ def create_admin_log_entry(
     )
 
 
+def bootstrap_response(
+    game: GameState,
+    summary: MultiplayerGameSummary,
+    current_user: AuthUser | None,
+    *,
+    requested_power: PowerId | None = None,
+) -> GameBootstrapResponse:
+    """Build a viewer-masked `GameBootstrapResponse` for `current_user`."""
+    return GameBootstrapResponse(
+        state=sanitize_game_state_for_viewer(
+            game, viewer_power_for(game.game_id, current_user, requested_power)
+        ),
+        provinces=get_topology(game.map_id).provinces,
+        summary=sanitize_summary_for_viewer(summary),
+    )
+
+
+def resolve_requested_power(
+    raw_power: str | None,
+    map_id: str,
+    topo: object | None = None,
+) -> PowerId | None:
+    """Validate an optional `?power=` query parameter against the map's power set (422 on invalid)."""
+    from domain.board import validate_power_id
+
+    if raw_power is None:
+        return None
+    try:
+        validated = validate_power_id(raw_power)
+    except ValueError as ex:
+        raise HTTPException(status_code=422, detail=str(ex)) from ex
+    resolved_topo = topo or get_topology(map_id)
+    if validated not in resolved_topo.power_set:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Power '{validated}' does not exist on map '{map_id}'.",
+        )
+    return validated
+
+
+async def build_admin_log_entry(
+    game: GameState,
+    summary_lines: list[str],
+    current_user: AuthUser | None,
+) -> AdminActionLogEntry:
+    """Resolve the verified admin actor, warm their profile cache, and build a log entry."""
+    actor_id = resolve_admin_actor(game.game_id, current_user)
+    await ensure_profile_loaded(actor_id)
+    return create_admin_log_entry(
+        game.game_id,
+        season=game.season,
+        year=game.year,
+        phase=game.phase,
+        summary_lines=summary_lines,
+        actor_id=actor_id,
+    )
+
+
+async def append_admin_log(
+    game: GameState,
+    summary_lines: list[str],
+    current_user: AuthUser | None,
+    *,
+    prepend_history: bool = True,
+) -> AdminActionLogEntry:
+    """Append an admin log entry (and optionally prepend to `turn_history`)."""
+    entry = await build_admin_log_entry(game, summary_lines, current_user)
+    game.admin_log.append(entry)
+    if prepend_history:
+        for line in reversed(summary_lines):
+            game.turn_history.insert(0, line)
+    return entry
+
+
+async def log_and_publish_admin_action(
+    game: GameState,
+    line: str,
+    current_user: AuthUser | None,
+    *,
+    refresh: bool = False,
+    bump_revision: bool = True,
+) -> GameState:
+    """Record an `[ADMIN OVERRIDE]` entry, save/broadcast state, and return the viewer copy."""
+    summary_line = line if line.startswith("[ADMIN OVERRIDE]") else f"[ADMIN OVERRIDE] {line}"
+    await append_admin_log(game, [summary_line], current_user)
+    await publish_game_state(game, refresh=refresh, bump_revision=bump_revision)
+    return sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user))
+
+
 async def record_admin_history_and_log(
     game_id: str,
     before_state: GameState,
@@ -326,8 +416,7 @@ async def record_admin_history_and_log(
     - Marks HISTORY_UNSAVED and persists to Supabase.
     - Broadcasts the update to all connected players.
     """
-    after_state.state_revision = max(before_state.state_revision, after_state.state_revision) + 1
-    after_state.board_revision = max(before_state.board_revision, after_state.board_revision) + 1
+    bump_revisions(after_state, before_state)
 
     # 1. Audit log entry
     entry = create_admin_log_entry(

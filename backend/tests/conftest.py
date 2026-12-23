@@ -1,7 +1,6 @@
 import pytest
 from security.passcode import reset_passcode_tries
-
-TEST_JWT_SECRET = "test-secret-at-least-32-chars-long-12345"
+from tests.auth_helpers import TEST_JWT_SECRET
 
 
 @pytest.fixture(autouse=True)

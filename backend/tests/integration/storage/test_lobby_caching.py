@@ -5,7 +5,6 @@ import os
 from unittest.mock import AsyncMock, patch
 
 import httpx
-import jwt
 import pytest
 from api import games as games_api
 from domain.game_state import GameParticipant, MultiplayerGameSummary
@@ -34,12 +33,9 @@ pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
 
 
 def _auth_headers(user_id: str) -> dict[str, str]:
-    token = jwt.encode(
-        {"sub": user_id, "aud": "authenticated", "role": "authenticated"},
-        TEST_JWT_SECRET,
-        algorithm="HS256",
-    )
-    return {"Authorization": f"Bearer {token}"}
+    from tests.auth_helpers import auth_headers
+
+    return auth_headers(user_id, secret=TEST_JWT_SECRET, exp_offset=None, role="authenticated")
 
 
 def test_warm_lobby_browse_skips_supabase_until_ttl_expires(supabase):

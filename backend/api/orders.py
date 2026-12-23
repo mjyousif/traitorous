@@ -42,6 +42,35 @@ router = APIRouter(tags=["Match & Tactical Operations"])
 MAX_BATCH_ORDERS = 200
 
 
+def _apply_order(game: GameState, order, unit_map: dict[str, object]) -> PowerId | None:
+    """Normalize and store a validated unit or `BUILD_` order, updating `picked_seq`."""
+    if order.unit_id in unit_map:
+        unit = unit_map[order.unit_id]
+        updated = normalize_unit_order(order, unit)
+        updated.picked_seq = (
+            next_picked_seq(game.orders, unit.power)
+            if game.phase == "Adjustments" and updated.order_type == OrderType.DISBAND
+            else 0
+        )
+        game.orders[unit.id] = updated
+        return unit.power
+    if order.unit_id.startswith("BUILD_"):
+        updated_build = order.model_copy()
+        slot_power = build_slot_power(order.unit_id)
+        if slot_power is not None:
+            updated_build.power = slot_power
+        if updated_build.unit_type == UnitType.ARMY:
+            updated_build.origin_coast = None
+        updated_build.picked_seq = (
+            next_picked_seq(game.orders, updated_build.power)
+            if game.phase == "Adjustments" and updated_build.order_type == OrderType.BUILD
+            else 0
+        )
+        game.orders[order.unit_id] = updated_build
+        return updated_build.power
+    return None
+
+
 @router.post(
     "/api/order",
     response_model=GameState,
@@ -77,38 +106,15 @@ async def update_single_order(
     validate_build_slot(game, req.order)
     reject_if_surrendered(game, target_power)
 
-    if req.order.unit_id in unit_map:
-        unit = unit_map[req.order.unit_id]
-        updated_order = normalize_unit_order(req.order, unit)
-        if game.phase == "Adjustments" and updated_order.order_type == OrderType.DISBAND:
-            updated_order.picked_seq = next_picked_seq(game.orders, unit.power)
-        else:
-            updated_order.picked_seq = 0
-        game.orders[unit.id] = updated_order
-        if game.phase == "Adjustments":
-            cap_adjustment_orders(game, unit.power)
-
-        if unit.power in game.finalized_powers:
-            game.finalized_powers.remove(unit.power)
-    elif req.order.unit_id.startswith("BUILD_"):
-        updated_build = req.order.model_copy()
-        updated_build.power = target_power
-        if updated_build.unit_type == UnitType.ARMY:
-            updated_build.origin_coast = None
-        if game.phase == "Adjustments" and updated_build.order_type == OrderType.BUILD:
-            updated_build.picked_seq = next_picked_seq(game.orders, target_power)
-        else:
-            updated_build.picked_seq = 0
-        game.orders[req.order.unit_id] = updated_build
-        if game.phase == "Adjustments":
-            cap_adjustment_orders(game, target_power)
-
-        if target_power in game.finalized_powers:
-            game.finalized_powers.remove(target_power)
-    else:
+    applied_power = _apply_order(game, req.order, unit_map)
+    if applied_power is None:
         raise HTTPException(
             status_code=404, detail=f"Unit or build order {req.order.unit_id} not found."
         )
+    if game.phase == "Adjustments":
+        cap_adjustment_orders(game, applied_power)
+    if applied_power in game.finalized_powers:
+        game.finalized_powers.remove(applied_power)
 
     if req.active_power:
         game.active_power = req.active_power
@@ -165,28 +171,9 @@ async def update_batch_orders(
         validate_build_slot(game, o)
     touched_powers: set[PowerId] = {req.power}
     for o in req.orders:
-        if o.unit_id in unit_map:
-            u = unit_map[o.unit_id]
-            updated = normalize_unit_order(o, u)
-            if game.phase == "Adjustments" and updated.order_type == OrderType.DISBAND:
-                updated.picked_seq = next_picked_seq(game.orders, u.power)
-            else:
-                updated.picked_seq = 0
-            game.orders[u.id] = updated
-            touched_powers.add(u.power)
-        elif o.unit_id.startswith("BUILD_"):
-            updated_b = o.model_copy()
-            slot_power = build_slot_power(o.unit_id)
-            if slot_power is not None:
-                updated_b.power = slot_power
-            if updated_b.unit_type == UnitType.ARMY:
-                updated_b.origin_coast = None
-            if game.phase == "Adjustments" and updated_b.order_type == OrderType.BUILD:
-                updated_b.picked_seq = next_picked_seq(game.orders, updated_b.power)
-            else:
-                updated_b.picked_seq = 0
-            game.orders[o.unit_id] = updated_b
-            touched_powers.add(updated_b.power)
+        applied_power = _apply_order(game, o, unit_map)
+        if applied_power is not None:
+            touched_powers.add(applied_power)
 
     if game.phase == "Adjustments":
         for p in touched_powers:

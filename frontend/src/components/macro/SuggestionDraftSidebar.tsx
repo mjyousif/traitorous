@@ -1,9 +1,8 @@
-import { Lightbulb, MessagesSquare, Send, Trash2 } from 'lucide-react';
+import { Lightbulb, Send, Trash2 } from 'lucide-react';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type {
   Order,
-  OrderType,
   Power,
   ProvinceInfo,
   Unit,
@@ -11,15 +10,10 @@ import type {
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import type { CameraPosition } from '../../utils/displayPrefs';
-import { buildDefaultOrderForType } from '../../utils/orderBuilders';
 import { isOrderIncomplete } from '../../utils/orderHelpers';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import macroStyles from '../MacroSidebar.module.css';
-import {
-  PressUnreadBadge,
-  pressBadgeAnchor,
-} from '../tools/press/PressUnreadBadge';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -27,14 +21,14 @@ import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
 import { Spinner } from '../ui/Spinner';
-import macroSheetStyles from './MacroSheet.module.css';
+import { MobilePressToggle } from './MobilePressToggle';
 import powerHeaderStyles from './PowerHeader.module.css';
 import { SidebarModeHeader } from './SidebarModeHeader';
 import { SuggestionDraftFilters } from './SuggestionDraftFilters';
 import { SuggestionDraftList } from './SuggestionDraftList';
 import styles from './SuggestionDraftSidebar.module.css';
 import unitOrderListStyles from './UnitOrderList.module.css';
-import { useSuggestionDraftGroups } from './useSuggestionDraftGroups';
+import { useDraftOrderControls } from './useDraftOrderControls';
 
 export interface SuggestionDraftSidebarData {
   /** e.g. "your suggestion to Germany" or "France's suggestion". */
@@ -125,10 +119,35 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
   } = draft;
   const isSheet = variant === 'sheet';
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPowers, setSelectedPowers] = useState<Power[]>([]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedPowers,
+    setSelectedPowers,
+    unitsByProv,
+    hasActiveFilters,
+    clearAllFilters,
+    handleOrderTypeChange,
+    stagedById,
+    availablePowers,
+    allGroups,
+    filteredGroups,
+  } = useDraftOrderControls({
+    editablePowers,
+    orders,
+    boardOrders,
+    units,
+    provinces,
+    builds,
+    retreats,
+    unitOptions,
+    isAdjustmentPhase,
+    isRetreatPhase,
+    onOrderReady: onStageOrder,
+  });
 
   const hasIncomplete = orders.some((o) => isOrderIncomplete(o, provinces));
   const canSend =
@@ -190,47 +209,6 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
       </Button>
     </>
   );
-
-  const unitsByProv = useMemo(() => {
-    const byProvince: Record<string, Unit> = {};
-    for (const unit of units) {
-      if (!unit.is_dislodged) byProvince[unit.province] = unit;
-    }
-    return byProvince;
-  }, [units]);
-
-  const { stagedById, availablePowers, allGroups, filteredGroups } =
-    useSuggestionDraftGroups({
-      editablePowers,
-      orders,
-      boardOrders,
-      units,
-      provinces,
-      builds,
-      isAdjustmentPhase,
-      isRetreatPhase,
-      searchQuery,
-      selectedPowers,
-    });
-
-  const hasActiveFilters =
-    searchQuery.trim().length > 0 || selectedPowers.length > 0;
-
-  const clearAllFilters = () => {
-    setSearchQuery('');
-    setSelectedPowers([]);
-  };
-
-  const handleOrderTypeChange = (unit: Unit, newType: OrderType) => {
-    const nextOrder = buildDefaultOrderForType({
-      unit,
-      newType,
-      provinces,
-      retreats,
-      unitOptions: unitOptions ? (unitOptions[unit.id] ?? null) : null,
-    });
-    if (nextOrder) onStageOrder(nextOrder);
-  };
 
   const filterSection = (
     <SuggestionDraftFilters
@@ -327,21 +305,10 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
               <div className={styles.draftSheetActions}>
                 {actionButtons}
                 {onOpenPress && (
-                  <Button
-                    ref={pressToggleRef}
-                    variant="ghost"
-                    data-testid="mobile-press-toggle"
-                    className={cx(
-                      macroSheetStyles.mobilePressBtn,
-                      pressBadgeAnchor,
-                    )}
+                  <MobilePressToggle
+                    buttonRef={pressToggleRef}
                     onClick={onOpenPress}
-                    aria-label="Open Press"
-                  >
-                    <MessagesSquare size={16} aria-hidden="true" />
-                    <span>Press</span>
-                    <PressUnreadBadge />
-                  </Button>
+                  />
                 )}
               </div>
             </div>

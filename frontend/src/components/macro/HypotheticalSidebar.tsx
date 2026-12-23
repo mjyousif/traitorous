@@ -1,35 +1,22 @@
-import {
-  Eye,
-  FlaskConical,
-  MessagesSquare,
-  Play,
-  RotateCcw,
-  Save,
-} from 'lucide-react';
+import { Eye, FlaskConical, Play, RotateCcw, Save } from 'lucide-react';
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { OrderPendingState } from '../../hooks/useMatchActions';
 import { usePowersInPlay } from '../../hooks/usePowersInPlay';
 import type {
   Order,
-  OrderType,
   Power,
   ProvinceInfo,
-  SimulationResult,
   Unit,
   UnitMoveOptions,
   ValidationIssue,
 } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import { buildDefaultOrderForType } from '../../utils/orderBuilders';
+import { indexIssuesByUnit } from '../../utils/orderProgress';
 import type { SheetSnap } from '../../utils/sheetHelpers';
 import type { BoardUnitMark } from '../../utils/themePieces';
 import { turnLabel } from '../../utils/timerHelpers';
 import macroStyles from '../MacroSidebar.module.css';
-import {
-  PressUnreadBadge,
-  pressBadgeAnchor,
-} from '../tools/press/PressUnreadBadge';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -37,17 +24,13 @@ import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SidebarBody } from '../ui/SidebarBody';
 import { Spinner } from '../ui/Spinner';
 import styles from './HypotheticalSidebar.module.css';
-import macroSheetStyles from './MacroSheet.module.css';
+import { MobilePressToggle } from './MobilePressToggle';
 import { SidebarExitButton, SidebarModeHeader } from './SidebarModeHeader';
-import {
-  SuggestionDraftFilters,
-  type UnitTypeChip,
-} from './SuggestionDraftFilters';
+import { SuggestionDraftFilters } from './SuggestionDraftFilters';
 import { SuggestionDraftList } from './SuggestionDraftList';
-import type { UnitTypeFilter } from './UnitListFilterBar';
 import unitOrderListStyles from './UnitOrderList.module.css';
+import { useDraftOrderControls } from './useDraftOrderControls';
 import { usePanelCardScroll } from './usePanelCardScroll';
-import { useSuggestionDraftGroups } from './useSuggestionDraftGroups';
 
 export interface HypotheticalSidebarProps {
   variant: 'panel' | 'sheet';
@@ -61,8 +44,6 @@ export interface HypotheticalSidebarProps {
   retreats?: Record<Power, Record<string, string[]>> | null;
   unitOptions?: Record<string, UnitMoveOptions> | null;
   issues?: ValidationIssue[];
-  simulationResult?: SimulationResult | null;
-  showSimulationOverlay?: boolean;
   selectedUnitId: string | null;
   hoveredUnitId: string | null;
   isAdjustmentPhase: boolean;
@@ -115,8 +96,6 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
   retreats = null,
   unitOptions = null,
   issues = [],
-  simulationResult: _simulationResult = null,
-  showSimulationOverlay: _showSimulationOverlay = false,
   selectedUnitId,
   hoveredUnitId,
   isAdjustmentPhase,
@@ -151,71 +130,39 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
     selectedUnitId,
     activePower: '',
   });
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPowers, setSelectedPowers] = useState<Power[]>([]);
-  const [selectedUnitTypes, setSelectedUnitTypes] = useState<UnitTypeChip[]>(
-    [],
-  );
-  const typeFilter: UnitTypeFilter =
-    selectedUnitTypes.length === 1 ? selectedUnitTypes[0] : 'ALL';
-
   const allPowers = usePowersInPlay();
 
-  const unitsByProv = useMemo(() => {
-    const byProvince: Record<string, Unit> = {};
-    for (const unit of units) {
-      if (!unit.is_dislodged) byProvince[unit.province] = unit;
-    }
-    return byProvince;
-  }, [units]);
+  const issuesByUnit = useMemo(() => indexIssuesByUnit(issues), [issues]);
 
-  const issuesByUnit = useMemo(() => {
-    const map: Record<string, ValidationIssue[]> = {};
-    for (const iss of issues) {
-      for (const uid of iss.unit_ids) {
-        if (!map[uid]) map[uid] = [];
-        map[uid].push(iss);
-      }
-    }
-    return map;
-  }, [issues]);
-
-  const { stagedById, availablePowers, allGroups, filteredGroups } =
-    useSuggestionDraftGroups({
-      editablePowers: allPowers,
-      orders: EMPTY_ORDERS,
-      boardOrders: orders,
-      units,
-      provinces,
-      builds,
-      isAdjustmentPhase,
-      isRetreatPhase,
-      searchQuery,
-      selectedPowers,
-      typeFilter,
-    });
-
-  const hasActiveFilters =
-    searchQuery.trim().length > 0 ||
-    selectedPowers.length > 0 ||
-    typeFilter !== 'ALL';
-
-  const clearAllFilters = () => {
-    setSearchQuery('');
-    setSelectedPowers([]);
-    setSelectedUnitTypes([]);
-  };
-
-  const handleOrderTypeChange = (unit: Unit, newType: OrderType) => {
-    const nextOrder = buildDefaultOrderForType({
-      unit,
-      newType,
-      provinces,
-      retreats,
-      unitOptions: unitOptions ? (unitOptions[unit.id] ?? null) : null,
-    });
-    if (nextOrder) onUpdateOrder(nextOrder);
-  };
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedPowers,
+    setSelectedPowers,
+    selectedUnitTypes,
+    setSelectedUnitTypes,
+    unitsByProv,
+    hasActiveFilters,
+    clearAllFilters,
+    handleOrderTypeChange,
+    stagedById,
+    availablePowers,
+    allGroups,
+    filteredGroups,
+  } = useDraftOrderControls({
+    editablePowers: allPowers,
+    orders: EMPTY_ORDERS,
+    boardOrders: orders,
+    units,
+    provinces,
+    builds,
+    retreats,
+    unitOptions,
+    isAdjustmentPhase,
+    isRetreatPhase,
+    onOrderReady: onUpdateOrder,
+    includeUnitTypeFilter: true,
+  });
 
   const turnTitle = turnLabel({ season, year, phase });
 
@@ -414,21 +361,10 @@ export const HypotheticalSidebar: React.FC<HypotheticalSidebarProps> = ({
                 {exitButton}
                 {resolveButton}
                 {isHypothetical && onOpenPress && (
-                  <Button
-                    ref={pressToggleRef}
-                    variant="ghost"
-                    data-testid="mobile-press-toggle"
-                    className={cx(
-                      macroSheetStyles.mobilePressBtn,
-                      pressBadgeAnchor,
-                    )}
+                  <MobilePressToggle
+                    buttonRef={pressToggleRef}
                     onClick={onOpenPress}
-                    aria-label="Open Press"
-                  >
-                    <MessagesSquare size={16} aria-hidden="true" />
-                    <span>Press</span>
-                    <PressUnreadBadge />
-                  </Button>
+                  />
                 )}
               </div>
             </div>

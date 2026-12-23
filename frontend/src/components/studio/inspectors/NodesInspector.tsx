@@ -10,7 +10,10 @@ import { useState } from 'react';
 import type { ProvinceType } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { isReservedProvinceId } from '../../../utils/studio/datcKeywords';
-import { renameProvinceInDraft } from '../../../utils/studio/studioDraftMutations';
+import {
+  renameProvinceInDraft,
+  updateProvinceInDraft,
+} from '../../../utils/studio/studioDraftMutations';
 import type {
   MapValidationReport,
   StudioDraft,
@@ -184,16 +187,9 @@ export function NodesInspector({
                 value={prov.name}
                 onChange={(e) => {
                   const name = e.target.value;
-                  onCommitDraft((prev) => ({
-                    ...prev,
-                    nodes: {
-                      ...prev.nodes,
-                      provinces: {
-                        ...prev.nodes.provinces,
-                        [selectedProvinceId]: { ...prov, name },
-                      },
-                    },
-                  }));
+                  onCommitDraft((prev) =>
+                    updateProvinceInDraft(prev, selectedProvinceId, { name }),
+                  );
                 }}
               />
             </div>
@@ -209,7 +205,15 @@ export function NodesInspector({
                     const type = e.target.value as ProvinceType;
                     onCommitDraft(
                       (prev) => ({
-                        ...prev,
+                        ...updateProvinceInDraft(prev, selectedProvinceId, {
+                          type,
+                          ...(type === 'SEA' || type === 'IMPASSABLE'
+                            ? { isSupplyCenter: false, homePower: null }
+                            : {}),
+                          ...(type === 'LAND' || type === 'IMPASSABLE'
+                            ? { coasts: [] }
+                            : {}),
+                        }),
                         edges:
                           type === 'IMPASSABLE'
                             ? prev.edges.map((edge) =>
@@ -219,22 +223,6 @@ export function NodesInspector({
                                   : edge,
                               )
                             : prev.edges,
-                        nodes: {
-                          ...prev.nodes,
-                          provinces: {
-                            ...prev.nodes.provinces,
-                            [selectedProvinceId]: {
-                              ...prov,
-                              type,
-                              ...(type === 'SEA' || type === 'IMPASSABLE'
-                                ? { isSupplyCenter: false, homePower: null }
-                                : {}),
-                              ...(type === 'LAND' || type === 'IMPASSABLE'
-                                ? { coasts: [] }
-                                : {}),
-                            },
-                          },
-                        },
                       }),
                       { syncEdges: true },
                     );
@@ -296,18 +284,14 @@ export function NodesInspector({
                         };
                         const pStyle = prev.style.provinces[selectedProvinceId];
                         return {
-                          ...prev,
-                          nodes: {
-                            ...prev.nodes,
-                            provinces: {
-                              ...prev.nodes.provinces,
-                              [selectedProvinceId]: {
-                                ...prov,
-                                isSupplyCenter: checked,
-                                homePower: checked ? prov.homePower : null,
-                              },
-                            },
-                          },
+                          ...updateProvinceInDraft(
+                            prev,
+                            selectedProvinceId,
+                            (existing) => ({
+                              isSupplyCenter: checked,
+                              homePower: checked ? existing.homePower : null,
+                            }),
+                          ),
                           style: {
                             ...prev.style,
                             provinces: {
@@ -335,16 +319,11 @@ export function NodesInspector({
                       value={prov.homePower ?? ''}
                       onChange={(e) => {
                         const homePower = e.target.value || null;
-                        onCommitDraft((prev) => ({
-                          ...prev,
-                          nodes: {
-                            ...prev.nodes,
-                            provinces: {
-                              ...prev.nodes.provinces,
-                              [selectedProvinceId]: { ...prov, homePower },
-                            },
-                          },
-                        }));
+                        onCommitDraft((prev) =>
+                          updateProvinceInDraft(prev, selectedProvinceId, {
+                            homePower,
+                          }),
+                        );
                       }}
                     >
                       <option value="">Neutral SC</option>
@@ -370,21 +349,16 @@ export function NodesInspector({
                             aria-label={`Remove coast ${c}`}
                             onClick={() =>
                               onCommitDraft(
-                                (prev) => ({
-                                  ...prev,
-                                  nodes: {
-                                    ...prev.nodes,
-                                    provinces: {
-                                      ...prev.nodes.provinces,
-                                      [selectedProvinceId]: {
-                                        ...prov,
-                                        coasts: prov.coasts.filter(
-                                          (x) => x !== c,
-                                        ),
-                                      },
-                                    },
-                                  },
-                                }),
+                                (prev) =>
+                                  updateProvinceInDraft(
+                                    prev,
+                                    selectedProvinceId,
+                                    (existing) => ({
+                                      coasts: existing.coasts.filter(
+                                        (x) => x !== c,
+                                      ),
+                                    }),
+                                  ),
                                 { syncEdges: true },
                               )
                             }
@@ -415,19 +389,14 @@ export function NodesInspector({
                             return;
                           }
                           onCommitDraft(
-                            (prev) => ({
-                              ...prev,
-                              nodes: {
-                                ...prev.nodes,
-                                provinces: {
-                                  ...prev.nodes.provinces,
-                                  [selectedProvinceId]: {
-                                    ...prov,
-                                    coasts: [...prov.coasts, code],
-                                  },
-                                },
-                              },
-                            }),
+                            (prev) =>
+                              updateProvinceInDraft(
+                                prev,
+                                selectedProvinceId,
+                                (existing) => ({
+                                  coasts: [...existing.coasts, code],
+                                }),
+                              ),
                             { syncEdges: true },
                           );
                           setNewCoast('');

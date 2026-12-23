@@ -8,6 +8,7 @@ from domain.game_state import GameState
 from domain.ids import DEFAULT_MAP_ID
 from domain.requests import SandboxRewindRequest, ScenarioRequest, SetPowerRequest
 from engine.order_utils import (
+    bump_revisions,
     refresh_diagnostics_and_simulation,
     reset_foreign_orders,
 )
@@ -59,6 +60,30 @@ from storage.store import (
 router = APIRouter(tags=["Sandbox"])
 
 
+def _populate_private_sandbox(
+    sandbox_id: str,
+    match: GameState,
+    power: PowerId,
+    current_user: AuthUser | None,
+    *,
+    prev_state: GameState | None = None,
+) -> GameState:
+    sandbox = match.model_copy(deep=True)
+    sandbox.admin_log = sanitize_admin_log(match, viewer_ack_ids(current_user))
+    sandbox.game_id = sandbox_id
+    sandbox.active_power = power
+    sandbox.timer = None  # The match keeps the real clock, and a copy must never run out
+    if prev_state is not None:
+        bump_revisions(sandbox, prev_state)
+    reset_foreign_orders(sandbox, power)
+    GAMES[sandbox_id] = sandbox
+    set_loaded_phase_state(sandbox_id, phase_count=0, history=[])
+    PRIVATE_SANDBOXES[sandbox_id] = (match.game_id, power)
+    PRIVATE_SANDBOX_TURNS[sandbox_id] = (match.season, match.year, match.phase)
+    refresh_diagnostics_and_simulation(sandbox)
+    return sandbox
+
+
 def open_private_sandbox(
     match: GameState,
     power: PowerId,
@@ -75,19 +100,8 @@ def open_private_sandbox(
             evict_game(sandbox_id)
 
     sandbox_id = f"sbx_{uuid.uuid4().hex[:8]}"
-    sandbox = match.model_copy(deep=True)
-    sandbox.admin_log = sanitize_admin_log(match, viewer_ack_ids(current_user))
-    sandbox.game_id = sandbox_id
-    sandbox.active_power = power
-    sandbox.timer = None  # The match keeps the real clock, and a copy must never run out
-    reset_foreign_orders(sandbox, power)
-    GAMES[sandbox_id] = sandbox
-    set_loaded_phase_state(sandbox_id, phase_count=0, history=[])
     SANDBOX_CHECKPOINTS[sandbox_id] = None
-    PRIVATE_SANDBOXES[sandbox_id] = (match.game_id, power)
-    PRIVATE_SANDBOX_TURNS[sandbox_id] = match_turn
-    refresh_diagnostics_and_simulation(sandbox)
-    return sandbox
+    return _populate_private_sandbox(sandbox_id, match, power, current_user)
 
 
 async def close_private_sandbox(sandbox: GameState) -> GameState:
@@ -130,8 +144,7 @@ async def enter_sandbox_mode(
     if branch is not None and branch[0] == origin_turn:
         branch_state = branch[1].model_copy(deep=True)
         branch_state.active_power = req.power
-        branch_state.state_revision = max(branch_state.state_revision, game.state_revision) + 1
-        branch_state.board_revision = max(branch_state.board_revision, game.board_revision) + 1
+        bump_revisions(branch_state, game)
         GAMES[gid] = branch_state
         replace_all_phases(gid, [snap.model_copy(deep=True) for snap in branch[2]])
         game = branch_state
@@ -181,8 +194,7 @@ async def exit_sandbox_mode(
         )
         restored = checkpoint.model_copy(deep=True)
         restored.active_power = req.power
-        restored.state_revision = max(restored.state_revision, game.state_revision) + 1
-        restored.board_revision = max(restored.board_revision, game.board_revision) + 1
+        bump_revisions(restored, game)
         GAMES[gid] = restored
         game = restored
         SANDBOX_CHECKPOINTS[gid] = None
@@ -226,58 +238,46 @@ async def rewind_hypothetical_turn(
 ):
     game = await resolve_game(game_id)
     gid = game.game_id
-    if gid in PRIVATE_SANDBOXES:
+    is_private = gid in PRIVATE_SANDBOXES
+    if is_private:
         match_id, power = PRIVATE_SANDBOXES[gid]
         require_own_seat(match_id, power, current_user)
-
-        async with adjudication_lock(gid):
-            current = GAMES.get(gid, game)
-            history_stack = GAME_HISTORY.get(gid, [])
-            if req.snapshot_index < 0 or req.snapshot_index >= len(history_stack):
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Invalid hypothetical snapshot index {req.snapshot_index}.",
-                )
-            restored = history_stack[req.snapshot_index].model_copy(deep=True)
-            truncate_phases_from(gid, req.snapshot_index)
-            restored.game_id = gid
-            restored.active_power = power
-            restored.timer = None
-            restored.finalized_powers = []
-            restored.draw_proposal = None
-            restored.admin_log = list(current.admin_log)
-            restored.state_revision = max(restored.state_revision, current.state_revision) + 1
-            restored.board_revision = max(restored.board_revision, current.board_revision) + 1
-            GAMES[gid] = restored
-            refresh_diagnostics_and_simulation(restored)
-            return with_sanitized_admin_log(restored, current_user)
-
-    reject_on_multiplayer_match(gid)
-    require_saved_sandbox_owner(gid, current_user)
-    reject_if_not_started(game)
+    else:
+        reject_on_multiplayer_match(gid)
+        require_saved_sandbox_owner(gid, current_user)
+        reject_if_not_started(game)
 
     async with adjudication_lock(gid):
         current = GAMES.get(gid, game)
-        history_stack = await ensure_history_loaded(gid)
+        history_stack = (
+            GAME_HISTORY.get(gid, []) if is_private else await ensure_history_loaded(gid)
+        )
         if req.snapshot_index < 0 or req.snapshot_index >= len(history_stack):
+            label = "hypothetical" if is_private else "sandbox"
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid sandbox snapshot index {req.snapshot_index}.",
+                detail=f"Invalid {label} snapshot index {req.snapshot_index}.",
             )
         restored = history_stack[req.snapshot_index].model_copy(deep=True)
         truncate_phases_from(gid, req.snapshot_index)
-        if restored.phase == "Admin":
-            restore_admin_snapshot(restored)
         restored.game_id = gid
         restored.finalized_powers = []
         restored.draw_proposal = None
-        keep_match_fields(restored, current)
+        if is_private:
+            restored.active_power = power
+            restored.timer = None
+        else:
+            if restored.phase == "Admin":
+                restore_admin_snapshot(restored)
+            keep_match_fields(restored, current)
         restored.admin_log = list(current.admin_log)
-        restored.state_revision = max(restored.state_revision, current.state_revision) + 1
-        restored.board_revision = max(restored.board_revision, current.board_revision) + 1
-        clear_ephemeral_sandboxes_for(gid)
+        bump_revisions(restored, current)
         GAMES[gid] = restored
-        await publish_game_state(restored, lobby=True)
+        if is_private:
+            refresh_diagnostics_and_simulation(restored)
+        else:
+            clear_ephemeral_sandboxes_for(gid)
+            await publish_game_state(restored, lobby=True)
         return with_sanitized_admin_log(restored, current_user)
 
 
@@ -305,19 +305,7 @@ async def reset_hypothetical_branch(
 
     async with adjudication_lock(gid):
         current = GAMES.get(gid, game)
-        sandbox = match.model_copy(deep=True)
-        sandbox.admin_log = sanitize_admin_log(match, viewer_ack_ids(current_user))
-        sandbox.game_id = gid
-        sandbox.active_power = power
-        sandbox.timer = None
-        sandbox.state_revision = max(sandbox.state_revision, current.state_revision) + 1
-        sandbox.board_revision = max(sandbox.board_revision, current.board_revision) + 1
-        reset_foreign_orders(sandbox, power)
-        GAMES[gid] = sandbox
-        set_loaded_phase_state(gid, phase_count=0, history=[])
-        PRIVATE_SANDBOX_TURNS[gid] = (match.season, match.year, match.phase)
-        refresh_diagnostics_and_simulation(sandbox)
-        return sandbox
+        return _populate_private_sandbox(gid, match, power, current_user, prev_state=current)
 
 
 @router.post(
@@ -370,4 +358,4 @@ async def load_scenario(
     new_game.board_revision = current.board_revision + 1
     GAMES[gid] = new_game
     await publish_game_state(GAMES[gid], refresh=False, lobby=True)
-    return GAMES[gid]
+    return with_sanitized_admin_log(GAMES[gid], current_user)

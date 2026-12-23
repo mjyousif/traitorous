@@ -164,6 +164,30 @@ export function renameProvinceInDraft(
   };
 }
 
+export function updateProvinceInDraft(
+  prev: StudioDraft,
+  provinceId: string,
+  patch:
+    | Partial<StudioDraft['nodes']['provinces'][string]>
+    | ((
+        prov: StudioDraft['nodes']['provinces'][string],
+      ) => Partial<StudioDraft['nodes']['provinces'][string]>),
+): StudioDraft {
+  const existing = prev.nodes.provinces[provinceId];
+  if (!existing) return prev;
+  const resolved = typeof patch === 'function' ? patch(existing) : patch;
+  return {
+    ...prev,
+    nodes: {
+      ...prev.nodes,
+      provinces: {
+        ...prev.nodes.provinces,
+        [provinceId]: { ...existing, ...resolved },
+      },
+    },
+  };
+}
+
 export function applyMarkerPositionInDraft(
   prev: StudioDraft,
   provinceId: string,
