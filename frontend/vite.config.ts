@@ -77,6 +77,7 @@ const ISOLATED_MOCK_TESTS = [
   'src/components/notifications/NotificationsPage.test.tsx',
   'src/components/profile/UserProfilePage.test.tsx',
   'src/components/search/SearchCommandModal.test.tsx',
+  'src/components/tools/PressSection.drafts.test.tsx',
   'src/components/tools/PressSection.rules.test.tsx',
   'src/components/tools/PressSection.test.tsx',
   'src/components/waitingRoom/WaitingRoomChat.test.tsx',
