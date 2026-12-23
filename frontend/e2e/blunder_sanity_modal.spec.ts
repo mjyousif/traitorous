@@ -4,9 +4,16 @@
 // @order 3
 // @description Tactical blunder diagnostics, illegal order detection, and pre-finalization sanity check modal; and the INFO note on supporting another power's unit, which never reveals that unit's order.
 import { test, expect } from './fixtures';
-import { postOrder, ScenarioRecorder } from './helpers';
+import { PHONE, postOrder, ScenarioRecorder } from './helpers';
 import { createSandbox, openSandbox } from './sandbox';
-import { createMatch, openMatch, type Player, postSeatOrder } from './match';
+import {
+  api,
+  createMatch,
+  openMatch,
+  type Player,
+  postSeatOrder,
+  signInAs,
+} from './match';
 
 // A run's own players: a reused local server still holds the games of earlier runs.
 const RUN_TAG = Date.now().toString(36);
@@ -155,6 +162,75 @@ test.describe('Scenario 03: Tactical Blunder Detection & Sanity Check Modal', ()
       throw err;
     }
   });
+
+  for (const { size, options } of [
+    { size: 'desktop', options: { viewport: { width: 1440, height: 900 } } },
+    { size: 'phone', options: PHONE },
+  ]) {
+    test(`the browser's Back button closes open dialogs (${size})`, async ({ browser }) => {
+      const recorder = new ScenarioRecorder('back_closes_dialogs');
+      const context = await browser.newContext(options);
+      const page = await context.newPage();
+      recorder.attachListeners(page);
+
+      try {
+        // A player of its own per size, so the match is the only one on their homepage.
+        const player: Player = {
+          id: `local_blunder_back_${size}_${RUN_TAG}`,
+          email: `blunder.back.${size}@example.com`,
+          name: 'Bruno',
+          power: 'FRANCE',
+        };
+        const gameId = await createMatch(`Back button ${size}`, player, [ENGLAND]);
+        for (const origin of ['PAR', 'MAR']) {
+          await postSeatOrder(player, gameId, {
+            unit_id: `FRA_A_${origin}`,
+            unit_type: 'A',
+            origin,
+            order_type: 'MOVE',
+            target: 'BUR',
+          });
+        }
+        await signInAs(page, player);
+        await page.goto('/');
+        const hero = page.getByTestId('my-game-card').first();
+        await hero.click();
+        await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+
+        // Back with the finalize check open: the lobby, with no dialog and nothing locked.
+        const finalizeBtn = page.locator('[data-testid="btn-finalize-orders"]:visible').first();
+        const modal = page.getByTestId('sanity-check-modal');
+        await finalizeBtn.click();
+        await expect(modal).toBeVisible();
+        await recorder.recordStep(page, `01_${size}_finalize_check_open`);
+        await page.goBack();
+        await expect(hero).toBeVisible();
+        await expect(modal).toHaveCount(0);
+        const state = await api(player, `/api/game?game_id=${gameId}&power=FRANCE`);
+        expect(state.finalized_powers ?? []).not.toContain('FRANCE');
+        await recorder.recordStep(page, `02_${size}_lobby_after_back`);
+
+        // Forward returns to the match, still without it, and Display Settings goes the same way.
+        await page.goForward();
+        await expect(finalizeBtn).toBeVisible();
+        await expect(modal).toHaveCount(0);
+        await page.getByTestId('account-menu-trigger').click();
+        await page.getByTestId('account-menu-display-settings').click();
+        const settings = page.getByTestId('display-settings-modal');
+        await expect(settings).toBeVisible();
+        await page.goBack();
+        await expect(hero).toBeVisible();
+        await expect(settings).toHaveCount(0);
+
+        recorder.finalize('PASSED');
+      } catch (err) {
+        recorder.finalize('FAILED');
+        throw err;
+      } finally {
+        await context.close();
+      }
+    });
+  }
 
   test('shows info badge for foreign support without leaking foreign orders', async ({ page }) => {
     const recorder = new ScenarioRecorder('foreign_support');

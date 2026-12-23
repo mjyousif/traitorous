@@ -279,6 +279,51 @@ describe('useMatchActions: finalize', () => {
     expect(result.current.sanityModalOpen).toBe(false);
   });
 
+  it('the modal closes when the player leaves the board', async () => {
+    const warned = reply(200, {
+      state: state(),
+      requires_confirmation: true,
+      issues: [ISSUE],
+    });
+    for (const away of [
+      { viewMode: 'lobby' as const },
+      { activeGameId: 'mp_2' },
+    ]) {
+      supabase.authedFetch.mockResolvedValueOnce(warned);
+      const { result, rerender } = renderActions();
+      await act(() => result.current.handleFinalizeClick());
+      expect(result.current.sanityModalOpen).toBe(true);
+      rerender(makeOptions(away));
+      expect(result.current.sanityModalOpen).toBe(false);
+    }
+  });
+
+  it('a warning that arrives after the player left the board opens nothing', async () => {
+    let answer: (res: Response) => void = () => {};
+    supabase.authedFetch.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result, rerender } = renderActions();
+    let finalized: Promise<void> = Promise.resolve();
+    act(() => {
+      finalized = result.current.handleFinalizeClick();
+    });
+    rerender(makeOptions({ viewMode: 'lobby' }));
+    await act(async () => {
+      answer(
+        reply(200, {
+          state: state(),
+          requires_confirmation: true,
+          issues: [ISSUE],
+        }),
+      );
+      await finalized;
+    });
+    expect(result.current.sanityModalOpen).toBe(false);
+  });
+
   it('unlocks the real orders, then refreshes the lobby', async () => {
     const next = state({ season: 'Fall' });
     supabase.authedFetch.mockResolvedValue(reply(200, next));

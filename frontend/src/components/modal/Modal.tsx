@@ -40,7 +40,8 @@ interface ModalProps {
   phone?: ModalPhoneFit;
   /** A click on the dimmed area outside the card. */
   onBackdropClick?: () => void;
-  /** Called when pressing Escape while this modal is the topmost dismissible modal. */
+  /** Called when pressing Escape while this modal is the topmost dismissible modal, and on the
+   * browser's Back or Forward, which leaves the page the dialog belongs to. */
   onEscape?: () => void;
   /** Keep clicks inside the card from reaching the page behind it. Defaults to `true` when
    * there is an `onBackdropClick`, which the click would otherwise trigger. */
@@ -88,6 +89,15 @@ export const Modal: React.FC<ModalProps> = ({
         window.removeEventListener('keydown', handleWindowEscape, true);
       }
     };
+  }, [hasEscape]);
+
+  useEffect(() => {
+    if (!hasEscape) return;
+    const dismiss = () => onEscapeRef.current?.();
+    // Captured, so it runs before `useGameRoute` follows the address: a confirmation asked
+    // while leaving must not be the one dismissed.
+    window.addEventListener('popstate', dismiss, true);
+    return () => window.removeEventListener('popstate', dismiss, true);
   }, [hasEscape]);
 
   return (

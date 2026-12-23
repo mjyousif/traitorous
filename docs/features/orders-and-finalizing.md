@@ -87,7 +87,7 @@ flowchart TD
     R -- no --> W["wait; others see who is left"]
 ```
 
-- **The sanity check.** If anything but notes remains, the server answers `requires_confirmation` with the issues, and the client opens the sanity check dialog. **Fix Order** jumps to the unit; **Finalize Anyway** sends the request again with `force: true`.
+- **The sanity check.** If anything but notes remains, the server answers `requires_confirmation` with the issues, and the client opens the sanity check dialog. **Fix Order** jumps to the unit; **Finalize Anyway** sends the request again with `force: true`. The dialog belongs to the board: leaving it (the browser's Back button included) closes the dialog, and an answer that arrives after the player left does not open it.
 - **A Setup turn** (a game whose players pick their starting forces) fills any undecided build slot with the centre's usual unit before finalizing, so only an explicit Waive leaves a home centre empty ([New Game](new-game.md)).
 - **Unlock** (`POST /api/unfinalize`) takes the power back out of `finalized_powers` so the player can keep editing.
 - **Who has finalized is public**: the standings and the clock popover show it, but never what was ordered.
