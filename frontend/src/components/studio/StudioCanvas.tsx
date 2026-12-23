@@ -16,6 +16,7 @@ import type {
 } from '../../utils/studio/studioTypes';
 import { InlineSvg } from '../ui/InlineSvg';
 import type { DragTarget } from './hooks/useStudioCanvas';
+import { useStudioWheel } from './hooks/useStudioWheel';
 import styles from './StudioCanvas.module.css';
 import { StudioCanvasOverlays } from './StudioCanvasOverlays';
 
@@ -117,6 +118,8 @@ export function StudioCanvas({
   const { theme } = draft.style;
   const useNative = theme.renderNativeBorders ?? !liveMapPack.art.foreground;
 
+  useStudioWheel(svgRef, onZoomBy);
+
   // In the capture phase, because markers stop the event: a drag then ends
   // wherever the button is released.
   const capturePointer = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -163,10 +166,6 @@ export function StudioCanvas({
         onPointerMove={onSvgPointerMove}
         onPointerUp={onSvgPointerUp}
         onPointerCancel={onSvgPointerUp}
-        onWheel={(e) => {
-          e.preventDefault();
-          onZoomBy(e.deltaY < 0 ? 0.15 : -0.15);
-        }}
       >
         <defs>
           <pattern

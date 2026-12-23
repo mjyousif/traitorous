@@ -144,7 +144,7 @@ export function useStudioCanvas({
       setZoom((prev) => {
         const next = Math.max(
           0.4,
-          Math.min(4, Number((prev + delta).toFixed(2))),
+          Math.min(4, Number((prev + delta).toFixed(4))),
         );
         setPan((p) => {
           const clamped = clampCamera({ x: p.x, y: p.y, zoom: next }, bounds);

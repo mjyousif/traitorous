@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAegeanStarterDraft } from '../../utils/studio/studioTemplates';
 import { buildStudioPreviewPack } from './hooks/studioPreviewPack';
@@ -24,7 +25,7 @@ function renderCanvas(overrides: Partial<StudioCanvasProps> = {}) {
       labels: true,
     },
     onToggleLayer: vi.fn(),
-    svgRef: { current: null },
+    svgRef: createRef<SVGSVGElement>(),
     zoom: 1,
     pan: { x: 0, y: 0 },
     edgeSourceId: null,
@@ -57,5 +58,35 @@ describe('StudioCanvas pointer drags', () => {
     const { props, svg } = renderCanvas();
     fireEvent.pointerCancel(svg);
     expect(props.onSvgPointerUp).toHaveBeenCalled();
+  });
+});
+
+describe('StudioCanvas wheel zoom', () => {
+  const wheel = (svg: Element, init: WheelEventInit) => {
+    const event = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    svg.dispatchEvent(event);
+    return event;
+  };
+
+  it('ignores a sideways swipe without scrolling the page', () => {
+    const { props, svg } = renderCanvas();
+    const event = wheel(svg, { deltaX: 30, deltaY: 0 });
+    expect(props.onZoomBy).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('steps by the size of the delta, at most one notch', () => {
+    const { props, svg } = renderCanvas();
+    wheel(svg, { deltaY: 100 });
+    wheel(svg, { deltaY: -10 });
+    wheel(svg, { deltaY: -900 });
+    const steps = vi.mocked(props.onZoomBy).mock.calls.map(([d]) => d);
+    expect(steps[0]).toBeCloseTo(-0.15);
+    expect(steps[1]).toBeCloseTo(0.015);
+    expect(steps[2]).toBeCloseTo(0.15);
   });
 });
