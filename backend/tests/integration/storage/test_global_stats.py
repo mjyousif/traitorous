@@ -7,7 +7,7 @@ import pytest
 from api.stats import GLOBAL_STATS_CACHE
 from services.turn_service import execute_adjudication
 from storage.game_results import DETACHED_RESULTS, RESULTS_BY_GAME
-from storage.store import GAMES
+from storage.store import GAMES, delete_game_everywhere
 from tests.integration.api.helpers import _put_game_one_center_from_a_solo
 from tests.integration.storage.helpers import (
     BOB,
@@ -93,8 +93,7 @@ def test_a_new_win_or_a_rollback_refreshes_the_cached_page(supabase):
 
 def test_a_deleted_games_numbers_stay(supabase):
     games = [_won_match() for _ in range(3)]
-    res = client.delete(f"/api/games/{games[0]}", headers=_rollback_headers())
-    assert res.status_code == 200, res.text
+    assert asyncio.run(delete_game_everywhere(games[0])) is True
     assert _page()["games"] == 3
 
 
@@ -119,7 +118,7 @@ def test_with_persistence_off_the_page_adds_up_the_records_in_memory():
     games = [_won_match() for _ in range(3)]
     assert _page()["games"] == 3
 
-    assert client.delete(f"/api/games/{games[0]}", headers=_rollback_headers()).status_code == 200
+    assert asyncio.run(delete_game_everywhere(games[0])) is True
     assert len(DETACHED_RESULTS) == 1
     assert _page()["games"] == 3
 

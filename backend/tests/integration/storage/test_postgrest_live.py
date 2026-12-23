@@ -23,6 +23,7 @@ from storage.phases import (
 from storage.press import clear_press_tracking
 from storage.store import (
     GAMES,
+    delete_game_everywhere,
     evict_game,
 )
 from storage.supabase import GAME_DB_IDS
@@ -452,8 +453,7 @@ def test_full_normalized_lifecycle_against_live_postgrest(live_postgrest, monkey
     assert gid not in asyncio.run(load_overdue_game_ids("2030-01-01T00:00:00+00:00"))
 
     # 9. DELETE game cascades cleanly across all child tables.
-    del_res = api.delete(f"/api/games/{gid}", headers=_rollback_headers())
-    assert del_res.status_code == 200
+    assert asyncio.run(delete_game_everywhere(gid)) is True
     assert gid not in GAMES
 
     with httpx.Client(timeout=10.0) as raw:

@@ -270,6 +270,8 @@ class FakeSupabase:
         return {uid: self.profiles[uid] for uid in user_ids if uid in self.profiles}
 
     async def delete(self, game_id, client=None):
+        if self.writes_fail:
+            return False
         self.rows.pop(game_id, None)
         self.participants.pop(game_id, None)
         self.phases.pop(game_id, None)

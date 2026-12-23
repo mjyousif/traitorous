@@ -14,7 +14,13 @@ from storage.game_results import (
     has_pending_result,
 )
 from storage.phases import STATS_CACHE
-from storage.store import GAMES, UNSAVED_GAMES, has_unsaved_work, persist_game
+from storage.store import (
+    GAMES,
+    UNSAVED_GAMES,
+    delete_game_everywhere,
+    has_unsaved_work,
+    persist_game,
+)
 from tests.integration.api.helpers import _put_game_one_center_from_a_solo
 from tests.integration.storage.helpers import (
     BOB,
@@ -107,8 +113,8 @@ def test_deleting_a_won_game_keeps_its_record_detached(supabase):
     _win(game_id)
     [row] = supabase.results_for(game_id)
 
-    res = client.delete(f"/api/games/{game_id}", headers=_rollback_headers())
-    assert res.status_code == 200, res.text
+    assert client.delete(f"/api/games/{game_id}", headers=_rollback_headers()).status_code == 409
+    assert asyncio.run(delete_game_everywhere(game_id)) is True
     assert game_id not in supabase.rows
     assert supabase.results_for(game_id) == []
     assert row["game_id"] is None
@@ -210,7 +216,7 @@ def test_with_persistence_off_records_live_in_memory_through_the_whole_cycle():
 
     _win(game_id)
     record = RESULTS_BY_GAME[game_id]
-    assert client.delete(f"/api/games/{game_id}", headers=_rollback_headers()).status_code == 200
+    assert asyncio.run(delete_game_everywhere(game_id)) is True
     assert game_id not in RESULTS_BY_GAME
     assert DETACHED_RESULTS[-1] is record
 

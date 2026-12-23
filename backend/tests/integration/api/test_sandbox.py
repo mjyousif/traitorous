@@ -190,10 +190,14 @@ def test_each_player_has_their_own_sandbox():
 
 
 def test_deleting_a_match_removes_its_sandboxes():
+    import asyncio
+
+    from storage.store import delete_game_everywhere
+
     game_id = _seated_game()
     sandbox_id = _enter_sandbox(game_id)["game_id"]
 
-    assert client.delete(f"/api/games/{game_id}", headers=_auth_headers()).status_code == 200
+    assert asyncio.run(delete_game_everywhere(game_id)) is True
 
     assert sandbox_id not in GAMES
     assert (

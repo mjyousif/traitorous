@@ -239,20 +239,26 @@ async def release_seat(
             action=f"vacate {req.power}",
         )
 
-    leaving_powers: list[PowerId] = []
+    removed: list[tuple[PowerId, GameParticipant]] = []
     for p_key, part in list(summary.participants.items()):
         if part.user_id == effective_user_id and (req.power is None or part.power == req.power):
-            leaving_powers.append(part.power)
+            removed.append((p_key, part))
             del summary.participants[p_key]
 
-    if not leaving_powers:
+    if not removed:
         raise HTTPException(
             status_code=400, detail="User is not an active participant in this game."
         )
 
     leaver_is_host = is_creator(summary, effective_user_id)
     if len(summary.participants) == 0 and leaver_is_host:
-        await delete_game_everywhere(game_id)
+        if not await delete_game_everywhere(game_id):
+            for p_key, part in removed:
+                summary.participants[p_key] = part
+            raise HTTPException(
+                status_code=503,
+                detail="Could not delete this lobby right now. Please try again.",
+            )
         await broadcast_lobby_update()
         return GameBootstrapResponse(state=game_state, provinces=topo.provinces, summary=None)
 

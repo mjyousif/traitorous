@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from domain.game_state import GameState, MultiplayerGameSummary
 from fastapi.testclient import TestClient
 from main import app
@@ -19,6 +20,7 @@ from tests.integration.storage.helpers import (
     _create_game,
     _join,
     _restart_container,
+    _rollback_headers,
 )
 
 client = TestClient(app)
@@ -201,6 +203,36 @@ def test_delete_is_refused_when_the_owner_cannot_be_checked(supabase):
     supabase.reads_fail = True
 
     assert client.delete(f"/api/games/{game_id}").status_code == 503
+    assert game_id in supabase.rows
+
+
+@pytest.mark.waiting_room
+def test_delete_game_returns_503_and_keeps_game_when_db_delete_fails(supabase):
+    game_id = _create_game()
+    supabase.writes_fail = True
+
+    res = client.delete(f"/api/games/{game_id}", headers=_rollback_headers())
+    assert res.status_code == 503
+    assert game_id in GAMES
+    assert game_id in GAME_SUMMARIES
+    assert game_id in supabase.rows
+    listed = {g["game_id"] for g in client.get("/api/games").json()}
+    assert game_id in listed
+
+
+@pytest.mark.waiting_room
+def test_release_last_seat_returns_503_and_restores_seat_when_db_delete_fails(supabase):
+    game_id = _create_game("FRANCE")
+    supabase.writes_fail = True
+
+    res = client.post(
+        f"/api/games/{game_id}/release-seat",
+        json={"power": "FRANCE"},
+        headers=_rollback_headers(),
+    )
+    assert res.status_code == 503
+    assert game_id in GAMES
+    assert "FRANCE" in GAME_SUMMARIES[game_id].participants
     assert game_id in supabase.rows
 
 

@@ -107,7 +107,7 @@ def test_delete_game_api_endpoint():
     GAME_SUMMARIES[gid] = MultiplayerGameSummary(
         game_id=gid,
         name="Lobby To Delete",
-        status="waiting",
+        status="pregame",
         season="Spring",
         year=1901,
         phase="Movement",

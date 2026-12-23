@@ -19,6 +19,7 @@ The order matters:
 Stats records (`game_results`) hold no user ids, so they are untouched.
 """
 
+import logging
 from dataclasses import dataclass
 
 from domain.game_state import GameState, MultiplayerGameSummary
@@ -46,6 +47,8 @@ from storage.store import (
 )
 from storage.supabase import SupabaseUnavailable
 from ws.connection_manager import broadcast_lobby_update, manager
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -142,8 +145,11 @@ async def _vacate_live_match(
     _evict_seat_sandboxes(gid, powers)
 
     if not summary.participants:
-        await delete_game_everywhere(gid)
-        return False
+        if await delete_game_everywhere(gid):
+            return False
+        logger.warning(
+            "Could not delete empty match '%s' during account deletion for %s.", gid, user_id
+        )
     if pregame:
         # Only a host ever starts a game, so the waiting room needs a new one.
         waiting_room.pass_host_on(summary)
@@ -198,8 +204,12 @@ async def delete_account(user_id: str) -> DeletionTally:
     for game, summary in games:
         gid = game.game_id
         if summary.is_sandbox and is_creator(summary, user_id):
-            await delete_game_everywhere(gid)
-            tally.deleted_games += 1
+            if await delete_game_everywhere(gid):
+                tally.deleted_games += 1
+            else:
+                logger.warning(
+                    "Could not delete sandbox '%s' during account deletion for %s.", gid, user_id
+                )
         elif is_game_over(game) or summary.status == "completed":
             await _detach_finished_game(game, summary, user_id)
             tally.detached_games += 1
