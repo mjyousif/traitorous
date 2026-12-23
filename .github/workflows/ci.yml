@@ -71,6 +71,22 @@ jobs:
       - name: Check runtime dependency licences
         run: uv run --locked --no-dev python scripts/check_licenses.py check
 
+  terraform-check:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.9.8'
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
   backend-tests:
     name: Backend Tests (Pytest)
     runs-on: ubuntu-latest
