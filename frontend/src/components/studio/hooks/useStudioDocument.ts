@@ -46,6 +46,10 @@ export function useStudioDocument({
   const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);
   const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
+  // A save compares these to see what happened while it ran: `editRef` counts
+  // changes to the draft, `documentRef` counts replacements by another map.
+  const editRef = useRef(0);
+  const documentRef = useRef(0);
   // The run of same-key commits in progress; anything else ends it.
   const coalesceRef = useRef<{ key: string; at: number } | null>(null);
   const endCoalesce = useCallback(() => {
@@ -91,6 +95,7 @@ export function useStudioDocument({
     useCallback(
       (forked: StudioDraft) => {
         endCoalesce();
+        documentRef.current += 1;
         setDraft(forked);
         setUndoStack([]);
         setRedoStack([]);
@@ -114,6 +119,7 @@ export function useStudioDocument({
       } = {},
     ) => {
       const { recordUndo = true, syncEdges = false, coalesceKey } = options;
+      editRef.current += 1;
       const now = Date.now();
       const last = coalesceRef.current;
       const joinsRun =
@@ -158,6 +164,7 @@ export function useStudioDocument({
 
   const undo = useCallback(() => {
     endCoalesce();
+    editRef.current += 1;
     setUndoStack((stack) => {
       if (stack.length === 0) return stack;
       const previous = stack[stack.length - 1];
@@ -173,6 +180,7 @@ export function useStudioDocument({
 
   const redo = useCallback(() => {
     endCoalesce();
+    editRef.current += 1;
     setRedoStack((stack) => {
       if (stack.length === 0) return stack;
       const [next, ...rest] = stack;
@@ -227,6 +235,7 @@ export function useStudioDocument({
           cloneId ? { cloneAsId: cloneId } : {},
         );
         endCoalesce();
+        documentRef.current += 1;
         setDraft(loaded);
         syncBaselineFromDraft(loaded);
         setUndoStack([]);
@@ -263,6 +272,7 @@ export function useStudioDocument({
   const startTemplate = useCallback(
     (kind: 'blank' | 'aegean') => {
       endCoalesce();
+      documentRef.current += 1;
       setDraft(
         kind === 'blank'
           ? createBlankStarterDraft()
@@ -295,11 +305,25 @@ export function useStudioDocument({
       }
       endCoalesce();
       setSaving(true);
+      const sentEdit = editRef.current;
+      const sentDocument = documentRef.current;
       try {
         const updatedDraft = await persistStudioDraft(target);
-        setDraft(updatedDraft);
-        syncBaselineFromDraft(updatedDraft);
-        setDirty(false);
+        // Another map opened meanwhile is left alone.
+        if (documentRef.current === sentDocument) {
+          if (editRef.current === sentEdit) {
+            setDraft(updatedDraft);
+            setDirty(false);
+          } else {
+            // Keep the newer edits, still unsaved; take only what the save set.
+            setDraft((current) => ({
+              ...current,
+              meta: updatedDraft.meta,
+              isNewUnsaved: false,
+            }));
+          }
+          syncBaselineFromDraft(updatedDraft);
+        }
         void fetchLibrary();
         triggerToast?.(`Saved '${updatedDraft.manifest.name}'.`);
         return updatedDraft;
@@ -344,6 +368,7 @@ export function useStudioDocument({
     if (refuseWhileLoading()) return;
     setPublishing(true);
     try {
+      const sentDocument = documentRef.current;
       const ensured = dirty || draft.isNewUnsaved ? await saveDraft() : draft;
       if (!ensured) return;
       const res = await apiFetch(
@@ -356,8 +381,13 @@ export function useStudioDocument({
         return;
       }
       const data = await res.json();
-      setDraft((prev) => ({ ...prev, meta: { ...prev.meta, isPublic: true } }));
-      setServerReport(data.report);
+      if (documentRef.current === sentDocument) {
+        setDraft((prev) => ({
+          ...prev,
+          meta: { ...prev.meta, isPublic: true },
+        }));
+        setServerReport(data.report);
+      }
       invalidateMapPack(ensured.manifest.id);
       void fetchLibrary();
       triggerToast?.(`Published '${ensured.manifest.name}' to the Lobby!`);
@@ -440,8 +470,10 @@ export function useStudioDocument({
       fileOrSvg: File | { svgText: string; name?: string },
     ): Promise<ArtLayerRef | null> => {
       if (refuseWhileLoading()) return null;
+      const sentDocument = documentRef.current;
       const ensured = draft.isNewUnsaved ? await saveDraft() : draft;
-      if (!ensured) return null;
+      // Do not put this file on a map opened while the first save ran.
+      if (!ensured || documentRef.current !== sentDocument) return null;
       try {
         const { ref, inlineSvgText, rawPath } = await uploadStudioArt(
           ensured.manifest.id,

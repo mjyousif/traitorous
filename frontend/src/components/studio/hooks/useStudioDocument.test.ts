@@ -210,3 +210,56 @@ describe('useStudioDocument coalesced undo', () => {
     expect(result.current.draft.manifest.name).toBe('A');
   });
 });
+
+describe('useStudioDocument edits made during a save', () => {
+  async function startSave() {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetchMock.mockImplementation(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (init?.method === 'POST' && url.endsWith('/studio/maps')) {
+          const body = JSON.parse(String(init.body));
+          await gate;
+          return jsonResponse({ ...body, meta: realMapDetail().meta });
+        }
+        return jsonResponse({ myMaps: [], templates: [] });
+      },
+    );
+    const { result } = renderHook(() => useStudioDocument({}));
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => {
+      saving = result.current.saveDraft();
+    });
+    const finish = () =>
+      act(async () => {
+        release();
+        await saving;
+      });
+    return { result, finish };
+  }
+
+  it('keeps them and leaves the map unsaved', async () => {
+    const { result, finish } = await startSave();
+    act(() => {
+      result.current.commitDraft((prev) => ({
+        ...prev,
+        manifest: { ...prev.manifest, name: 'Typed meanwhile' },
+      }));
+    });
+    await finish();
+    expect(result.current.draft.manifest.name).toBe('Typed meanwhile');
+    expect(result.current.draft.isNewUnsaved).toBe(false);
+    expect(result.current.dirty).toBe(true);
+  });
+
+  it('leaves a map opened meanwhile untouched', async () => {
+    const { result, finish } = await startSave();
+    act(() => result.current.startTemplate('blank'));
+    const opened = result.current.draft;
+    await finish();
+    expect(result.current.draft).toBe(opened);
+  });
+});
