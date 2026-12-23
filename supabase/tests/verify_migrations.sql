@@ -29,13 +29,13 @@ declare
   name2 text;
   updated_count integer;
 begin
-  -- 1. OAuth / magic-link user without display_name must default to 'Envoy', never email prefix.
+  -- 1. OAuth / magic-link user without display_name must get a generated name, never email prefix.
   insert into auth.users (id, email, raw_user_meta_data)
   values (u1, 'real.person@gmail.com', '{"full_name": "Real Person"}'::jsonb);
 
   select display_name into name1 from public.profiles where id = u1;
-  if name1 is distinct from 'Envoy' then
-    raise exception 'Expected default display_name to be Envoy, got %', name1;
+  if name1 !~ '^Envoy [0-9]{4,}$' then
+    raise exception 'Expected default display_name to be a generated name, got %', name1;
   end if;
 
   -- 2. User who provided a display_name at signup keeps it.
@@ -149,7 +149,7 @@ begin
     raise exception 'Expected guest participant display_name to remain GuestPlayer, got %', parts -> 'ITALY';
   end if;
 
-  -- 5. Email-like/invalid display_name metadata must default to 'Envoy' and whitespace collapses.
+  -- 5. Email-like/invalid display_name metadata must get a generated name and whitespace collapses.
   declare
     u3 uuid := '33333333-3333-3333-3333-333333333333';
     u4 uuid := '44444444-4444-4444-4444-444444444444';
@@ -164,8 +164,8 @@ begin
     values (u3, 'secret.user@example.com', '{"display_name": "secret.user@example.com"}'::jsonb);
 
     select display_name into name3 from public.profiles where id = u3;
-    if name3 is distinct from 'Envoy' then
-      raise exception 'Expected email display_name metadata to default to Envoy, got %', name3;
+    if name3 !~ '^Envoy [0-9]{4,}$' then
+      raise exception 'Expected email display_name metadata to default to a generated name, got %', name3;
     end if;
 
     insert into auth.users (id, email, raw_user_meta_data)
@@ -180,16 +180,16 @@ begin
     values (u5, 'short@example.com', '{"display_name": "X"}'::jsonb);
 
     select display_name into name5 from public.profiles where id = u5;
-    if name5 is distinct from 'Envoy' then
-      raise exception 'Expected 1-char display_name metadata to default to Envoy, got %', name5;
+    if name5 !~ '^Envoy [0-9]{4,}$' then
+      raise exception 'Expected 1-char display_name metadata to default to a generated name, got %', name5;
     end if;
 
     insert into auth.users (id, email, raw_user_meta_data)
     values (u6, 'long@example.com', '{"display_name": "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}'::jsonb);
 
     select display_name into name6 from public.profiles where id = u6;
-    if name6 is distinct from 'Envoy' then
-      raise exception 'Expected >24-char display_name metadata to default to Envoy, got %', name6;
+    if name6 !~ '^Envoy [0-9]{4,}$' then
+      raise exception 'Expected >24-char display_name metadata to default to a generated name, got %', name6;
     end if;
   end;
 end
@@ -268,6 +268,8 @@ where attrelid = 'public.multiplayer_games'::regclass and attnum > 0;
 \i supabase/migrations/20261121000000_strip_emails_and_normalize_identities.sql
 \i supabase/migrations/20261125000000_normalize_games_phases_press.sql
 \i supabase/migrations/20261129000000_drop_legacy_multiplayer_games_columns.sql
+-- The replay above brought back an older sign-up trigger.
+\i supabase/migrations/20261223190000_unique_display_names.sql
 
 do $$
 declare
@@ -1532,5 +1534,85 @@ begin
 
   delete from public.multiplayer_games where id = gid;
   delete from auth.users where id = host_user;
+end
+$$;
+
+-- Display names are unique, ignoring case and spacing, and the old shared 'Envoy' is replaced.
+drop index public.idx_profiles_display_name_unique;
+
+do $$
+declare
+  ids uuid[] := array[
+    '10231023-1023-4023-8023-000000000001', '10231023-1023-4023-8023-000000000002',
+    '10231023-1023-4023-8023-000000000003', '10231023-1023-4023-8023-000000000004',
+    '10231023-1023-4023-8023-000000000005', '10231023-1023-4023-8023-000000000006',
+    '10231023-1023-4023-8023-000000000007', '10231023-1023-4023-8023-000000000008'
+  ]::uuid[];
+  names text[] := array[
+    'Cavour', 'CAVOUR', 'Cavour 2', 'cavour',
+    'Abcdefghijklmnopqrstuvwx', 'abcdefghijklmnopqrstuvwx', 'Envoy', 'Envoy'
+  ];
+begin
+  for i in 1..8 loop
+    insert into auth.users (id, email) values (ids[i], 'unique' || i || '@example.com');
+    update public.profiles
+    set display_name = names[i], created_at = '2026-01-01'::timestamptz + make_interval(days => i)
+    where id = ids[i];
+  end loop;
+end
+$$;
+
+\i supabase/migrations/20261223190000_unique_display_names.sql
+\i supabase/migrations/20261223190000_unique_display_names.sql
+
+do $$
+declare
+  got text[];
+  u1 uuid := '10231023-1023-4023-8023-000000000001';
+  u2 uuid := '10231023-1023-4023-8023-000000000002';
+  e1 uuid := '10231023-1023-4023-8023-000000000007';
+  e2 uuid := '10231023-1023-4023-8023-000000000008';
+  newcomer uuid := '10231023-1023-4023-8023-000000000009';
+  new_name text;
+begin
+  select array_agg(display_name order by id) into got
+  from public.profiles where id::text like '10231023-%' and id not in (e1, e2);
+  if got is distinct from array[
+    'Cavour', 'CAVOUR 3', 'Cavour 2', 'cavour 4',
+    'Abcdefghijklmnopqrstuvwx', 'abcdefghijklmnopqrstuv 2'
+  ] then
+    raise exception 'Unexpected names after the clean-up: %', got;
+  end if;
+  select array_agg(display_name) into got from public.profiles where id in (e1, e2);
+  if got[1] = got[2] or got[1] !~ '^Envoy [0-9]{4,}$' or got[2] !~ '^Envoy [0-9]{4,}$' then
+    raise exception 'Expected each old Envoy to get its own name, got %', got;
+  end if;
+
+  -- A rename cannot take a name, in any case or spacing, even with the backend's role.
+  set local role service_role;
+  begin
+    update public.profiles set display_name = 'cAVOUR' where id = u2;
+    raise exception 'A taken display name was accepted';
+  exception when unique_violation then null;
+  end;
+  begin
+    update public.profiles set display_name = 'Cavour  2' where id = u2;
+    raise exception 'A taken display name with extra spaces was accepted';
+  exception when unique_violation then null;
+  end;
+  reset role;
+
+  -- An owner may change the case of their own name.
+  update public.profiles set display_name = 'CaVour' where id = u1;
+
+  -- Sign-up with a taken name succeeds under a generated name.
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (newcomer, 'newcomer@example.com', '{"display_name": " cavour "}'::jsonb);
+  select display_name into new_name from public.profiles where id = newcomer;
+  if new_name !~ '^Envoy [0-9]{4,}$' then
+    raise exception 'Expected a taken sign-up name to become a generated one, got %', new_name;
+  end if;
+
+  delete from auth.users where id::text like '10231023-%';
 end
 $$;

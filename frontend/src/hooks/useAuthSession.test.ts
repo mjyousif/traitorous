@@ -12,6 +12,8 @@ const supabase = vi.hoisted(() => ({
   subscribeToAuthChanges: vi.fn(),
 }));
 vi.mock('../lib/supabase', () => supabase);
+const profile = vi.hoisted(() => ({ loadOwnDisplayName: vi.fn() }));
+vi.mock('../lib/portraits', () => profile);
 
 const ALICE: AuthUser = {
   id: 'user-alice',
@@ -32,6 +34,8 @@ beforeEach(() => {
   listeners = new Set();
   recoveryListeners = new Set();
   unsubscribe = vi.fn();
+  profile.loadOwnDisplayName.mockReset();
+  profile.loadOwnDisplayName.mockResolvedValue(null);
   supabase.getInitialAuthUser.mockReset();
   supabase.getInitialAuthUser.mockResolvedValue(null);
   supabase.subscribeToAuthChanges.mockReset();
@@ -78,6 +82,37 @@ describe('useAuthSession: the signed-in user', () => {
     expect(result.current.authUser).toEqual(BOB);
     act(() => emit(null));
     expect(result.current.authUser).toBeNull();
+  });
+
+  it('shows the stored username when the session has another, and keeps it', async () => {
+    profile.loadOwnDisplayName.mockResolvedValue('Bob 2');
+    const { result } = renderHook(() => useAuthSession());
+    await waitFor(() => expect(listeners.size).toBe(1));
+
+    act(() => emit(BOB));
+    await waitFor(() =>
+      expect(result.current.authUser?.displayName).toBe('Bob 2'),
+    );
+    expect(result.current.authUser?.needsUsernameSetup).toBe(false);
+
+    act(() => emit({ ...BOB }));
+    expect(result.current.authUser?.displayName).toBe('Bob 2');
+    expect(profile.loadOwnDisplayName).toHaveBeenCalledTimes(1);
+
+    // A rename replaces it.
+    profile.loadOwnDisplayName.mockResolvedValue('Robert');
+    act(() => result.current.setAuthUser({ ...BOB, displayName: 'Robert' }));
+    expect(result.current.authUser?.displayName).toBe('Robert');
+  });
+
+  it('asks for a username when the chosen one was taken at sign-up', async () => {
+    profile.loadOwnDisplayName.mockResolvedValue('Envoy 4821');
+    supabase.getInitialAuthUser.mockResolvedValue(ALICE);
+    const { result } = renderHook(() => useAuthSession());
+    await waitFor(() =>
+      expect(result.current.authUser?.needsUsernameSetup).toBe(true),
+    );
+    expect(result.current.authUser?.displayName).toBe('Envoy 4821');
   });
 
   it('stops listening on unmount', async () => {

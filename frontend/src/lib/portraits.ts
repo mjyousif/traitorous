@@ -25,14 +25,25 @@ export async function saveAccountPortrait(
   }
 }
 
-/** The signed-in user's stored `avatar_url`, or null. */
-export async function loadOwnAvatarUrl(): Promise<string | null> {
+/** The signed-in user's stored profile, or null when it cannot be read. */
+async function loadOwnProfile(): Promise<{
+  avatar_url?: string | null;
+  display_name?: string;
+} | null> {
   try {
     const res = await apiFetch('/users/me/profile');
-    if (!res.ok) return null;
-    const body = (await res.json()) as { avatar_url?: string | null };
-    return body.avatar_url ?? null;
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   }
+}
+
+/** The signed-in user's stored `avatar_url`, or null. */
+export async function loadOwnAvatarUrl(): Promise<string | null> {
+  return (await loadOwnProfile())?.avatar_url ?? null;
+}
+
+/** The username other players see for the signed-in user, or null when it cannot be read. */
+export async function loadOwnDisplayName(): Promise<string | null> {
+  return (await loadOwnProfile())?.display_name || null;
 }

@@ -3,12 +3,14 @@
 import asyncio
 import os
 from unittest.mock import AsyncMock, patch
+from urllib.parse import unquote
 
 import httpx
 import pytest
 from domain.game_state import GameParticipant
 from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
 from storage.supabase import (
+    DisplayNameTaken,
     SupabaseRateLimited,
     SupabaseUnavailable,
     build_summary_from_row,
@@ -19,6 +21,7 @@ from storage.supabase import (
     send_password_reset_for_identifier,
     serialize_participant_for_rpc,
     sign_in_with_identifier,
+    upsert_profile_display_name,
 )
 
 UID = "11111111-1111-1111-1111-111111111111"
@@ -216,5 +219,72 @@ def test_send_password_reset_for_identifier_resolves_username_and_hides_unknown(
         err_mock.post.return_value = httpx.Response(503, text="down")
         with patch.dict(os.environ, ENV), pytest.raises(SupabaseUnavailable):
             await send_password_reset_for_identifier("m@example.com", client=err_mock)
+
+    asyncio.run(run())
+
+
+OTHER_UID = "22222222-2222-2222-2222-222222222222"
+
+
+def _sign_in_by_name(username: str, rows: list[dict]) -> AsyncMock:
+    """Sign in by `username` with `rows` as the profile lookup's answer; return the HTTP mock."""
+
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.get.side_effect = [
+            httpx.Response(200, json=rows),
+            httpx.Response(200, json={"id": UID, "email": "m@example.com"}),
+        ]
+        mock.post.return_value = httpx.Response(
+            200, json={"access_token": "tok_a", "refresh_token": "tok_r"}
+        )
+        with patch.dict(os.environ, ENV):
+            await sign_in_with_identifier(username, "secret123", client=mock)
+        return mock
+
+    return asyncio.run(run())
+
+
+def test_a_name_held_by_two_accounts_resolves_to_neither():
+    mock = _sign_in_by_name(
+        "Metternich",
+        [
+            {"id": OTHER_UID, "display_name": "metternich"},
+            {"id": UID, "display_name": "Metternich"},
+        ],
+    )
+    assert mock.get.await_count == 1
+    assert mock.post.await_count == 0
+
+
+def test_the_placeholder_name_never_resolves_to_an_account():
+    mock = _sign_in_by_name("envoy", [{"id": UID, "display_name": "Envoy"}])
+    assert mock.post.await_count == 0
+
+
+@pytest.mark.parametrize(
+    ("username", "pattern"),
+    [("a_b%c", r"ilike.a\_b\%c"), ("Star*Lord", "ilike.Star_Lord")],
+)
+def test_wildcards_in_a_username_match_only_themselves(username, pattern):
+    mock = _sign_in_by_name(username, [{"id": UID, "display_name": username}])
+    url = unquote(mock.get.call_args_list[0].args[0])
+    assert f"display_name={pattern}&" in url
+    assert mock.post.call_args.kwargs["json"]["email"] == "m@example.com"
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "taken"), [(409, "23505", True), (409, "23503", False), (500, "", False)]
+)
+def test_saving_a_name_tells_taken_from_failed(status, code, taken):
+    async def run():
+        mock = AsyncMock(spec=httpx.AsyncClient)
+        mock.post.return_value = httpx.Response(status, json={"code": code})
+        with patch.dict(os.environ, ENV):
+            if taken:
+                with pytest.raises(DisplayNameTaken):
+                    await upsert_profile_display_name(UID, "Metternich", client=mock)
+            else:
+                assert await upsert_profile_display_name(UID, "Metternich", client=mock) is False
 
     asyncio.run(run())

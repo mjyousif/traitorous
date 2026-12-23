@@ -148,6 +148,34 @@ describe('supabase auth & local fallback helper', () => {
     expect(res.error).toBe('Username cannot contain "@".');
   });
 
+  it('keeps the old username when the server says the new one is taken', async () => {
+    const { user } = await signUpWithEmailPassword(
+      'cavour@italy.gov',
+      'password123',
+      'Cavour',
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: 'Already taken.' }), {
+          status: 409,
+        }),
+      ),
+    );
+    try {
+      const { updateAccountDisplayName } = await import('./supabase');
+      const res = await updateAccountDisplayName(
+        user as AuthUser,
+        'Metternich',
+      );
+      expect(res.user).toBeNull();
+      expect(res.error).toBe('Already taken.');
+      expect((await getInitialAuthUser())?.displayName).toBe('Cavour');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('notifies subscribers on auth state transitions', async () => {
     const received: (AuthUser | null)[] = [];
     const unsubscribe = subscribeToAuthChanges((u) => {

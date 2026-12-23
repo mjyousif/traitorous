@@ -2,6 +2,7 @@
 
 import re
 
+from domain.ids import DEFAULT_DISPLAY_NAME
 from domain.requests import (
     DeleteAccountResponse,
     LoginRequest,
@@ -45,6 +46,8 @@ EMAIL_COOLDOWN_DETAIL = (
     "A sign-in email was sent to this account moments ago. "
     "Check your inbox (and spam), or wait a minute before asking for another."
 )
+
+USERNAME_TAKEN_DETAIL = "That username is already taken. Please choose another."
 
 MIN_USERNAME_LEN = 2
 MAX_USERNAME_LEN = 24
@@ -178,7 +181,12 @@ async def update_account_profile(
         raise HTTPException(status_code=401, detail="Authentication required.")
 
     clean_name = normalize_display_name(req.display_name)
-    saved = await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
+    if clean_name.lower() == DEFAULT_DISPLAY_NAME.lower():
+        raise HTTPException(status_code=409, detail=USERNAME_TAKEN_DETAIL)
+    try:
+        saved = await supabase.upsert_profile_display_name(current_user.user_id, clean_name)
+    except supabase.DisplayNameTaken as ex:
+        raise HTTPException(status_code=409, detail=USERNAME_TAKEN_DETAIL) from ex
     if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
         raise HTTPException(
             status_code=503,

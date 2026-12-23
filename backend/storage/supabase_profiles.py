@@ -7,6 +7,7 @@ from urllib.parse import quote
 import httpx
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
+    DisplayNameTaken,
     _execute_read_list,
     _execute_write_op,
     escape_ilike,
@@ -150,7 +151,10 @@ async def load_profile_row_from_db(
 async def upsert_profile_display_name(
     user_id: str, display_name: str, client: httpx.AsyncClient | None = None
 ) -> bool:
-    """Persist a user's display_name into public.profiles."""
+    """Persist a user's display_name into public.profiles.
+
+    Raises `DisplayNameTaken` when another account holds the name.
+    """
     if not is_persistence_enabled() or not is_valid_uuid(user_id):
         return False
     url = f"{get_supabase_url()}/rest/v1/profiles?on_conflict=id"
@@ -169,6 +173,7 @@ async def upsert_profile_display_name(
         "profile upsert",
         client=client,
         json_payload=payload,
+        duplicate_error=DisplayNameTaken,
     )
 
 

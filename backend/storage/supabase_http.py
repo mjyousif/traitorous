@@ -22,6 +22,9 @@ ROOM_CODE_REGEX = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 # Matches PostgREST `max_rows = 1000` in supabase/config.toml.
 POSTGREST_PAGE_SIZE = 1000
 
+# Postgres error code for a unique index conflict; PostgREST answers it with HTTP 409.
+UNIQUE_VIOLATION = "23505"
+
 # The keys the backend has already complained about, so each problem is logged once per process
 # instead of on every request.
 _REJECTED_KEYS_LOGGED: set[str] = set()
@@ -39,6 +42,10 @@ class SupabaseRateLimited(SupabaseUnavailable):
     """Supabase refused with HTTP 429: the caller asked too soon (e.g. the per-address email
     cooldown), not an outage. A subclass, so callers that only know `SupabaseUnavailable` still fail
     closed."""
+
+
+class DisplayNameTaken(Exception):
+    """Another account already holds the display name (`idx_profiles_display_name_unique`)."""
 
 
 def is_valid_room_code(code: str | None) -> bool:
@@ -278,8 +285,12 @@ async def _execute_write_op(
     label: str,
     client: httpx.AsyncClient | None = None,
     json_payload: Any = None,
+    duplicate_error: type[Exception] | None = None,
 ) -> bool:
-    """Execute a Supabase write/delete HTTP request and record telemetry."""
+    """Execute a Supabase write/delete HTTP request and record telemetry.
+
+    Returns False on failure. With `duplicate_error`, a write refused by a unique index raises it.
+    """
     start = time.perf_counter()
     try:
         resp = await _execute_http(method, url, headers, client=client, json_payload=json_payload)
@@ -287,10 +298,15 @@ async def _execute_write_op(
             record_supabase_query(operation, "ok", resp.status_code, _elapsed_ms(start))
             logger.debug("Supabase %s succeeded.", label)
             return True
+        if duplicate_error and resp.status_code == 409 and UNIQUE_VIOLATION in resp.text:
+            record_supabase_query(operation, "ok", resp.status_code, _elapsed_ms(start))
+            raise duplicate_error()
         record_supabase_query(operation, "error", resp.status_code, _elapsed_ms(start))
         logger.warning("Supabase %s failed: HTTP %d %s", label, resp.status_code, resp.text)
         return False
     except Exception as ex:
+        if duplicate_error and isinstance(ex, duplicate_error):
+            raise
         record_supabase_query(operation, "error", 0, _elapsed_ms(start))
         logger.warning("Supabase exception during %s: %s", label, ex)
         return False

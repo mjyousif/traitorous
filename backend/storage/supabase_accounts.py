@@ -12,6 +12,7 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
+from domain.ids import DEFAULT_DISPLAY_NAME
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
     SupabaseRateLimited,
@@ -20,6 +21,7 @@ from storage.supabase_http import (
     _execute_http,
     _execute_write_op,
     _get_json_list,
+    escape_ilike,
     get_headers,
     get_supabase_url,
     is_persistence_enabled,
@@ -83,27 +85,33 @@ async def forget_account_in_db(user_id: str, client: httpx.AsyncClient | None = 
 async def _resolve_email_for_username(
     username: str, client: httpx.AsyncClient | None = None
 ) -> str | None:
-    """Resolve a public display name to its private auth email strictly on the server."""
+    """Resolve a public display name to its private auth email strictly on the server.
+
+    Returns None unless exactly one account holds the name.
+    """
     clean = " ".join((username or "").split())
-    if not clean or "@" in clean:
+    if not clean or "@" in clean or clean.lower() == DEFAULT_DISPLAY_NAME.lower():
         return None
     base = get_supabase_url()
+    # PostgREST reads `*` as `%` and has no escape for it, so match any one character there and let
+    # the exact comparison below decide.
+    pattern = "_".join(escape_ilike(part) for part in clean.split("*"))
     prof_url = (
         f"{base}/rest/v1/profiles"
-        f"?display_name=ilike.{quote(clean, safe='')}&select=id,display_name&limit=10"
+        f"?display_name=ilike.{quote(pattern, safe='')}&select=id,display_name&limit=100"
     )
     rows, _ = await _get_json_list(prof_url, get_headers(), client=client)
-    matched_id = next(
-        (
-            str(r["id"])
-            for r in rows
-            if isinstance(r, dict)
-            and r.get("id")
-            and str(r.get("display_name") or "").strip().lower() == clean.lower()
-        ),
-        None,
-    )
-    if not matched_id or not is_valid_uuid(matched_id):
+    matched_ids = {
+        str(r["id"])
+        for r in rows
+        if isinstance(r, dict)
+        and r.get("id")
+        and str(r.get("display_name") or "").strip().lower() == clean.lower()
+    }
+    if len(matched_ids) != 1:
+        return None
+    matched_id = matched_ids.pop()
+    if not is_valid_uuid(matched_id):
         return None
 
     user_url = f"{base}/auth/v1/admin/users/{quote(matched_id, safe='')}"
