@@ -45,6 +45,11 @@ export function useStudioDocument({
   const [undoStack, setUndoStack] = useState<StudioDraft[]>([]);
   const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);
   const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
+  // Set on each raster upload, for the preview's URL only. Never cleared: the
+  // browser still holds the old picture after another map is loaded.
+  const [uploadVersions, setUploadVersions] = useState<Record<string, number>>(
+    {},
+  );
   const [dirty, setDirty] = useState(false);
   // A save compares these to see what happened while it ran: `editRef` counts
   // changes to the draft, `documentRef` counts replacements by another map.
@@ -486,6 +491,8 @@ export function useStudioDocument({
             [ref.asset]: inlineSvgText,
             [rawPath]: inlineSvgText,
           }));
+        } else {
+          setUploadVersions((prev) => ({ ...prev, [ref.asset]: Date.now() }));
         }
         return ref;
       } catch (err) {
@@ -500,8 +507,8 @@ export function useStudioDocument({
 
   const clientReport = useMemo(() => analyzeDraftClient(draft), [draft]);
   const liveMapPack = useMemo(
-    () => buildStudioPreviewPack(draft, inlineSvgs),
-    [draft, inlineSvgs],
+    () => buildStudioPreviewPack(draft, inlineSvgs, uploadVersions),
+    [draft, inlineSvgs, uploadVersions],
   );
 
   return {

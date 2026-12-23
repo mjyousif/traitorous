@@ -263,3 +263,61 @@ describe('useStudioDocument edits made during a save', () => {
     expect(result.current.draft).toBe(opened);
   });
 });
+
+describe('useStudioDocument replaced raster art', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('gives the preview a new URL per upload without storing it', async () => {
+    let now = 1000;
+    vi.spyOn(Date, 'now').mockImplementation(() => ++now);
+    const url = `/api/maps/${MAP_ID}/art/background.png`;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const path = String(input);
+      if (path.endsWith('/assets')) {
+        return jsonResponse({
+          assetPath: 'art/background.png',
+          url,
+          kind: 'image',
+        });
+      }
+      if (path.endsWith(`/studio/maps/${MAP_ID}`)) {
+        return jsonResponse(realMapDetail());
+      }
+      return jsonResponse({ myMaps: [], templates: [] });
+    });
+    const { result } = renderHook(() =>
+      useStudioDocument({ initialMapId: MAP_ID }),
+    );
+    await waitFor(() => expect(result.current.loadingMap).toBe(false));
+
+    const upload = async () => {
+      await act(async () => {
+        const ref = await result.current.uploadArtFile(
+          'background.png',
+          new File(['x'], 'background.png', { type: 'image/png' }),
+        );
+        if (!ref) throw new Error('upload failed');
+        result.current.commitDraft((prev) => ({
+          ...prev,
+          manifest: {
+            ...prev.manifest,
+            layers: {
+              ...prev.manifest.layers,
+              art: { ...prev.manifest.layers.art, background: ref },
+            },
+          },
+        }));
+      });
+      const art = result.current.liveMapPack.art.background;
+      return art?.kind === 'image' ? art.url : '';
+    };
+
+    const first = await upload();
+    const second = await upload();
+    expect(first).toContain(`${url}?upload=`);
+    expect(second).not.toBe(first);
+    expect(result.current.draft.manifest.layers.art.background?.asset).toBe(
+      url,
+    );
+  });
+});
