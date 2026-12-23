@@ -49,6 +49,16 @@ def test_countries_left_out_start_with_no_units_and_neutral_centres():
     assert game.rules.inactive_powers == OUT
 
 
+@pytest.mark.parametrize(
+    "body",
+    [{"map_id": "ancient_greece", "creator_power": "ATHENS"}, {"rules": {"inactive_powers": OUT}}],
+)
+def test_a_summary_names_how_many_countries_the_match_plays_with(body):
+    gid = _create(**body).json()["game_id"]
+    res = client.get("/api/games/mine", headers=_auth_headers("host"))
+    assert {g["game_id"]: g["max_players"] for g in res.json()}[gid] == 5
+
+
 def test_a_country_left_out_cannot_be_joined():
     gid = _five_power_game()
     res = client.post(

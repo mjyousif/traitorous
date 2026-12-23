@@ -8,7 +8,7 @@ from engine.adjudicator.resolver import adjudicate_turn
 from engine.game_over import is_game_over
 from engine.order_utils import create_default_orders
 from engine.reachability import compute_unit_options
-from engine.topology.registry import get_topology
+from engine.topology.registry import find_topology, get_topology
 from fastapi import Depends, HTTPException, Request, status
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
@@ -285,6 +285,7 @@ def sanitize_summary_for_viewer(
         (key for key, part in summary.participants.items() if is_creator(summary, part.user_id)),
         None,
     )
+    topology = find_topology(summary.map_id)
     viewer_banned = any(b.user_id in own and b.lifted_at is None for b in summary.bans) or any(
         p.user_id in own and p.ban_lifted_at is None for p in summary.surrendered_participants
     )
@@ -296,6 +297,9 @@ def sanitize_summary_for_viewer(
             "surrendered_participants": sanitized_surrendered,
             "board": summary.board if keep_board else None,
             "host_power": host_power,
+            "max_players": (
+                len(summary.rules.powers_in_play(topology.powers)) if topology else None
+            ),
             "bans": [],
             "viewer_banned": viewer_banned,
         }
