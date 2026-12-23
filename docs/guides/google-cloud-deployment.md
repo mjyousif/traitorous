@@ -108,7 +108,7 @@ terraform apply -var="project_id=your-gcp-project-id"
 
 ## 4. Automated CI/CD Deployment (GitHub Actions)
 
-The repository features an automated GitHub Actions pipeline in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) that triggers on every push/merge to `main` (or `master`) and supports manual triggering via `workflow_dispatch`.
+The repository features an automated GitHub Actions pipeline in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) that triggers on every push/merge to `main` (or `master`) and supports manual triggering via `workflow_dispatch`. Only runs on `main` deploy.
 
 ```mermaid
 flowchart TD
@@ -116,8 +116,8 @@ flowchart TD
     Ev --> BT["Backend Tests (Pytest)"]
     Ev --> FT["Frontend Tests & Build Check<br/>Vitest · npm run build"]
     Ev --> MT["Supabase Migration Tests<br/>apply twice · RLS checks · live PostgREST tests"]
-    Q & BT & FT & MT --> Gate{"push to main<br/>or workflow_dispatch?"}
-    Gate -->|no: PR| Stop["done"]
+    Q & BT & FT & MT --> Gate{"push or workflow_dispatch<br/>on main?"}
+    Gate -->|no| Stop["done"]
     Gate -->|yes| Mig["Apply migrations<br/>(if DATABASE_URL)"]
     Mig --> Img["Buildx → Artifact Registry<br/>(gha layer cache)"]
     Img --> Maps["seed_maps.py<br/>(if Supabase keys)"]
@@ -130,7 +130,7 @@ flowchart TD
 
 ### Pipeline Execution Flow:
 1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (`pytest`, Python 3.13), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 24), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours. The E2E Tests (Playwright) job (`scripts/e2e_runner.py run --all` on bundled Chromium) is switched off with `if: false` until the scenarios are stable on CI runners, so it is not a gate for now.
-2. **Conditional Deployment**: The deploy job needs every quality gate and runs only on a push to `main` (or `master`) or a manual `workflow_dispatch`, never for a pull request.
+2. **Conditional Deployment**: The deploy job needs every quality gate and runs only for `main`, on a push or a manual `workflow_dispatch`, never for a pull request or another branch. The job uses the `production` GitHub environment.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
 4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container, stamped with the full `github.sha` as `VITE_GIT_COMMIT` (a pushed commit, so the version badge's source link always resolves), directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
 5. **Map Pack & Email Template Sync**: Whenever `VITE_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, runs [`scripts/seed_maps.py`](../../scripts/seed_maps.py) to idempotently upsert repo-bundled Map Packs (`maps/europe_1901`) and art assets into `public.map_packs` and the `map-assets` bucket before deploying the revision. When `SUPABASE_ACCESS_TOKEN` and `RESEND_AUTH_SMTP_KEY` are set, it first runs [`scripts/configure_supabase_auth_smtp.py`](../../scripts/configure_supabase_auth_smtp.py) to point Supabase Auth's emails at Resend SMTP (see [Auth Emails Through Resend SMTP](#auth-emails-through-resend-smtp)). Then, when `SUPABASE_ACCESS_TOKEN` is set, it runs [`scripts/sync_supabase_email_templates.py`](../../scripts/sync_supabase_email_templates.py) to push the four Auth email templates from `supabase/templates/`. SMTP goes first because hosted Supabase refuses custom templates while the project still uses the built-in mailer, so `SUPABASE_ACCESS_TOKEN` without `RESEND_AUTH_SMTP_KEY` fails the template step.
