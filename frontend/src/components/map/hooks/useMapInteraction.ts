@@ -63,12 +63,16 @@ export function useMapInteraction({
   const [pendingCoastChoice, setPendingCoastChoice] =
     useState<PendingCoastChoice | null>(null);
 
-  // Reset the chosen mode whenever a different unit is selected: during render, not in an
-  // effect, so the new unit's menu shows its own saved order on its first paint.
+  // Drop the last unit's half-finished order whenever a different unit is selected, by any
+  // route: during render, not in an effect, so the new unit's menu shows its own saved order
+  // on its first paint.
   const [menuUnitId, setMenuUnitId] = useState(selectedUnitId);
   if (menuUnitId !== selectedUnitId) {
     setMenuUnitId(selectedUnitId);
     setMoveModeChosen(false);
+    setInteractionMode('MOVE');
+    setPendingAuxOrigin(null);
+    setPendingCoastChoice(null);
   }
 
   // A support or convoy opened on the sidebar card (or left unfinished) has no map step of its
