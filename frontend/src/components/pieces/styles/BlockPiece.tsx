@@ -16,9 +16,9 @@ export const ARMY_BLOCK = { x0: -19, y0: -12.5, x1: 19, y1: 12.5 };
 /** A fleet's block: square at the stern, pointed at the bow (right). */
 export const FLEET_BLOCK = { x0: -23, y0: -9.5, x1: 23, y1: 9.5, bowStart: 14 };
 
-const ARMY_BODY =
+export const ARMY_BODY =
   'M-17 -12.5H17Q19 -12.5 19 -10.5V10.5Q19 12.5 17 12.5H-17Q-19 12.5 -19 10.5V-10.5Q-19 -12.5 -17 -12.5Z';
-const ARMY_SHADOW =
+export const ARMY_SHADOW =
   'M-15 -9.5H19Q21 -9.5 21 -7.5V13.5Q21 15.5 19 15.5H-15Q-17 15.5 -17 13.5V-7.5Q-17 -9.5 -15 -9.5Z';
 
 const FLEET_BODY = 'M-23 -9.5H14L23 0L14 9.5H-23Z';

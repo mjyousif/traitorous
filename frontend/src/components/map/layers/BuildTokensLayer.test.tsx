@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Order, Power } from '../../../types/diplomacy';
 import type { Point } from '../../../types/mapPack';
 import { buildOrder, waiveOrder } from '../../../utils/orderBuilders';
+import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { getPieceFrame } from '../../MapPiece';
 import { BuildTokensLayer } from './BuildTokensLayer';
 
@@ -22,6 +23,7 @@ function draw(
     hoveredUnitId?: string | null;
     dragMoved?: boolean;
     namePoints?: Record<string, Point>;
+    pieceStyle?: BoardPieceStyle;
   } = {},
 ) {
   const onSelectUnit = vi.fn();
@@ -36,14 +38,14 @@ function draw(
         orders={orders}
         selectedUnitId={extra.selectedUnitId ?? null}
         hoveredUnitId={extra.hoveredUnitId ?? null}
-        pieceStyle="compact"
+        pieceStyle={extra.pieceStyle ?? 'compact'}
         unitMark="letters"
         getProvincePoint={getProvincePoint}
         getProvinceNamePoint={
           extra.namePoints ? (p) => extra.namePoints?.[p] : undefined
         }
         describePiece={() => ({
-          frame: getPieceFrame('compact'),
+          frame: getPieceFrame(extra.pieceStyle ?? 'compact'),
         })}
         touchHitRadius={() => 0}
         dragMovedRef={{ current: extra.dragMoved ?? false }}
@@ -113,6 +115,34 @@ describe('BuildTokensLayer', () => {
     const { token } = draw({ PAR: 'FRANCE' }, { BUILD_FRANCE_PAR: undecided });
     expect(token('BUILD_FRANCE_PAR')).toHaveTextContent('+ BUILD HERE');
     expect(token('BUILD_FRANCE_PAR')).not.toHaveTextContent('BUILD A');
+  });
+
+  it('labels an undecided 1901 slot only while hovered or selected, above every slot', () => {
+    const homes: Record<string, Power> = { PAR: 'FRANCE', BRE: 'FRANCE' };
+    const undecided = {
+      BUILD_FRANCE_PAR: {
+        ...waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR'),
+        is_explicit: false,
+      },
+      BUILD_FRANCE_BRE: {
+        ...waiveOrder('BUILD_FRANCE_BRE', 'FRANCE', 'BRE'),
+        is_explicit: false,
+      },
+    };
+    const atRest = draw(homes, undecided, { pieceStyle: 'kriegsspiel' });
+    expect(atRest.container).not.toHaveTextContent('BUILD HERE');
+    for (const state of [
+      { hoveredUnitId: 'BUILD_FRANCE_PAR' },
+      { selectedUnitId: 'BUILD_FRANCE_PAR' },
+    ]) {
+      const { container } = draw(homes, undecided, {
+        pieceStyle: 'kriegsspiel',
+        ...state,
+      });
+      const layer = container.querySelector('.build-tokens-layer')!;
+      expect(layer.lastElementChild).toHaveTextContent('+ BUILD HERE');
+      expect(layer.lastElementChild).toHaveAttribute('pointer-events', 'none');
+    }
   });
 
   it('selects a slot on click, and lets go of a selected one', () => {

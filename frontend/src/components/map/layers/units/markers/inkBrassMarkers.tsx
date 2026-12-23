@@ -1,4 +1,5 @@
 import { PieceHoldOutline, PieceOutline } from '../../../../MapPiece';
+import { WalnutSlot } from '../../../../pieces/styles/WalnutSlot';
 import type {
   BuildBannerProps,
   BuildRingProps,
@@ -191,41 +192,11 @@ function Slip({ text }: { text: string }) {
   );
 }
 
-function BuildRing({ frame, unitType, empty, highlighted }: BuildRingProps) {
+/** An open slot is a bare walnut block. A chosen build needs no ring: its gold rim marks it. */
+function BuildRing({ frame, empty, waived, highlighted }: BuildRingProps) {
+  if (!empty) return null;
   return (
-    <>
-      {empty && highlighted && (
-        <PieceOutline
-          frame={frame}
-          radius={28}
-          fill="rgba(201, 162, 39, 0.22)"
-          stroke={GOLD}
-          strokeWidth="2.2"
-        />
-      )}
-      <PieceOutline
-        frame={frame}
-        unitType={empty ? undefined : unitType}
-        radius={23.5}
-        fill={empty ? 'rgba(59, 36, 18, 0.22)' : 'rgba(201, 162, 39, 0.16)'}
-        stroke={empty ? PAPER : GOLD}
-        strokeOpacity={empty ? '0.82' : '1'}
-        strokeWidth="2"
-        strokeDasharray={BROKEN_INK}
-      />
-      {!empty && (
-        <PieceOutline
-          frame={frame}
-          unitType={unitType}
-          radius={26.5}
-          fill="none"
-          stroke={GOLD}
-          strokeOpacity="0.6"
-          strokeWidth="1"
-          strokeDasharray="4 5 10 4"
-        />
-      )}
-    </>
+    <WalnutSlot scale={frame.block ?? 1} lit={highlighted} waived={waived} />
   );
 }
 
@@ -285,6 +256,7 @@ export const INK_BRASS_MARKERS: UnitMarkerSet = {
   buildRim: GOLD,
   BuildRing,
   BuildBanner,
+  quietEmptySlots: true,
   HoldBadge: ({ count }) => (
     <>
       <circle r="9" cy="1" fill="rgba(10, 6, 2, 0.5)" />

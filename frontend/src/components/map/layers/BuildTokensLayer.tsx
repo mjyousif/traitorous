@@ -39,9 +39,12 @@ interface BuildTokensLayerProps {
   onHoverUnit: (unitId: string | null) => void;
 }
 
+const EMPTY_LABEL = '+ BUILD HERE';
+
 /**
  * A winter's build slots: the piece being built, "+ BUILD HERE" while undecided, or a quiet
- * "WAIVED" once the player leaves it empty, on its home centre and coast. A slot is selected like a unit, to open its build menu.
+ * "WAIVED" once the player leaves it empty, on its home centre and coast. In 1901 an undecided slot is a walnut block
+ * whose label waits for a hover or a selection. A slot is selected like a unit, to open its build menu.
  */
 export function BuildTokensLayer({
   buildHomes,
@@ -60,6 +63,7 @@ export function BuildTokensLayer({
 }: BuildTokensLayerProps) {
   const pieceScale = usePieceScale();
   const markers = UNIT_MARKERS[getPieceStyleSpec(pieceStyle).markers];
+  let topLabel: React.ReactNode = null;
   return (
     <g className="build-tokens-layer">
       {Object.entries(buildHomes).map(([homeProv, pwr]) => {
@@ -83,6 +87,23 @@ export function BuildTokensLayer({
         const pillY = labelSitsBelow
           ? buildPiece.frame.steppedAsideBannerY
           : buildPiece.frame.bannerY;
+        const lift = isSelected ? 'selected' : isHovered ? 'hovered' : null;
+        const isUndecided = isWaived && !isDeclined;
+        // Drawn after every slot below, so a neighbour's block never covers it.
+        const labelOnTop = isUndecided && markers.quietEmptySlots;
+        if (labelOnTop && lift) {
+          topLabel = (
+            <g
+              transform={pieceTransform(pt, pieceScale)}
+              pointerEvents="none"
+              data-testid="build-slot-label"
+            >
+              <g transform={`translate(0, ${pillY})`}>
+                <markers.BuildBanner kind="empty" label={EMPTY_LABEL} />
+              </g>
+            </g>
+          );
+        }
         const buildLabel = `BUILD ${uType}${cst ? `/${cst}` : ''}`;
 
         return (
@@ -115,13 +136,12 @@ export function BuildTokensLayer({
               frame={buildPiece.frame}
               unitType={isWaived ? undefined : uType}
               empty={isWaived}
+              waived={isDeclined}
               highlighted={isSelected || isHovered}
             />
             {!isWaived ? (
               <>
-                <PieceLift
-                  lift={isSelected ? 'selected' : isHovered ? 'hovered' : null}
-                >
+                <PieceLift lift={lift}>
                   <MapPiece
                     style={pieceStyle}
                     mark={unitMark}
@@ -135,17 +155,18 @@ export function BuildTokensLayer({
                   <markers.BuildBanner kind="build" label={buildLabel} />
                 </g>
               </>
-            ) : (
+            ) : labelOnTop ? null : (
               <g transform={`translate(0, ${pillY})`}>
                 <markers.BuildBanner
                   kind={isDeclined ? 'waived' : 'empty'}
-                  label={isDeclined ? 'WAIVED' : '+ BUILD HERE'}
+                  label={isDeclined ? 'WAIVED' : EMPTY_LABEL}
                 />
               </g>
             )}
           </g>
         );
       })}
+      {topLabel}
     </g>
   );
 }

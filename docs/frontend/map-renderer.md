@@ -278,7 +278,7 @@ The map supports direct board-level order entry across all phases:
 - Clicking an eligible destination province immediately dispatches a `RETREAT` order; clicking the unit's action card disbands it. **Retreat** in the unit menu lights when pressed and asks for a green province; **Disband** looks like any other button until it is chosen.
 
 ### 3. Winter Adjustments Phase
-- Vacant home supply centers pulse with gold recruitment rings when builds are available.
+- Vacant home supply centers show a build slot when builds are available. In `1901` it is a bare walnut block with an ivory plus (`WalnutSlot`), the shape of the army block that may replace it; its `+ BUILD HERE` slip shows only while it is hovered or selected (`quietEmptySlots`), drawn above every slot. The other themes ring the slot and always label it.
 - Clicking a home center opens a unit recruitment badge (`BUILD A` or `BUILD F`, with coast pickers for `STP`).
-- A centre waived on purpose loses its green fill and reads `WAIVED` instead of `+ BUILD HERE`; it can still be clicked to build after all.
+- A centre waived on purpose loses its green fill and reads `WAIVED` instead of `+ BUILD HERE`; it can still be clicked to build after all. In `1901` its walnut block fades and loses the plus.
 - If in a deficit, clicking existing units marks them for `DISBAND`.
