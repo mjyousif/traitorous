@@ -124,6 +124,11 @@ async def admin_batch_board_edit(
         )
         if normalized.is_dislodged:
             dislodged_units.append(normalized)
+        elif prov_id in units_by_prov:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Two units cannot share {provinces[prov_id].name}.",
+            )
         else:
             units_by_prov[prov_id] = normalized
 
@@ -200,6 +205,7 @@ async def admin_batch_board_edit(
     game.units = validated_units
     game.ownership = validated_ownership
     game.orders = new_orders
+    game.finalized_powers = []
     for line in reversed(summary_lines):
         game.turn_history.insert(0, line)
 

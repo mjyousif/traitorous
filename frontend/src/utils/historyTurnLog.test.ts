@@ -454,6 +454,7 @@ describe('buildHistoryTurnLog', () => {
     expect(log.phaseKind).toBe('Admin');
     expect(log.groups).toHaveLength(1);
     expect(log.groups[0].entries[0].verb).toBe('SPAWN');
+    expect(log.groups[0].entries[0].outcomeTone).toBe('success');
     expect(log.ownershipChanges).toEqual([
       {
         province: 'BEL',
