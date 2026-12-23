@@ -1486,3 +1486,79 @@ begin
   delete from auth.users where id = host_user;
 end
 $$;
+
+-- Display names are unique, ignoring case and spacing, except the 'Envoy' placeholder.
+drop index public.idx_profiles_display_name_unique;
+
+do $$
+declare
+  ids uuid[] := array[
+    '10231023-1023-4023-8023-000000000001', '10231023-1023-4023-8023-000000000002',
+    '10231023-1023-4023-8023-000000000003', '10231023-1023-4023-8023-000000000004',
+    '10231023-1023-4023-8023-000000000005', '10231023-1023-4023-8023-000000000006',
+    '10231023-1023-4023-8023-000000000007', '10231023-1023-4023-8023-000000000008'
+  ]::uuid[];
+  names text[] := array[
+    'Cavour', 'CAVOUR', 'Cavour 2', 'cavour',
+    'Abcdefghijklmnopqrstuvwx', 'abcdefghijklmnopqrstuvwx', 'Envoy', 'Envoy'
+  ];
+begin
+  for i in 1..8 loop
+    insert into auth.users (id, email) values (ids[i], 'unique' || i || '@example.com');
+    update public.profiles
+    set display_name = names[i], created_at = '2026-01-01'::timestamptz + make_interval(days => i)
+    where id = ids[i];
+  end loop;
+end
+$$;
+
+\i supabase/migrations/20261223170000_unique_display_names.sql
+\i supabase/migrations/20261223170000_unique_display_names.sql
+
+do $$
+declare
+  got text[];
+  u1 uuid := '10231023-1023-4023-8023-000000000001';
+  u2 uuid := '10231023-1023-4023-8023-000000000002';
+  newcomer uuid := '10231023-1023-4023-8023-000000000009';
+  new_name text;
+begin
+  select array_agg(display_name order by id) into got
+  from public.profiles where id::text like '10231023-%';
+  if got is distinct from array[
+    'Cavour', 'CAVOUR 3', 'Cavour 2', 'cavour 4',
+    'Abcdefghijklmnopqrstuvwx', 'abcdefghijklmnopqrstuv 2', 'Envoy', 'Envoy'
+  ] then
+    raise exception 'Unexpected names after the clean-up: %', got;
+  end if;
+
+  -- A player renaming through PostgREST cannot take a name, in any case or spacing.
+  perform set_config('request.jwt.claim.sub', u2::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  set local role authenticated;
+  begin
+    update public.profiles set display_name = 'cAVOUR' where id = u2;
+    raise exception 'A taken display name was accepted';
+  exception when unique_violation then null;
+  end;
+  begin
+    update public.profiles set display_name = 'Cavour  2' where id = u2;
+    raise exception 'A taken display name with extra spaces was accepted';
+  exception when unique_violation then null;
+  end;
+  reset role;
+
+  -- An owner may change the case of their own name.
+  update public.profiles set display_name = 'CaVour' where id = u1;
+
+  -- Sign-up with a taken name succeeds under the placeholder.
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (newcomer, 'newcomer@example.com', '{"display_name": " cavour "}'::jsonb);
+  select display_name into new_name from public.profiles where id = newcomer;
+  if new_name is distinct from 'Envoy' then
+    raise exception 'Expected a taken sign-up name to fall back to Envoy, got %', new_name;
+  end if;
+
+  delete from auth.users where id::text like '10231023-%';
+end
+$$;

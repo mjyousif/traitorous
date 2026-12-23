@@ -96,6 +96,8 @@ Passkeys use Supabase Auth's built-in WebAuthn support (beta). A passkey sign-in
 
 A player's public name is a **profile** (`public.profiles` keyed by UUID), completely separate from their private email. Email local-parts (`email.split("@")[0]`) and `@` characters in usernames are rejected across the database trigger (`handle_new_user`), backend API, and frontend forms. New users without a valid `display_name` default to `"Envoy"` and are prompted immediately upon sign-up or first sign-in to choose a public username.
 
+Names are unique, ignoring case and spacing (`idx_profiles_display_name_unique`), because a username can stand in for an email at sign-in. The `"Envoy"` placeholder is exempt and never resolves to an account.
+
 Changing a name through the account profile endpoint (`PATCH /api/account/profile`) writes it to the in-memory `PROFILE_NAMES` map and upserts it into `public.profiles`, then broadcasts updated views for all games the user participates in, created, or acted on as admin. Centralized helpers in `backend/storage/profiles.py` (`resolve_display_name`, `resolve_participant_name`, `resolve_host_name`, `resolve_actor_name`, `ensure_profile_loaded`) resolve every registered UUID user strictly from `PROFILE_NAMES[user_id]` (defaulting to `"Envoy"` if missing), ignoring client-supplied or denormalized names. The lobby sync refreshes `PROFILE_NAMES` from the database on a short TTL (60 s), and `hydrate_summary_profiles` resolves each participant's `display_name` through `resolve_participant_name`.
 
 ## Seat ownership

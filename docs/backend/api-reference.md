@@ -104,7 +104,7 @@ flowchart LR
 | `POST` | `/api/account/magic-link` | Send a Supabase magic sign-in link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past rate limit or email cooldown) | `MagicLinkRequest` | `MagicLinkResponse` |
 | `POST` | `/api/account/login` | Sign in with email or username and password (unauthenticated; `401` on invalid credentials, `429` past failed-attempt limit) | `LoginRequest` | `LoginResponse` |
 | `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
-| `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token, `409` if the username is taken) | `UpdateProfileRequest` | `UpdateProfileResponse` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/notifications/settings` | The signed-in caller's turn-email setting and whether this server sends turn emails (`401` without an account, `503` when Supabase does not answer) | *None* | `NotificationSettingsResponse` |
@@ -514,7 +514,7 @@ Unauthenticated sign-in routes using either an email address or a username (`ide
 - **`login`** (`LoginRequest`: `{ "identifier", "password" }`): returns `LoginResponse` (`{ "access_token", "refresh_token" }`), answering `401` on invalid credentials and `503` if Auth is unavailable.
 
 ### `PATCH /api/account/profile`
-Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase **before** updating the in-memory `PROFILE_NAMES` cache (`503` on DB failure), syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
+Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase **before** updating the in-memory `PROFILE_NAMES` cache (`409` when another account has the name, ignoring case and spacing; `503` on DB failure), syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
 
 #### Request (`UpdateProfileRequest`):
 ```json

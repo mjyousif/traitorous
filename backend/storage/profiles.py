@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerGameSummary
+from domain.ids import DEFAULT_DISPLAY_NAME
 from storage import supabase
 from storage.supabase_codec import is_valid_uuid
 
@@ -13,7 +14,6 @@ PROFILE_META: dict[str, dict[str, str | None]] = {}
 PROFILE_FETCHED_AT: dict[str, float] = {}
 PROFILE_TTL_SECONDS = 300.0
 
-DEFAULT_DISPLAY_NAME = "Envoy"
 UNKNOWN_HOST_NAME = "Unknown host"
 
 

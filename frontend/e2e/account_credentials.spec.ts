@@ -1,5 +1,5 @@
 // @scenario account_credentials
-// @description Account Settings section nav, collapsible portrait gallery, Notifications card (email off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
+// @description Account Settings section nav, a taken username refused and another accepted, collapsible portrait gallery, Notifications card (email off and on), Sign-in card (change password & email) and Sign-In dialog Forgot password? flow. Desktop and phone.
 import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
 
@@ -23,6 +23,35 @@ async function openSettingsSignedIn(page: Page, tag: string) {
   await page.goto('/settings');
   await expect(page.getByTestId('account-settings-page')).toBeVisible();
   return user;
+}
+
+/** The dev server has no accounts table to hold names, so the refusal is stubbed. */
+async function exerciseTakenUsername(
+  page: Page,
+  rec: ScenarioRecorder,
+  prefix: string,
+) {
+  const profile = page.getByTestId('account-section-profile');
+  const input = profile.locator('#account-handle');
+  const taken = 'That username is already taken. Please choose another.';
+  await page.route('**/api/account/profile', (route) =>
+    route.fulfill({ status: 409, json: { detail: taken } }),
+  );
+  await input.fill('Talleyrand');
+  await input.press('Enter');
+  await expect(profile.getByRole('alert')).toHaveText(taken);
+  await rec.recordStep(page, `${prefix}_username_taken`);
+  await page.unroute('**/api/account/profile');
+
+  await input.fill('Talleyrand II');
+  await input.press('Enter');
+  await expect(profile.getByRole('alert')).toHaveCount(0);
+  await expect(
+    page
+      .getByTestId('account-settings-page')
+      .getByText('Talleyrand II', { exact: true }),
+  ).toBeVisible();
+  await rec.recordStep(page, `${prefix}_username_changed`);
 }
 
 async function exerciseSectionNav(
@@ -93,6 +122,7 @@ async function exerciseCredentialsFlow(
   rec: ScenarioRecorder,
   prefix: string,
 ) {
+  await exerciseTakenUsername(page, rec, prefix);
   await exerciseSectionNav(page, rec, prefix);
   const section = page.getByTestId('account-signin-section');
   await section.scrollIntoViewIfNeeded();

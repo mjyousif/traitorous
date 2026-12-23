@@ -390,34 +390,13 @@ export async function updateAccountDisplayName(
     };
   }
 
-  let updatedUser: AuthUser = {
+  const updatedUser: AuthUser = {
     ...user,
     displayName: clean,
     needsUsernameSetup: false,
   };
 
-  if (supabase) {
-    try {
-      const { data, error } = await supabase.auth.updateUser({
-        data: { display_name: clean },
-      });
-      if (error) return { user: null, error: error.message };
-      if (data.user) {
-        updatedUser = mapSupabaseUser(data.user);
-      }
-    } catch (err) {
-      return {
-        user: null,
-        error: err instanceof Error ? err.message : 'Account unavailable.',
-      };
-    }
-  } else {
-    setLocalStoredUser(updatedUser);
-    if (updatedUser.email) {
-      rememberLocalEmail(updatedUser.email, clean);
-    }
-  }
-
+  // The server decides whether the name is free, so nothing is saved here before it agrees.
   try {
     const res = await authedFetch(apiUrl('/account/profile'), {
       method: 'PATCH',
@@ -426,15 +405,30 @@ export async function updateAccountDisplayName(
     });
     if (!res.ok) {
       return {
-        user: updatedUser,
-        error: await readErrorDetail(
-          res,
-          'Saved locally, but failed to sync active games.',
-        ),
+        user: null,
+        error: await readErrorDetail(res, 'Unable to update username.'),
       };
     }
-  } catch {
-    // Backend may be offline in pure-client unit tests; auth metadata is already saved.
+  } catch (err) {
+    if (supabase) {
+      return {
+        user: null,
+        error: err instanceof Error ? err.message : 'Account unavailable.',
+      };
+    }
+    // A local demo player can be renamed with no backend running.
+  }
+
+  if (supabase) {
+    // A copy for the next page load. `useAuthSession` corrects it from the profile if this fails.
+    await supabase.auth
+      .updateUser({ data: { display_name: clean } })
+      .catch(() => undefined);
+  } else {
+    setLocalStoredUser(updatedUser);
+    if (updatedUser.email) {
+      rememberLocalEmail(updatedUser.email, clean);
+    }
   }
 
   return { user: updatedUser, error: null };
