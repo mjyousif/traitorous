@@ -104,7 +104,12 @@ export function useStudioDocument({
       const { recordUndo = true, syncEdges = false } = options;
       setDraft((prev) => {
         if (recordUndo) {
-          setUndoStack((stack) => [...stack.slice(-(MAX_HISTORY - 1)), prev]);
+          // StrictMode runs this updater twice; push `prev` only once.
+          setUndoStack((stack) =>
+            stack.at(-1) === prev
+              ? stack
+              : [...stack.slice(-(MAX_HISTORY - 1)), prev],
+          );
           setRedoStack([]);
         }
         const next = updater(prev);

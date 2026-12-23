@@ -65,6 +65,27 @@ export function useStudioCanvas({
   const [edgeSourceId, setEdgeSourceId] = useState<string | null>(null);
   const [pointerSvg, setPointerSvg] = useState<Point | null>(null);
   const [crossingFlashIds, setCrossingFlashIds] = useState<string[]>([]);
+  // Whether the drag in progress has recorded its one undo step.
+  const dragRecordedRef = useRef(false);
+
+  const startDrag = useCallback((next: DragTarget | null) => {
+    dragRecordedRef.current = false;
+    setDrag(next);
+  }, []);
+
+  // The first move that changes the draft records the state before the drag.
+  const commitDrag = useCallback(
+    (updater: (prev: StudioDraft) => StudioDraft) => {
+      if (dragRecordedRef.current) {
+        onCommitDraft(updater, { recordUndo: false });
+        return;
+      }
+      if (JSON.stringify(updater(draft)) === JSON.stringify(draft)) return;
+      dragRecordedRef.current = true;
+      onCommitDraft(updater);
+    },
+    [draft, onCommitDraft],
+  );
 
   useEffect(() => {
     setEdgeSourceId(null);
@@ -258,7 +279,7 @@ export function useStudioCanvas({
       onSelectProvince(provinceId);
       if (stage === 'nodes' && tool === 'select') {
         const origin = draft.nodePositions[provinceId] ?? { x: 0, y: 0 };
-        setDrag({ kind: 'node', provinceId, origin });
+        startDrag({ kind: 'node', provinceId, origin });
       }
     },
     [
@@ -268,6 +289,7 @@ export function useStudioCanvas({
       onSelectProvince,
       removeProvince,
       stage,
+      startDrag,
       tool,
     ],
   );
@@ -303,12 +325,11 @@ export function useStudioCanvas({
       }
 
       if (drag.kind === 'node') {
-        onCommitDraft(
+        commitDrag(
           (prev) => ({
             ...prev,
             nodePositions: { ...prev.nodePositions, [drag.provinceId]: pt },
           }),
-          { recordUndo: false },
         );
         return;
       }
@@ -316,27 +337,25 @@ export function useStudioCanvas({
       if (drag.kind === 'vertex' && vertexEditMode) {
         const oldPt = drag.current;
         setDrag({ kind: 'vertex', origin: drag.origin, current: pt });
-        onCommitDraft(
+        commitDrag(
           (prev) => ({
             ...prev,
             geometry: moveSharedPolygonVertex(prev.geometry, oldPt, pt, 3),
           }),
-          { recordUndo: false },
         );
         return;
       }
 
       if (drag.kind === 'marker') {
-        onCommitDraft(
+        commitDrag(
           (prev) =>
             applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
-          { recordUndo: false },
         );
         return;
       }
 
       if (drag.kind === 'coast-marker') {
-        onCommitDraft(
+        commitDrag(
           (prev) => {
             const pStyle = prev.style.provinces[drag.provinceId];
             if (!pStyle) return prev;
@@ -357,7 +376,6 @@ export function useStudioCanvas({
               },
             };
           },
-          { recordUndo: false },
         );
         return;
       }
@@ -367,7 +385,7 @@ export function useStudioCanvas({
           (Math.atan2(pt.y - drag.center.y, pt.x - drag.center.x) * 180) /
             Math.PI,
         );
-        onCommitDraft(
+        commitDrag(
           (prev) => {
             const pStyle = prev.style.provinces[drag.provinceId];
             if (!pStyle?.name) return prev;
@@ -385,7 +403,6 @@ export function useStudioCanvas({
               },
             };
           },
-          { recordUndo: false },
         );
       }
     },
@@ -393,7 +410,7 @@ export function useStudioCanvas({
       clientToSvg,
       drag,
       draft.manifest.viewBox,
-      onCommitDraft,
+      commitDrag,
       vertexEditMode,
       zoom,
     ],
@@ -429,7 +446,7 @@ export function useStudioCanvas({
     edgeSourceId,
     pointerSvg,
     crossingFlashIds,
-    setDrag,
+    setDrag: startDrag,
     zoomBy,
     fitView,
     removeProvince,
