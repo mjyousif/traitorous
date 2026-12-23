@@ -1532,10 +1532,8 @@ begin
     raise exception 'Unexpected names after the clean-up: %', got;
   end if;
 
-  -- A player renaming through PostgREST cannot take a name, in any case or spacing.
-  perform set_config('request.jwt.claim.sub', u2::text, true);
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
-  set local role authenticated;
+  -- A rename cannot take a name, in any case or spacing, even with the backend's role.
+  set local role service_role;
   begin
     update public.profiles set display_name = 'cAVOUR' where id = u2;
     raise exception 'A taken display name was accepted';
