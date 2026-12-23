@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { useConfirm } from './ConfirmModal';
 import { Modal, ModalCloseButton, ModalFooter } from './Modal';
 
 describe('Modal', () => {
@@ -205,5 +206,56 @@ describe('ModalCloseButton and ModalFooter', () => {
     expect(screen.getByTestId('footer')).toContainElement(
       screen.getByRole('button', { name: 'Cancel' }),
     );
+  });
+});
+
+let pageAsk: (title: string) => void = () => {};
+
+/** A page that asks through `useConfirm`, noting each answer it gets. */
+function ConfirmPage({ answers }: { answers: string[] }) {
+  const { confirm, confirmModal } = useConfirm();
+  pageAsk = (title) =>
+    void confirm({ title, message: '', confirmLabel: 'Yes' }).then((ok) =>
+      answers.push(`${title} ${ok}`),
+    );
+  return confirmModal;
+}
+
+describe('Modal: the browser’s Back button', () => {
+  const goBack = () =>
+    act(async () => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+  it('dismisses every dialog that Escape could dismiss, and only those', async () => {
+    const under = vi.fn();
+    const over = vi.fn();
+    const { unmount } = render(
+      <>
+        <Modal onEscape={under}>Under</Modal>
+        <Modal onEscape={over}>Over</Modal>
+        <Modal>Must be acknowledged</Modal>
+      </>,
+    );
+    await goBack();
+    expect(under).toHaveBeenCalledTimes(1);
+    expect(over).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Must be acknowledged')).toBeInTheDocument();
+    unmount();
+    await goBack();
+    expect(over).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels an open confirmation but keeps the one Back itself asks', async () => {
+    const answers: string[] = [];
+    render(<ConfirmPage answers={answers} />);
+    // As in the app, the page's own listener is there before any dialog opens.
+    const leave = () => pageAsk('Discard edits?');
+    window.addEventListener('popstate', leave);
+    act(() => pageAsk('Reset?'));
+    await goBack();
+    window.removeEventListener('popstate', leave);
+    expect(answers).toEqual(['Reset? false']);
+    expect(screen.getByText('Discard edits?')).toBeInTheDocument();
   });
 });

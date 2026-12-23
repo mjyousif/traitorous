@@ -89,6 +89,12 @@ export function useMatchActions({
   const [sanityModalIssues, setSanityModalIssues] = useState<ValidationIssue[]>(
     [],
   );
+  // The check belongs to the board it was asked on: it closes when the player leaves, and an
+  // answer that arrives afterwards does not open it.
+  const boardKey = `${viewMode}:${activeGameId}`;
+  const boardKeyRef = useRef(boardKey);
+  boardKeyRef.current = boardKey;
+  useEffect(() => setSanityModalOpen(false), [boardKey]);
   const [clearingOrders, setClearingOrders] = useState<boolean>(false);
   const [finalizing, setFinalizing] = useState<boolean>(false);
   const [adjudicating, setAdjudicating] = useState<boolean>(false);
@@ -302,6 +308,7 @@ export function useMatchActions({
         const data: FinalizeResponse = await res.json();
         applyServerState(data.state);
         if (data.requires_confirmation) {
+          if (boardKeyRef.current !== boardKey) return;
           setSanityModalIssues(data.issues);
           setSanityModalOpen(true);
         } else {
