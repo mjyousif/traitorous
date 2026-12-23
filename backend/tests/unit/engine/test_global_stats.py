@@ -10,7 +10,7 @@ from engine.global_stats import (
     shape_global_stats,
     sum_records,
 )
-from engine.openings_index import _book
+from engine.openings_index import opening_book
 
 MAP_ID = "europe_1901"
 POWERS = ["AUSTRIA", "ENGLAND", "FRANCE", "GERMANY", "ITALY", "RUSSIA", "TURKEY"]
@@ -184,7 +184,7 @@ def test_openings_stay_hidden_until_the_gate():
 
 def test_openings_name_every_book_opening_that_shares_the_orders():
     by_orders: dict[tuple[str, frozenset[str]], list[str]] = {}
-    for power, orders, name in _book(MAP_ID):
+    for power, orders, name in opening_book(MAP_ID):
         by_orders.setdefault((power, orders), []).append(name)
     (power, orders), names = next((k, v) for k, v in by_orders.items() if len(v) > 1)
     joined = ";".join(sorted(orders))
