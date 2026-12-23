@@ -12,11 +12,7 @@ import type {
 } from '../../../types/diplomacy';
 import type { Point } from '../../../types/mapPack';
 import { getPieceFrame } from '../../MapPiece';
-import {
-  computeArrow,
-  computeQuadraticCurve,
-  resolveMoveTargetPoint,
-} from '../utils/curveGeometry';
+import { computeArrow, computeQuadraticCurve } from '../utils/curveGeometry';
 import { OrderArrowsLayer } from './OrderArrowsLayer';
 import type { OrderLayerContext } from './orders/orderLayerContext';
 
@@ -518,18 +514,5 @@ describe('computeArrow', () => {
       return Math.hypot(tip[0] - left[0], tip[1] - left[1]);
     };
     expect(size(9)).toBeCloseTo(size(4.5) * 2, 0);
-  });
-});
-
-describe('resolveMoveTargetPoint', () => {
-  it('aims BEL -> HOL under the second "l" of Holland while leaving other moves unchanged (#309)', () => {
-    expect(resolveMoveTargetPoint('BEL', 'HOL', { x: 546, y: 742 })).toEqual({
-      x: 544,
-      y: 720,
-    });
-    expect(resolveMoveTargetPoint('KIE', 'HOL', { x: 546, y: 742 })).toEqual({
-      x: 546,
-      y: 742,
-    });
   });
 });

@@ -47,7 +47,8 @@ describe('useScaledOrders', () => {
     // Rings and ghosts still come out at the full unit size.
     expect((ctx.pieceFit as number) * scale).toBeCloseTo(1.3);
     expect(
-      resolveMoveTargetPoint('BEL', 'HOL', { x: 0, y: 0 }, scale).x * scale,
+      resolveMoveTargetPoint('europe_1901', 'BEL', 'HOL', { x: 0, y: 0 }, scale)
+        .x * scale,
     ).toBeCloseTo(544);
   });
 

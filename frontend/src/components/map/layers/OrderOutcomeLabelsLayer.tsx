@@ -31,20 +31,23 @@ export function OrderOutcomeLabelsLayer({
   ctx: boardCtx,
 }: OrderOutcomeLabelsLayerProps) {
   const { ctx, transform } = useScaledOrders(boardCtx);
-  const { provinceGeometry } = useMapPack();
+  const { provinceGeometry, manifest } = useMapPack();
   const [raised, setRaised] = useState<string | null>(null);
   const markers = getPieceStyleSpec(ctx.pieceStyle).markers;
 
   const placed = useMemo(() => {
-    const labels = collectOutcomeLabels(units, ctx, (target) =>
-      Boolean(provinceGeometry[target]),
+    const labels = collectOutcomeLabels(
+      units,
+      ctx,
+      (target) => Boolean(provinceGeometry[target]),
+      manifest.id,
     );
     const spots = placeOutcomeLabels(labels, pieceObstacles(units, ctx));
     return labels.map((label) => ({
       label,
       at: spots.get(label.key) ?? label.anchor,
     }));
-  }, [units, ctx, provinceGeometry]);
+  }, [units, ctx, provinceGeometry, manifest.id]);
 
   if (placed.length === 0) return null;
   const { selectedUnitId, hoveredUnitId } = ctx;

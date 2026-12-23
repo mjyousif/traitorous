@@ -1,14 +1,19 @@
+import { DEFAULT_MAP_ID } from '../../../map/mapPackLoader';
 import type { Point } from '../../../types/mapPack';
 
-/** Override target point for very short hops where the standard unit center leaves the arrow hidden. */
+/**
+ * Override target point for very short hops where the standard unit center leaves the arrow hidden.
+ * The fixed point was measured on the built-in Europe map only, so other maps keep their own point.
+ */
 export function resolveMoveTargetPoint(
+  mapId: string,
   fromProv: string,
   targetProv: string,
   defaultPoint: Point,
   /** The scale the arrow is drawn at (`useScaledOrders`), for the fixed point below. */
   scale = 1,
 ): Point {
-  if (fromProv === 'BEL' && targetProv === 'HOL') {
+  if (mapId === DEFAULT_MAP_ID && fromProv === 'BEL' && targetProv === 'HOL') {
     return { x: 544 / scale, y: 720 / scale };
   }
   return defaultPoint;
