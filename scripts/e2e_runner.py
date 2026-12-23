@@ -236,6 +236,7 @@ def run_scenario(
             backend_env.setdefault("ALLOW_INSECURE_DEV_AUTH", "true")
             backend_env.setdefault("SEED_DEV_GAMES", "0")
             backend_env.setdefault("ENABLE_MAP_STUDIO", "true")
+            backend_env.setdefault("ENABLE_AERO_THEME", "true")
             # Unbuffered, so the log still holds the last requests when the process is killed.
             backend_env["PYTHONUNBUFFERED"] = "1"
             backend_proc = subprocess.Popen(

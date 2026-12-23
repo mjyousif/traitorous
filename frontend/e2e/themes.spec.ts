@@ -279,6 +279,7 @@ test.describe('Scenario: Themes and map looks', () => {
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'slate');
       await rec.recordStep(page, '08_slate_lobby_after_reload');
+      await page.goto('/sandboxes');
       await page.getByRole('button', { name: 'Open sandbox' }).click();
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
@@ -337,6 +338,73 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(piecesOf(phone, 'bubble')).toHaveCount(0);
       await rec.recordStep(phone, '13_phone_slate_classic', ART);
 
+      rec.finalize('PASSED');
+    } catch (err) {
+      rec.finalize('FAILED');
+      throw err;
+    }
+  });
+
+  test('with the Frutiger Aero flag off, a saved Aero shows 1901 and is not offered', async ({
+    browser,
+  }) => {
+    const rec = new ScenarioRecorder('themes_aero_off');
+    try {
+      const board = await createSandbox('standard_1901', 'FRANCE');
+      for (const phone of [false, true]) {
+        const context = await browser.newContext(
+          phone
+            ? {
+                viewport: { width: 390, height: 844 },
+                hasTouch: true,
+                isMobile: true,
+              }
+            : { viewport: { width: 1440, height: 900 } },
+        );
+        // The runner's server has the flag on, so turn it off on the way to this browser.
+        await context.route('**/api/features', async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            json: { ...(await response.json()), aero_theme: false },
+          });
+        });
+        await context.addInitScript(() => {
+          localStorage.setItem(
+            'traitorous_display_prefs',
+            JSON.stringify({ theme: 'aero' }),
+          );
+        });
+        const page = await context.newPage();
+        rec.attachListeners(page);
+        await openSandbox(page, board);
+        await expect(piecesOf(page, 'block')).toHaveCount(22, {
+          timeout: 15000,
+        });
+        await expect(piecesOf(page, 'bubble')).toHaveCount(0);
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-theme',
+          '1901',
+        );
+        await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
+          timeout: 15000,
+        });
+        const modal = await openBoardAppearance(page, phone);
+        await expect(modal.getByTestId('display-theme-1901')).toBeChecked();
+        await expect(modal.getByTestId('display-theme-slate')).toHaveCount(1);
+        await expect(modal.getByTestId('display-theme-aero')).toHaveCount(0);
+        await rec.recordStep(
+          page,
+          phone ? '02_phone_aero_not_offered' : '01_aero_not_offered',
+          ART,
+        );
+        expect(
+          await page.evaluate(() =>
+            localStorage.getItem('traitorous_display_prefs'),
+          ),
+        ).toBe('{"theme":"aero"}');
+        await context.close();
+      }
       rec.finalize('PASSED');
     } catch (err) {
       rec.finalize('FAILED');

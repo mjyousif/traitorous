@@ -433,6 +433,7 @@ jobs:
           PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
           TURN_EMAIL_FROM: ${{ vars.TURN_EMAIL_FROM }}
           ENABLE_MAP_STUDIO: ${{ vars.ENABLE_MAP_STUDIO }}
+          ENABLE_AERO_THEME: ${{ vars.ENABLE_AERO_THEME }}
         run: |
           echo "Target Project: $PROJECT_ID"
           echo "Target Region : $REGION"
@@ -462,6 +463,7 @@ jobs:
           add_env PUBLIC_APP_URL "$PUBLIC_APP_URL"
           add_env TURN_EMAIL_FROM "$TURN_EMAIL_FROM"
           add_env ENABLE_MAP_STUDIO "$ENABLE_MAP_STUDIO"
+          add_env ENABLE_AERO_THEME "$ENABLE_AERO_THEME"
           if [ -n "$SUPABASE_URL" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::warning::SUPABASE_SERVICE_ROLE_KEY is not set. Game persistence stays off unless the service already has it."
           fi

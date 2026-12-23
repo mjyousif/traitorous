@@ -19,7 +19,7 @@ Play online at **[traitoro.us](https://traitoro.us)**.
 
 - **Orders & rules**: Click provinces on the board to plan moves, supports, and convoys, with instant feedback on illegal orders, cut supports, and self-bounces before you finalize.
 - **Multiplayer & press**: Host or join public and private games, negotiate in public, private, or anonymous press threads with clickable move suggestions, and play on flexible turn clocks with pause and extension votes.
-- **Analysis & looks**: Try out lines in a private sandbox, step through full turn history and campaign stats, switch between the `1901`, `Slate`, and `Frutiger Aero` themes, and play on desktop or phone.
+- **Analysis & looks**: Try out lines in a private sandbox, step through full turn history and campaign stats, switch between the `1901` and `Slate` themes, and play on desktop or phone.
 
 ## Run locally
 

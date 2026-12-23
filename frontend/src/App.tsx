@@ -47,8 +47,9 @@ export function App() {
   const { activeGameId, matchPasscodes, gamesList, gameState } = session;
   const auth = useAuthSession();
   const { authUser, authReady, setAuthUser, openAuthPrompt } = auth;
+  const { flags: featureFlags, ready: featuresReady } = useFeatureFlags();
   const { prefs: displayPrefs, updatePrefs: updateDisplayPrefs } =
-    useDisplayPrefs();
+    useDisplayPrefs(featureFlags.aeroTheme);
   const mapOptions = useMapOptionsValue(displayPrefs, updateDisplayPrefs);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
@@ -223,7 +224,6 @@ export function App() {
     openGameOverModal: gameOver.openGameOverModal,
     triggerToast,
   });
-  const { flags: featureFlags, ready: featuresReady } = useFeatureFlags();
   const mapStudioEnabled = featureFlags.mapStudio;
   const studioNav = useStudioNavigation({
     enabled: mapStudioEnabled,
@@ -490,6 +490,7 @@ export function App() {
           onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
           displayPrefs={displayPrefs}
           onChangeDisplayPrefs={updateDisplayPrefs}
+          aeroThemeEnabled={featureFlags.aeroTheme}
         />
       </div>
     </MatchRulesContext.Provider>

@@ -19,12 +19,15 @@ export interface FeatureFlags {
   mapStudio: boolean;
   /** Whether Map Studio may upload art (layers, defs, flags). Off when hosted with no DMCA agent. */
   mapArtUploads: boolean;
+  /** Whether players may pick the Frutiger Aero theme (`utils/themeFlags.ts`). */
+  aeroTheme: boolean;
   copyrightAgent: CopyrightAgent | null;
 }
 
 export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   mapStudio: false,
   mapArtUploads: false,
+  aeroTheme: false,
   copyrightAgent: null,
 };
 
@@ -52,11 +55,13 @@ export async function fetchFeatureFlags(): Promise<FeatureFlags> {
     const data = (await res.json()) as {
       map_studio?: unknown;
       map_art_uploads?: unknown;
+      aero_theme?: unknown;
       copyright_agent?: unknown;
     } | null;
     return {
       mapStudio: data?.map_studio === true,
       mapArtUploads: data?.map_art_uploads === true,
+      aeroTheme: data?.aero_theme === true,
       copyrightAgent: readCopyrightAgent(data?.copyright_agent),
     };
   } catch {

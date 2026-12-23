@@ -168,6 +168,7 @@ def backend_env(extra: dict[str, str] | None = None) -> dict:
         env["ENVIRONMENT"] = "development"
     env.setdefault("ALLOW_INSECURE_DEV_AUTH", "true")
     env.setdefault("ENABLE_MAP_STUDIO", "true")
+    env.setdefault("ENABLE_AERO_THEME", "true")
     if extra:
         env.update(extra)
     return env

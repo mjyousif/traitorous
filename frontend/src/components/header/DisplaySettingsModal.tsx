@@ -34,6 +34,8 @@ const CATEGORIES: Array<{
 export interface DisplaySettingsModalProps {
   isOpen: boolean;
   prefs: DisplayPrefs;
+  /** Whether the server offers the Frutiger Aero theme. */
+  aeroThemeEnabled: boolean;
   onChange: (change: Partial<DisplayPrefs>) => void;
   onClose: () => void;
 }
@@ -45,6 +47,7 @@ export interface DisplaySettingsModalProps {
 export function DisplaySettingsModal({
   isOpen,
   prefs,
+  aeroThemeEnabled,
   onChange,
   onClose,
 }: DisplaySettingsModalProps) {
@@ -119,6 +122,7 @@ export function DisplaySettingsModal({
         >
           <DisplaySettingsOptions
             prefs={prefs}
+            aeroThemeEnabled={aeroThemeEnabled}
             onChange={onChange}
             category={category}
           />

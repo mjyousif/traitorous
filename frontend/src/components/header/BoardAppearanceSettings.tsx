@@ -26,9 +26,11 @@ const UNIT_MARK_TILES: UnitMarkTile<UnitMark>[] = UNIT_MARKS.map((mark) => ({
  */
 export function BoardAppearanceSettings({
   prefs,
+  aeroThemeEnabled,
   onChange,
 }: {
   prefs: DisplayPrefs;
+  aeroThemeEnabled: boolean;
   onChange: (change: Partial<DisplayPrefs>) => void;
 }) {
   // 1901 and Aero bring their own pieces and marks; Default uses the player's marks.
@@ -36,7 +38,11 @@ export function BoardAppearanceSettings({
 
   return (
     <div className={styles.categoryPane}>
-      <ThemeSettingsSection prefs={prefs} onChange={onChange} />
+      <ThemeSettingsSection
+        prefs={prefs}
+        aeroThemeEnabled={aeroThemeEnabled}
+        onChange={onChange}
+      />
 
       {/* The heading spans the tiles and the preview beside them (stacked on phones). */}
       <fieldset className={styles.displaySettingsGroup}>

@@ -33,6 +33,7 @@ export type DisplaySettingsCategory = 'interface' | 'board' | 'notifications';
 
 interface DisplaySettingsOptionsProps {
   prefs: DisplayPrefs;
+  aeroThemeEnabled: boolean;
   onChange: (change: Partial<DisplayPrefs>) => void;
   category: DisplaySettingsCategory;
 }
@@ -91,6 +92,7 @@ function OrderButtonsChoice({
  */
 export function DisplaySettingsOptions({
   prefs,
+  aeroThemeEnabled,
   onChange,
   category,
 }: DisplaySettingsOptionsProps) {
@@ -106,7 +108,12 @@ export function DisplaySettingsOptions({
 
   if (category === 'board') {
     return (
-      <BoardAppearanceSettings key="board" prefs={prefs} onChange={onChange} />
+      <BoardAppearanceSettings
+        key="board"
+        prefs={prefs}
+        aeroThemeEnabled={aeroThemeEnabled}
+        onChange={onChange}
+      />
     );
   }
 

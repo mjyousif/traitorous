@@ -13,6 +13,7 @@ Each player picks how the app around the map looks: **1901** (the default — a 
 
 ## User-facing behavior
 
+- **Frutiger Aero is behind a flag** (`ENABLE_AERO_THEME`, off by default in production). While it is off, Theme offers only 1901 and Slate, and a player who had picked Aero sees 1901; their saved choice is kept and comes back when the flag is on. See [Frutiger Aero Behind a Flag](../architecture/feature-flags.md#frutiger-aero-behind-a-flag).
 - The choice is **Theme**, at the top of the Board Appearance tab of Display Settings, with sample buttons drawn in each theme. It works the same on desktop and on a phone.
 - The theme also picks how the map is drawn: the 1901 theme draws Europe in its Lamplit look, Frutiger Aero in Pearl (pearl land with vivid country colours and baked relief and shimmer, to go with the bubble pieces), and Slate in Classic (see [Map Looks](map-looks.md)).
 - 1901 and Frutiger Aero also bring their own pieces: 1901 painted wooden Kriegsspiel blocks with a field gun or a dreadnought, Frutiger Aero clear soap bubbles with a palm tree or a dolphin inside. Their rings, badges, banners and arrows change to match (ink and brass, glass and glow). With those themes Display Settings shows the theme's pieces in place of the Slate disc piece. The theme's pieces carry its own marks unless the player picks other Army and fleet marks for them (swords and ship, tank and warship, or letters, inked in ivory on a block and in the power's colour in a bubble) (see [Theme Pieces & Markers](../frontend/map-renderer.md#theme-pieces--markers)).

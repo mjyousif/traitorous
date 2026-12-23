@@ -56,7 +56,7 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 
 ## Europe's looks
 
-`europe_1901` ships three looks: **Classic** for the Default theme (`defaultSkin`), **Lamplit** for the 1901 theme, and **Pearl** for the Frutiger Aero theme.
+`europe_1901` ships three looks: **Classic** for the Default theme (`defaultSkin`), **Lamplit** for the 1901 theme, and **Pearl** for the Frutiger Aero theme (drawn only while [`ENABLE_AERO_THEME`](../architecture/feature-flags.md#frutiger-aero-behind-a-flag) is on).
 
 | Look | Paper and sea | Borders and coast | Territory | Names | Order arrows |
 | :--- | :--- | :--- | :--- | :--- | :--- |

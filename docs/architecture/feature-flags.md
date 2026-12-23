@@ -9,6 +9,7 @@ Traitorous gates experimental or dark-launched capabilities behind **server-eval
 - [Flag Registry](#flag-registry)
 - [Boolean Parsing & Backend Enforcement](#boolean-parsing--backend-enforcement)
 - [Frontend Lifecycle, Route Gating & Code Splitting](#frontend-lifecycle-route-gating--code-splitting)
+- [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)
 - [Operations Runbook: Toggling Feature Flags](#operations-runbook-toggling-feature-flags)
 - [Contributor Recipe: Adding a New Feature Flag](#contributor-recipe-adding-a-new-feature-flag)
 - [Test Coverage & Related Docs](#test-coverage--related-docs)
@@ -19,7 +20,7 @@ Traitorous gates experimental or dark-launched capabilities behind **server-eval
 
 1. **Instant Production Toggles (No Image Rebuild)**: Because Cloud Run evaluates environment variables at container boot/revision update and `GET /api/features` responds with `Cache-Control: no-store`, flipping a flag updates both the FastAPI server and reloading browser clients without running Docker Buildx again.
 2. **Authoritative Server Enforcement**: Hiding buttons in React alone leaves endpoints reachable by direct HTTP requests. Every gated backend router attaches a custom `APIRoute` guard that returns `404 Not Found` before Pydantic body validation or authentication runs.
-3. **Fail-Closed by Default**: Unset, empty, false, or unrecognized environment variable values always resolve to `False` on the backend and `{ mapStudio: false }` in the frontend (including on network/HTTP/parse errors or before `/api/features` resolves).
+3. **Fail-Closed by Default**: Unset, empty, false, or unrecognized environment variable values always resolve to `False` on the backend and `false` in the frontend's `DEFAULT_FEATURE_FLAGS` (including on network/HTTP/parse errors or before `/api/features` resolves).
 4. **Dynamic Per-Call Evaluation**: [`backend/features.py`](../../backend/features.py) reads `os.getenv(...)` on each call instead of caching at module import time. That keeps `monkeypatch.setenv` reliable in `pytest` and preserves a clean migration seam: if Traitorous later backs flags with a Supabase table or external flag platform, only `backend/features.py` needs to change.
 5. **Local Dev Ergonomics**: Local development and E2E launchers automatically default active in-development flags to `"true"` when unset in the shell, while honoring explicit shell overrides (e.g., `ENABLE_MAP_STUDIO=false`) so developers can test the production disabled state locally.
 
@@ -68,6 +69,7 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints and bundled maps (including `europe_1901`) |
 | `ENABLE_MAP_STUDIO` and, when hosted, a registered DMCA agent in `backend/copyright_agent.json` | `map_art_uploads` | `mapArtUploads` | `false` (no agent registered) | `true` | `POST /api/studio/maps/{map_id}/assets` (`403` when off) and Studio's art, `defs.svg` and flag upload controls, including the flag designer | The rest of Studio |
+| `ENABLE_AERO_THEME` | `aero_theme` | `aeroTheme` | `false` | `true` (overridable via shell env) | The **Frutiger Aero** choice in Display Settings, and drawing the app, pieces and maps in it (see [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)) | The saved choice, which is kept; the Pearl map look's files under `/api/maps/*` |
 
 ---
 
@@ -83,7 +85,7 @@ sequenceDiagram
 
 ### Endpoint Exposure (`backend/api/features.py`)
 
-- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "map_art_uploads": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
+- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "map_art_uploads": bool, "aero_theme": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
 
 ### Art Uploads Need a DMCA Agent When Hosted
 
@@ -112,12 +114,22 @@ sequenceDiagram
    - `MapStudioPage` (along with the procedural border engines, terrain brush, and Studio inspectors) is imported via `React.lazy` inside `<Suspense fallback={<LoadingScreen />}>` and rendered only when `viewMode === 'studio' && mapStudioEnabled`.
    - Vite emits `MapStudioPage` as separate JS and CSS chunks that are never downloaded by players while `ENABLE_MAP_STUDIO` is disabled.
 
+### Frutiger Aero Behind a Flag
+
+A theme is drawn only in the browser, so `ENABLE_AERO_THEME` has no endpoint to guard and no `404`. [`frontend/src/utils/themeFlags.ts`](../../frontend/src/utils/themeFlags.ts) is the only place that decides what the flag means:
+
+- `availableThemes(aeroTheme)` lists the themes Display Settings offers.
+- `shownTheme(saved, aeroTheme)` is the theme drawn for a saved choice: 1901, the default, in place of a saved Aero while the flag is off. `useDisplayPrefs(aeroTheme)` applies it, so `<html data-theme>`, the pieces and the map look all follow. It never writes to `localStorage`, so a player's saved Aero comes back when the flag is turned on.
+- Until `/api/features` answers, the flag counts as off. With the flag on, a player on Aero sees 1901 for that moment on each load.
+
 ---
 
 ## Operations Runbook: Toggling Feature Flags
 
 > [!NOTE]
 > In production, Studio's art uploads stay off even with `ENABLE_MAP_STUDIO=true` until `backend/copyright_agent.json` names a registered DMCA agent. See [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent).
+
+The steps below use `ENABLE_MAP_STUDIO`. `ENABLE_AERO_THEME` (Terraform: `enable_aero_theme`) is wired the same way everywhere; swap in its name.
 
 ### 1. Google Cloud Run (Instant, No Docker Rebuild)
 
@@ -154,7 +166,7 @@ enable_map_studio = true
 
 ### 4. Local Development & E2E (`scripts/dev.*`, `scripts/quickstart.py`, `scripts/e2e_runner.py`)
 
-Local launchers (`quickstart.py`, `dev.ps1` including `-SeparateWindows` and `-Full`, `dev.sh`, and `e2e_runner.py`) set `ENABLE_MAP_STUDIO=true` only if it is not already defined in your shell. Override it in your shell to test the disabled state locally:
+Local launchers (`quickstart.py`, `dev.ps1` including `-SeparateWindows` and `-Full`, `dev.sh`, and `e2e_runner.py`) set `ENABLE_MAP_STUDIO=true` and `ENABLE_AERO_THEME=true` only if each is not already defined in your shell. Override it in your shell to test the disabled state locally:
 
 ```powershell
 # PowerShell

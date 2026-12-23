@@ -1,13 +1,11 @@
-import {
-  type DisplayPrefs,
-  THEME_LABELS,
-  THEMES,
-} from '../../utils/displayPrefs';
+import { type DisplayPrefs, THEME_LABELS } from '../../utils/displayPrefs';
+import { availableThemes } from '../../utils/themeFlags';
 import { Button } from '../ui/Button';
 import styles from './DisplaySettings.module.css';
 
 interface ThemeSettingsSectionProps {
   prefs: DisplayPrefs;
+  aeroThemeEnabled: boolean;
   onChange: (change: Partial<DisplayPrefs>) => void;
 }
 
@@ -17,13 +15,14 @@ interface ThemeSettingsSectionProps {
  */
 export function ThemeSettingsSection({
   prefs,
+  aeroThemeEnabled,
   onChange,
 }: ThemeSettingsSectionProps) {
   return (
     <fieldset className={styles.displaySettingsGroup}>
       <legend>Theme</legend>
       <div className={styles.nativeControlList}>
-        {THEMES.map((theme) => (
+        {availableThemes(aeroThemeEnabled).map((theme) => (
           <label key={theme} className={styles.nativeControlRow}>
             <input
               type="radio"

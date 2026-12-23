@@ -97,3 +97,9 @@ variable "enable_map_studio" {
   type        = bool
   default     = false
 }
+
+variable "enable_aero_theme" {
+  description = "Offer the Frutiger Aero interface theme in Display Settings"
+  type        = bool
+  default     = false
+}
