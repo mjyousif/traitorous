@@ -17,7 +17,6 @@ grant select, insert, update, delete on
   public.game_results,
   public.game_power_results,
   public.notification_settings,
-  public.notification_log,
   public.notifications
 to anon, authenticated;
 
@@ -1364,8 +1363,8 @@ begin
 end
 $$;
 
--- Issue #494: turn emails. The two tables are the backend's alone, a turn is logged once per
--- account, and deleting the account or the match removes its rows.
+-- Issue #494: turn email settings are the backend's alone, and deleting the account removes them.
+-- Issue #928: the retired sent-email ledger is gone.
 do $$
 declare
   member uuid := '49449449-4944-4944-4944-494494494494';
@@ -1374,8 +1373,6 @@ declare
 begin
   insert into auth.users (id, email, raw_user_meta_data)
   values (member, 'turns@example.com', '{"display_name": "Turns"}'::jsonb);
-  insert into public.multiplayer_games (room_code, name, status, game_type, host_user_id)
-  values ('mp_turn_email', 'Turn email match', 'active', 'PUBLIC', member);
 
   insert into public.notification_settings (user_id) values (member);
   select unsubscribe_token into token from public.notification_settings where user_id = member;
@@ -1386,15 +1383,8 @@ begin
     raise exception 'Turn emails should default to on';
   end if;
 
-  insert into public.notification_log (game_code, turn_label, user_id)
-  values ('mp_turn_email', 'Spring 1901 Movement', member)
-  on conflict do nothing;
-  insert into public.notification_log (game_code, turn_label, user_id)
-  values ('mp_turn_email', 'Spring 1901 Movement', member)
-  on conflict do nothing;
-  select count(*) into cnt from public.notification_log where user_id = member;
-  if cnt <> 1 then
-    raise exception 'A turn was logged % times for one account', cnt;
+  if to_regclass('public.notification_log') is not null then
+    raise exception 'notification_log should have been dropped (#928)';
   end if;
 
   perform set_config('request.jwt.claim.sub', member::text, true);
@@ -1403,14 +1393,8 @@ begin
   -- The grants at the top of this file mirror Supabase's defaults, so this proves RLS blocks it.
   select count(*) into cnt from public.notification_settings;
   if cnt <> 0 then raise exception 'authenticated saw % notification_settings rows', cnt; end if;
-  select count(*) into cnt from public.notification_log;
-  if cnt <> 0 then raise exception 'authenticated saw % notification_log rows', cnt; end if;
   reset role;
 
-  delete from public.multiplayer_games where room_code = 'mp_turn_email';
-  if exists (select 1 from public.notification_log where game_code = 'mp_turn_email') then
-    raise exception 'Deleting a match left its notification_log rows';
-  end if;
   delete from auth.users where id = member;
   if exists (select 1 from public.notification_settings where user_id = member) then
     raise exception 'Deleting an account left its notification_settings row';

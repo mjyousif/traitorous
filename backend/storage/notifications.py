@@ -4,9 +4,7 @@
 `push_on_adjudication`) and its unsubscribe token. It belongs to the service role. Addresses are
 read from Supabase Auth only when an email is about to be sent and are never stored or logged.
 
-`public.notification_log` is no longer written here (#831): `public.notifications` is the single
-event record used to avoid duplicate sends. The table remains readable until a later migration
-drops it.
+`public.notifications` is the single event record used to avoid duplicate sends (#831).
 
 Without Supabase (local development) settings live in this process's memory, for any signed-in
 id (demo sign-ins included), so the Account settings card still works; nothing is ever emailed then.
