@@ -1,5 +1,6 @@
 """Helpers for creating, resuming, overriding, and exporting personal Solo Sandboxes."""
 
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -41,6 +42,8 @@ from storage.store import (
     resolve_game,
     sync_summary,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _draft_belongs_to_user(summary: MultiplayerGameSummary, user: AuthUser) -> bool:
@@ -129,7 +132,8 @@ async def clear_caller_draft_sandboxes(
             if s.is_sandbox and s.is_draft and _draft_belongs_to_user(s, current_user):
                 draft_ids.add(gid_cand)
     for old_gid in draft_ids:
-        await delete_game_everywhere(old_gid)
+        if not await delete_game_everywhere(old_gid):
+            logger.warning("Could not delete stale draft sandbox '%s'.", old_gid)
 
 
 async def collect_export_history(source_game_id: str):

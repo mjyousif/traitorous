@@ -4,6 +4,7 @@ import asyncio
 import time
 from datetime import UTC, datetime
 
+from api.game_guards import require_can_delete_game
 from api.match_ids import new_match_id
 from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
@@ -22,7 +23,6 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
-from security.creator import is_creator
 from security.passcode import client_address
 from security.secrecy import (
     redact_private_summary,
@@ -245,10 +245,12 @@ async def delete_game(
     user: AuthUser | None = Depends(get_current_user),
 ):
     summary = GAME_SUMMARIES.get(game_id)
+    game = GAMES.get(game_id)
     if not summary and supabase.is_persistence_enabled():
         loaded = await load_saved_game(game_id)
         if loaded:
             summary = loaded.summary
+            game = game or loaded.state
 
     if not summary and game_id not in GAMES:
         return {"status": "deleted", "game_id": game_id}
@@ -259,17 +261,13 @@ async def delete_game(
             detail=f"Game '{game_id}' is unavailable: its record is incomplete.",
         )
 
-    if summary and not summary.is_sandbox:
-        if summary.creator_id == "guest" and guest_seats_allowed():
-            pass
-        elif not user:
-            raise HTTPException(
-                status_code=401, detail="Authentication required to delete this campaign."
-            )
-        elif not is_creator(summary, user.user_id):
-            raise HTTPException(status_code=403, detail="Only the host can delete this campaign.")
+    require_can_delete_game(game_id, summary, game, user, allow_guest=guest_seats_allowed())
 
-    await delete_game_everywhere(game_id)
+    if not await delete_game_everywhere(game_id):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not delete this game right now. Please try again.",
+        )
 
     await manager.broadcast_lobby()
     return {"status": "deleted", "game_id": game_id}

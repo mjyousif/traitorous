@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from main import app
 from storage.store import GAME_SUMMARIES, GAMES
 from tests.integration.security.helpers import (
+    ALICE_ID,
     alice_headers,
     auth_headers,
     bob_headers,
@@ -372,3 +373,107 @@ def test_solo_sandbox_allows_signed_in_user_when_guest_seats_disallowed(monkeypa
     )
     assert r_export.status_code == 200
     assert r_export.json()["state"]["game_id"].startswith("solo_")
+
+
+def test_delete_saved_sandbox_requires_owner():
+    """Bob and unauthenticated callers cannot delete Alice's saved sandbox."""
+    save_res = client.post(
+        "/api/games/new-sandbox",
+        json={"name": "Alice Study", "display_name": "Alice"},
+        headers=alice_headers(),
+    )
+    assert save_res.status_code == 200
+    sbx_id = save_res.json()["game_id"]
+
+    assert client.delete(f"/api/games/{sbx_id}").status_code == 401
+    assert client.delete(f"/api/games/{sbx_id}", headers=bob_headers()).status_code == 403
+    assert sbx_id in GAMES and sbx_id in GAME_SUMMARIES
+
+    assert client.delete(f"/api/games/{sbx_id}", headers=alice_headers()).status_code == 200
+    assert sbx_id not in GAMES
+
+
+def test_delete_unloaded_saved_sandbox_requires_owner(monkeypatch):
+    """Ownership is still enforced when a saved sandbox must be loaded from Supabase first."""
+    from domain.game_state import MultiplayerGameSummary
+    from scenarios.presets import build_scenario
+    from storage import supabase
+    from storage.supabase import LoadedGame
+
+    sbx_id = "solo_unloaded_owner_check"
+    state = build_scenario("standard_1901", "FRANCE", sbx_id)
+    summary = MultiplayerGameSummary(
+        game_id=sbx_id,
+        name="Cold Sandbox",
+        status="active",
+        creator_id=ALICE_ID,
+        created_by="",
+        created_at="2026-12-23T00:00:00Z",
+        is_sandbox=True,
+    )
+
+    async def fake_load(gid: str):
+        if gid == sbx_id:
+            return LoadedGame(state=state, summary=summary, history=None, passcode=None)
+        return None
+
+    async def fake_delete(gid: str) -> bool:
+        return True
+
+    monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("api.games.load_saved_game", fake_load)
+    monkeypatch.setattr(supabase, "delete_game_from_db", fake_delete)
+
+    assert client.delete(f"/api/games/{sbx_id}").status_code == 401
+    assert client.delete(f"/api/games/{sbx_id}", headers=bob_headers()).status_code == 403
+    assert client.delete(f"/api/games/{sbx_id}", headers=alice_headers()).status_code == 200
+
+
+def test_delete_private_sandbox_requires_seat_owner():
+    """Bob and unauthenticated callers cannot delete Alice's private hypothetical copy."""
+    gid = secret_plan_match()
+    enter = client.post(
+        f"/api/sandbox/enter?game_id={gid}",
+        json={"power": "FRANCE"},
+        headers=alice_headers(),
+    )
+    assert enter.status_code == 200
+    sbx_id = enter.json()["game_id"]
+
+    assert client.delete(f"/api/games/{sbx_id}").status_code == 403
+    assert client.delete(f"/api/games/{sbx_id}", headers=bob_headers()).status_code == 403
+    assert sbx_id in GAMES
+
+    assert client.delete(f"/api/games/{sbx_id}", headers=alice_headers()).status_code == 200
+    assert sbx_id not in GAMES
+
+
+def test_delete_multiplayer_game_allowed_only_in_pregame_lobby():
+    """Hosts may delete an unstarted pregame lobby, never an active, paused, or finished match."""
+    # Active match (started with Alice and Bob)
+    active_gid = secret_plan_match()
+    assert client.delete(f"/api/games/{active_gid}", headers=alice_headers()).status_code == 409
+    assert active_gid in GAMES
+
+    # Dropped back to waiting after starting
+    GAME_SUMMARIES[active_gid].status = "waiting"
+    assert client.delete(f"/api/games/{active_gid}", headers=alice_headers()).status_code == 409
+    assert active_gid in GAMES
+
+    # Completed match
+    GAME_SUMMARIES[active_gid].status = "completed"
+    assert client.delete(f"/api/games/{active_gid}", headers=alice_headers()).status_code == 409
+    assert active_gid in GAMES
+
+    # Unstarted pregame lobby: Bob cannot delete, Alice can
+    lobby = client.post(
+        "/api/games",
+        json={"name": "Disposable Lobby", "power": "FRANCE"},
+        headers=alice_headers(),
+    )
+    assert lobby.status_code == 200
+    lobby_gid = lobby.json()["game_id"]
+    GAME_SUMMARIES[lobby_gid].status = "pregame"
+    assert client.delete(f"/api/games/{lobby_gid}", headers=bob_headers()).status_code == 403
+    assert client.delete(f"/api/games/{lobby_gid}", headers=alice_headers()).status_code == 200
+    assert lobby_gid not in GAMES

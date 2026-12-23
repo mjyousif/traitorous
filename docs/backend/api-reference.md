@@ -378,7 +378,12 @@ The match is created with status `pregame`: it waits in its [waiting room](../fe
 ---
 
 ### 4. `DELETE /api/games/{game_id}`
-Deletes a game from memory and Supabase. Only the host can delete a multiplayer match (guest-created matches are deletable without auth only when `guest_seats_allowed()` is enabled in local dev/tests). Fails closed (`403`) when `lacks_summary(game_id)` is true or when `creator_id` is missing/empty (`401` unauthenticated, `403` non-host). Answers `503` if the game is not in memory and Supabase cannot be read, because the host cannot be checked.
+Deletes a game from Supabase and then evicts it from memory. Ownership and lifecycle rules are enforced by `require_can_delete_game`:
+- **Private hypothetical sandboxes** (`PRIVATE_SANDBOXES`): only the holder of the parent match's seat (`require_own_seat`); fails closed (`403`) if the parent summary is missing.
+- **Saved and draft sandboxes** (`is_sandbox=True`): only the creator (`401` unauthenticated, `403` non-owner; guest-owned sandboxes are deletable without auth only when `guest_seats_allowed()` is enabled in local dev/tests).
+- **Regular multiplayer games** (`is_sandbox=False`): only the host (`401` unauthenticated, `403` non-host) and only while still in the unstarted waiting room (`status == "pregame"` and not game over); started or completed matches answer `409`.
+- Fails closed (`403`) when `lacks_summary(game_id)` is true or when `creator_id` is missing/empty (`401` unauthenticated, `403` non-host/non-owner).
+- Answers `503` if the game is not in memory and Supabase cannot be read, or if the Supabase delete itself fails (leaving in-memory state and the lobby intact, #1023).
 
 ---
 

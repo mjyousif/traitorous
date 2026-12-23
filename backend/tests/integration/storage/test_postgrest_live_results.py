@@ -12,7 +12,7 @@ import httpx
 from domain.game_record import RECORD_VERSION
 from fastapi.testclient import TestClient
 from services.turn_service import execute_adjudication
-from storage.store import GAMES, evict_game
+from storage.store import GAMES, delete_game_everywhere, evict_game
 from storage.supabase import GAME_DB_IDS
 from tests.integration.api.helpers import _put_game_one_center_from_a_solo
 from tests.integration.storage.test_postgrest_live import (  # noqa: F401 (fixture)
@@ -94,7 +94,7 @@ def test_stats_record_lifecycle_against_live_postgrest(live_postgrest):  # noqa:
         [row] = _results(raw, pg_url, svc, db_id)
 
     # 4. Deleting the game keeps the record, detached from it.
-    assert api.delete(f"/api/games/{gid}", headers=_rollback_headers()).status_code == 200
+    assert asyncio.run(delete_game_everywhere(gid)) is True
     live_postgrest["created_games"].remove(gid)
     with httpx.Client(timeout=10.0) as raw:
         kept = raw.get(f"{pg_url}/game_results?id=eq.{row['id']}&select=game_id", headers=svc)

@@ -427,12 +427,13 @@ async def resolve_game_with_summary(
     return game, summary
 
 
-async def delete_game_everywhere(game_id: str) -> None:
-    """Evict a game from memory and remove its persisted row from Supabase if enabled.
+async def delete_game_everywhere(game_id: str) -> bool:
+    """Remove a game from Supabase (if persisted) and then evict it from memory.
 
-    A finished game's stats record outlives it (`on delete set null`). A record write or removal
-    still queued is sent first, so a won game is not lost from the statistics and an un-won one
-    does not stay in them.
+    Returns False, keeping memory intact, when the database delete fails so callers do not report
+    success for a row that would reload later (#1023). A finished game's stats record outlives it
+    (`on delete set null`); any queued record mutation is flushed first so a won game is not lost
+    and an un-won one does not linger.
     """
     _DELETING_DEPTH[game_id] = _DELETING_DEPTH.get(game_id, 0) + 1
     supabase.DELETING_GAMES.add(game_id)
@@ -445,10 +446,12 @@ async def delete_game_everywhere(game_id: str) -> None:
                 logger.warning(
                     "Could not save the stats record of '%s' before deleting it.", game_id
                 )
+        if supabase.is_persistence_enabled() and game_id not in PRIVATE_SANDBOXES:
+            if not await supabase.delete_game_from_db(game_id):
+                return False
         forget_game_result(game_id)
         evict_game(game_id)
-        if supabase.is_persistence_enabled():
-            await supabase.delete_game_from_db(game_id)
+        return True
     finally:
         remaining = _DELETING_DEPTH.get(game_id, 1) - 1
         if remaining <= 0:

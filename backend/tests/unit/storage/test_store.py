@@ -61,11 +61,49 @@ def test_delete_game_everywhere_evicts_memory_and_deletes_db(monkeypatch):
     monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
     monkeypatch.setattr(supabase, "delete_game_from_db", delete_mock)
 
-    asyncio.run(delete_game_everywhere(gid))
+    assert asyncio.run(delete_game_everywhere(gid)) is True
 
     assert gid not in store.GAMES
     assert gid not in store.GAME_SUMMARIES
     delete_mock.assert_awaited_once_with(gid)
+
+
+def test_delete_game_everywhere_keeps_memory_when_db_delete_fails(monkeypatch):
+    from storage.game_results import RESULTS_BY_GAME
+
+    gid = "mp_delete_fails"
+    game = build_scenario("standard_1901", "FRANCE", gid)
+    summary = MultiplayerGameSummary(game_id=gid, name="Keep", created_at="2026-11-13T00:00:00Z")
+    sentinel_record = object()
+    monkeypatch.setitem(GAMES, gid, game)
+    monkeypatch.setitem(GAME_SUMMARIES, gid, summary)
+    monkeypatch.setitem(RESULTS_BY_GAME, gid, sentinel_record)
+
+    delete_mock = AsyncMock(return_value=False)
+    monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(supabase, "delete_game_from_db", delete_mock)
+
+    assert asyncio.run(delete_game_everywhere(gid)) is False
+
+    assert store.GAMES[gid] is game
+    assert store.GAME_SUMMARIES[gid] is summary
+    assert RESULTS_BY_GAME[gid] is sentinel_record
+    delete_mock.assert_awaited_once_with(gid)
+
+
+def test_delete_game_everywhere_skips_db_for_private_sandbox(monkeypatch):
+    sbx_id = "sbx_ephemeral"
+    monkeypatch.setitem(GAMES, sbx_id, build_scenario("standard_1901", "FRANCE", sbx_id))
+    monkeypatch.setitem(PRIVATE_SANDBOXES, sbx_id, ("mp_parent", "FRANCE"))
+    delete_mock = AsyncMock(return_value=False)
+    monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(supabase, "delete_game_from_db", delete_mock)
+
+    assert asyncio.run(delete_game_everywhere(sbx_id)) is True
+
+    assert sbx_id not in store.GAMES
+    assert sbx_id not in store.PRIVATE_SANDBOXES
+    delete_mock.assert_not_awaited()
 
 
 def test_persist_game_syncs_bans_for_ban_unban_and_reban(monkeypatch):
