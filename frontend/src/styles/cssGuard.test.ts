@@ -182,4 +182,39 @@ describe('stylesheets', () => {
     );
     expect(violations).toEqual([]);
   });
+
+  it('names only variables that are defined in CSS or set from TS, or gives a fallback', () => {
+    // An undefined var() with no fallback drops its declaration, so the component silently loses its colour.
+    const sourceFiles = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) return sourceFiles(full);
+        return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+          ? [full]
+          : [];
+      });
+    const code = sourceFiles(srcDir).map((file) =>
+      stripComments(readFileSync(file, 'utf8')),
+    );
+    const css = Object.values(sheets).map(stripComments);
+    const defined = new Set(
+      css.flatMap((text) =>
+        Array.from(text.matchAll(/(--[\w-]+)\s*:/g), (m) => m[1]),
+      ),
+    );
+    // Variables a component sets at run time, through setProperty or an inline style object.
+    for (const text of code) {
+      for (const m of text.matchAll(
+        /setProperty\(\s*['"`](--[\w-]+)|['"`](--[\w-]+)['"`]\s*:/g,
+      )) {
+        defined.add(m[1] ?? m[2]);
+      }
+    }
+    const undefinedVars = [...css, ...code].flatMap((text) =>
+      Array.from(text.matchAll(/var\(\s*(--[\w-]+)\s*(,?)/g))
+        .filter((m) => !defined.has(m[1]) && m[2] === '')
+        .map((m) => m[1]),
+    );
+    expect([...new Set(undefinedVars)]).toEqual([]);
+  });
 });
