@@ -684,7 +684,7 @@ describe('useSandboxSession: failures say so (#1030)', () => {
     [
       'entering Hypothetical Mode',
       (s) => s.handleToggleSandboxMode(),
-      'Could not open the sandbox. Please try again.',
+      'Could not enter Hypothetical Mode. Please try again.',
     ],
     [
       'the scenario reset',

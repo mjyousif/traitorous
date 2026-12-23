@@ -287,7 +287,7 @@ export function useSandboxSession({
       console.error(e);
       triggerToast(
         entering
-          ? 'Could not open the sandbox. Please try again.'
+          ? 'Could not enter Hypothetical Mode. Please try again.'
           : 'Could not exit Hypothetical Mode. Please try again.',
       );
     } finally {
