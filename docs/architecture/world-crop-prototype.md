@@ -48,7 +48,7 @@ Architectural note for the decoupled **Natural Earth Region Cropper & Silhouette
 4. **Separated Outputs (`silhouetteGeometry.ts`)**:
    - **Map Art / Coastline Layer (`svgCoastline`)**: Filter-free standalone `<svg viewBox="0 0 1200 900">` with water `<rect>` and `<path fill-rule="evenodd">`.
    - **Land/Water Mask (`landMaskGeoJson` + `landPolygons`)**: GeoJSON `FeatureCollection` of land polygons in `viewBox` coordinates for downstream point-in-polygon checks and Voronoi clipping.
-   - **Optional Reference Underlays**: Clipped rivers, country borders, and glaciated areas (clearly separated as suggested impassable hints).
+   - **Optional Reference Underlays**: Clipped rivers, country borders, and physical barrier hints (glaciated areas + `Range/mtn` and `Desert` polygons merged from `geography_regions_polys`, clearly separated as suggested impassable hints).
 
 ---
 
@@ -57,9 +57,10 @@ Architectural note for the decoupled **Natural Earth Region Cropper & Silhouette
 After generating a silhouette, the workspace hands off directly to `SilhouetteAuthorCanvas` on the exact `viewBox`:
 - Clicking in **Add Node** runs `classifyPointInLandMask` (ray-casting respecting polygon holes) to assign `land` or `sea`.
 - Selected nodes can be manually overridden to `land`, `sea`, or `impassable`, and `land` nodes toggle `is_supply_center`.
-- Glaciated hint zones can be optionally accepted as `impassable` nodes.
+- Physical barrier hint zones (glaciers, major mountain ranges, and deserts) can be optionally accepted as `impassable` nodes.
 - **Draw Edge** and node moves reuse `segmentsCross` from `utils/studio/planarGraph.ts` to block crossing adjacencies with a visual flash.
 - **Voronoi Province Preview** renders `d3-delaunay` cells clipped via SVG `<clipPath>` (land/impassable) and `<mask>` (sea) so cells hug real coastlines.
+- **Send to Studio Draft** (`studioHandoff.ts`, dynamically imported on click) maps prototype IDs to unique 3-character DATC-safe codes, auto-promotes sea-adjacent `land` nodes to `COAST`, rasterizes the clipped land mask (+ `impassable` node zones) into Studio's `TerrainMaskGrid`, runs `synthesizeBordersForDraft` in Mode C (`mask-edge-locked`), commits the draft, and jumps straight to **Manual → Borders**.
 
 Export emits a clean JSON bundle (`silhouette-map.json`) and standalone coastline SVG (`coastline-silhouette.svg`):
 

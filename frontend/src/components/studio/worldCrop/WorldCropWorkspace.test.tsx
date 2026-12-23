@@ -65,7 +65,14 @@ describe('WorldCropWorkspace', () => {
     const user = userEvent.setup();
     const triggerToast = vi.fn();
 
-    render(<WorldCropWorkspace triggerToast={triggerToast} />);
+    const onHandoffToStudio = vi.fn();
+
+    render(
+      <WorldCropWorkspace
+        triggerToast={triggerToast}
+        onHandoffToStudio={onHandoffToStudio}
+      />,
+    );
 
     // Wait for Natural Earth vector land to load
     await waitFor(() =>
@@ -144,5 +151,17 @@ describe('WorldCropWorkspace', () => {
     expect(copied.viewBox).toEqual({ x: 0, y: 0, width: 1200, height: 900 });
     expect(copied.nodes).toHaveLength(4);
     expect(copied.edges).toEqual([['N01', 'N02']]);
+
+    await user.click(screen.getByTestId('silhouette-send-to-studio-btn'));
+    expect(onHandoffToStudio).toHaveBeenCalledTimes(1);
+    const payload = onHandoffToStudio.mock.calls[0][0];
+    expect(payload.nodes).toHaveLength(4);
+    expect(payload.edges).toEqual([['N01', 'N02']]);
+    expect(payload.silhouette.viewBox).toEqual({
+      x: 0,
+      y: 0,
+      width: 1200,
+      height: 900,
+    });
   });
 });

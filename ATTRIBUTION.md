@@ -37,7 +37,7 @@ Built for this project with the `create-map` skill from two open GIS datasets. T
 - **Art and flags** (`art/background.svg`, `art/foreground.svg`, `art/flags/`): generated from scratch in Python with Shapely from the data above, not traced or copied from any map image. They are licensed under AGPL-3.0 like the rest of the project.
 
 ### Studio World Cropper (`frontend/public/studio-geo/`)
-- **[Natural Earth](https://www.naturalearthdata.com/)** ([`nvkelso/natural-earth-vector`](https://github.com/nvkelso/natural-earth-vector)), **public domain**: `1:110m` and `1:50m` land polygons, rivers/lake centerlines, country boundary lines (`admin_0_boundary_lines_land`), and glaciated areas. Feature properties are stripped and coordinates rounded by `scripts/fetch_natural_earth_studio.py` for on-demand loading inside the lazy-loaded Map Creator Studio route. See [`frontend/public/studio-geo/NOTICE`](frontend/public/studio-geo/NOTICE).
+- **[Natural Earth](https://www.naturalearthdata.com/)** ([`nvkelso/natural-earth-vector`](https://github.com/nvkelso/natural-earth-vector)), **public domain**: `1:110m` and `1:50m` land polygons, rivers/lake centerlines, country boundary lines (`admin_0_boundary_lines_land`), glaciated areas, and mountain range/desert polygons (`geography_regions_polys` filtered to `Range/mtn` and `Desert`, merged into the glaciated hints files). Feature properties are stripped and coordinates rounded by `scripts/fetch_natural_earth_studio.py` for on-demand loading inside the lazy-loaded Map Creator Studio route. See [`frontend/public/studio-geo/NOTICE`](frontend/public/studio-geo/NOTICE).
 
 ### Province adjacency
 - Standard province adjacencies and coastal distinctions follow the published rules of the standard game.

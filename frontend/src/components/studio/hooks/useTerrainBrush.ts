@@ -140,6 +140,7 @@ export function useTerrainBrush(triggerToast?: (msg: string) => void) {
     setBrushRadius,
     showMaskOverlay,
     setShowMaskOverlay,
+    applyMask,
     initFromGeometry,
     clearMask,
     loadSilhouetteFile,

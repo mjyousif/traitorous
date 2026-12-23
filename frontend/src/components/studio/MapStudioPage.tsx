@@ -277,7 +277,29 @@ export function MapStudioPage({
             <div className={styles.workspaceBody}>Loading World Cropper…</div>
           }
         >
-          <WorldCropWorkspace triggerToast={triggerToast} />
+          <WorldCropWorkspace
+            triggerToast={triggerToast}
+            onHandoffToStudio={async ({ silhouette, nodes, edges }) => {
+              const { buildStudioHandoffDraft } = await import(
+                '../../utils/studio/worldCrop/studioHandoff'
+              );
+              const res = buildStudioHandoffDraft(
+                doc.draft,
+                silhouette,
+                nodes,
+                edges,
+              );
+              terrainBrush.applyMask(res.terrainMask);
+              terrainBrush.setShowMaskOverlay(false);
+              doc.commitDraft(() => res.draft, {
+                recordUndo: true,
+                syncEdges: true,
+              });
+              setWorkspaceMode('manual');
+              setStage('borders');
+              triggerToast(res.summary);
+            }}
+          />
         </Suspense>
       ) : (
         <div className={styles.workspaceBody}>

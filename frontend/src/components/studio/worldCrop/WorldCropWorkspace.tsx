@@ -34,8 +34,15 @@ import {
   WorldSelectorCanvas,
 } from './WorldSelectorCanvas';
 
+export interface WorldCropHandoffPayload {
+  silhouette: CroppedSilhouette;
+  nodes: SilhouetteNode[];
+  edges: SilhouetteEdge[];
+}
+
 export interface WorldCropWorkspaceProps {
   triggerToast: (msg: string) => void;
+  onHandoffToStudio?: (payload: WorldCropHandoffPayload) => void;
 }
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
@@ -54,7 +61,10 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
  * Decoupled Natural Earth Region Cropper & Silhouette-First Map Maker prototype.
  * Never mutates the live game client or backend adjudicator.
  */
-export function WorldCropWorkspace({ triggerToast }: WorldCropWorkspaceProps) {
+export function WorldCropWorkspace({
+  triggerToast,
+  onHandoffToStudio,
+}: WorldCropWorkspaceProps) {
   const [phase, setPhase] = useState<'select' | 'author'>('select');
   const [interactionMode, setInteractionMode] =
     useState<WorldInteractionMode>('pan');
@@ -470,6 +480,17 @@ export function WorldCropWorkspace({ triggerToast }: WorldCropWorkspaceProps) {
             onDownloadJson={handleExportJson}
             onDownloadSvg={handleExportSvg}
             onCopyJson={handleCopyJson}
+            canSendToStudio={Boolean(activeSilhouette) && nodes.length >= 2}
+            onSendToStudio={
+              onHandoffToStudio && activeSilhouette
+                ? () =>
+                    onHandoffToStudio({
+                      silhouette: activeSilhouette,
+                      nodes,
+                      edges,
+                    })
+                : undefined
+            }
           />
         )}
       </aside>

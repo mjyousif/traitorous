@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowRight,
   Copy,
   Download,
   Globe,
@@ -63,6 +64,8 @@ export interface WorldCropInspectorProps {
   onDownloadJson: () => void;
   onDownloadSvg: () => void;
   onCopyJson: () => void;
+  onSendToStudio?: () => void;
+  canSendToStudio?: boolean;
 }
 
 const TOOL_OPTIONS: {
@@ -108,6 +111,8 @@ export function WorldCropInspector({
   onDownloadJson,
   onDownloadSvg,
   onCopyJson,
+  onSendToStudio,
+  canSendToStudio = false,
 }: WorldCropInspectorProps) {
   const updateBBoxField = (key: keyof GeoBBox, raw: string) => {
     const val = Number(raw);
@@ -332,7 +337,7 @@ export function WorldCropInspector({
           [
             ['rivers', 'Rivers (Natural Earth)'],
             ['borders', 'Country Borders (admin_0)'],
-            ['glaciated', `Impassable Hints (${hintCount} zones)`],
+            ['glaciated', `Impassable Hints (Mtns/Ice/Deserts: ${hintCount})`],
             ['voronoi', 'Voronoi Province Preview'],
           ] as [keyof ReferenceUnderlays, string][]
         ).map(([key, label]) => (
@@ -425,11 +430,24 @@ export function WorldCropInspector({
       )}
 
       <section className={styles.card}>
-        <h3 className={styles.cardTitle}>Export Bundle</h3>
-        <div className={styles.grid2}>
+        <h3 className={styles.cardTitle}>Export &amp; Handoff</h3>
+        {onSendToStudio && (
           <Button
             size="sm"
             variant="primary"
+            fullWidth
+            disabled={!canSendToStudio}
+            data-testid="silhouette-send-to-studio-btn"
+            onClick={onSendToStudio}
+          >
+            <span>Send to Studio Draft</span>
+            <ArrowRight size={13} />
+          </Button>
+        )}
+        <div className={styles.grid2}>
+          <Button
+            size="sm"
+            variant="secondary"
             data-testid="silhouette-export-json-btn"
             onClick={onDownloadJson}
           >
