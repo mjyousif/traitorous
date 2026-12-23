@@ -11,6 +11,8 @@
      overlays (`GameWorkspace.module.css`). */
   --sidebar-width: 360px;
   --sidebar-rail-width: 44px;
+  /* The collapsed map camera bar on that rail: five buttons and three separators. */
+  --camera-bar-rail-height: 173px;
 
   /* Typography */
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;

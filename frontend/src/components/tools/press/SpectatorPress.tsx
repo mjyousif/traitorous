@@ -6,6 +6,7 @@ import { pressStore } from '../../../lib/pressStore';
 import type { Unit } from '../../../types/diplomacy';
 import { buildChannels, PUBLIC_CHANNEL } from '../../../utils/pressHelpers';
 import { CollapsibleSection } from '../../ui/CollapsibleSection';
+import { CountBadge } from '../../ui/CountBadge';
 import type { PressSectionProps } from '../PressSection';
 import styles from '../PressSection.module.css';
 import { PressMessageList } from './PressMessageList';
@@ -120,13 +121,13 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
       collapsible={false}
       badge={
         unread > 0 ? (
-          <span
-            className={styles.unreadBadge}
-            data-testid="press-unread-total"
-            title={`${unread} unread`}
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
+          <CountBadge
+            count={unread}
+            size="md"
+            testId="press-unread-total"
+            role="status"
+            ariaLabel={`${unread} unread press ${unread === 1 ? 'message' : 'messages'}`}
+          />
         ) : undefined
       }
     >

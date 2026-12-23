@@ -39,7 +39,7 @@ const frames = (n: number) => act(() => vi.advanceTimersByTime(17 * n));
 const finish = () => frames(Math.ceil(CAMERA_TWEEN_MS / 17) + 2);
 
 function mockReducedMotion(reduce: boolean) {
-  window.matchMedia = vi.fn().mockReturnValue({ matches: reduce });
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: reduce }));
 }
 
 beforeEach(() => {
@@ -49,6 +49,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
 

@@ -66,8 +66,8 @@ export interface MobilePressSheetProps {
 /**
  * Full-width, full-height slide-up Press sheet on phones so messages, inline recipient chips,
  * and keyboard-aware composer have the entire viewport width instead of living inside the
- * narrow Tools drawer. Kept mounted (inert when shut) so channel and draft persist across map
- * peeks.
+ * narrow Tools drawer. Kept mounted (inert when shut) so it slides and keeps its scroll across
+ * map peeks.
  */
 export const MobilePressSheet: React.FC<MobilePressSheetProps> = ({
   open,

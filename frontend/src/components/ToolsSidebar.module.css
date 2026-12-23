@@ -34,7 +34,7 @@
 
   /* Reserves top space on the 44px collapsed rail when MapCameraBar sits in top-left mode. */
   .rail-strip-clearance {
-    height: 134px;
+    height: var(--camera-bar-rail-height);
     flex-shrink: 0;
   }
 }
