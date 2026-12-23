@@ -285,3 +285,22 @@ def test_winter_adjustment_orders_and_picked_seq_stay_secret_from_other_seat():
     bob_slot = bob_view.json()["state"]["orders"]["BUILD_FRANCE_PAR"]
     assert bob_slot["order_type"] == "WAIVE"
     assert bob_slot["picked_seq"] == 0
+
+
+def test_batch_with_unknown_unit_id_is_refused_and_changes_nothing():
+    game_id = _new_game()
+    GAMES[game_id].finalized_powers.append("FRANCE")
+
+    res = _batch(
+        game_id,
+        [
+            _order_payload(unit_id="FRA_A_PAR", target="BUR"),
+            _order_payload(unit_id="NOPE", origin="PAR", order_type="HOLD", target=None),
+        ],
+    )
+
+    assert res.status_code == 404
+    assert "NOPE" in res.json()["detail"]
+    assert GAMES[game_id].orders["FRA_A_PAR"].order_type == OrderType.HOLD
+    assert "NOPE" not in GAMES[game_id].orders
+    assert "FRANCE" in GAMES[game_id].finalized_powers

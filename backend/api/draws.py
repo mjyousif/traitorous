@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
 from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
 from services.draw_guards import require_draw_table, require_drawable
+from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
 from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
@@ -200,11 +201,13 @@ async def accept_draw(
         await record_completion(game)
         clear_ephemeral_sandboxes_for(game.game_id)
         await publish_game_state(game, lobby=True)
-        await record_turn_notices(game, turn_label(game))
+        resolved = turn_label(game)
+        written = await record_turn_notices(game, resolved)
         if newly_accepted:
             await _announce_draw_in_press(
                 game, req.power, list(proposal.powers), "accept", proposal.proposer
             )
+    await notify_turn_resolved(game, resolved, written)
     return _view(game, req.power, current_user)
 
 

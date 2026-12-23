@@ -135,7 +135,18 @@ def _validate_starting_units(
     errors: list[MapValidationIssue],
 ) -> None:
     occupied: dict[str, str] = {}
+    seen_ids: set[str] = set()
     for unit in nodes.starting_units:
+        if unit.id in seen_ids:
+            _add_issue(
+                errors,
+                "error",
+                "DUPLICATE_UNIT_ID",
+                f"Starting unit id '{unit.id}' is used more than once.",
+                province_id=unit.province,
+                power_id=unit.power,
+            )
+        seen_ids.add(unit.id)
         if unit.power not in power_ids:
             _add_issue(
                 errors,

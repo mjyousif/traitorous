@@ -196,3 +196,40 @@ def test_turn_emails_are_off_without_configuration(monkeypatch):
         adjudication.notify_turn_resolved(GAMES[game_id], "Spring 1901 Movement", {HOST, BOB})
     )
     assert sent == 0
+
+
+def test_an_accepted_draw_emails_everyone_seated_with_draw_subject(mail):
+    from fastapi.testclient import TestClient
+    from main import app
+    from tests.integration.api.helpers import _auth_headers
+
+    client = TestClient(app)
+    game_id = _long_match()
+    host_headers = _auth_headers(HOST, "host@example.com")
+    bob_headers = _auth_headers(BOB, "bob@example.com")
+
+    propose = client.post(
+        f"/api/games/{game_id}/draw/propose",
+        json={"power": "FRANCE", "powers": []},
+        headers=host_headers,
+    )
+    assert propose.status_code == 200, propose.text
+    assert mail.batches == []
+
+    accept = client.post(
+        f"/api/games/{game_id}/draw/accept",
+        json={"power": "GERMANY"},
+        headers=bob_headers,
+    )
+    assert accept.status_code == 200, accept.text
+
+    assert len(mail.batches) == 1
+    messages, key = mail.batches[0]
+    assert key == f"draw-{game_id}-Spring-1901-Movement"
+    assert mail.recipients() == ["player-1@example.com", "player-2@example.com"]
+    assert all(m["subject"] == "Regression: Game ended in a draw" for m in messages)
+    assert "agreed draw in Regression during Spring 1901 Movement" in messages[0]["text"]
+    assert "French Republic" in messages[0]["text"]
+    assert "German Empire" in messages[0]["text"]
+    assert "orders" not in messages[0]["text"].split("See the final board")[0]
+    assert f"See the final board: https://traitoro.us/game/{game_id}" in messages[0]["text"]

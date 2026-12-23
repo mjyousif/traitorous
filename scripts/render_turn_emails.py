@@ -45,6 +45,11 @@ CASES: dict[str, dict] = {
         "next_turn": "Winter 1901 Adjustments",
     },
     "game_over": {"resolved": "Fall 1907 Movement", "winner_name": "French Republic"},
+    "draw": {
+        "resolved": "Fall 1905 Movement",
+        "is_draw": True,
+        "draw_powers": ("French Republic", "German Empire"),
+    },
 }
 
 
@@ -111,10 +116,16 @@ def main() -> None:
     parser.add_argument("--no-screenshots", action="store_true")
     args = parser.parse_args()
 
+    import dataclasses
+
     module = load_module(args.ref)
+    supported_fields = {f.name for f in dataclasses.fields(module.TurnEmail)}
     label = "before" if args.ref else "after"
     args.out.mkdir(parents=True, exist_ok=True)
     for case, fields in CASES.items():
+        if not set(fields).issubset(supported_fields):
+            print(f"Skipping {case} for {label} (unsupported fields)")
+            continue
         email = module.TurnEmail(
             game_name="freetvs's Grand Campaign",
             power_name="French Republic",

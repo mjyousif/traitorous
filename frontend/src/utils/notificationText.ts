@@ -15,17 +15,32 @@ function phaseDue(turn: string): string {
   return `${season} ${year} orders`;
 }
 
+function formatPowerList(names: string[]): string {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+}
+
 export function notificationText(
   notice: AppNotification,
   now: Date = new Date(),
 ): NotificationText {
   const match = notice.game_name || 'Your match';
   if (notice.kind === 'game_over') {
+    if (notice.winner_name) {
+      return {
+        title: `${match}: the game is over`,
+        detail: `${notice.winner_name} has won in ${notice.turn}.`,
+      };
+    }
+    const drawPowers = notice.draw_powers ?? [];
     return {
-      title: `${match}: the game is over`,
-      detail: notice.winner_name
-        ? `${notice.winner_name} has won in ${notice.turn}.`
-        : `The match ended in ${notice.turn}.`,
+      title: `${match}: draw agreed`,
+      detail:
+        drawPowers.length > 0
+          ? `Agreed draw between ${formatPowerList(drawPowers)} in ${notice.turn}.`
+          : `The match ended in a draw in ${notice.turn}.`,
     };
   }
   const due = phaseDue(notice.turn);

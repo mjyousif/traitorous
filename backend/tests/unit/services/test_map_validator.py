@@ -245,3 +245,16 @@ def test_svg_background_overlay_and_large_foreground_emit_perf_warnings():
     assert report.valid is True
     codes = {w.code for w in report.warnings}
     assert {"SVG_BACKGROUND_ART", "OVERLAY_ART_PERF", "LARGE_FOREGROUND_SVG"} <= codes
+
+
+def test_duplicate_starting_unit_id_fails_validation():
+    manifest, nodes, geometry, style = _valid_pack()
+    nodes.starting_units[1] = StartingUnitDef(
+        id=nodes.starting_units[0].id,
+        power="SPARTA",
+        unit_type=UnitType.FLEET,
+        province="COR",
+    )
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is False
+    assert any(e.code == "DUPLICATE_UNIT_ID" for e in report.errors)

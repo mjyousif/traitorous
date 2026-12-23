@@ -173,3 +173,16 @@ def test_client_error_rate_limits_per_address():
         headers={"X-Forwarded-For": "203.0.113.99"},
     )
     assert other.status_code == 202
+
+
+def test_client_error_invalid_json_returns_422_without_raw_input():
+    for raw in (b"{", b"\xff\xfe"):
+        res = client.post(
+            "/api/client-errors",
+            content=raw,
+            headers={"Content-Type": "application/json"},
+        )
+        assert res.status_code == 422, f"Expected 422 for {raw!r}, got {res.status_code}"
+        detail = res.json()["detail"]
+        assert isinstance(detail, list) and detail
+        assert all("input" not in err and "ctx" not in err and "url" not in err for err in detail)

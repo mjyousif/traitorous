@@ -50,7 +50,7 @@ async def report_client_error(request: Request) -> dict[str, str]:
     except ValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=exc.errors(),
+            detail=exc.errors(include_input=False, include_url=False, include_context=False),
         ) from None
 
     route = normalize_client_route(report.route)

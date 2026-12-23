@@ -109,6 +109,51 @@ def test_every_footer_gives_a_contact_address(winner):
     assert ">privacy@traitoro.us</a>" in msg["html"]
 
 
+def test_the_draw_email_names_shared_powers_and_is_stamped():
+    two = build_message(
+        _email(
+            next_turn=None,
+            deadline=None,
+            is_draw=True,
+            draw_powers=("French Republic", "German Empire"),
+        ),
+        CONFIG.sender,
+        "a@example.com",
+    )
+    assert two["subject"] == "Cafe <b>Diplomats</b>: Game ended in a draw"
+    assert (
+        "The game ended in an agreed draw in Cafe <b>Diplomats</b> during Spring 1901 Movement, "
+        "shared by French Republic and German Empire."
+    ) in two["text"]
+    assert "has resolved" not in two["text"]
+    assert "See the final board" in two["text"]
+    assert "border:2px solid #3a7547" in two["html"]
+    assert "Game over" in two["html"]
+    assert two["text"].endswith("Questions? privacy@traitoro.us")
+
+    three = build_message(
+        _email(
+            next_turn=None,
+            deadline=None,
+            is_draw=True,
+            draw_powers=("French Republic", "German Empire", "Kingdom of Italy"),
+        ),
+        CONFIG.sender,
+        "a@example.com",
+    )
+    assert "French Republic, German Empire, and Kingdom of Italy." in three["text"]
+
+    bare = build_message(
+        _email(next_turn=None, deadline=None, is_draw=True, draw_powers=()),
+        CONFIG.sender,
+        "a@example.com",
+    )
+    assert (
+        "The game ended in an agreed draw in Cafe <b>Diplomats</b> during Spring 1901 Movement."
+        in bare["text"]
+    )
+
+
 def test_the_html_preview_text_is_the_due_line():
     """The telegram opens with its form header, so a hidden preheader keeps the due line first
     in the inbox preview."""

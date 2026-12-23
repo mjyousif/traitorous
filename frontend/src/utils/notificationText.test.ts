@@ -52,7 +52,30 @@ describe('notificationText', () => {
       detail: 'German Empire has won in Fall 1901 Movement.',
     });
     expect(
-      notificationText({ ...BASE, kind: 'game_over', game_name: '' }).title,
-    ).toBe('Your match: the game is over');
+      notificationText({
+        ...BASE,
+        kind: 'game_over',
+        draw_powers: ['French Republic', 'German Empire'],
+      }),
+    ).toEqual({
+      title: 'Friday Night: draw agreed',
+      detail:
+        'Agreed draw between French Republic and German Empire in Fall 1901 Movement.',
+    });
+    expect(
+      notificationText({
+        ...BASE,
+        kind: 'game_over',
+        draw_powers: ['French Republic', 'German Empire', 'Kingdom of Italy'],
+      }).detail,
+    ).toBe(
+      'Agreed draw between French Republic, German Empire, and Kingdom of Italy in Fall 1901 Movement.',
+    );
+    expect(
+      notificationText({ ...BASE, kind: 'game_over', game_name: '' }),
+    ).toEqual({
+      title: 'Your match: draw agreed',
+      detail: 'The match ended in a draw in Fall 1901 Movement.',
+    });
   });
 });

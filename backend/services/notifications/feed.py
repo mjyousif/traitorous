@@ -53,7 +53,12 @@ def build_drafts(game: GameState) -> tuple[NotificationKind, list[NoticeDraft]]:
     deadline = timer.deadline if timer and timer.stage == TimerStage.RUNNING else None
     base = {"game_name": (summary.name or "")[:MAX_GAME_NAME]}
     if over:
-        base["winner_name"] = topo.power_name(game.winner) if game.winner else None
+        if game.winner:
+            base["winner_name"] = topo.power_name(game.winner)
+        else:
+            base["winner_name"] = None
+            if game.draw_powers:
+                base["draw_powers"] = [topo.power_name(p) for p in game.draw_powers]
     else:
         base["deadline"] = deadline
     drafts = [

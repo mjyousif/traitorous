@@ -211,6 +211,50 @@ test.describe('Scenario: Notification bell', () => {
       ).toBeDisabled();
       await recorder.recordStep(alice, '07_phone_all_read');
 
+      // 7. Agreed draw: both players get a game_over notice listing the shared powers.
+      // Bob leaves the open board first so useNotificationSync does not immediately mark it read.
+      await bob.goto('/');
+      await expect(bell).toHaveAttribute('data-unread', '0', {
+        timeout: 15000,
+      });
+
+      await api(ALICE, `/api/games/${gameId}/draw/propose`, {
+        power: ALICE.power,
+        powers: [],
+      });
+      await api(BOB, `/api/games/${gameId}/draw/accept`, {
+        power: BOB.power,
+      });
+
+      const drawTitle = `${matchName}: draw agreed`;
+      const drawDetail =
+        'Agreed draw between French Republic and German Empire in Fall 1901 Movement.';
+
+      await expect(bell).toHaveAttribute('data-unread', '1', {
+        timeout: 15000,
+      });
+      await bell.click();
+      await expect(bob).toHaveURL(/\/notifications$/);
+      const desktopDrawRow = bob
+        .getByTestId('notification-row')
+        .filter({ hasText: drawTitle });
+      await expect(desktopDrawRow).toHaveCount(1);
+      await expect(desktopDrawRow).toContainText(drawDetail);
+      await expect(desktopDrawRow).toHaveAttribute('data-unread', 'true');
+      await recorder.recordStep(bob, '08_draw_notice_desktop');
+
+      const phoneDrawRow = alice
+        .getByTestId('notification-row')
+        .filter({ hasText: drawTitle });
+      await expect(phoneBell).toHaveAttribute('data-unread', '1', {
+        timeout: 15000,
+      });
+      await alice.reload();
+      await expect(phoneDrawRow).toHaveCount(1, { timeout: 15000 });
+      await expect(phoneDrawRow).toContainText(drawDetail);
+      await expect(phoneDrawRow).toHaveAttribute('data-unread', 'true');
+      await recorder.recordStep(alice, '09_draw_notice_phone');
+
       recorder.finalize('PASSED');
     } catch (err) {
       recorder.finalize('FAILED');

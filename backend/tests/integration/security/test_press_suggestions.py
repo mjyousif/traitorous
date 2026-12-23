@@ -513,3 +513,48 @@ def test_reply_to_id_links_counter_suggestions_and_enforces_secrecy(match):
         headers=bob_headers(),
     )
     assert leaked.status_code == 422
+
+
+def test_suggested_fleet_build_requires_valid_split_coast(match):
+    from domain.board import UnitType
+    from domain.orders import Order, OrderType
+
+    game = GAMES[match]
+    game.phase = "Adjustments"
+    game.season = "Winter"
+    game.builds = {"RUSSIA": {"count": 1, "homes": ["STP"]}}
+    game.units = [u for u in game.units if u.province != "STP"]
+    game.orders["BUILD_RUSSIA_STP"] = Order(
+        unit_id="BUILD_RUSSIA_STP",
+        power="RUSSIA",
+        unit_type=UnitType.ARMY,
+        origin="STP",
+        order_type=OrderType.WAIVE,
+        is_explicit=False,
+    )
+
+    def _suggest_stp(coast):
+        payload = {
+            "unit_id": "BUILD_RUSSIA_STP",
+            "power": "RUSSIA",
+            "unit_type": "F",
+            "origin": "STP",
+            "order_type": "BUILD",
+            "target": None,
+        }
+        if coast is not None:
+            payload["origin_coast"] = coast
+        return suggest(match, alice_headers(), "FRANCE", [payload], recipients=())
+
+    missing = _suggest_stp(None)
+    assert missing.status_code == 422
+    assert "NC" in missing.json()["detail"] and "SC" in missing.json()["detail"]
+
+    invalid = _suggest_stp("EC")
+    assert invalid.status_code == 422
+    assert "NC" in invalid.json()["detail"] and "SC" in invalid.json()["detail"]
+
+    valid = _suggest_stp("SC")
+    assert valid.status_code == 200, valid.text
+    (stp_order,) = valid.json()["orders"]
+    assert stp_order["origin_coast"] == "SC"

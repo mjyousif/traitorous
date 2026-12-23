@@ -11,7 +11,6 @@ from engine.game_over import is_game_over
 from engine.order_utils import (
     build_slot_power,
     build_slot_province,
-    fleet_coast,
     normalize_unit_order,
 )
 from engine.topology.board import BoardTopology
@@ -112,12 +111,24 @@ def build_suggested_orders(
                             status_code=422,
                             detail=f"Cannot build a fleet in inland province '{home}'.",
                         )
-                    if order.origin_coast and order.origin_coast not in provinces[home].coasts:
-                        raise HTTPException(
-                            status_code=400,
-                            detail=f"'{home}' has no coast '{order.origin_coast}'.",
-                        )
-                    origin_coast = fleet_coast(UnitType.FLEET, provinces[home], order.origin_coast)
+                    coasts = provinces[home].coasts
+                    if coasts:
+                        if order.origin_coast not in coasts:
+                            raise HTTPException(
+                                status_code=422,
+                                detail=(
+                                    f"A fleet built in {home} needs one of its coasts: "
+                                    f"{', '.join(coasts)}."
+                                ),
+                            )
+                        origin_coast = order.origin_coast
+                    else:
+                        if order.origin_coast:
+                            raise HTTPException(
+                                status_code=422,
+                                detail=f"'{home}' has no coast '{order.origin_coast}'.",
+                            )
+                        origin_coast = None
                 else:
                     origin_coast = None
             else:
