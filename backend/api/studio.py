@@ -39,8 +39,8 @@ from security.auth import AuthUser, get_current_user
 from security.map_assets import (
     decode_base64_asset,
     sanitize_art_asset_path,
-    validate_art_bytes,
-    validate_svg_fragment,
+    sanitize_art_bytes,
+    sanitize_svg_fragment,
 )
 from security.passcode import client_address
 from services.map_validator import validate_map_pack
@@ -117,9 +117,14 @@ def _load_bundle(
     return manifest, nodes, geometry, style, openings
 
 
-def _validate_coast_tag_svgs(style: StyleLayer) -> None:
-    for tag in style.coast_tags:
-        validate_svg_fragment(tag.svg)
+def _with_clean_coast_tags(bundle: StudioMapBundle) -> StudioMapBundle:
+    """The bundle with each coast tag's SVG checked and rewritten, as it is stored and served."""
+    tags = [
+        tag.model_copy(update={"svg": sanitize_svg_fragment(tag.svg)})
+        for tag in bundle.style.coast_tags
+    ]
+    style = bundle.style.model_copy(update={"coast_tags": tags})
+    return bundle.model_copy(update={"style": style})
 
 
 def _validate_art_ref(ref: ArtLayerRef | None, where: str) -> None:
@@ -209,7 +214,7 @@ def create_studio_map(
     map_id = bundle.manifest.id
     try:
         _validate_map_id(map_id)
-        _validate_coast_tag_svgs(bundle.style)
+        bundle = _with_clean_coast_tags(bundle)
         _validate_bundle_art_refs(bundle)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
@@ -264,7 +269,7 @@ def update_studio_map(
     store = get_map_store()
     existing_meta = _require_editable_owner(store, map_id, user)
     try:
-        _validate_coast_tag_svgs(bundle.style)
+        bundle = _with_clean_coast_tags(bundle)
         _validate_bundle_art_refs(bundle)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
@@ -379,9 +384,8 @@ def upload_studio_art_asset(
     _require_editable_owner(store, map_id, user)
     try:
         rel, mime = sanitize_art_asset_path(req.asset_path, req.content_type)
-        raw_bytes = decode_base64_asset(req.content_base64)
-        validate_art_bytes(raw_bytes, mime)
-        store.upload_art_asset(map_id, rel, raw_bytes)
+        art_bytes = sanitize_art_bytes(decode_base64_asset(req.content_base64), mime)
+        store.upload_art_asset(map_id, rel, art_bytes)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
     kind = "svg" if mime == "image/svg+xml" else "image"

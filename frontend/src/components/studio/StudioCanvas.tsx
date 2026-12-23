@@ -14,6 +14,7 @@ import type {
   StudioStage,
   StudioTool,
 } from '../../utils/studio/studioTypes';
+import { InlineSvg } from '../ui/InlineSvg';
 import type { DragTarget } from './hooks/useStudioCanvas';
 import styles from './StudioCanvas.module.css';
 import { StudioCanvasOverlays } from './StudioCanvasOverlays';
@@ -58,7 +59,7 @@ function renderStudioArt(asset: LoadedArtAsset | undefined, vb: MapViewBox) {
         preserveAspectRatio="none"
       />
     ) : (
-      <g dangerouslySetInnerHTML={{ __html: asset.svg }} />
+      <InlineSvg markup={asset.svg} />
     );
   const a = asset.alignment;
   if (!a) return inner;
@@ -171,7 +172,7 @@ export function StudioCanvas({
             />
           </pattern>
           {liveMapPack.art.defs?.kind === 'svg' && (
-            <g dangerouslySetInnerHTML={{ __html: liveMapPack.art.defs.svg }} />
+            <InlineSvg markup={liveMapPack.art.defs.svg} />
           )}
         </defs>
 

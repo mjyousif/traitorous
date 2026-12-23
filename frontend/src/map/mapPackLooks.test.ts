@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadMapPackFromDisk } from '../test/loadMapPackFromDisk';
 import { clearMapPackCache, fetchMapPack } from './mapPackLoader';

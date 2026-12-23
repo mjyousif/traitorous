@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearMapPackCache, fetchMapPack } from './mapPackLoader';
 
@@ -154,7 +155,7 @@ describe('fetchMapPack', () => {
     });
     expect(pack.art.foreground).toEqual({
       kind: 'svg',
-      svg: '<svg viewBox="0 0 800 600"><path d="M0,0" /></svg>',
+      svg: '<svg viewBox="0 0 800 600"><path d="M0,0"/></svg>',
     });
     expect(pack.flags.FRANCE).toEqual({
       kind: 'svg',

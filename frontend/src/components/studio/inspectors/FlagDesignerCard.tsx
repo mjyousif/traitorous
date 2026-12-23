@@ -9,6 +9,7 @@ import type {
 } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
+import { InlineSvg } from '../../ui/InlineSvg';
 import { ART_UPLOADS_OFF_NOTE } from './artUploadsNote';
 import styles from './StudioInspector.module.css';
 
@@ -103,8 +104,11 @@ export function FlagDesignerCard({
             overflow: 'hidden',
             border: '1px solid var(--border-slate)',
           }}
-          dangerouslySetInnerHTML={{ __html: previewSvg }}
-        />
+        >
+          <svg viewBox="0 0 60 40">
+            <InlineSvg markup={previewSvg} />
+          </svg>
+        </div>
         <label className={styles.fileDropLabel}>
           <Upload size={13} />
           <span>Upload Flag</span>

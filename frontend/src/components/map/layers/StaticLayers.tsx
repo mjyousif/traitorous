@@ -1,11 +1,13 @@
 import type React from 'react';
 import { memo } from 'react';
+import { cleanSvg } from '../../../map/cleanSvg';
 import { useMapPack } from '../../../map/mapPackStore';
 import {
   isPreSplitAsset,
   splitLongStrokes,
 } from '../../../map/splitLongStrokes';
 import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
+import { InlineSvg } from '../../ui/InlineSvg';
 
 function renderArtContent(
   asset: LoadedArtAsset | undefined,
@@ -24,12 +26,12 @@ function renderArtContent(
       />
     ) : (
       // Long outlines are drawn in short pieces, so zooming and dragging stay quick.
-      <g
-        dangerouslySetInnerHTML={{
-          __html: isPreSplitAsset(asset)
+      <InlineSvg
+        markup={
+          isPreSplitAsset(asset)
             ? asset.svg
-            : splitLongStrokes(asset.svg),
-        }}
+            : splitLongStrokes(cleanSvg(asset.svg))
+        }
       />
     );
 
@@ -110,5 +112,5 @@ export const StaticForegroundLayer = memo(() => {
 export const StaticDefsLayer = memo(() => {
   const { art } = useMapPack();
   if (!art.defs || art.defs.kind !== 'svg') return null;
-  return <g dangerouslySetInnerHTML={{ __html: art.defs.svg }} />;
+  return <InlineSvg markup={art.defs.svg} />;
 });

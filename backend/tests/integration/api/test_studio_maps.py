@@ -308,6 +308,36 @@ def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
     assert join_res.json()["state"]["map_id"] == "studio_aegean"
 
 
+def test_studio_stores_and_serves_rewritten_svg(isolated_map_store):
+    """What a map stores is the markup written from its parsed elements, not the text sent."""
+    bundle = _sample_studio_bundle("studio_clean")
+    tag = {"id": "NC", "text": "NC", "svg": "<!-- note --><text>NC</text>"}
+    bundle["style"]["coastTags"] = [tag]
+    base = "/api/studio/maps"
+    created = client.post(base, json=bundle, headers=alice_headers())
+    assert created.status_code == 201
+    updated = client.put(f"{base}/studio_clean", json=bundle, headers=alice_headers())
+    assert updated.status_code == 200
+    served = client.get("/api/maps/studio_clean/style", headers=alice_headers())
+    for style in (created.json()["style"], updated.json()["style"], served.json()):
+        assert [t["svg"] for t in style["coastTags"]] == ["<text>NC</text>"]
+
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><!-- note --><g /></svg>'
+    upload = {
+        "assetPath": "defs.svg",
+        "contentType": "image/svg+xml",
+        "contentBase64": base64.b64encode(svg).decode("ascii"),
+    }
+    sent = client.post(f"{base}/studio_clean/assets", json=upload, headers=alice_headers())
+    assert sent.status_code == 200
+    art = client.get("/api/maps/studio_clean/art/defs.svg", headers=alice_headers())
+    assert art.content == b'<svg xmlns="http://www.w3.org/2000/svg"><g /></svg>'
+
+    tag["svg"] = "<style>.a{fill:red}</style>"
+    refused = client.put(f"{base}/studio_clean", json=bundle, headers=alice_headers())
+    assert refused.status_code == 400
+
+
 def test_studio_rules_lock_and_safe_published_updates(
     isolated_map_store, forget_games_made_by_test, monkeypatch: pytest.MonkeyPatch
 ):
