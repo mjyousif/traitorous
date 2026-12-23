@@ -251,6 +251,30 @@ export function importArtManifestJson(
   };
 }
 
+function isObj(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+/** Lay each imported province style over the existing one, so omitted fields are kept. */
+function mergeProvinceStyles(
+  current: StyleLayer['provinces'],
+  incoming: unknown,
+): StyleLayer['provinces'] {
+  if (!isObj(incoming)) return current;
+  const next = { ...current };
+  for (const [pid, val] of Object.entries(incoming)) {
+    if (!isObj(val)) continue;
+    const { name, coasts, ...rest } = val;
+    next[pid] = {
+      ...current[pid],
+      ...rest,
+      ...(isObj(name) && { name: { ...current[pid]?.name, ...name } }),
+      ...(isObj(coasts) && { coasts: { ...current[pid]?.coasts, ...coasts } }),
+    } as ProvinceStyle;
+  }
+  return next;
+}
+
 export function importStyleJson(
   draft: StudioDraft,
   rawText: string,
@@ -275,13 +299,7 @@ export function importStyleJson(
             ...(obj.powers as Record<string, PowerStyle>),
           }
         : draft.style.powers,
-    provinces:
-      obj.provinces && typeof obj.provinces === 'object'
-        ? {
-            ...draft.style.provinces,
-            ...(obj.provinces as Record<string, ProvinceStyle>),
-          }
-        : draft.style.provinces,
+    provinces: mergeProvinceStyles(draft.style.provinces, obj.provinces),
     coastTags: Array.isArray(obj.coastTags)
       ? (obj.coastTags as StyleLayer['coastTags'])
       : draft.style.coastTags,
