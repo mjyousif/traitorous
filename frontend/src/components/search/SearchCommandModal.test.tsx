@@ -114,7 +114,7 @@ describe('SearchCommandModal', () => {
     });
     expect(userRow).toHaveAttribute('data-active', 'true');
 
-    fireEvent.keyDown(screen.getByTestId('search-command-modal'), {
+    fireEvent.keyDown(screen.getByTestId('search-modal-input'), {
       key: 'Enter',
     });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -152,5 +152,71 @@ describe('SearchCommandModal', () => {
     expect(signals[0].aborted).toBe(true);
     await waitFor(() => expect(mockAuthedFetch).toHaveBeenCalledTimes(2));
     expect(String(mockAuthedFetch.mock.calls[1][0])).toContain('type=users');
+  });
+
+  describe('Enter key', () => {
+    async function renderWithResults() {
+      mockAuthedFetch.mockImplementation(() =>
+        Promise.resolve(
+          new Response(JSON.stringify(SAMPLE_RESPONSE), { status: 200 }),
+        ),
+      );
+      const onClose = vi.fn();
+      const onSelectGame = vi.fn();
+      const onSelectUser = vi.fn();
+      render(
+        <SearchCommandModal
+          isOpen={true}
+          onClose={onClose}
+          onSelectGame={onSelectGame}
+          onSelectUser={onSelectUser}
+        />,
+      );
+      const user = userEvent.setup();
+      await user.type(screen.getByTestId('search-modal-input'), 'vienna');
+      await screen.findByTestId('search-game-mp_vienna_1');
+      return { user, onClose, onSelectGame, onSelectUser };
+    }
+
+    it('opens the highlighted result when pressed in the search input', async () => {
+      const { user, onClose, onSelectGame, onSelectUser } =
+        await renderWithResults();
+
+      await user.keyboard('{Enter}');
+
+      expect(onSelectGame).toHaveBeenCalledWith(SAMPLE_RESPONSE.games[0]);
+      expect(onSelectUser).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('presses a focused Close button instead of opening the highlighted result', async () => {
+      const { user, onClose, onSelectGame, onSelectUser } =
+        await renderWithResults();
+
+      screen.getByTestId('search-modal-close').focus();
+      await user.keyboard('{Enter}');
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onSelectGame).not.toHaveBeenCalled();
+      expect(onSelectUser).not.toHaveBeenCalled();
+    });
+
+    it('opens the focused row itself, even when it is not the highlighted one', async () => {
+      const { user, onClose, onSelectGame, onSelectUser } =
+        await renderWithResults();
+
+      // Highlight moves to the Talleyrand row; focus the game row instead.
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByTestId('search-user-Talleyrand')).toHaveAttribute(
+        'data-active',
+        'true',
+      );
+      screen.getByTestId('search-game-mp_vienna_1').focus();
+      await user.keyboard('{Enter}');
+
+      expect(onSelectGame).toHaveBeenCalledWith(SAMPLE_RESPONSE.games[0]);
+      expect(onSelectUser).not.toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });

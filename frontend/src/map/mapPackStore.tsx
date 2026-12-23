@@ -329,6 +329,7 @@ export const MapPackProvider: React.FC<MapPackProviderProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    setError(null);
     if (packsById.has(mapId)) {
       if (activeMapId !== mapId) {
         activeMapId = mapId;
@@ -336,7 +337,6 @@ export const MapPackProvider: React.FC<MapPackProviderProps> = ({
       }
       return;
     }
-    setError(null);
     activateMapPack(mapId).catch((err: unknown) => {
       if (!cancelled) {
         setError(

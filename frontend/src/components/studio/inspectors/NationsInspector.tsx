@@ -406,6 +406,7 @@ export function NationsInspector({
           </div>
 
           <FlagDesignerCard
+            key={activePower.id}
             powerId={activePower.id}
             primaryColor={activeStyle.color}
             onUploadFlagFile={onUploadArtFile}

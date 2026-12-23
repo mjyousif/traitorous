@@ -115,6 +115,8 @@ export const SearchCommandModal: React.FC<SearchCommandModalProps> = ({
         (prev) => (prev - 1 + flatItems.length) % flatItems.length,
       );
     } else if (e.key === 'Enter') {
+      // Only the search input opens the highlighted hit; buttons and rows keep their own Enter.
+      if (e.target !== inputRef.current) return;
       const selected = flatItems[activeIndex];
       if (selected) {
         e.preventDefault();

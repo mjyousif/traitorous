@@ -9,12 +9,33 @@ import type {
   CampaignStatsResponse,
   Power,
   PowerStats,
+  SCTimelinePoint,
 } from '../../types/diplomacy';
 import { CampaignAwardsRow } from './CampaignAwardsRow';
 import { DiplomaticSupportMatrix } from './DiplomaticSupportMatrix';
 import { OpeningsHotSpots } from './OpeningsHotSpots';
 import { StatsOverviewTable } from './StatsOverviewTable';
-import { SupplyCenterTimelineChart } from './SupplyCenterTimelineChart';
+import {
+  pickTimelineLabelIndices,
+  SupplyCenterTimelineChart,
+} from './SupplyCenterTimelineChart';
+
+// Plot width in the chart's viewBox units (640 wide, 36 left and 18 right padding).
+const PLOT_WIDTH = 640 - 36 - 18;
+// Half the widest x-axis label of each kind, in viewBox units (measured with Inter at 10 units).
+const STEP_LABEL_HALF_WIDTH = 13;
+const END_LABEL_HALF_WIDTH = 18.5;
+
+function makeTimeline(count: number): SCTimelinePoint[] {
+  const counts = Object.fromEntries(
+    getAllPowers().map((p) => [p, 3]),
+  ) as Record<Power, number>;
+  return Array.from({ length: count }, (_, i) => {
+    const season = i % 2 === 0 ? 'Spring' : 'Fall';
+    const year = 1901 + Math.floor(i / 2);
+    return { label: `${season} ${year}`, season, year, counts };
+  });
+}
 
 function makePowerStats(
   power: Power,
@@ -230,6 +251,59 @@ describe('CampaignStats components', () => {
     await user.click(screen.getByRole('button', { name: /France/i }));
     expect(franceSeries).toHaveAttribute('opacity', '1');
     expect(englandSeries).toHaveAttribute('opacity', '0.18');
+  });
+
+  it('draws no x-axis label on top of the last label with 26 checkpoints', () => {
+    render(<SupplyCenterTimelineChart timeline={makeTimeline(26)} />);
+    const chart = screen.getByTestId('sc-timeline-chart');
+    const xLabels = Array.from(chart.querySelectorAll('text')).filter(
+      (t) =>
+        t.getAttribute('text-anchor') === 'middle' &&
+        t.getAttribute('y') === '222',
+    );
+
+    expect(xLabels.map((t) => t.textContent)).toEqual([
+      "S'01",
+      "S'03",
+      "S'05",
+      "S'07",
+      "S'09",
+      "S'11",
+      "F'13",
+    ]);
+    const xs = xLabels.map((t) => Number(t.getAttribute('x')));
+    expect(xs[xs.length - 1] - xs[xs.length - 2]).toBeGreaterThanOrEqual(
+      STEP_LABEL_HALF_WIDTH + END_LABEL_HALF_WIDTH,
+    );
+  });
+
+  it('keeps the last label and clears every neighbouring pair for 1 to 100 checkpoints', () => {
+    for (let count = 1; count <= 100; count++) {
+      const indices = pickTimelineLabelIndices(count, PLOT_WIDTH);
+      expect(indices[0]).toBe(0);
+      expect(indices[indices.length - 1]).toBe(count - 1);
+
+      const spacing = count > 1 ? PLOT_WIDTH / (count - 1) : 0;
+      for (let k = 1; k < indices.length; k++) {
+        const isLast = k === indices.length - 1;
+        const needed =
+          STEP_LABEL_HALF_WIDTH +
+          (isLast ? END_LABEL_HALF_WIDTH : STEP_LABEL_HALF_WIDTH);
+        const gap = (indices[k] - indices[k - 1]) * spacing;
+        if (gap < needed) {
+          throw new Error(
+            `count ${count}: labels ${indices[k - 1]} and ${indices[k]} are ${gap} apart, need ${needed}`,
+          );
+        }
+      }
+    }
+  });
+
+  it('draws every label for short games, as before', () => {
+    for (let count = 1; count <= 8; count++) {
+      const all = Array.from({ length: count }, (_, i) => i);
+      expect(pickTimelineLabelIndices(count, PLOT_WIDTH)).toEqual(all);
+    }
   });
 
   it('toggles DiplomaticSupportMatrix between Support Ledger and Conflict Ledger', async () => {

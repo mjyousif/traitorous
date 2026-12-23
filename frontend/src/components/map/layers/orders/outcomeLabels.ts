@@ -61,6 +61,7 @@ export function collectOutcomeLabels(
   units: readonly Unit[],
   ctx: OrderLayerContext,
   moveTargetDrawn: (target: string) => boolean,
+  mapId: string,
 ): OutcomeLabel[] {
   const {
     orders,
@@ -114,6 +115,7 @@ export function collectOutcomeLabels(
     ) {
       const p1 = getUnitPoint(u);
       const p2 = resolveMoveTargetPoint(
+        mapId,
         u.province,
         o.target,
         getProvincePoint(o.target, o.target_coast),

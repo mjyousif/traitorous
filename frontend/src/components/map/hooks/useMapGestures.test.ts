@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useMapPack } from '../../../map/mapPackStore';
 import {
   fakeAnimationFrames,
   makeMapSvg,
@@ -13,6 +14,30 @@ import {
 } from '../../../utils/mapCameraHelpers';
 import { useMapCamera } from './useMapCamera';
 import { useMapGestures } from './useMapGestures';
+
+// The map's board is the loaded pack's viewBox. Tests can swap in a board of another size.
+vi.mock('../../../map/mapPackStore', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../map/mapPackStore')>();
+  return { ...actual, useMapPack: vi.fn(actual.useMapPack) };
+});
+const realPack = vi.mocked(useMapPack).getMockImplementation()!;
+
+/** Makes the loaded map's board `width` × `height` until the test ends. */
+function useBoard(width: number, height: number) {
+  vi.mocked(useMapPack).mockImplementation(() => {
+    const loaded = realPack();
+    return {
+      ...loaded,
+      manifest: {
+        ...loaded.manifest,
+        viewBox: { ...loaded.manifest.viewBox, width, height },
+      },
+      centerX: width / 2,
+      centerY: height / 2,
+    };
+  });
+}
 
 type PointerInit = {
   pointerId?: number;
@@ -67,6 +92,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.mocked(useMapPack).mockImplementation(realPack);
   document.body.innerHTML = '';
 });
 
@@ -219,4 +245,33 @@ describe('useMapGestures', () => {
     expect(result.current.gestures.isPanningRef.current).toBe(true);
     expect(camera().x).toBeCloseTo(DEFAULT_CAMERA.x + 100 / SCALE);
   });
+
+  it.each([
+    ['the default board', 1524, 1357],
+    ['a 1400 × 1100 board', 1400, 1100],
+  ])(
+    'pans %s by the pointer distance over its own fit scale',
+    (_name, width, height) => {
+      useBoard(width, height);
+      const { h, camera, run, result } = setup();
+      // Zoomed in, so a clamped pan can't hide the difference between the two fit scales.
+      run(() => {
+        result.current.camera.zoomAboutCentre(2);
+        vi.advanceTimersByTime(1000);
+      });
+      expect(camera().zoom).toBe(2);
+      const before = camera();
+      run(() => {
+        h().onPointerDown(pointer({ clientX: 100, clientY: 100 }));
+        h().onPointerMove(pointer({ clientX: 150, clientY: 100 }));
+        nextFrame();
+      });
+      const fit = getViewportFit(980, 860, {
+        viewBoxWidth: width,
+        viewBoxHeight: height,
+      }).scale;
+      expect(camera().x).toBeCloseTo(before.x + 50 / fit, 6);
+      expect(camera().y).toBeCloseTo(before.y, 6);
+    },
+  );
 });

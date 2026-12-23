@@ -1,11 +1,28 @@
-import { AlertTriangle, Clock, Pencil } from 'lucide-react';
+import {
+  AlertTriangle,
+  Clock,
+  type LucideIcon,
+  Pencil,
+  Users,
+} from 'lucide-react';
 import type React from 'react';
 import type { CameraPosition } from '../../utils/displayPrefs';
 import type { OrderProgress } from '../../utils/orderProgress';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import styles from './CollapsedRail.module.css';
 
-export type CollapsedRailAdminMode = 'direct-edit' | 'turn-clock';
+export type CollapsedRailAdminMode =
+  'direct-edit' | 'turn-clock' | 'participants';
+
+/** Icon and tooltip for each admin mode; typed so a new mode cannot be left without one. */
+const ADMIN_MODE_DISPLAY: Record<
+  CollapsedRailAdminMode,
+  { icon: LucideIcon; title: string }
+> = {
+  'direct-edit': { icon: Pencil, title: 'Edit Board' },
+  'turn-clock': { icon: Clock, title: 'Turn and Clock Settings' },
+  participants: { icon: Users, title: 'Player Management' },
+};
 
 /**
  * The contents of the slim desktop rail: either the admin mode crest and status, or the warning
@@ -26,6 +43,8 @@ export const CollapsedRail: React.FC<{
   stagedChangesCount = 0,
 }) => {
   const isDirectEdit = adminMode === 'direct-edit';
+  const adminDisplay = adminMode ? ADMIN_MODE_DISPLAY[adminMode] : undefined;
+  const AdminIcon = adminDisplay?.icon;
   const { myIssues } = progress;
 
   return (
@@ -35,14 +54,14 @@ export const CollapsedRail: React.FC<{
       )}
       <div className={chromeStyles.railDivider} />
 
-      {adminMode ? (
+      {adminDisplay && AdminIcon ? (
         <>
           <div
             className={styles.railAdminCrest}
             data-testid="rail-admin-crest"
-            title={isDirectEdit ? 'Edit Board' : 'Turn and Clock Settings'}
+            title={adminDisplay.title}
           >
-            {isDirectEdit ? <Pencil size={14} /> : <Clock size={14} />}
+            <AdminIcon size={14} />
           </div>
 
           {isDirectEdit && stagedChangesCount > 0 && (

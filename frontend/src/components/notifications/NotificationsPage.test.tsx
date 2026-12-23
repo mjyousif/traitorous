@@ -283,4 +283,78 @@ describe('NotificationsPage', () => {
     expect(notificationStore.getState().account).toBe('bob');
     expect(notificationStore.getState().unreadCount).toBe(0);
   });
+
+  it('makes Show older usable again when a reload overtakes an older page still loading', async () => {
+    const page1: NotificationFeed = {
+      notifications: [ORDERS],
+      unread_count: 1,
+      unread_game_ids: ['mp_1'],
+      has_more: true,
+    };
+    const olderNotice: AppNotification = {
+      ...OVER,
+      id: 'n_stale_older',
+      game_name: 'Stale Older Match',
+    };
+    const newerNotice: AppNotification = { ...ORDERS, read: true };
+    let resolveOlder!: (res: Response) => void;
+    let resolveReload!: (res: Response) => void;
+    let zeroOffsetCalls = 0;
+    apiFetch.mockImplementation(
+      (path: string, init?: { query?: { offset?: number } }) => {
+        if (path !== '/notifications') return Promise.resolve(json({}));
+        const offset = init?.query?.offset ?? 0;
+        if (offset === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveOlder = resolve;
+          });
+        }
+        zeroOffsetCalls += 1;
+        if (zeroOffsetCalls === 1) return Promise.resolve(json(page1));
+        return new Promise<Response>((resolve) => {
+          resolveReload = resolve;
+        });
+      },
+    );
+
+    renderPage();
+    await userEvent.click(await screen.findByTestId('notifications-load-more'));
+    expect(screen.getByTestId('notifications-load-more')).toBeDisabled();
+
+    // The unread count changes while the older page is still on its way.
+    act(() =>
+      notificationStore.syncCount('alice', {
+        unread_count: 0,
+        unread_game_ids: [],
+      } as never),
+    );
+    await waitFor(() => expect(zeroOffsetCalls).toBe(2));
+
+    await act(async () => {
+      resolveReload(
+        json({
+          notifications: [newerNotice],
+          unread_count: 0,
+          unread_game_ids: [],
+          has_more: true,
+        }),
+      );
+    });
+    await act(async () => {
+      resolveOlder(
+        json({
+          notifications: [olderNotice],
+          unread_count: 0,
+          unread_game_ids: [],
+          has_more: false,
+        }),
+      );
+    });
+
+    const button = await screen.findByTestId('notifications-load-more');
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(button).toHaveTextContent('Show older');
+    expect(screen.queryByText(/Stale Older Match/)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('notification-row')).toHaveLength(1);
+  });
 });

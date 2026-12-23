@@ -173,7 +173,7 @@ export function useOrderOverlay({
     resolutions,
   ]);
 
-  const { provinceGeometry } = useMapPack();
+  const { provinceGeometry, manifest } = useMapPack();
 
   // Precompute Move midpoints so Support arrows point directly to the move arrow they support
   const moveMidpointsByOrigin = useMemo(() => {
@@ -189,6 +189,7 @@ export function useOrderOverlay({
       ) {
         const p1 = getUnitPoint(u);
         const p2 = resolveMoveTargetPoint(
+          manifest.id,
           u.province,
           o.target,
           getProvincePoint(o.target, o.target_coast),
@@ -203,6 +204,7 @@ export function useOrderOverlay({
     orders,
     isUnitOrderVisible,
     provinceGeometry,
+    manifest.id,
     getUnitPoint,
     getProvincePoint,
     arrowScale,

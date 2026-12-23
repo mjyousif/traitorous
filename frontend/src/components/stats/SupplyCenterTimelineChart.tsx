@@ -18,6 +18,34 @@ const PAD_RIGHT = 18;
 const PAD_TOP = 18;
 const PAD_BOTTOM = 32;
 
+// Widest x-axis labels in viewBox units, measured with the app's Inter font at 10 units:
+// "W'04" is 25.6 wide and "End '04" 36.6. Labels are centred on their checkpoint (text-anchor middle).
+const STEP_LABEL_WIDTH = 26;
+const END_LABEL_WIDTH = 37;
+const LABEL_CLEARANCE = 4;
+
+/**
+ * Indices of the checkpoints whose x-axis labels are drawn. Every labelStep-th checkpoint is
+ * drawn, plus the last one, and a stepped label is dropped when it would sit closer to the last
+ * label than the two labels' half-widths plus a clearance.
+ */
+export function pickTimelineLabelIndices(
+  count: number,
+  plotWidth: number,
+): number[] {
+  if (count <= 0) return [];
+  const last = count - 1;
+  const labelStep = Math.max(1, Math.ceil(count / 8));
+  const spacing = count > 1 ? plotWidth / last : 0;
+  const minGap = STEP_LABEL_WIDTH / 2 + END_LABEL_WIDTH / 2 + LABEL_CLEARANCE;
+  const indices: number[] = [];
+  for (let idx = 0; idx < last; idx += labelStep) {
+    if ((last - idx) * spacing >= minGap) indices.push(idx);
+  }
+  indices.push(last);
+  return indices;
+}
+
 function shortLabel(pt: SCTimelinePoint): string {
   const s = pt.season[0] || '';
   const yr = String(pt.year).slice(-2);
@@ -64,7 +92,9 @@ export const SupplyCenterTimelineChart: React.FC<
     return base;
   }, [maxSc, victoryCenters]);
 
-  const labelStep = Math.max(1, Math.ceil(timeline.length / 8));
+  const labelIndices = new Set(
+    pickTimelineLabelIndices(timeline.length, plotWidth),
+  );
   const latestPoint = timeline[timeline.length - 1];
 
   const orderedPowers = useMemo(() => {
@@ -136,9 +166,7 @@ export const SupplyCenterTimelineChart: React.FC<
         })}
 
         {timeline.map((pt, idx) => {
-          const showLabel =
-            idx === 0 || idx === timeline.length - 1 || idx % labelStep === 0;
-          if (!showLabel) return null;
+          if (!labelIndices.has(idx)) return null;
           return (
             <text
               key={pt.label}

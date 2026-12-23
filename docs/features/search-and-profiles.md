@@ -16,7 +16,7 @@ Traitorous provides a unified global search command palette (`Cmd+K` / `Ctrl+K` 
 - **Triggers**: Pressing `Cmd+K` (macOS) or `Ctrl+K` (Windows/Linux), or clicking the search trigger button in the desktop (`TopHeader`) or compact phone (`CompactTopBar`) navbar. Search is offered only off the board (the lobby, profiles, settings): in a game or sandbox the button is hidden and the shortcut does nothing. The button shows no shortcut hint.
 - **Scoped Filter Chips**: `[ All ]`, `[ Games ]`, and `[ Users ]` (plus an extensible `[ Maps ]` slot gated behind `ENABLE_MAPS_SEARCH` until custom map packs launch).
 - **Debounced Instant Results & Cancellation**: `useGlobalSearch` debounces queries by 250ms and cancels superseded in-flight requests with `AbortController`.
-- **Keyboard Navigation**: `ArrowUp` / `ArrowDown` step across grouped results, `Enter` opens the highlighted item, and `Escape` closes the dialog.
+- **Keyboard Navigation**: `ArrowUp` / `ArrowDown` step across grouped results, `Enter` in the search box opens the highlighted item (buttons and focused rows keep their own Enter), and `Escape` closes the dialog.
 - **Ranking**: Exact matches rank ahead of prefix matches (`ILIKE 'q%'`), which rank ahead of substring matches and trigram similarity (`pg_trgm`). User hits include a `shared_games_count` badge relative to the signed-in viewer.
 - **Contextual Actions**: Game cards surface `Open` (when the viewer holds a seat), `Join` (when public or invite-unlocked with open seats), or `Spectate` (when full or finished). User cards navigate to `/profile` when `is_self` is true, or `/users/:username` otherwise.
 

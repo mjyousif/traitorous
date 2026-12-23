@@ -130,7 +130,11 @@ export function useMapGestures(
     }
 
     const rect = svgRef.current?.getBoundingClientRect();
-    const { scale } = getViewportFit(rect?.width || 980, rect?.height || 860);
+    const { scale } = getViewportFit(
+      rect?.width || 980,
+      rect?.height || 860,
+      cameraOptionsRef.current,
+    );
     cameraRef.current = clampCamera(
       {
         x: cameraRef.current.x + (client.x - last.x) / scale,

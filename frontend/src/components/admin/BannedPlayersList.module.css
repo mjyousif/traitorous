@@ -51,7 +51,7 @@
   }
 
   .reason[data-reason="host_ban"] {
-    border-color: var(--danger-border);
+    border-color: var(--danger-primary);
     color: var(--danger-text);
   }
 

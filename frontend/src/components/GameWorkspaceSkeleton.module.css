@@ -4,7 +4,7 @@
     display: flex;
     overflow: hidden;
     position: relative;
-    background: var(--bg-obsidian);
+    background: var(--surface-page);
   }
 
   .skeleton-sidebar {
@@ -12,7 +12,7 @@
     top: 0;
     bottom: 0;
     z-index: 2;
-    background: var(--bg-panel);
+    background: var(--sidebar-bg);
     border-color: var(--border-subtle);
     border-style: solid;
     border-width: 0;
@@ -46,14 +46,14 @@
     justify-content: center;
     gap: 12px;
     color: var(--text-dim);
-    background: var(--bg-obsidian);
+    background: var(--surface-page);
   }
 
   .skeleton-label {
     font-family: var(--font-display);
     font-size: 0.95rem;
     letter-spacing: 0.04em;
-    color: var(--gold);
+    color: var(--gold-text);
   }
 }
 

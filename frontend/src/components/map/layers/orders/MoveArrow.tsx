@@ -1,4 +1,4 @@
-import { getPowerMeta } from '../../../../map/mapPackStore';
+import { getPowerMeta, useMapPack } from '../../../../map/mapPackStore';
 import type { Order, Unit } from '../../../../types/diplomacy';
 import {
   getPieceStyleSpec,
@@ -47,8 +47,10 @@ export function MoveArrow({
     unitMark,
   } = ctx;
   const look = useArrowStyle();
+  const { manifest } = useMapPack();
   const p1 = getUnitPoint(unit);
   const p2 = resolveMoveTargetPoint(
+    manifest.id,
     unit.province,
     target,
     getProvincePoint(target, order.target_coast),

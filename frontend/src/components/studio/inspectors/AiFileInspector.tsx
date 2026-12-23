@@ -29,6 +29,7 @@ import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import type { TerrainBrushController } from '../hooks/useTerrainBrush';
+import { BriefNumberInput, clampBriefNumber } from './BriefNumberInput';
 import { StageImportCard } from './StageImportCard';
 import styles from './StudioInspector.module.css';
 
@@ -69,14 +70,23 @@ export function AiFileInspector({
 }: AiFileInspectorProps) {
   const [brief, setBrief] = useState<AiBriefParams>(() => ({
     theme: draft.manifest.name || 'Custom Theater',
-    powerCount: Math.max(2, draft.nodes.powers.length || 4),
-    provinceCount: Math.max(
+    powerCount: clampBriefNumber(
+      Math.max(2, draft.nodes.powers.length || 4),
+      2,
       12,
-      Object.keys(draft.nodes.provinces).length || 24,
+    ),
+    provinceCount: clampBriefNumber(
+      Math.max(12, Object.keys(draft.nodes.provinces).length || 24),
+      6,
+      120,
     ),
     width: draft.manifest.viewBox.width || 1200,
     height: draft.manifest.viewBox.height || 900,
-    victoryCenters: Math.max(2, draft.manifest.victoryCenters || 8),
+    victoryCenters: clampBriefNumber(
+      Math.max(2, draft.manifest.victoryCenters || 8),
+      1,
+      80,
+    ),
     workflow: 'mode-a',
   }));
   const [importStage, setImportStage] = useState<StudioStage>('publish');
@@ -165,49 +175,35 @@ export function AiFileInspector({
         <div className={styles.row3}>
           <div className={fieldStyles.field}>
             <label htmlFor="ai-brief-powers">Powers</label>
-            <input
+            <BriefNumberInput
               id="ai-brief-powers"
-              type="number"
               min={2}
               max={12}
               value={brief.powerCount}
-              onChange={(e) =>
-                setBrief((p) => ({
-                  ...p,
-                  powerCount: Math.max(2, Number(e.target.value) || 2),
-                }))
-              }
+              onCommit={(powerCount) => setBrief((p) => ({ ...p, powerCount }))}
             />
           </div>
           <div className={fieldStyles.field}>
             <label htmlFor="ai-brief-provs">Provinces</label>
-            <input
+            <BriefNumberInput
               id="ai-brief-provs"
-              type="number"
               min={6}
               max={120}
               value={brief.provinceCount}
-              onChange={(e) =>
-                setBrief((p) => ({
-                  ...p,
-                  provinceCount: Math.max(6, Number(e.target.value) || 12),
-                }))
+              onCommit={(provinceCount) =>
+                setBrief((p) => ({ ...p, provinceCount }))
               }
             />
           </div>
           <div className={fieldStyles.field}>
             <label htmlFor="ai-brief-vcs">Win SCs</label>
-            <input
+            <BriefNumberInput
               id="ai-brief-vcs"
-              type="number"
               min={1}
               max={80}
               value={brief.victoryCenters}
-              onChange={(e) =>
-                setBrief((p) => ({
-                  ...p,
-                  victoryCenters: Math.max(1, Number(e.target.value) || 6),
-                }))
+              onCommit={(victoryCenters) =>
+                setBrief((p) => ({ ...p, victoryCenters }))
               }
             />
           </div>

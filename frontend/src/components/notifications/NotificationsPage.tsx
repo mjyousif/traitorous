@@ -86,6 +86,7 @@ function NotificationsFeed({ user, onOpenGame }: NotificationsFeedProps) {
   const loadedCount = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const feedSeqRef = useRef(0);
+  const moreSeqRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -127,8 +128,11 @@ function NotificationsFeed({ user, onOpenGame }: NotificationsFeedProps) {
 
   const loadMore = async () => {
     const seq = ++feedSeqRef.current;
+    const moreSeq = ++moreSeqRef.current;
     setLoadingMore(true);
     const { feed, error: err } = await loadNotificationFeed(notices.length);
+    // Clear the flag even when a reload overtook this page, but never for an older request.
+    if (moreSeq === moreSeqRef.current) setLoadingMore(false);
     if (seq !== feedSeqRef.current || !isCurrentAccount()) return;
     if (feed) {
       loadedCount.current = feed.unread_count;
@@ -141,7 +145,6 @@ function NotificationsFeed({ user, onOpenGame }: NotificationsFeedProps) {
     } else {
       setError(err);
     }
-    setLoadingMore(false);
   };
 
   const open = (notice: AppNotification) => {
