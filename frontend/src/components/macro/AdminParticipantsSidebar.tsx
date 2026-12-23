@@ -149,7 +149,7 @@ export const AdminParticipantsSidebar: React.FC<
           progress={progress}
           onToggleCollapse={onToggleCollapse}
           cameraPosition={cameraPosition}
-          adminMode="turn-clock"
+          adminMode="participants"
         />
       </aside>
     );

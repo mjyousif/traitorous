@@ -92,4 +92,21 @@ describe('CollapsedRail', () => {
     expect(clockCrest).toHaveAttribute('title', 'Turn and Clock Settings');
     expect(clockCrest.querySelector('svg.lucide-clock')).not.toBeNull();
   });
+
+  it('shows the Player Management users icon for the participants mode', () => {
+    const { container } = render(
+      <CollapsedRail
+        activePower="FRANCE"
+        progress={progressFor()}
+        onToggleCollapse={vi.fn()}
+        adminMode="participants"
+      />,
+    );
+    const crest = screen.getByTestId('rail-admin-crest');
+    expect(crest).toHaveAttribute('title', 'Player Management');
+    expect(crest.querySelector('svg.lucide-users')).not.toBeNull();
+    expect(
+      container.querySelector('[data-testid="rail-warn-badge"]'),
+    ).toBeNull();
+  });
 });
