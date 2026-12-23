@@ -24,6 +24,7 @@ import {
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
+import { SETTLE_BAKE_MS } from './useCameraStage';
 import {
   type UseMapCameraOptions,
   useKeepSelectionInView,
@@ -483,5 +484,60 @@ describe('useKeepSelectionInView', () => {
     const wide = result.current.cameraRef.current;
     rerender({ compact: false, anchor: MOSCOW, selectedUnitId: 'RUS_A_MOS' });
     expect(result.current.cameraRef.current).toBe(wide);
+  });
+
+  it('applies live GPU delta on cameraStageRef during wheel zoom, then bakes into <g> once settled', () => {
+    const stage = document.createElement('div');
+    const cameraStageRef = { current: stage as HTMLElement | null };
+    const { result, svg, group } = setup({ cameraStageRef });
+
+    svg.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaY: -200,
+        clientX: 310,
+        clientY: 420,
+        cancelable: true,
+      }),
+    );
+    act(nextFrame);
+
+    // During motion, <g> stays untouched while the outer stage carries the GPU delta.
+    expect(readTransform(group)).toBeNull();
+    expect(stage.style.transform).toContain('translate3d(');
+    expect(stage.style.transform).not.toBe('translate3d(0px, 0px, 0) scale(1)');
+
+    // Once settled, the transform bakes into <g> and the stage resets to identity.
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_BAKE_MS);
+    });
+    expect(readTransform(group)).toEqual(result.current.cameraRef.current);
+    expect(stage.style.transform).toBe('translate3d(0px, 0px, 0px) scale(1)');
+  });
+
+  it('keeps <g> unbaked during pan at zoom <= 1 so WebKit does zero SVG repaints', () => {
+    const stage = document.createElement('div');
+    const cameraStageRef = { current: stage as HTMLElement | null };
+    const { svg, group } = setup({ cameraStageRef });
+
+    svg.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaX: 24,
+        deltaY: 12,
+        clientX: 310,
+        clientY: 420,
+        cancelable: true,
+      }),
+    );
+    act(nextFrame);
+    act(() => {
+      vi.advanceTimersByTime(SETTLE_BAKE_MS * 2);
+    });
+
+    // At zoom <= 1, `<g>` stays untouched at DEFAULT_CAMERA and the GPU stage holds the pan.
+    expect(readTransform(group)).toBeNull();
+    expect(stage.style.transform).toContain('translate3d(');
+    expect(stage.style.transform).not.toBe(
+      'translate3d(0px, 0px, 0px) scale(1)',
+    );
   });
 });

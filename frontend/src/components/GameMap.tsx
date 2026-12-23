@@ -1,24 +1,10 @@
-import type React from 'react';
 import { forwardRef, startTransition, useEffect, useState } from 'react';
 import { useMapPack } from '../map/mapPackStore';
-import type {
-  Order,
-  Power,
-  ProvinceInfo,
-  SimulationResult,
-  Unit,
-  UnitMoveOptions,
-  UnitType,
-  ValidationIssue,
-} from '../types/diplomacy';
-import type { StagedChangeEntry } from '../utils/adminHelpers';
-import type { CameraPosition, ScrollAction } from '../utils/displayPrefs';
-import type { HistoryActionType } from '../utils/historyHelpers';
 import { getActiveOrderButton } from '../utils/orderHelpers';
-import type { BoardPieceStyle, BoardUnitMark } from '../utils/themePieces';
 import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
 import { MapFrame, useMapDesk } from './map/desk/MapDesk';
+import type { GameMapHandle, GameMapProps } from './map/gameMapTypes';
 import { useGameMap } from './map/hooks/useGameMap';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
@@ -40,113 +26,16 @@ import { SupplyCentersLayer } from './map/layers/SupplyCentersLayer';
 import { TerritoryShiftPatternDefs } from './map/layers/TerritoryShiftPatternDefs';
 import { UnitsLayer } from './map/layers/UnitsLayer';
 
-export interface GameMapHandle {
-  stepZoom: (delta: number) => void;
-  resetCamera: () => void;
-  getZoom: () => number;
-}
-
-export interface DirectEditMapHandlers {
-  inspectedProvince: string | null;
-  setInspectedProvince: (prov: string | null) => void;
-  relocatingUnitId: string | null;
-  setRelocatingUnitId: (unitId: string | null) => void;
-  stagedChanges?: StagedChangeEntry[];
-  diffLines?: string[];
-  committing?: boolean;
-  discardChanges?: () => void;
-  /** Asks for confirmation, then discards every staged (unapplied) board edit. */
-  clearStagedChanges?: () => void | Promise<void>;
-  onUndoStagedChange?: (changeId: string) => void;
-  applyChanges?: () => void | Promise<boolean>;
-  handleToggleDirectEdit?: () => void | Promise<void>;
-  onStageRelocateUnit: (
-    unitId: string,
-    targetProv: string,
-    targetCoast?: string | null,
-  ) => boolean;
-  onStageSpawnOrUpdateUnit: (
-    province: string,
-    power: Power,
-    unitType: UnitType,
-    coast?: string | null,
-  ) => boolean;
-  onStageDestroyUnit: (unitId: string) => void;
-  onStageOwnership: (province: string, power: Power | null) => void;
-  onStageUnitOrder: (order: Order) => void;
-}
-
-export interface GameMapProps {
-  provinces: Record<string, ProvinceInfo>;
-  units: Unit[];
-  orders: Record<string, Order>;
-  ownership: Record<string, Power>;
-  activePower: Power;
-  sandboxMode: boolean;
-  /** A solo or saved sandbox: every power's pieces and build slots can be picked up. */
-  commandAllPowers?: boolean;
-  /** Optional override for live order visibility: true draws all powers, false draws only activePower. */
-  showAllMoves?: boolean;
-  directEditActive?: boolean;
-  directEdit?: DirectEditMapHandlers;
-  selectedUnitId: string | null;
-  /** The selected unit was picked on the sidebar, whose card already has its controls: show no menu. */
-  suppressUnitMenu?: boolean;
-  hoveredUnitId: string | null;
-  highlightedProvinces: string[];
-  issues: ValidationIssue[];
-  simulationResult: SimulationResult | null;
-  showSimulationOverlay: boolean;
-  phase?: string;
-  season?: string;
-  builds?: Record<Power, { count: number; homes: string[] }> | null;
-  retreats?: Record<Power, Record<string, string[]>> | null;
-  unitOptions?: Record<string, UnitMoveOptions> | null;
-  onSelectUnit: (unitId: string | null) => void;
-  onHoverUnit: (unitId: string | null) => void;
-  onUpdateOrder: (order: Order) => void;
-  onClearSimulationOverlay: () => void;
-  onAdjudicateTurn: () => void;
-  onZoomChange?: (zoomPercent: number) => void;
-  /** This player's own display choice. It changes nothing for anyone else. */
-  pieceStyle: BoardPieceStyle;
-  unitMark: BoardUnitMark;
-  /** Where desktop map zoom controls sit, and sidebar states for rail merging. */
-  cameraPosition?: CameraPosition;
-  /** What a two-finger scroll over the map does (Display Settings). */
-  scrollAction?: ScrollAction;
-  leftSidebarCollapsed?: boolean;
-  rightSidebarCollapsed?: boolean;
-  onToggleLeftSidebar?: () => void;
-  onToggleRightSidebar?: () => void;
-  /** Full territory names or upper-case abbreviations on the map. */
-  overlay?: React.ReactNode;
-  /** Phone layout: raises zoom ceiling, frames player's units, and puts zoom buttons on the map. */
-  compact?: boolean;
-  /** A phone sheet or drawer covers the map, so nothing on it takes focus or taps. */
-  covered?: boolean;
-  /** Phone only: notifies App when the docked unit bar appears/hides so the sheet lowers. */
-  onDockedBarChange?: (visible: boolean) => void;
-  /** Past turn from the turn selector: read-only, all powers drawn with resolution status. */
-  historyView?: boolean;
-  /** History only: draw only these powers' orders. Empty or omitted draws everyone's. */
-  historyPowers?: readonly Power[];
-  /** History only (Movement phase): draw only these action types. Empty draws all types. */
-  historyActions?: readonly HistoryActionType[];
-  /** A move suggestion from press is on the map in place of the player's orders. */
-  suggestion?: SuggestionMapMode | null;
-}
-
-/** How the map shows a move suggestion (`hooks/useSuggestion`). Received suggestions have `editablePowers: null`. */
-export interface SuggestionMapMode {
-  editablePowers: Power[] | null;
-  unitIds: ReadonlySet<string>;
-}
+export type {
+  DirectEditMapHandlers,
+  GameMapHandle,
+  GameMapProps,
+  SuggestionMapMode,
+} from './map/gameMapTypes';
 
 export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
   function GameMap(props, ref) {
-    const { viewBoxString, centerX, centerY, provinceGeometry, layout } =
-      useMapPack();
+    const { centerX, centerY, provinceGeometry, layout } = useMapPack();
     const {
       provinces,
       units,
@@ -156,7 +45,6 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       territoryPatterns,
       territoryPatternByProv,
       activePower,
-      sandboxMode: _sandboxMode,
       directEditActive,
       directEdit,
       phase,
@@ -164,12 +52,9 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       hoveredUnitId,
       highlightedProvinces,
       simulationResult,
-      showSimulationOverlay: _showSimulationOverlay,
       onSelectUnit,
       onHoverUnit,
       onUpdateOrder,
-      onClearSimulationOverlay: _onClearSimulationOverlay,
-      onAdjudicateTurn: _onAdjudicateTurn,
       overlay,
       pieceStyle,
       unitMark,
@@ -179,12 +64,15 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       unitsByProv,
       containerRef,
       svgRef,
+      cameraStageRef,
       cameraGroupRef,
+      useGpuStage,
+      svgViewBox,
       isAdjustmentPhase,
       isRetreatPhase,
       getProvincePoint,
       describePiece,
-      cameraRef,
+      bakedCameraRef,
       scaleZoom,
       stepZoom,
       resetCamera,
@@ -318,165 +206,176 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
         )}
 
         {/* Main Interactive SVG Map */}
-        <svg
+        <div
           ref={svgRef}
-          viewBox={viewBoxString}
-          className={styles.europeSvgCanvas}
+          className={styles.mapCameraViewport}
           data-map-relocating={relocatingUnit ? 'true' : undefined}
           {...gestures.pointerHandlers}
         >
-          <defs>
-            <StaticDefsLayer />
-
-            <PieceLiftFilter />
-
-            <TerritoryShiftPatternDefs patterns={territoryPatterns} />
-          </defs>
-
-          <g
-            ref={cameraGroupRef}
-            data-testid="map-camera-group"
-            className={styles.cameraSceneGroup}
-            transform={`translate(${cameraRef.current.x}, ${cameraRef.current.y}) scale(${cameraRef.current.zoom})`}
-            style={{ transformOrigin: `${centerX}px ${centerY}px` }}
+          <div
+            ref={useGpuStage ? cameraStageRef : undefined}
+            className={
+              useGpuStage ? styles.cameraStage : styles.europeSvgCanvas
+            }
           >
-            {/* 1. AUTHENTIC OCEAN & EUROPEAN CONTINENT SILHOUETTE BACKDROP */}
-            <StaticBackgroundLayer />
+            <svg viewBox={svgViewBox} className={styles.europeSvgCanvas}>
+              <defs>
+                <StaticDefsLayer />
+                <PieceLiftFilter />
+                <TerritoryShiftPatternDefs patterns={territoryPatterns} />
+              </defs>
 
-            {/* 2. INTERACTIVE PROVINCE POLYGONS (Sea, Land, Coastal & Split Coasts) */}
-            <ProvincesLayer
-              provinces={provinces}
-              ownership={displayOwnership}
-              isAdjustmentPhase={isAdjustmentPhase}
-              directEditActive={directEditActive}
-              relocatingUnit={relocatingUnit}
-              buildHomes={openBuildHomes}
-              selectedUnit={selectedUnit}
-              selectedUnitOptions={selectedUnitOptions}
-              selectedBuildProv={selectedBuildProv}
-              reachableMap={reachableMap}
-              interactionMode={interactionMode}
-              units={units}
-              holdActive={
-                selectedUnit !== null &&
-                getActiveOrderButton(
-                  interactionMode,
-                  orders[selectedUnit.id],
-                  interaction.moveModeChosen,
-                ) === 'HOLD'
-              }
-              pendingAuxOrigin={pendingAuxOrigin}
-              hoveredProv={hoveredProv}
-              highlightedProvinces={highlightedProvinces}
-              issuesByProvince={issuesByProvince}
-              territoryPatternByProv={territoryPatternByProv}
-              onClickProvince={
-                directEditActive && directEdit
-                  ? handleDirectEditClickProvince
-                  : interaction.onClickProvince
-              }
-              onHoverProvince={interaction.onHoverProvince}
-            />
+              <g
+                ref={cameraGroupRef}
+                data-testid="map-camera-group"
+                className={useGpuStage ? undefined : styles.cameraSceneGroup}
+                transform={`translate(${bakedCameraRef.current.x}, ${bakedCameraRef.current.y}) scale(${bakedCameraRef.current.zoom})`}
+                style={{ transformOrigin: `${centerX}px ${centerY}px` }}
+              >
+                {/* 1. AUTHENTIC OCEAN & EUROPEAN CONTINENT SILHOUETTE BACKDROP */}
+                <StaticBackgroundLayer />
 
-            {/* 3. AUTHENTIC FOREGROUND BORDERS, COASTLINES, ISLANDS, SWITZERLAND & COMPASS ROSE */}
-            <StaticForegroundLayer />
-            <NativeImpassableLayer />
-
-            {/* 3B. ADMIN DIRECT-EDIT SELECTED PROVINCE OUTLINE (preserves owner fill inside) */}
-            {directEditActive &&
-              inspectedProvince &&
-              provinceGeometry[inspectedProvince] && (
-                <g
-                  className="admin-inspected-province-outline"
-                  data-testid="admin-inspected-province-outline"
-                  data-province-id={inspectedProvince}
-                  pointerEvents="none"
-                >
-                  <path
-                    d={provinceGeometry[inspectedProvince].path}
-                    fill="none"
-                    stroke="#0f172a"
-                    strokeWidth={7}
-                    strokeOpacity={0.65}
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d={provinceGeometry[inspectedProvince].path}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={3.5}
-                    strokeLinejoin="round"
-                  />
-                </g>
-              )}
-
-            {/* 4. AUTHENTIC HAND-TYPESET PROVINCE & SEA ZONE NAMES */}
-            {layersReady && <MapNamesLayer provinces={provinces} />}
-
-            {/* 5. SUPPLY CENTER STAR EMBLEMS (34 Supply Centers) */}
-            <SupplyCentersLayer
-              provinces={provinces}
-              ownership={displayOwnership}
-              pieceStyle={pieceStyle}
-            />
-
-            {/* 6. TACTICAL ORDER VECTORS LAYER */}
-            {layersReady && (
-              <OrderArrowsLayer units={units} ctx={orderLayerContext} />
-            )}
-
-            {/* 6D. WINTER ADJUSTMENTS BUILD TOKENS LAYER */}
-            {layersReady &&
-              (isAdjustmentPhase || (historyView && phase === 'Admin')) &&
-              !directEditActive && (
-                <BuildTokensLayer
-                  buildHomes={controllableBuildHomes}
-                  orders={orders}
-                  selectedUnitId={selectedUnitId}
-                  hoveredUnitId={hoveredUnitId}
-                  pieceStyle={pieceStyle}
-                  unitMark={unitMark}
-                  getProvincePoint={getProvincePoint}
-                  getProvinceNamePoint={(p) => layout[p]?.name}
-                  describePiece={describePiece}
-                  touchHitRadius={touchHitRadius}
-                  dragMovedRef={dragMovedRef}
-                  onSelectUnit={onSelectUnit}
-                  onHoverUnit={onHoverUnit}
-                />
-              )}
-
-            {/* 7. UNITS LAYER (Armies & Fleets + Lift + Explicit-Hold Rings + Warning Badges + Dislodged/Disband Tags) */}
-            {layersReady && <UnitsLayer units={units} ctx={unitLayerContext} />}
-
-            {/* 7A. PAST TURN OUTCOME LABELS (over the pieces, clear of each other) */}
-            {historyView && (
-              <OrderOutcomeLabelsLayer units={units} ctx={orderLayerContext} />
-            )}
-
-            {/* 7B. ADMIN OWNERSHIP OVERRIDE BADGES (Turn History "Admin" Phase) */}
-            {layersReady &&
-              historyView &&
-              phase === 'Admin' &&
-              simulationResult?.new_ownership &&
-              !directEditActive && (
-                <AdminOwnershipChangesLayer
-                  beforeOwnership={ownership}
-                  afterOwnership={simulationResult.new_ownership}
+                {/* 2. INTERACTIVE PROVINCE POLYGONS (Sea, Land, Coastal & Split Coasts) */}
+                <ProvincesLayer
                   provinces={provinces}
-                  historyPowers={historyPowers}
-                  occupiedProvinces={
-                    new Set([
-                      ...Object.keys(unitsByProv),
-                      ...Object.keys(controllableBuildHomes),
-                    ])
+                  ownership={displayOwnership}
+                  isAdjustmentPhase={isAdjustmentPhase}
+                  directEditActive={directEditActive}
+                  relocatingUnit={relocatingUnit}
+                  buildHomes={openBuildHomes}
+                  selectedUnit={selectedUnit}
+                  selectedUnitOptions={selectedUnitOptions}
+                  selectedBuildProv={selectedBuildProv}
+                  reachableMap={reachableMap}
+                  interactionMode={interactionMode}
+                  units={units}
+                  holdActive={
+                    selectedUnit !== null &&
+                    getActiveOrderButton(
+                      interactionMode,
+                      orders[selectedUnit.id],
+                      interaction.moveModeChosen,
+                    ) === 'HOLD'
                   }
-                  getProvincePoint={getProvincePoint}
-                  describePiece={describePiece}
+                  pendingAuxOrigin={pendingAuxOrigin}
+                  hoveredProv={hoveredProv}
+                  highlightedProvinces={highlightedProvinces}
+                  issuesByProvince={issuesByProvince}
+                  territoryPatternByProv={territoryPatternByProv}
+                  onClickProvince={
+                    directEditActive && directEdit
+                      ? handleDirectEditClickProvince
+                      : interaction.onClickProvince
+                  }
+                  onHoverProvince={interaction.onHoverProvince}
                 />
-              )}
-          </g>
-        </svg>
+
+                {/* 3. AUTHENTIC FOREGROUND BORDERS, COASTLINES, ISLANDS, SWITZERLAND & COMPASS ROSE */}
+                <StaticForegroundLayer />
+                <NativeImpassableLayer />
+
+                {/* 3B. ADMIN DIRECT-EDIT SELECTED PROVINCE OUTLINE (preserves owner fill inside) */}
+                {directEditActive &&
+                  inspectedProvince &&
+                  provinceGeometry[inspectedProvince] && (
+                    <g
+                      className="admin-inspected-province-outline"
+                      data-testid="admin-inspected-province-outline"
+                      data-province-id={inspectedProvince}
+                      pointerEvents="none"
+                    >
+                      <path
+                        d={provinceGeometry[inspectedProvince].path}
+                        fill="none"
+                        stroke="#0f172a"
+                        strokeWidth={7}
+                        strokeOpacity={0.65}
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d={provinceGeometry[inspectedProvince].path}
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth={3.5}
+                        strokeLinejoin="round"
+                      />
+                    </g>
+                  )}
+
+                {/* 4. AUTHENTIC HAND-TYPESET PROVINCE & SEA ZONE NAMES */}
+                {layersReady && <MapNamesLayer provinces={provinces} />}
+
+                {/* 5. SUPPLY CENTER STAR EMBLEMS (34 Supply Centers) */}
+                <SupplyCentersLayer
+                  provinces={provinces}
+                  ownership={displayOwnership}
+                  pieceStyle={pieceStyle}
+                />
+
+                {/* 6. TACTICAL ORDER VECTORS LAYER */}
+                {layersReady && (
+                  <OrderArrowsLayer units={units} ctx={orderLayerContext} />
+                )}
+
+                {/* 6D. WINTER ADJUSTMENTS BUILD TOKENS LAYER */}
+                {layersReady &&
+                  (isAdjustmentPhase || (historyView && phase === 'Admin')) &&
+                  !directEditActive && (
+                    <BuildTokensLayer
+                      buildHomes={controllableBuildHomes}
+                      orders={orders}
+                      selectedUnitId={selectedUnitId}
+                      hoveredUnitId={hoveredUnitId}
+                      pieceStyle={pieceStyle}
+                      unitMark={unitMark}
+                      getProvincePoint={getProvincePoint}
+                      getProvinceNamePoint={(p) => layout[p]?.name}
+                      describePiece={describePiece}
+                      touchHitRadius={touchHitRadius}
+                      dragMovedRef={dragMovedRef}
+                      onSelectUnit={onSelectUnit}
+                      onHoverUnit={onHoverUnit}
+                    />
+                  )}
+
+                {/* 7. UNITS LAYER (Armies & Fleets + Lift + Explicit-Hold Rings + Warning Badges + Dislodged/Disband Tags) */}
+                {layersReady && (
+                  <UnitsLayer units={units} ctx={unitLayerContext} />
+                )}
+
+                {/* 7A. PAST TURN OUTCOME LABELS (over the pieces, clear of each other) */}
+                {historyView && (
+                  <OrderOutcomeLabelsLayer
+                    units={units}
+                    ctx={orderLayerContext}
+                  />
+                )}
+
+                {/* 7B. ADMIN OWNERSHIP OVERRIDE BADGES (Turn History "Admin" Phase) */}
+                {layersReady &&
+                  historyView &&
+                  phase === 'Admin' &&
+                  simulationResult?.new_ownership &&
+                  !directEditActive && (
+                    <AdminOwnershipChangesLayer
+                      beforeOwnership={ownership}
+                      afterOwnership={simulationResult.new_ownership}
+                      provinces={provinces}
+                      historyPowers={historyPowers}
+                      occupiedProvinces={
+                        new Set([
+                          ...Object.keys(unitsByProv),
+                          ...Object.keys(controllableBuildHomes),
+                        ])
+                      }
+                      getProvincePoint={getProvincePoint}
+                      describePiece={describePiece}
+                    />
+                  )}
+              </g>
+            </svg>
+          </div>
+        </div>
 
         {/* Desktop: zoom & fit-map card (top-left or top-right). Phones use touch buttons. */}
         <MapCameraControls

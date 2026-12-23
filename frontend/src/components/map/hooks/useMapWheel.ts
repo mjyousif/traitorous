@@ -11,7 +11,7 @@ import {
 import { classifyWheel, type ScrollAction } from '../../../utils/wheelIntent';
 
 export interface UseMapWheelOptions {
-  svgRef: React.RefObject<SVGSVGElement | null>;
+  svgRef: React.RefObject<HTMLElement | SVGElement | null>;
   svgRectRef: React.RefObject<DOMRect | null>;
   cameraRef: React.RefObject<CameraState>;
   cameraOptionsRef: React.RefObject<CameraBoundsOptions | undefined>;
@@ -91,7 +91,8 @@ export function useMapWheel({
       scheduleCameraSync();
     };
 
-    const onWheel = (e: WheelEvent) => {
+    const onWheel = (raw: Event) => {
+      const e = raw as WheelEvent;
       e.preventDefault();
       if (gestureScale !== null && e.ctrlKey) return;
       const intent = classifyWheel(

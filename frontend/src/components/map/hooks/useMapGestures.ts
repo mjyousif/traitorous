@@ -9,7 +9,9 @@ import {
 } from '../../../utils/mapCameraHelpers';
 import type { MapCamera } from './useMapCamera';
 
-type SvgPointerHandler = (e: React.PointerEvent<SVGSVGElement>) => void;
+type SvgPointerHandler = (
+  e: React.PointerEvent<HTMLElement | SVGElement>,
+) => void;
 
 export interface MapGestures {
   /** True from a press on the map until every pointer lifts. Hover is ignored meanwhile. */
@@ -32,11 +34,12 @@ export interface MapGestures {
  * capturing on press would send the click to the map instead of the unit or province under it.
  */
 export function useMapGestures(
-  svgRef: React.RefObject<SVGSVGElement | null>,
+  svgRef: React.RefObject<HTMLElement | SVGElement | null>,
   camera: MapCamera,
 ): MapGestures {
   const {
     cameraRef,
+    svgRectRef,
     cameraOptionsRef,
     pinchingRef,
     clientToViewBox,
@@ -70,7 +73,9 @@ export function useMapGestures(
     }
   };
 
-  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+  const handlePointerDown = (
+    e: React.PointerEvent<HTMLElement | SVGElement>,
+  ) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const pointers = activePointersRef.current;
     const client = { x: e.clientX, y: e.clientY };
@@ -89,7 +94,9 @@ export function useMapGestures(
     }
   };
 
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+  const handlePointerMove = (
+    e: React.PointerEvent<HTMLElement | SVGElement>,
+  ) => {
     const pointers = activePointersRef.current;
     const last = pointers.get(e.pointerId);
     if (!last) return;
@@ -129,7 +136,7 @@ export function useMapGestures(
       capturePointer(e.pointerId);
     }
 
-    const rect = svgRef.current?.getBoundingClientRect();
+    const rect = svgRectRef.current ?? svgRef.current?.getBoundingClientRect();
     const { scale } = getViewportFit(
       rect?.width || 980,
       rect?.height || 860,
@@ -147,7 +154,7 @@ export function useMapGestures(
     scheduleCameraSync();
   };
 
-  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLElement | SVGElement>) => {
     const pointers = activePointersRef.current;
     if (!pointers.delete(e.pointerId)) return;
     pinchingRef.current = pointers.size >= 2;
@@ -160,7 +167,9 @@ export function useMapGestures(
 
   // A captured pointer keeps the drag going off the map. Before the threshold, leaving the map
   // ends the press, as it always has for the mouse.
-  const handlePointerLeave = (e: React.PointerEvent<SVGSVGElement>) => {
+  const handlePointerLeave = (
+    e: React.PointerEvent<HTMLElement | SVGElement>,
+  ) => {
     if (svgRef.current?.hasPointerCapture(e.pointerId)) return;
     handlePointerUp(e);
   };
