@@ -121,7 +121,6 @@ export function useGameMap(
   const {
     cameraRef,
     touchPxPerUnit,
-    pxPerUnit,
     scheduleCameraSync,
     scaleZoom,
     stepZoom,
@@ -325,7 +324,6 @@ export function useGameMap(
     pieceStyle,
     unitMark,
     arrowScale,
-    pxPerUnit,
     selectedUnitId,
     hoveredUnitId,
     historyView,

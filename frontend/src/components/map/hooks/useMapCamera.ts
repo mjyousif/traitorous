@@ -64,8 +64,6 @@ export interface MapCamera {
   pinchingRef: React.RefObject<boolean>;
   /** Phone: screen pixels per board unit once the zoom settles, which sizes the tap targets. */
   touchPxPerUnit: number;
-  /** Screen pixels per board unit once the zoom settles (desktop and phone), used for minimum label sizing. */
-  pxPerUnit: number;
   syncCameraDOM: () => void;
   scheduleCameraSync: () => void;
   reportZoom: () => void;
@@ -140,31 +138,29 @@ export function useMapCamera({
     onCameraSyncRef.current();
   }, [cameraGroupRef]);
 
-  // Screen pixels per board unit once the zoom settles, used to size phone tap targets and keep
-  // past-turn outcome labels legible when zoomed out. It updates after zoom settles, never during pan.
-  const [pxPerUnit, setPxPerUnit] = useState(0);
+  // Phone: screen pixels per board unit once the zoom settles, which sizes the tap targets.
+  // It updates after the zoom stops changing, not on every frame of a pinch.
   const [touchPxPerUnit, setTouchPxPerUnit] = useState(0);
   const touchSettleTimerRef = useRef<number | null>(null);
   const compactRef = useRef(compact);
   compactRef.current = compact;
   const settleTouchTargets = useCallback(() => {
+    if (!compactRef.current) return;
     if (touchSettleTimerRef.current !== null)
       window.clearTimeout(touchSettleTimerRef.current);
     touchSettleTimerRef.current = window.setTimeout(() => {
       touchSettleTimerRef.current = null;
       const rect = svgRef.current?.getBoundingClientRect();
-      if (!rect || rect.width === 0 || rect.height === 0) return;
-      const next =
+      if (!rect) return;
+      setTouchPxPerUnit(
         getViewportFit(rect.width, rect.height, cameraOptionsRef.current)
-          .scale * cameraRef.current.zoom;
-      setPxPerUnit((prev) => (Math.abs(prev - next) < 0.01 ? prev : next));
-      if (compactRef.current) {
-        setTouchPxPerUnit(next);
-      }
+          .scale * cameraRef.current.zoom,
+      );
     }, TOUCH_TARGET_SETTLE_MS);
   }, [svgRef]);
 
   useEffect(() => {
+    if (!compact) return;
     settleTouchTargets();
     window.addEventListener('resize', settleTouchTargets);
     return () => {
@@ -172,7 +168,7 @@ export function useMapCamera({
       if (touchSettleTimerRef.current !== null)
         window.clearTimeout(touchSettleTimerRef.current);
     };
-  }, [settleTouchTargets]);
+  }, [compact, settleTouchTargets]);
 
   // Tells App the zoom, but only when the rounded figure changes, so a wheel spin or a pinch
   // doesn't re-render the whole app on every frame.
@@ -395,7 +391,6 @@ export function useMapCamera({
     cameraOptionsRef,
     pinchingRef,
     touchPxPerUnit,
-    pxPerUnit,
     syncCameraDOM,
     scheduleCameraSync,
     reportZoom,

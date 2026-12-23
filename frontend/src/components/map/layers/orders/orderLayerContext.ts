@@ -33,8 +33,6 @@ export interface OrderLayerContext {
   orderScale?: number;
   /** Set with it: the scale for what is fitted to a piece, so it keeps the piece's size. */
   pieceFit?: number;
-  /** Settled screen pixels per board unit, used to keep past-turn outcome labels legible. */
-  pxPerUnit?: number;
   selectedUnitId: string | null;
   hoveredUnitId: string | null;
   historyView?: boolean;

@@ -20,10 +20,6 @@ interface OrderOutcomeLabelsLayerProps {
 
 const TAG_RED = '#be123c';
 const BADGE_TEAL = '#0f766e';
-/** Minimum on-screen text height (px) for past-turn outcome labels when fitted/zoomed out. */
-const MIN_LABEL_SCREEN_PX = 10;
-const BASE_TAG_FONT_UNITS = 10;
-const MAX_LABEL_SCALE = 2.2;
 
 /**
  * A past turn's outcome labels (✕ 1 vs 2, CUT, VOID, NO CONVOY, a failed move's +N), drawn over
@@ -34,53 +30,10 @@ export function OrderOutcomeLabelsLayer({
   units,
   ctx: boardCtx,
 }: OrderOutcomeLabelsLayerProps) {
-  const { ctx: scaledCtx, transform: baseTransform } =
-    useScaledOrders(boardCtx);
+  const { ctx, transform } = useScaledOrders(boardCtx);
   const { provinceGeometry } = useMapPack();
   const [raised, setRaised] = useState<string | null>(null);
-  const markers = getPieceStyleSpec(scaledCtx.pieceStyle).markers;
-
-  const baseOrderScale = scaledCtx.orderScale ?? 1;
-  const pxPerUnit = boardCtx.pxPerUnit ?? 0;
-  const targetScale =
-    pxPerUnit > 0
-      ? Math.min(
-          MAX_LABEL_SCALE,
-          Math.max(
-            baseOrderScale,
-            MIN_LABEL_SCREEN_PX / (BASE_TAG_FONT_UNITS * pxPerUnit),
-          ),
-        )
-      : baseOrderScale;
-  const ratio = targetScale / baseOrderScale;
-  const transform =
-    targetScale === 1
-      ? undefined
-      : ratio === 1
-        ? baseTransform
-        : `scale(${targetScale})`;
-  const ctx: OrderLayerContext = useMemo(() => {
-    if (ratio === 1) return scaledCtx;
-    const shrink = (p: { x: number; y: number }) => ({
-      x: p.x / ratio,
-      y: p.y / ratio,
-    });
-    return {
-      ...scaledCtx,
-      orderScale: targetScale,
-      pieceFit: (scaledCtx.pieceFit ?? 1) / ratio,
-      arrowScale: scaledCtx.arrowScale / ratio,
-      getUnitPoint: (unit) => shrink(scaledCtx.getUnitPoint(unit)),
-      getProvincePoint: (province, coast) =>
-        shrink(scaledCtx.getProvincePoint(province, coast)),
-      moveMidpointsByOrigin: Object.fromEntries(
-        Object.entries(scaledCtx.moveMidpointsByOrigin).map(([origin, mid]) => [
-          origin,
-          shrink(mid),
-        ]),
-      ),
-    };
-  }, [scaledCtx, ratio, targetScale]);
+  const markers = getPieceStyleSpec(ctx.pieceStyle).markers;
 
   const placed = useMemo(() => {
     const labels = collectOutcomeLabels(units, ctx, (target) =>
