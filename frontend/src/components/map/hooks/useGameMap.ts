@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useImperativeHandle, useMemo, useRef } from 'react';
+import { useMapPack } from '../../../map/mapPackStore';
 import type { Power } from '../../../types/diplomacy';
 import type { HistoryActionType } from '../../../utils/historyHelpers';
 import { disbandsSettled } from '../../../utils/orderHelpers';
@@ -7,6 +8,7 @@ import type { GameMapHandle, GameMapProps } from '../../GameMap';
 import type { OrderLayerContext } from '../layers/orders/orderLayerContext';
 import type { UnitLayerContext } from '../layers/units/unitLayerContext';
 import { useBuildHomes, useOpenBuildHomes } from './useBuildHomes';
+import { isWebKitStageBrowser, overscanViewBoxString } from './useCameraStage';
 import { useDirectEditClicks } from './useDirectEditClicks';
 import { useKeepSelectionInView, useMapCamera } from './useMapCamera';
 import { useMapGestures } from './useMapGestures';
@@ -70,8 +72,14 @@ export function useGameMap(
   ref: React.ForwardedRef<GameMapHandle>,
 ) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const svgRef = useRef<HTMLDivElement | null>(null);
+  const cameraStageRef = useRef<HTMLDivElement | null>(null);
   const cameraGroupRef = useRef<SVGGElement | null>(null);
+  const { manifest, viewBoxString } = useMapPack();
+  const useGpuStage = isWebKitStageBrowser();
+  const svgViewBox = useGpuStage
+    ? overscanViewBoxString(manifest.viewBox)
+    : viewBoxString;
 
   const isAdjustmentPhase = phase === 'Adjustments' || season === 'Winter';
   const isRetreatPhase = phase === 'Retreats';
@@ -109,6 +117,7 @@ export function useGameMap(
 
   const camera = useMapCamera({
     svgRef,
+    cameraStageRef,
     cameraGroupRef,
     compact,
     activePower,
@@ -120,6 +129,7 @@ export function useGameMap(
   });
   const {
     cameraRef,
+    bakedCameraRef,
     touchPxPerUnit,
     scheduleCameraSync,
     scaleZoom,
@@ -410,12 +420,16 @@ export function useGameMap(
     unitsByProv,
     containerRef,
     svgRef,
+    cameraStageRef,
     cameraGroupRef,
+    useGpuStage,
+    svgViewBox,
     isAdjustmentPhase,
     isRetreatPhase,
     getProvincePoint,
     describePiece,
     cameraRef,
+    bakedCameraRef,
     scaleZoom,
     stepZoom,
     resetCamera,

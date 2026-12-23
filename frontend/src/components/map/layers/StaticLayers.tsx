@@ -26,13 +26,23 @@ function renderArtContent(
       />
     ) : (
       // Long outlines are drawn in short pieces, so zooming and dragging stay quick.
-      <InlineSvg
-        markup={
-          isPreSplitAsset(asset)
-            ? asset.svg
-            : splitLongStrokes(cleanSvg(asset.svg))
-        }
-      />
+      // Explicit viewBox bounds keep nested `<svg viewBox="...">` art pinned to the canonical
+      // board coordinates even when the outer map `<svg>` carries an overscan margin.
+      <svg
+        x={viewBox.x}
+        y={viewBox.y}
+        width={viewBox.width}
+        height={viewBox.height}
+        overflow="visible"
+      >
+        <InlineSvg
+          markup={
+            isPreSplitAsset(asset)
+              ? asset.svg
+              : splitLongStrokes(cleanSvg(asset.svg))
+          }
+        />
+      </svg>
     );
 
   const align = asset.alignment;

@@ -21,7 +21,6 @@ import {
   getPhoneFitCamera,
   getViewportFit,
   getWideHomeCamera,
-  keepPointInView,
   WIDE_CAMERA_OPTIONS,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
@@ -29,18 +28,21 @@ import type { ScrollAction } from '../../../utils/wheelIntent';
 import { useMapZoomReport } from '../../pieces/ZoomPieceScaleProvider';
 import { useMapOptions } from '../mapOptions';
 import { readMapInsets } from './mapInsets';
+import { useCameraStage } from './useCameraStage';
 import { useCameraTween } from './useCameraTween';
 import { useMapWheel } from './useMapWheel';
 
 /** How long the zoom must stay still before a phone's tap targets are resized for it. */
 const TOUCH_TARGET_SETTLE_MS = 150;
 
-/** On a phone, a selected unit is kept at least this far (px) from the edges of the uncovered map. */
-const SELECTION_VIEW_MARGIN = 80;
+export { useKeepSelectionInView } from './useKeepSelectionInView';
 
 export interface UseMapCameraOptions {
-  svgRef: React.RefObject<SVGSVGElement | null>;
-  cameraGroupRef: React.RefObject<SVGGElement | null>;
+  svgRef: React.RefObject<HTMLElement | SVGElement | null>;
+  /** GPU-composited HTML wrapper around `<svg>` that takes live delta transforms during motion. */
+  cameraStageRef?: React.RefObject<HTMLElement | null>;
+  /** Inner SVG `<g>` that holds the crisp settled `translate(x, y) scale(z)` transform. */
+  cameraGroupRef: React.RefObject<HTMLElement | SVGElement | null>;
   /** The phone layout raises the zoom ceiling and starts the camera around the player's units. */
   compact: boolean;
   /** Switching powers on a phone moves the camera home to the new power's units. */
@@ -59,12 +61,17 @@ export interface UseMapCameraOptions {
 export interface MapCamera {
   /** The camera, in a ref for zero-re-render 60fps+ pan & zoom. Written to the DOM, never rendered. */
   cameraRef: React.RefObject<CameraState>;
+  /** The transform currently baked into the inner SVG `<g>` (used on React re-renders so live deltas aren't doubled). */
+  bakedCameraRef: React.RefObject<CameraState>;
+  /** Cached viewport rect kept current by ResizeObserver so drag-pan avoids per-move layout reads. */
+  svgRectRef: React.RefObject<DOMRect | null>;
   cameraOptionsRef: React.RefObject<CameraBoundsOptions | undefined>;
   /** Set by the gestures while two fingers are down: a pinch reports its zoom once they lift. */
   pinchingRef: React.RefObject<boolean>;
   /** Phone: screen pixels per board unit once the zoom settles, which sizes the tap targets. */
   touchPxPerUnit: number;
   syncCameraDOM: () => void;
+  bakeCamera: () => void;
   scheduleCameraSync: () => void;
   reportZoom: () => void;
   clientToViewBox: (pt: Point) => Point;
@@ -82,6 +89,7 @@ export interface MapCamera {
  */
 export function useMapCamera({
   svgRef,
+  cameraStageRef,
   cameraGroupRef,
   compact,
   activePower,
@@ -119,24 +127,35 @@ export function useMapCamera({
   cameraOptionsRef.current = cameraOptions;
   const onZoomChangeRef = useRef(onZoomChange);
   onZoomChangeRef.current = onZoomChange;
-  const mapZoomReport = useMapZoomReport();
-  const mapZoomReportRef = useRef(mapZoomReport);
-  mapZoomReportRef.current = mapZoomReport;
+  const mapZoomReportRef = useRef(useMapZoomReport());
+  mapZoomReportRef.current = useMapZoomReport();
   const reportedZoomRef = useRef<number | null>(null);
+  const settledZoomRef = useRef<number | null>(null);
   const onCameraSyncRef = useRef(onCameraSync);
   onCameraSyncRef.current = onCameraSync;
+  const reportSettledZoomRef = useRef(() => {});
+  reportSettledZoomRef.current = () => {
+    const percent = Math.round(cameraRef.current.zoom * 100);
+    if (percent === settledZoomRef.current) return;
+    settledZoomRef.current = percent;
+    mapZoomReportRef.current?.(percent);
+  };
 
-  // Apply camera transform & floating menu position directly to DOM
-  const syncCameraDOM = useCallback(() => {
-    const { x, y, zoom: z } = cameraRef.current;
-    if (cameraGroupRef.current) {
-      cameraGroupRef.current.setAttribute(
-        'transform',
-        `translate(${x}, ${y}) scale(${z})`,
-      );
-    }
-    onCameraSyncRef.current();
-  }, [cameraGroupRef]);
+  // The viewport's box, kept current by a ResizeObserver, so a burst of wheel events (a trackpad
+  // sends dozens a second) does not force a layout read each.
+  const svgRectRef = useRef<DOMRect | null>(null);
+  const { bakedCameraRef, bakeCamera, syncCameraDOM } = useCameraStage({
+    svgRef,
+    svgRectRef,
+    cameraStageRef,
+    cameraGroupRef,
+    cameraRef,
+    cameraOptionsRef,
+    centerX,
+    centerY,
+    onCameraSyncRef,
+    onBakeRef: reportSettledZoomRef,
+  });
 
   // Phone: screen pixels per board unit once the zoom settles, which sizes the tap targets.
   // It updates after the zoom stops changing, not on every frame of a pinch.
@@ -171,15 +190,17 @@ export function useMapCamera({
   }, [compact, settleTouchTargets]);
 
   // Tells App the zoom, but only when the rounded figure changes, so a wheel spin or a pinch
-  // doesn't re-render the whole app on every frame.
+  // doesn't re-render the whole app on every frame. When `cameraStageRef` is mounted, piece
+  // zoom-damping (`ZoomPieceScaleProvider`) waits for `bakeCamera` so active zooming causes zero
+  // React re-renders.
   const reportZoom = useCallback(() => {
     const percent = Math.round(cameraRef.current.zoom * 100);
     if (percent === reportedZoomRef.current) return;
     reportedZoomRef.current = percent;
     onZoomChangeRef.current?.(percent);
-    mapZoomReportRef.current?.(percent);
+    if (!cameraStageRef?.current) mapZoomReportRef.current?.(percent);
     settleTouchTargets();
-  }, [settleTouchTargets]);
+  }, [cameraStageRef, settleTouchTargets]);
 
   const scheduleCameraSync = useCallback(() => {
     if (rafIdRef.current !== null) return;
@@ -193,21 +214,27 @@ export function useMapCamera({
 
   useEffect(() => {
     return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
+      if (rafIdRef.current !== null) cancelAnimationFrame(rafIdRef.current);
     };
   }, []);
 
-  // The svg's box, kept current by a ResizeObserver, so a burst of wheel events (a trackpad sends
-  // dozens a second) does not force a layout read each.
-  const svgRectRef = useRef<DOMRect | null>(null);
+  const measure = useCallback(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+    svgRectRef.current = svgEl.getBoundingClientRect();
+    const { x, y, zoom } = cameraRef.current;
+    if (
+      x !== DEFAULT_CAMERA.x ||
+      y !== DEFAULT_CAMERA.y ||
+      zoom !== DEFAULT_CAMERA.zoom
+    ) {
+      syncCameraDOM();
+    }
+  }, [svgRef, syncCameraDOM]);
+
   useEffect(() => {
     const svgEl = svgRef.current;
     if (!svgEl) return;
-    const measure = () => {
-      svgRectRef.current = svgEl.getBoundingClientRect();
-    };
     measure();
     window.addEventListener('resize', measure);
     const observer =
@@ -219,10 +246,14 @@ export function useMapCamera({
       window.removeEventListener('resize', measure);
       observer?.disconnect();
     };
-  }, [svgRef]);
+  }, [svgRef, measure]);
 
   // A pinch or a wheel spin already moves smoothly; only the buttons jump, so only they ease.
-  const tween = useCameraTween(cameraRef, syncCameraDOM, reportZoom);
+  const handleTweenSettle = useCallback(() => {
+    if (cameraStageRef?.current) bakeCamera();
+    reportZoom();
+  }, [cameraStageRef, bakeCamera, reportZoom]);
+  const tween = useCameraTween(cameraRef, syncCameraDOM, handleTweenSettle);
   const { animateTo, cancel: cancelTween, targetRef: tweenTargetRef } = tween;
 
   /** Where the camera is headed: the end of a smooth zoom under way, or where it is. */
@@ -240,10 +271,10 @@ export function useMapCamera({
       }
       cancelTween();
       cameraRef.current = next;
-      syncCameraDOM();
+      bakeCamera();
       reportZoom();
     },
-    [animateTo, cancelTween, syncCameraDOM, reportZoom],
+    [animateTo, cancelTween, bakeCamera, reportZoom],
   );
 
   /** A client-space point in viewBox units, allowing for the letterbox around the board. */
@@ -355,9 +386,9 @@ export function useMapCamera({
   const jumpHome = useCallback(() => {
     cancelTween();
     cameraRef.current = getHomeCamera();
-    syncCameraDOM();
+    bakeCamera();
     reportZoom();
-  }, [getHomeCamera, cancelTween, syncCameraDOM, reportZoom]);
+  }, [getHomeCamera, cancelTween, bakeCamera, reportZoom]);
 
   // Opening the map, entering or leaving the phone layout, or switching powers on a phone, moves
   // the camera home, at once. On a wide screen home frames the board between the sidebars, which float
@@ -383,15 +414,20 @@ export function useMapCamera({
     // Tell App the starting zoom. Later reports read onZoomChange through its ref, so a new
     // callback is used from the next change on.
     reportedZoomRef.current = null;
+    settledZoomRef.current = null;
     reportZoom();
+    reportSettledZoomRef.current();
   }, [reportZoom]);
 
   return {
     cameraRef,
+    bakedCameraRef,
+    svgRectRef,
     cameraOptionsRef,
     pinchingRef,
     touchPxPerUnit,
     syncCameraDOM,
+    bakeCamera,
     scheduleCameraSync,
     reportZoom,
     clientToViewBox,
@@ -400,89 +436,4 @@ export function useMapCamera({
     stepZoom,
     resetCamera,
   };
-}
-
-interface KeepSelectionInViewOptions {
-  svgRef: React.RefObject<SVGSVGElement | null>;
-  /** The map's container, which carries the docked bar's space as --docked-bar-h. */
-  containerRef: React.RefObject<HTMLDivElement | null>;
-  compact: boolean;
-  /** The selected unit's or build slot's point on the board, or null. */
-  anchor: Point | null;
-  selectedUnitId: string | null;
-  selectedBuildProv: string | null;
-}
-
-/**
- * Phone: whatever was just selected, from the map or from its card in the order sheet, is
- * panned clear of the docked bar with room around it for the provinces to tap. When the
- * docked bar closes, the camera returns to where it was before the automatic pan unless
- * the player manually panned or zoomed in the meantime.
- */
-export function useKeepSelectionInView(
-  camera: MapCamera,
-  {
-    svgRef,
-    containerRef,
-    compact,
-    anchor,
-    selectedUnitId,
-    selectedBuildProv,
-  }: KeepSelectionInViewOptions,
-): void {
-  const selectionAnchorRef = useRef<Point | null>(null);
-  selectionAnchorRef.current = anchor;
-  const savedCameraRef = useRef<CameraState | null>(null);
-  const autoAppliedRef = useRef<CameraState | null>(null);
-  const { cameraRef, cameraOptionsRef, syncCameraDOM } = camera;
-  useEffect(() => {
-    if (!compact) {
-      savedCameraRef.current = null;
-      autoAppliedRef.current = null;
-      return;
-    }
-
-    const movedManually =
-      autoAppliedRef.current !== null &&
-      cameraRef.current !== autoAppliedRef.current;
-    if (movedManually) {
-      savedCameraRef.current = null;
-      autoAppliedRef.current = null;
-    }
-
-    const anchor = selectionAnchorRef.current;
-    const svg = svgRef.current;
-    if (!anchor || !svg) {
-      if (savedCameraRef.current !== null) {
-        cameraRef.current = savedCameraRef.current;
-        syncCameraDOM();
-      }
-      savedCameraRef.current = null;
-      autoAppliedRef.current = null;
-      return;
-    }
-
-    const rect = svg.getBoundingClientRect();
-    // The dock ref has already put the bar's space on the map by the time effects run.
-    const barSpace =
-      parseFloat(
-        containerRef.current?.style.getPropertyValue('--docked-bar-h') ?? '',
-      ) || 0;
-    const next = keepPointInView(
-      cameraRef.current,
-      anchor,
-      rect.width,
-      rect.height,
-      { top: 0, bottom: rect.height - barSpace },
-      SELECTION_VIEW_MARGIN,
-      cameraOptionsRef.current,
-    );
-    if (next === cameraRef.current) return;
-    if (savedCameraRef.current === null) {
-      savedCameraRef.current = cameraRef.current;
-    }
-    autoAppliedRef.current = next;
-    cameraRef.current = next;
-    syncCameraDOM();
-  }, [compact, selectedUnitId, selectedBuildProv]);
 }
