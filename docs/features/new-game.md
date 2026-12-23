@@ -255,7 +255,7 @@ No migration is needed: the `rules` column stores the whole object.
 ## Related docs
 
 - [Press & Diplomacy](press-and-diplomacy.md)
-- [Lobby Browse, Filtering & Featured Games](lobby-browse-and-filtering.md)
+- [Lobby Browse, Filtering & My Games](lobby-browse-and-filtering.md)
 - [API Reference](../backend/api-reference.md)
 - [Data Models](../architecture/data-models.md)
 - [State Management](../frontend/state-management.md)

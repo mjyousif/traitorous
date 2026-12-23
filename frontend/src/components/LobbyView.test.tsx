@@ -138,7 +138,6 @@ describe('LobbyView layout', () => {
     const onNewSandbox = vi.fn();
     const { user } = setup({ games: [SANDBOX], onNewSandbox });
     expect(screen.getByTestId('empty-games-panes')).toBeInTheDocument();
-    expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-name')).toBeNull();
 
     await user.click(screen.getByTestId('btn-new-sandbox'));
@@ -153,7 +152,6 @@ describe('LobbyView layout', () => {
       'mp_mine',
       'AUSTRIA',
     );
-    expect(screen.queryByTestId('other-games-strip')).toBeNull();
   });
 
   it('shows all Your Move games as uniform cards and hides Waiting For Next Turn when empty', () => {
@@ -210,7 +208,6 @@ describe('LobbyView layout', () => {
   it('shows a guest the landing page and no "my games" for them', () => {
     setup({ user: null, games: [MINE] });
     expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
-    expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-card')).toBeNull();
   });
 });

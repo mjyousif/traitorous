@@ -1,18 +1,102 @@
 @layer components {
-  /* A dark board-sized block, not the pale land colour, so it reads as "loading" rather than
-     as a map that failed to draw. Flat colour only: no gradient or blur under the map. The
-     extra class beats the borrowed `.thumb` / `.map-pane` background whatever the load order. */
-  .map-blank.map-blank {
-    background: var(--surface-raised);
-  }
-
-  .cards-still {
+  /* The lobby is a flex column, and a clipped box may shrink to nothing in one, so the hero
+     sets its own width. */
+  .hero {
+    max-width: 760px;
+    width: 100%;
+    margin: 0;
+    display: grid;
+    /* The map column is as wide as the map itself, so the board is never letterboxed. */
+    grid-template-columns: minmax(0, 440px) minmax(230px, 1fr);
+    align-items: stretch;
+    background: var(--surface-card-alt);
+    border: var(--hero-border);
+    border-radius: var(--hero-radius);
+    box-shadow: var(--hero-shadow);
     overflow: hidden;
   }
 
-  /* The belt's scroll buttons set the real header's height. */
-  .strip-header {
+  /* A dark board-sized block, not the pale land colour, so it reads as "loading" rather than
+     as a map that failed to draw. Flat colour only: no gradient or blur under the map. */
+  .map-pane {
+    position: relative;
+    display: flex;
+    align-items: center;
+    aspect-ratio: 1524 / 1357;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+    background: var(--surface-raised);
+  }
+
+  .panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 24px 52px;
+    border-left: var(--hero-divider);
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-parchment);
+    line-height: 1.25;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  .actions {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 12px;
     min-height: 32px;
+  }
+
+  .heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-parchment);
+  }
+
+  .cards {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 16px;
+    overflow: hidden;
+    padding-bottom: 8px;
   }
 
   .bar {
@@ -52,5 +136,27 @@
 
   .button[data-size="sm"] {
     height: 36px;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .hero {
+    order: 0;
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :global([data-layout="compact"]) .panel {
+    padding: 20px 14px 52px;
+    border-left: none;
+    border-top: var(--hero-divider);
+  }
+
+  :global([data-layout="compact"]) .name {
+    font-size: 1.2rem;
+  }
+
+  :global([data-layout="compact"]) .cards {
+    gap: 12px;
   }
 }

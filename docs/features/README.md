@@ -60,7 +60,7 @@ flowchart LR
 ## Hosting, Finding & Joining Games
 
 - [New Game Page, Waiting Room & Game Options](new-game.md): Hosting at `/new`, the waiting room until Start, game options (`GameRules`) and how to add one.
-- [Lobby Browse, Filtering & Featured Games](lobby-browse-and-filtering.md): The public game browser, My Games, the featured game and joining with a code.
+- [Lobby Browse, Filtering & My Games](lobby-browse-and-filtering.md): The public game browser, My Games and joining with a code.
 - [Spectating](spectating.md): Watching a match without a seat, and claiming a free one.
 
 ## Playing a Match

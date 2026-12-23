@@ -7,7 +7,6 @@
   "components/header/AccountDropdownMenu.module.css": 4,
   "components/header/GameSettingsMenu.module.css": 4,
   "components/header/LobbyNavTabs.module.css": 5,
-  "components/lobby/FeaturedGameHero.module.css": 1,
   "components/lobby/GameBrowserPager.module.css": 1,
   "components/lobby/GameBrowserRow.module.css": 1,
   "components/lobby/GuestLanding.module.css": 6,

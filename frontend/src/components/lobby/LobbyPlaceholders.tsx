@@ -1,8 +1,6 @@
 import type React from 'react';
 import { cx } from '../../utils/cx';
-import heroStyles from './FeaturedGameHero.module.css';
 import styles from './LobbyPlaceholders.module.css';
-import stripStyles from './OtherGamesStrip.module.css';
 
 /**
  * A blank bar inside the real text element it stands for, so it takes that text's line height
@@ -22,33 +20,32 @@ const BadgeBar: React.FC<{ size: 'sm' | 'md' }> = ({ size }) => (
 );
 
 /**
- * What stands in the lobby while the signed-in player's games first load (#715). Each piece
- * borrows the boxes of the part it stands in for (`FeaturedGameHero`, `OtherGamesStrip`), so
- * the real lobby replaces it without the page jumping. A later refresh keeps the real one.
+ * What stands in the lobby while the signed-in player's games first load (#715). A later
+ * refresh keeps the real lobby on screen.
  */
 export const HeroPlaceholder: React.FC = () => (
   <section
-    className={heroStyles.hero}
+    className={styles.hero}
     data-testid="hero-placeholder"
     aria-busy="true"
     aria-label="Loading your games"
   >
-    <div className={cx(heroStyles.mapPane, styles.mapBlank)} />
-    <div className={heroStyles.panel} aria-hidden="true">
+    <div className={styles.mapPane} />
+    <div className={styles.panel} aria-hidden="true">
       <BadgeBar size="md" />
-      <h2 className={heroStyles.name}>
+      <h2 className={styles.name}>
         <Bar width="70%" />
       </h2>
-      <p className={heroStyles.line}>
+      <p className={styles.line}>
         <Bar width="40%" />
       </p>
-      <p className={heroStyles.line}>
+      <p className={styles.line}>
         <Bar width="60%" />
       </p>
-      <p className={heroStyles.line}>
+      <p className={styles.line}>
         <Bar width="30%" />
       </p>
-      <div className={heroStyles.actions}>
+      <div className={styles.actions}>
         <span className={cx(styles.bar, styles.button)} data-size="md" />
       </div>
     </div>
@@ -60,25 +57,25 @@ const CARD_KEYS = ['first', 'second', 'third'];
 
 export const OtherGamesPlaceholder: React.FC = () => (
   <section data-testid="other-games-placeholder" aria-hidden="true">
-    <div className={cx(stripStyles.header, styles.stripHeader)}>
-      <h2 className={stripStyles.heading}>
+    <div className={styles.header}>
+      <h2 className={styles.heading}>
         <Bar width="160px" />
       </h2>
     </div>
-    <div className={cx(stripStyles.cards, styles.cardsStill)}>
+    <div className={styles.cards}>
       {CARD_KEYS.map((key) => (
-        <div key={key} className={stripStyles.card}>
-          <div className={cx(stripStyles.thumb, styles.mapBlank)} />
-          <div className={stripStyles.body}>
+        <div key={key}>
+          <div />
+          <div>
             <BadgeBar size="sm" />
-            <h3 className={stripStyles.name}>
+            <h3>
               <Bar width="140px" />
             </h3>
-            <p className={stripStyles.meta}>
+            <p>
               <Bar width="100px" />
             </p>
           </div>
-          <div className={stripStyles.actions}>
+          <div>
             <span className={cx(styles.bar, styles.button)} data-size="sm" />
           </div>
         </div>

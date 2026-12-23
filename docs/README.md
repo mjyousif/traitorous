@@ -112,7 +112,7 @@ flowchart TD
 
 - [Features Index](features/README.md): A map of the whole site and of a match, every feature page grouped by area, and how to write a new one.
 - [New Game Page, Waiting Room & Game Options](features/new-game.md): Hosting a match at `/new` (essentials first, variants after, the starting board and At a glance beside them), the waiting room where players gather until the host presses Start (and the host can remove a player), game options (`GameRules`) and how to add one, press rules, and remembered settings.
-- [Lobby Browse, Filtering & Featured Games](features/lobby-browse-and-filtering.md): Public match browser, server-side filters/paging, My Games urgency sorting, Featured Hero, and MiniMap previews.
+- [Lobby Browse, Filtering & My Games](features/lobby-browse-and-filtering.md): Public match browser, server-side filters/paging, My Games urgency sorting, and MiniMap previews.
 - [Giving & Finalizing Orders](features/orders-and-finalizing.md): Ordering on the map and in the order panel, defaults for unordered units, errors and warnings, the sanity check, Finalize and Unlock, and when a turn resolves by itself.
 - [Turn Clock (Phase Timer)](features/turn-clock.md): Movement duration voting, fixed Retreats/Adjustments clocks, extensions, pause/ready-up, and request-driven expiry.
 - [Press & Diplomacy](features/press-and-diplomacy.md): Public and private threads, signed vs. anonymous messages, move suggestions, unread tracking, and independent storage.
