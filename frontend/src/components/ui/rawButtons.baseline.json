@@ -21,7 +21,6 @@
   "components/lobby/GameBrowserFilters.tsx": 2,
   "components/lobby/GameBrowserRow.tsx": 1,
   "components/lobby/JoinWithCodeCard.tsx": 1,
-  "components/lobby/MyGamesSection.tsx": 1,
   "components/lobby/OtherGamesStrip.tsx": 3,
   "components/macro/AdminDirectEditSidebar.tsx": 1,
   "components/macro/HistoryOwnershipSection.tsx": 1,

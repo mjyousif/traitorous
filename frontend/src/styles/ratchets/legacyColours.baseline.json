@@ -10,7 +10,6 @@
   "components/header/VersionBadge.module.css": 2,
   "components/lobby/GameBrowserFilters.module.css": 1,
   "components/lobby/LobbyFormCard.module.css": 2,
-  "components/lobby/LobbyHero.module.css": 1,
   "components/macro/AdminDirectEditSidebar.module.css": 2,
   "components/macro/AdminSidebar.module.css": 1,
   "components/macro/HistoryPeekSelection.module.css": 3,

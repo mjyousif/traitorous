@@ -102,7 +102,6 @@ describe('LobbyView layout', () => {
         'my-game-name',
       ),
     ).toHaveTextContent('Waiting Table');
-    expect(screen.queryByTestId('lobby-hero')).toBeNull();
     expect(screen.queryByText('Saved Study')).toBeNull();
 
     await user.click(screen.getByTestId('lobby-tab-sandboxes'));
@@ -213,7 +212,6 @@ describe('LobbyView layout', () => {
     expect(screen.getByTestId('guest-landing')).toBeInTheDocument();
     expect(screen.queryByTestId('featured-game-hero')).toBeNull();
     expect(screen.queryByTestId('my-game-card')).toBeNull();
-    expect(screen.queryByTestId('lobby-hero')).toBeNull();
   });
 });
 

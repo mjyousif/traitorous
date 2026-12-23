@@ -14,7 +14,6 @@ describe('LobbyView before its data is in', () => {
       'true',
     );
     expect(screen.queryByTestId('guest-landing')).toBeNull();
-    expect(screen.queryByTestId('lobby-hero')).toBeNull();
     expect(screen.queryByTestId('lobby-main-grid')).toBeNull();
     // The footer stays, so the page keeps its shell.
     expect(screen.getByTestId('lobby-footer')).toBeInTheDocument();

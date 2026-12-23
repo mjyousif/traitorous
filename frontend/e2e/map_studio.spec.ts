@@ -32,13 +32,13 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
 
     try {
       await page.goto('/');
-      await expect(page.getByTestId('lobby-open-studio-btn')).toBeVisible({
+      await expect(page.getByTestId('lobby-tab-studio')).toBeVisible({
         timeout: 15000,
       });
-      await recorder.recordStep(page, '01_lobby_with_studio_button');
+      await recorder.recordStep(page, '01_lobby_with_studio_tab');
 
       // Open Map Creator Studio from Lobby
-      await page.getByTestId('lobby-open-studio-btn').click();
+      await page.getByTestId('lobby-tab-studio').click();
       await expect(page.getByTestId('map-studio-page')).toBeVisible();
       await expect(page.getByTestId('studio-canvas-svg')).toBeVisible();
 

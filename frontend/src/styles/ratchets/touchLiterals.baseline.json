@@ -13,8 +13,6 @@
   "components/lobby/GameBrowserFilters.module.css": 5,
   "components/lobby/GameBrowserRow.module.css": 1,
   "components/lobby/LobbyFormCard.module.css": 1,
-  "components/lobby/LobbyHero.module.css": 1,
-  "components/lobby/MyGamesSection.module.css": 1,
   "components/macro/HypotheticalSidebar.module.css": 1,
   "components/macro/MacroSheet.module.css": 3,
   "components/macro/OpeningsList.module.css": 1,
