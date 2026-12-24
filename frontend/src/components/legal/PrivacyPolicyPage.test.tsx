@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { PrivacyPolicyPage } from './PrivacyPolicyPage';
 
 describe('PrivacyPolicyPage', () => {
@@ -41,12 +40,5 @@ describe('PrivacyPolicyPage', () => {
     for (const link of links) {
       expect(link).toHaveAttribute('href', 'mailto:privacy@traitoro.us');
     }
-  });
-
-  it('goes back to the lobby', async () => {
-    const onBackToLobby = vi.fn();
-    render(<PrivacyPolicyPage onBackToLobby={onBackToLobby} />);
-    await userEvent.click(screen.getByTestId('privacy-back-lobby-btn'));
-    expect(onBackToLobby).toHaveBeenCalledOnce();
   });
 });

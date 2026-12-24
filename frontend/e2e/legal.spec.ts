@@ -1,5 +1,5 @@
 // @scenario legal
-// @description The Privacy Policy (/privacy) and Terms of Service (/terms): both linked from the lobby footer, the guest landing's sign-in note, the sign-in modal and the account menu (new tabs from the modal and the menu); each read on desktop (Privacy down to who processes data, Terms down to the copyright takedown section), left for the lobby and reopened with Back, then read on the phone layout.
+// @description The Privacy Policy (/privacy) and Terms of Service (/terms): both linked from the lobby footer, the guest landing's sign-in note, the sign-in modal and the account menu (new tabs from the modal and the menu); each read on desktop (Privacy down to who processes data, Terms down to the copyright takedown section), left for the lobby with Back and reopened with Forward, then read on the phone layout.
 // @alias privacy
 // @alias terms
 import { expect, type Page, test } from './fixtures';
@@ -94,8 +94,8 @@ test.describe('Scenario: Legal pages', () => {
       await expectLinks(memberPage, (key) => `account-menu-${key}`, true);
       await recorder.recordStep(memberPage, 'account_menu_links');
 
-      // 4. Each footer link opens its page on desktop; its own Back to lobby button leaves,
-      //    and the browser's Back returns to it.
+      // 4. Each footer link opens its page on desktop; Back returns to the lobby and
+      //    Forward reopens the legal page.
       for (const { key, path, pageId, heading } of PAGES) {
         await page.goto('/');
         await page.getByTestId(`lobby-footer-${key}`).click();
@@ -124,14 +124,14 @@ test.describe('Scenario: Legal pages', () => {
           await recorder.recordStep(page, 'desktop_terms_copyright');
         }
 
-        await page.getByTestId(`${key}-back-lobby-btn`).click();
-        await expect(page).toHaveURL(/\/$/);
         await page.goBack();
+        await expect(page).toHaveURL(/\/$/);
+        await page.goForward();
         await expect(page.getByTestId(pageId)).toBeVisible();
       }
 
       // 5. Phone: the footer carries both links, and on each page the compact top bar
-      //    carries the way back instead of the page's own button.
+      //    carries the way back.
       const context = await browser.newContext({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
@@ -147,7 +147,6 @@ test.describe('Scenario: Legal pages', () => {
         await phone.goto(path);
         await expect(phone.getByTestId(pageId)).toBeVisible();
         await expect(phone.getByTestId('compact-back-lobby-btn')).toBeVisible();
-        await expect(phone.getByTestId(`${key}-back-lobby-btn`)).toBeHidden();
         if (key === 'terms') {
           await expect(phone.getByTestId('compact-brand')).toHaveText(heading);
         }
