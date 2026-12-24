@@ -81,6 +81,7 @@ export class ErrorBoundary extends Component<
     if (variant === 'modal') {
       return (
         <Modal
+          size="sm"
           onBackdropClick={this.handleReset}
           onEscape={this.handleReset}
           cardProps={{
@@ -94,14 +95,14 @@ export class ErrorBoundary extends Component<
             data-testid="modal-error-fallback"
           >
             <h2 className={styles.modalFallbackTitle}>
-              <AlertTriangle size={20} aria-hidden="true" />
+              <AlertTriangle size={18} aria-hidden="true" />
               Something went wrong
             </h2>
             <p>
-              This dialog hit an unexpected error. Your orders are already saved
-              on the server, so reloading loses nothing.
+              This dialog hit an unexpected error. Your orders are saved on the
+              server.
             </p>
-            <ModalFooter>
+            <ModalFooter bordered={false}>
               <Button variant="secondary" onClick={this.handleReset}>
                 Close
               </Button>

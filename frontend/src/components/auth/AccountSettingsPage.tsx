@@ -221,6 +221,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
 
       {user && portraitModalOpen && (
         <Modal
+          size="xl"
           phone="fit"
           onBackdropClick={() => setPortraitModalOpen(false)}
           onEscape={() => setPortraitModalOpen(false)}
@@ -236,7 +237,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
               aria-label="Close"
               onClick={() => setPortraitModalOpen(false)}
             >
-              <X size={18} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </ModalCloseButton>
           </div>
           <div className={cx(styles.portraitModalBody, scrollbarStyles.thin)}>

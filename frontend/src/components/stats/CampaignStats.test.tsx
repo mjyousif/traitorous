@@ -215,8 +215,14 @@ describe('CampaignStats components', () => {
     // Default sort is current_scs descending -> France (18) first, Germany (0) last.
     expect(getRowPowers()[0]).toBe('stats-row-france');
     expect(getRowPowers()[6]).toBe('stats-row-germany');
-    expect(screen.getByTestId('stats-row-france')).toHaveTextContent('WON');
-    expect(screen.getByTestId('stats-row-germany')).toHaveTextContent('ELIM');
+    expect(screen.getByTestId('stats-row-france')).toHaveAttribute(
+      'data-winner',
+      'true',
+    );
+    expect(screen.getByTestId('stats-row-germany')).toHaveAttribute(
+      'data-eliminated',
+      'true',
+    );
 
     // Sort by foreign_supports_given descending -> England (4) first.
     await user.click(screen.getByTestId('sort-col-foreign_supports_given'));
@@ -240,7 +246,7 @@ describe('CampaignStats components', () => {
     const chart = screen.getByTestId('sc-timeline-chart');
     expect(chart).toBeVisible();
     expect(
-      within(chart).getByText('Supply Center Trajectory (2 Checkpoints)'),
+      within(chart).getByText('Click a power below to isolate its trajectory'),
     ).toBeVisible();
 
     const franceSeries = screen.getByTestId('timeline-series-france');
@@ -257,19 +263,17 @@ describe('CampaignStats components', () => {
     render(<SupplyCenterTimelineChart timeline={makeTimeline(26)} />);
     const chart = screen.getByTestId('sc-timeline-chart');
     const xLabels = Array.from(chart.querySelectorAll('text')).filter(
-      (t) =>
-        t.getAttribute('text-anchor') === 'middle' &&
-        t.getAttribute('y') === '222',
+      (t) => t.getAttribute('y') === '222',
     );
 
     expect(xLabels.map((t) => t.textContent)).toEqual([
-      "S'01",
-      "S'03",
-      "S'05",
-      "S'07",
-      "S'09",
-      "S'11",
-      "F'13",
+      'Spring 1901',
+      'Spring 1903',
+      'Spring 1905',
+      'Spring 1907',
+      'Spring 1909',
+      'Spring 1911',
+      'Fall 1913',
     ]);
     const xs = xLabels.map((t) => Number(t.getAttribute('x')));
     expect(xs[xs.length - 1] - xs[xs.length - 2]).toBeGreaterThanOrEqual(
@@ -299,8 +303,8 @@ describe('CampaignStats components', () => {
     }
   });
 
-  it('draws every label for short games, as before', () => {
-    for (let count = 1; count <= 8; count++) {
+  it('draws every label for short games with room to clear', () => {
+    for (let count = 1; count <= 7; count++) {
       const all = Array.from({ length: count }, (_, i) => i);
       expect(pickTimelineLabelIndices(count, PLOT_WIDTH)).toEqual(all);
     }

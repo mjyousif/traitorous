@@ -127,24 +127,35 @@
   --button-confirm-hover-filter: brightness(1.08);
   --button-confirm-disabled-opacity: 1;
 
-  --button-caution-bg: linear-gradient(
-    180deg,
-    var(--amber-hover) 0%,
-    var(--amber-deep) 100%
+  --button-caution-bg: color-mix(
+    in srgb,
+    var(--amber-primary) 14%,
+    transparent
   );
-  --button-caution-border: var(--amber-text);
-  --button-caution-ink: var(--color-white);
-  --button-caution-shadow: 0 4px 14px
-    color-mix(in srgb, var(--amber-hover) 35%, transparent);
+  --button-caution-border: color-mix(
+    in srgb,
+    var(--amber-primary) 42%,
+    transparent
+  );
+  --button-caution-ink: var(--amber-text);
+  --button-caution-shadow: initial;
   --button-caution-text-shadow: initial;
   --button-caution-decor: initial;
   --button-caution-decor-border: initial;
-  --button-caution-hover-bg: initial;
-  --button-caution-hover-border: initial;
-  --button-caution-hover-ink: initial;
+  --button-caution-hover-bg: color-mix(
+    in srgb,
+    var(--amber-primary) 24%,
+    transparent
+  );
+  --button-caution-hover-border: color-mix(
+    in srgb,
+    var(--amber-primary) 60%,
+    transparent
+  );
+  --button-caution-hover-ink: var(--gold-text);
   --button-caution-hover-shadow: initial;
-  --button-caution-hover-filter: brightness(1.08);
-  --button-caution-disabled-opacity: 1;
+  --button-caution-hover-filter: initial;
+  --button-caution-disabled-opacity: 0.6;
 
   --button-confirmed-bg: var(--success-tint);
   --button-confirmed-border: var(--success-primary);

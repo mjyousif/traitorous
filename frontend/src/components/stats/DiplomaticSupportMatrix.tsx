@@ -49,6 +49,34 @@ export const DiplomaticSupportMatrix: React.FC<
 
   return (
     <div className={styles.sectionCard} data-testid="diplomatic-support-matrix">
+      <div className={styles.logisticsBlock}>
+        <span className={styles.sectionHeading}>Overview</span>
+        <div className={styles.logisticsStrip}>
+          <div className={styles.logisticsStat}>
+            <span className={styles.logisticsLabel}>Convoys Run</span>
+            <span className={styles.logisticsValue}>{totals.convoys}</span>
+          </div>
+          <div className={styles.logisticsStat}>
+            <span className={styles.logisticsLabel}>Allied Convoys</span>
+            <span className={styles.logisticsValue}>
+              {totals.foreignConvoys}
+            </span>
+          </div>
+          <div className={styles.logisticsStat}>
+            <span className={styles.logisticsLabel}>Supports Cut</span>
+            <span className={styles.logisticsValue}>{totals.cuts}</span>
+          </div>
+          <div className={styles.logisticsStat}>
+            <span className={styles.logisticsLabel}>Self-Bounces</span>
+            <span className={styles.logisticsValue}>{totals.selfBounces}</span>
+          </div>
+          <div className={styles.logisticsStat}>
+            <span className={styles.logisticsLabel}>Builds Waived</span>
+            <span className={styles.logisticsValue}>{totals.waived}</span>
+          </div>
+        </div>
+      </div>
+
       <div className={styles.matrixHeader}>
         <span className={styles.sectionHeading}>
           {mode === 'support'
@@ -83,11 +111,17 @@ export const DiplomaticSupportMatrix: React.FC<
           <thead>
             <tr>
               <th>From \ To</th>
-              {inPlay.map((colPower) => (
-                <th key={colPower} title={getPowerMeta(colPower).shortName}>
-                  <PowerFlag power={colPower} width={16} height={11} />
-                </th>
-              ))}
+              {inPlay.map((colPower) => {
+                const name = getPowerMeta(colPower).shortName;
+                return (
+                  <th key={colPower} title={name}>
+                    <span className={styles.matrixColHeader}>
+                      <PowerFlag power={colPower} width={16} height={11} />
+                      <span>{name}</span>
+                    </span>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -129,29 +163,6 @@ export const DiplomaticSupportMatrix: React.FC<
           </tbody>
         </table>
       </TableScroll>
-
-      <div className={styles.logisticsStrip}>
-        <div className={styles.logisticsStat}>
-          <span className={styles.logisticsLabel}>Convoys Run</span>
-          <span className={styles.logisticsValue}>{totals.convoys}</span>
-        </div>
-        <div className={styles.logisticsStat}>
-          <span className={styles.logisticsLabel}>Allied Convoys</span>
-          <span className={styles.logisticsValue}>{totals.foreignConvoys}</span>
-        </div>
-        <div className={styles.logisticsStat}>
-          <span className={styles.logisticsLabel}>Supports Cut</span>
-          <span className={styles.logisticsValue}>{totals.cuts}</span>
-        </div>
-        <div className={styles.logisticsStat}>
-          <span className={styles.logisticsLabel}>Self-Bounces</span>
-          <span className={styles.logisticsValue}>{totals.selfBounces}</span>
-        </div>
-        <div className={styles.logisticsStat}>
-          <span className={styles.logisticsLabel}>Builds Waived</span>
-          <span className={styles.logisticsValue}>{totals.waived}</span>
-        </div>
-      </div>
     </div>
   );
 };

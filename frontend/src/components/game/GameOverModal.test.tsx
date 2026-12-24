@@ -14,7 +14,7 @@ import type {
   ProvinceInfo,
 } from '../../types/diplomacy';
 
-import { GameOverModal } from './GameOverModal';
+import { GameOverPage } from './GameOverPage';
 
 const PROVINCES = {
   PAR: { is_supply_center: true },
@@ -72,7 +72,7 @@ const SUMMARY: MultiplayerGameSummary = {
   },
 };
 
-describe('GameOverModal', () => {
+describe('GameOverPage', () => {
   it('renders Chancellery victory copy for the winning participant', async () => {
     const user = userEvent.setup();
     const onInspectBoard = vi.fn();
@@ -84,7 +84,7 @@ describe('GameOverModal', () => {
     };
 
     render(
-      <GameOverModal
+      <GameOverPage
         isOpen
         gameState={WON_STATE}
         provinces={PROVINCES}
@@ -96,8 +96,7 @@ describe('GameOverModal', () => {
       />,
     );
 
-    expect(screen.getByText('HEGEMONY ACHIEVED · FALL 1908')).toBeVisible();
-    expect(screen.getByText('Continental Hegemony Secured')).toBeVisible();
+    expect(screen.getByText('Victory!')).toBeVisible();
     expect(screen.getByText(/3 supply centers/)).toBeVisible();
 
     await user.click(screen.getByTestId('game-over-inspect-btn'));
@@ -107,7 +106,7 @@ describe('GameOverModal', () => {
     expect(onReturnToLobby).toHaveBeenCalledTimes(1);
   });
 
-  it('renders consolation copy for a non-winning participant', () => {
+  it('renders defeat copy for a non-winning participant', () => {
     const bob: AuthUser = {
       id: 'u2',
       email: 'bob@example.com',
@@ -115,7 +114,7 @@ describe('GameOverModal', () => {
     };
 
     render(
-      <GameOverModal
+      <GameOverPage
         isOpen
         gameState={WON_STATE}
         provinces={PROVINCES}
@@ -127,15 +126,13 @@ describe('GameOverModal', () => {
       />,
     );
 
-    expect(screen.getByText('CAMPAIGN CONCLUDED · FALL 1908')).toBeVisible();
-    expect(screen.getByText('The Chancellery Recognizes France')).toBeVisible();
-    expect(screen.getByText(/Though/)).toBeVisible();
-    expect(screen.getByText('Review Final Map & History')).toBeVisible();
+    expect(screen.getByText('Defeat!')).toBeVisible();
+    expect(screen.getByText('Review Map')).toBeVisible();
   });
 
   it('renders spectator / sandbox copy when viewer is not a seated participant', () => {
     render(
-      <GameOverModal
+      <GameOverPage
         isOpen
         gameState={WON_STATE}
         provinces={PROVINCES}
@@ -147,10 +144,8 @@ describe('GameOverModal', () => {
       />,
     );
 
-    expect(
-      screen.getByText('France Claims Continental Hegemony'),
-    ).toBeVisible();
-    expect(screen.getByText('Inspect Final Board')).toBeVisible();
+    expect(screen.getByText('France wins')).toBeVisible();
+    expect(screen.getByText('Inspect Board')).toBeVisible();
   });
 
   it('switches between War Ledger tabs and renders campaign awards', async () => {
@@ -229,7 +224,7 @@ describe('GameOverModal', () => {
     };
 
     render(
-      <GameOverModal
+      <GameOverPage
         isOpen
         gameState={WON_STATE}
         provinces={PROVINCES}
@@ -242,9 +237,11 @@ describe('GameOverModal', () => {
       />,
     );
 
-    expect(screen.getByTestId('campaign-award-kingmaker')).toBeVisible();
     expect(screen.getByText('9 resolved phases')).toBeVisible();
     expect(screen.getByTestId('stats-overview-table')).toBeVisible();
+
+    await user.click(screen.getByTestId('game-over-tab-awards'));
+    expect(screen.getByTestId('campaign-award-kingmaker')).toBeVisible();
 
     await user.click(screen.getByTestId('game-over-tab-timeline'));
     expect(screen.getByTestId('sc-timeline-chart')).toBeVisible();
@@ -254,13 +251,19 @@ describe('GameOverModal', () => {
     expect(screen.getByTestId('matrix-cell-england-france')).toHaveTextContent(
       '3',
     );
+
+    await user.click(screen.getByTestId('game-over-tab-openings'));
+    expect(screen.getByTestId('openings-section')).toBeVisible();
+
+    await user.click(screen.getByTestId('game-over-tab-battlefield'));
+    expect(screen.getByTestId('hot-spots-section')).toBeVisible();
   });
 
   it('dismisses via onInspectBoard when pressing Escape', async () => {
     const user = userEvent.setup();
     const onInspectBoard = vi.fn();
     render(
-      <GameOverModal
+      <GameOverPage
         isOpen
         gameState={WON_STATE}
         provinces={PROVINCES}

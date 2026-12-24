@@ -119,13 +119,6 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
             {rows.map((row) => {
               const meta = getPowerMeta(row.power);
               const isWinner = row.power === winner;
-              const statusBadge = isWinner
-                ? { label: 'WON', attr: 'won' }
-                : row.is_surrendered
-                  ? { label: 'SURR', attr: 'surrendered' }
-                  : row.is_eliminated
-                    ? { label: 'ELIM', attr: 'eliminated' }
-                    : null;
               const totalMoves = row.moves_succeeded + row.moves_bounced;
 
               return (
@@ -142,14 +135,6 @@ export const StatsOverviewTable: React.FC<StatsOverviewTableProps> = ({
                       <div className={styles.powerNames}>
                         <span className={styles.powerTitleLine}>
                           <span>{meta.shortName}</span>
-                          {statusBadge && (
-                            <span
-                              className={styles.statusPill}
-                              data-status={statusBadge.attr}
-                            >
-                              {statusBadge.label}
-                            </span>
-                          )}
                         </span>
                         {row.player_name && (
                           <span className={styles.playerSubname}>

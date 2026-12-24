@@ -5,7 +5,6 @@ import {
   type SetStateAction,
   Suspense,
 } from 'react';
-import type { AuthModalTab } from '../hooks/useAuthSession';
 import { getPowerMeta } from '../map/mapPackStore';
 import type {
   AdminActionLogEntry,
@@ -18,7 +17,6 @@ import type {
   SearchUserHit,
   ValidationIssue,
 } from '../types/diplomacy';
-import type { DisplayPrefs } from '../utils/displayPrefs';
 import type { ViewMode } from '../utils/viewMode';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -27,19 +25,14 @@ const AdminActionWarningModal = lazy(() =>
     default: m.AdminActionWarningModal,
   })),
 );
-const AuthModal = lazy(() =>
-  import('./auth/AuthModal').then((m) => ({
-    default: m.AuthModal,
-  })),
-);
 const PasswordRecoveryModal = lazy(() =>
   import('./auth/PasswordRecoveryModal').then((m) => ({
     default: m.PasswordRecoveryModal,
   })),
 );
-const GameOverModal = lazy(() =>
-  import('./game/GameOverModal').then((m) => ({
-    default: m.GameOverModal,
+const GameOverPage = lazy(() =>
+  import('./game/GameOverPage').then((m) => ({
+    default: m.GameOverPage,
   })),
 );
 const SanityCheckModal = lazy(() =>
@@ -52,19 +45,14 @@ const SurrenderModal = lazy(() =>
     default: m.SurrenderModal,
   })),
 );
-const DisplaySettingsModal = lazy(() =>
-  import('./header/DisplaySettingsModal').then((m) => ({
-    default: m.DisplaySettingsModal,
-  })),
-);
 const SearchCommandModal = lazy(() =>
   import('./search/SearchCommandModal').then((m) => ({
     default: m.SearchCommandModal,
   })),
 );
-const SaveSandboxModal = lazy(() =>
-  import('./tools/SaveSandboxModal').then((m) => ({
-    default: m.SaveSandboxModal,
+const SaveSandboxPage = lazy(() =>
+  import('./tools/SaveSandboxPage').then((m) => ({
+    default: m.SaveSandboxPage,
   })),
 );
 
@@ -92,29 +80,26 @@ export interface AppModalsProps {
   handleReleaseSeat: (gameId: string, power: Power) => Promise<void>;
   handleHideGame: (gameId: string, power: Power) => Promise<void>;
   handleDeleteSavedSandbox: (gameId: string) => Promise<void>;
-  /** The Save Sandbox modal, from `useSandboxSession`. */
+  /** The Save Sandbox page, from `useSandboxSession`. */
   saveSandboxModalOpen: boolean;
   setSaveSandboxModalOpen: Dispatch<SetStateAction<boolean>>;
+  saveSandboxFromLobby?: boolean;
+  mapStudioEnabled?: boolean;
   savingSandbox: boolean;
   canIncludeHypotheticalMoves?: boolean;
   handleSaveSandboxToAccount: (
     customName: string,
     includeHypothetical?: boolean,
+    options?: { mapId?: string; inactivePowers?: Power[] },
   ) => void;
   /** Admin action warning modal for participants. */
   unacknowledgedAdminEntries?: AdminActionLogEntry[];
   onAcknowledgeAdminEntries?: () => Promise<void>;
   acknowledgingAdminEntries?: boolean;
-  /** The sign-in modal, from `useAuthSession`. */
+  /** Signed-in user (used for default sandbox naming) and password recovery modal. */
   authUser: AuthUser | null;
-  setAuthUser: (user: AuthUser | null) => void;
-  authModalOpen: boolean;
-  setAuthModalOpen: Dispatch<SetStateAction<boolean>>;
-  authModalTab: AuthModalTab;
-  authModalReason: string | null;
   passwordRecoveryOpen?: boolean;
   onClosePasswordRecovery?: () => void;
-  fetchGamesList: () => Promise<void>;
   triggerToast: (msg: string) => void;
   /** From `useConfirm`. */
   confirmModal: ReactNode;
@@ -131,12 +116,6 @@ export interface AppModalsProps {
   onCloseSearchModal?: () => void;
   onSelectSearchGame?: (hit: SearchGameHit) => void;
   onSelectSearchUser?: (hit: SearchUserHit) => void;
-  /** Display Settings modal. */
-  displaySettingsOpen?: boolean;
-  onCloseDisplaySettings?: () => void;
-  displayPrefs?: DisplayPrefs;
-  onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
-  aeroThemeEnabled?: boolean;
 }
 
 /**
@@ -163,6 +142,8 @@ export function AppModals({
   handleDeleteSavedSandbox,
   saveSandboxModalOpen,
   setSaveSandboxModalOpen,
+  saveSandboxFromLobby = false,
+  mapStudioEnabled = false,
   savingSandbox,
   canIncludeHypotheticalMoves = false,
   handleSaveSandboxToAccount,
@@ -170,14 +151,8 @@ export function AppModals({
   onAcknowledgeAdminEntries,
   acknowledgingAdminEntries = false,
   authUser,
-  setAuthUser,
-  authModalOpen,
-  setAuthModalOpen,
-  authModalTab,
-  authModalReason,
   passwordRecoveryOpen = false,
   onClosePasswordRecovery,
-  fetchGamesList,
   triggerToast,
   confirmModal,
   viewMode = 'lobby',
@@ -191,11 +166,6 @@ export function AppModals({
   onCloseSearchModal,
   onSelectSearchGame,
   onSelectSearchUser,
-  displaySettingsOpen = false,
-  onCloseDisplaySettings,
-  displayPrefs,
-  onChangeDisplayPrefs,
-  aeroThemeEnabled = false,
 }: AppModalsProps) {
   return (
     <>
@@ -248,12 +218,14 @@ export function AppModals({
         {/* SAVE SANDBOX MODAL */}
         {saveSandboxModalOpen && (
           <ErrorBoundary
-            name="SaveSandboxModal"
+            name="SaveSandboxPage"
             variant="modal"
             onReset={() => setSaveSandboxModalOpen(false)}
           >
-            <SaveSandboxModal
+            <SaveSandboxPage
               isOpen={saveSandboxModalOpen}
+              isNewSandbox={saveSandboxFromLobby}
+              mapStudioEnabled={mapStudioEnabled}
               defaultName={
                 authUser
                   ? `${authUser.displayName}'s ${
@@ -283,26 +255,6 @@ export function AppModals({
           </ErrorBoundary>
         )}
 
-        {/* SUPABASE AUTHENTICATION MODAL */}
-        {authModalOpen && (
-          <ErrorBoundary
-            name="AuthModal"
-            variant="modal"
-            onReset={() => setAuthModalOpen(false)}
-          >
-            <AuthModal
-              isOpen={authModalOpen}
-              onClose={() => setAuthModalOpen(false)}
-              initialTab={authModalTab}
-              reasonBanner={authModalReason}
-              onSuccess={(u, msg) => {
-                setAuthUser(u);
-                if (msg) triggerToast(msg);
-                fetchGamesList();
-              }}
-            />
-          </ErrorBoundary>
-        )}
         {passwordRecoveryOpen && onClosePasswordRecovery && (
           <ErrorBoundary
             name="PasswordRecoveryModal"
@@ -321,11 +273,11 @@ export function AppModals({
           onCloseGameOverModal &&
           onReturnToLobby && (
             <ErrorBoundary
-              name="GameOverModal"
+              name="GameOverPage"
               variant="modal"
               onReset={onCloseGameOverModal}
             >
-              <GameOverModal
+              <GameOverPage
                 isOpen={gameOverModalOpen}
                 gameState={gameState}
                 provinces={provinces}
@@ -352,24 +304,6 @@ export function AppModals({
                 onClose={onCloseSearchModal}
                 onSelectGame={onSelectSearchGame}
                 onSelectUser={onSelectSearchUser}
-              />
-            </ErrorBoundary>
-          )}
-        {displaySettingsOpen &&
-          displayPrefs &&
-          onChangeDisplayPrefs &&
-          onCloseDisplaySettings && (
-            <ErrorBoundary
-              name="DisplaySettingsModal"
-              variant="modal"
-              onReset={onCloseDisplaySettings}
-            >
-              <DisplaySettingsModal
-                isOpen={displaySettingsOpen}
-                prefs={displayPrefs}
-                aeroThemeEnabled={aeroThemeEnabled}
-                onChange={onChangeDisplayPrefs}
-                onClose={onCloseDisplaySettings}
               />
             </ErrorBoundary>
           )}

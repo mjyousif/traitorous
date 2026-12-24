@@ -1,12 +1,9 @@
 {
   "components/admin/DurationPicker.module.css": 1,
   "components/admin/TurnControlTab.module.css": 2,
-  "components/auth/AuthModal.module.css": 1,
   "components/game/PhaseTimerWidget.module.css": 2,
-  "components/game/SanityCheckModal.module.css": 1,
   "components/header/AccountDropdownMenu.module.css": 1,
   "components/header/DisplaySettings.module.css": 1,
-  "components/header/DisplaySettingsModal.module.css": 1,
   "components/header/TurnChronicle.module.css": 1,
   "components/lobby/GameActionsMenu.module.css": 1,
   "components/lobby/GameBrowserFilters.module.css": 5,

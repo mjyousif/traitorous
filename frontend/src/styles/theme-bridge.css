@@ -10,7 +10,6 @@
   --legacy-bg-05070a-a55: rgba(5, 7, 10, 0.55);
   --legacy-bg-080a0f-a70: rgba(8, 10, 15, 0.7);
   --legacy-bg-0a0d12-a78: rgba(10, 13, 18, 0.78);
-  --legacy-bg-0a0d12-a82: rgba(10, 13, 18, 0.82);
   --legacy-bg-0f1218-a55: rgba(15, 18, 24, 0.55);
   --legacy-bg-0f141e-a90: rgba(15, 20, 30, 0.9);
   --legacy-bg-0f172a: #0f172a;
@@ -33,11 +32,8 @@
   --legacy-border-e11d48-a50: rgba(225, 29, 72, 0.5);
   --legacy-border-ea580c-a35: rgba(234, 88, 12, 0.35);
   --legacy-border-facc15-a45: rgba(250, 204, 21, 0.45);
-  --legacy-ink-9ca3af: #9ca3af;
   --legacy-ink-bae6fd: #bae6fd;
   --legacy-ink-e0f2fe: #e0f2fe;
-  --legacy-ink-f7ebd2: #f7ebd2;
-  --legacy-ink-fee2e2: #fee2e2;
   --legacy-ink-fef08a: #fef08a;
 }
 
@@ -56,11 +52,6 @@
   --legacy-bg-0a0d12-a78: color-mix(
     in srgb,
     var(--surface-page) 78%,
-    transparent
-  );
-  --legacy-bg-0a0d12-a82: color-mix(
-    in srgb,
-    var(--surface-page) 82%,
     transparent
   );
   --legacy-bg-0f1218-a55: color-mix(
@@ -165,10 +156,7 @@
     var(--amber-text) 45%,
     transparent
   );
-  --legacy-ink-9ca3af: var(--text-muted);
   --legacy-ink-bae6fd: var(--info-pale);
   --legacy-ink-e0f2fe: var(--text-primary);
-  --legacy-ink-f7ebd2: var(--text-parchment);
-  --legacy-ink-fee2e2: var(--text-ivory);
   --legacy-ink-fef08a: var(--gold-text);
 }

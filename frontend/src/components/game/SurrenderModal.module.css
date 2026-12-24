@@ -1,188 +1,51 @@
 @layer components {
-  .surrender-modal-card {
-    max-width: 560px;
-    background: var(--surface-card-alt);
-    border: 2px solid var(--danger-primary);
-    border-radius: var(--modal-radius);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .surrender-modal-header {
-    display: flex;
+  .subtitle-row {
+    display: inline-flex;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 18px 22px;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--danger-primary) 18%, transparent) 0%,
-      color-mix(in srgb, var(--surface-card-alt) 0%, transparent) 100%
-    );
-    border-bottom: 1px solid var(--surface-active);
-  }
-
-  .surrender-header-title-group {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .surrender-hazard-badge {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-lg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .surrender-hazard-badge[data-variant="flag"] {
-    background: color-mix(in srgb, var(--danger-primary) 20%, transparent);
-    border: 1px solid var(--danger-primary);
-    color: var(--danger-light);
-  }
-
-  .surrender-hazard-badge[data-variant="trash"] {
-    background: var(--amber-tint);
-    border: 1px solid var(--amber-primary);
-    color: var(--amber-text);
-  }
-
-  .surrender-overline {
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: var(--danger-light);
-  }
-
-  .surrender-main-title {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-bright);
-    margin: 3px 0 0 0;
-  }
-
-  .surrender-power-banner {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 22px;
-    border-bottom: 1px solid;
-  }
-
-  .surrender-power-crest {
-    font-size: 1.7rem;
-    line-height: 1;
-  }
-
-  .surrender-power-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .surrender-power-info strong {
-    font-size: 0.95rem;
-  }
-
-  .surrender-campaign-name {
-    font-size: 0.78rem;
-    color: var(--text-muted);
+    gap: 7px;
     overflow-wrap: anywhere;
   }
 
-  .surrender-body-content {
-    padding: 18px 22px;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
-  }
-
-  .surrender-consequences-box {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .consequence-item {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 10px 14px;
-    background: var(--legacy-bg-0f172a-a50);
-    border: 1px solid var(--border-slate);
-    border-radius: var(--radius-md);
-  }
-
-  .consequence-item .warn-icon {
-    color: var(--danger-light);
-    margin-top: 2px;
+  .subtitle-flag {
     flex-shrink: 0;
+    margin-top: 3px;
   }
 
-  .consequence-item strong {
-    color: var(--text-soft);
-    font-size: 0.82rem;
-    display: block;
-    margin-bottom: 3px;
-  }
-
-  .consequence-item p {
+  .copy {
     margin: 0;
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    line-height: 1.4;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
   }
 
-  .surrender-modal-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 15px 22px;
-    background: var(--surface-subtle);
-    border-top: 1px solid var(--surface-hover);
+  .warning-copy {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-bright);
   }
 
-  .surrender-btn-group {
+  .btn-group {
     display: flex;
     align-items: center;
     gap: 8px;
   }
+
+  .btn-group button {
+    white-space: nowrap;
+  }
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .surrender-body-content {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  :global([data-layout="compact"]) .surrender-modal-footer {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
-  :global([data-layout="compact"]) .surrender-btn-group {
+  :global([data-layout="compact"]) .btn-group {
     flex-direction: column-reverse;
     align-items: stretch;
   }
 
-  :global([data-layout="compact"]) .surrender-choice-note {
+  :global([data-layout="compact"]) .choice-note {
     margin: 0;
     font-size: 0.78rem;
     line-height: 1.45;
     color: var(--text-muted);
-    text-align: center;
-  }
-
-  /* Small pills and labels get at least 12px of text on a phone. */
-  :global([data-layout="compact"]) .surrender-overline {
-    font-size: 0.75rem;
   }
 }

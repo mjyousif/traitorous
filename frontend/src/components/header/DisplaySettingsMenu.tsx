@@ -95,7 +95,7 @@ function OrderButtonsChoice({
 }
 
 /**
- * The Display Settings choices for the selected category, rendered inside `DisplaySettingsModal`.
+ * The Display Settings choices for the selected category, rendered inside `DisplaySettingsPage`.
  */
 export function DisplaySettingsOptions({
   prefs,

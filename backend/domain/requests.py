@@ -194,6 +194,8 @@ class DrawResponseRequest(BaseModel):
 class NewSandboxRequest(BaseModel):
     name: str = ""
     display_name: str | None = None
+    map_id: str | None = None
+    inactive_powers: list[PowerId] = Field(default_factory=list)
 
 
 class SaveSandboxRequest(BaseModel):

@@ -1,9 +1,14 @@
-import { ShieldAlert } from 'lucide-react';
 import type React from 'react';
 import type { AdminActionLogEntry } from '../../types/diplomacy';
 import { turnLabel } from '../../utils/turnFormat';
-import sanityStyles from '../game/SanityCheckModal.module.css';
+import listStyles from '../game/SanityCheckModal.module.css';
 import { Modal, ModalFooter } from '../modal/Modal';
+import {
+  ModalBody,
+  ModalHeader,
+  ModalList,
+  ModalListItem,
+} from '../modal/ModalPrimitives';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
 
@@ -25,10 +30,10 @@ export const AdminActionWarningModal: React.FC<
   if (!isOpen || entries.length === 0) return null;
 
   return (
-    /* Intentionally non-dismissible (no onBackdropClick / onEscape): participants must click Acknowledge & Continue. */
+    /* Intentionally non-dismissible (no onBackdropClick / onEscape): participants must click Acknowledge. */
     <Modal
+      size="lg"
       phone="fit"
-      cardClassName={sanityStyles.sanityModalCard}
       backdropProps={{
         'data-testid': 'admin-warning-modal-backdrop',
       }}
@@ -37,82 +42,54 @@ export const AdminActionWarningModal: React.FC<
         'aria-labelledby': 'admin-warning-title',
       }}
     >
-      {/* Header */}
-      <div className={sanityStyles.sanityModalHeader}>
-        <div className={sanityStyles.sanityHeaderTitleGroup}>
-          <div className={sanityStyles.sanityHazardBadge}>
-            <ShieldAlert size={24} />
-          </div>
-          <div>
-            <div className={sanityStyles.sanityOverline}>
-              ADMINISTRATIVE INTERVENTION NOTICE
-            </div>
-            <h2
-              id="admin-warning-title"
-              className={sanityStyles.sanityMainTitle}
-            >
-              Match State Modified by Administrator
-            </h2>
-          </div>
-        </div>
-      </div>
+      <ModalHeader
+        title="Match updated by admin"
+        titleId="admin-warning-title"
+        subtitle="Review the changes below before continuing."
+        bordered
+      />
 
-      {/* Content list */}
-      <div className={sanityStyles.adminWarningBody}>
-        <p className={sanityStyles.adminWarningIntro}>
-          The match creator or administrator has intervened and modified the
-          board or turn state for this match. Review the actions taken below:
-        </p>
+      <ModalBody scrollable>
+        <ModalList data-testid="admin-warning-entries-list">
+          {entries.map((entry) => {
+            const time = new Date(entry.timestamp).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            return (
+              <ModalListItem
+                key={entry.id}
+                testId="admin-warning-entry-card"
+                tone="danger"
+                title={turnLabel(entry)}
+                meta={`${entry.actor} · ${time}`}
+                description={
+                  <ul className={listStyles.entryLines}>
+                    {entry.summary_lines.map((line, idx) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: order is static in audit logs
+                      <li key={idx}>
+                        {line.startsWith('[ADMIN OVERRIDE] ')
+                          ? line.replace('[ADMIN OVERRIDE] ', '')
+                          : line}
+                      </li>
+                    ))}
+                  </ul>
+                }
+              />
+            );
+          })}
+        </ModalList>
+      </ModalBody>
 
-        <div
-          className={sanityStyles.adminWarningEntriesList}
-          data-testid="admin-warning-entries-list"
-        >
-          {entries.map((entry) => (
-            <div
-              key={entry.id}
-              className={sanityStyles.adminWarningEntryCard}
-              data-testid="admin-warning-entry-card"
-            >
-              <div className={sanityStyles.adminWarningEntryHeader}>
-                <span className={sanityStyles.adminWarningTurnBadge}>
-                  {turnLabel(entry)}
-                </span>
-                <span>
-                  By <strong>{entry.actor}</strong>
-                </span>
-                <span className={sanityStyles.adminWarningTime}>
-                  {new Date(entry.timestamp).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              </div>
-              <ul className={sanityStyles.adminWarningSummaryList}>
-                {entry.summary_lines.map((line, idx) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: order is static in audit logs
-                  <li key={idx}>
-                    {line.startsWith('[ADMIN OVERRIDE] ')
-                      ? line.replace('[ADMIN OVERRIDE] ', '')
-                      : line}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Footer */}
-      <ModalFooter className={sanityStyles.sanityModalFooter}>
+      <ModalFooter>
         <Button
-          variant="danger"
+          variant="danger-soft"
           data-testid="admin-warning-acknowledge-btn"
           onClick={onAcknowledge}
           disabled={loading}
         >
           {loading && <Spinner size={14} />}
-          <span>{loading ? 'Acknowledging...' : 'Acknowledge & Continue'}</span>
+          <span>{loading ? 'Saving…' : 'Acknowledge'}</span>
         </Button>
       </ModalFooter>
     </Modal>

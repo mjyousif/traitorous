@@ -1,0 +1,134 @@
+@layer components {
+  .page {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal-raised);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 28px 36px;
+    background: var(--surface-page);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .two-pane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 520px;
+    gap: 48px;
+    align-items: start;
+    margin-top: 12px;
+  }
+
+  .form-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  .dropdown-trigger {
+    padding: 9px 12px;
+    min-height: 36px;
+    border-radius: calc(7px * var(--corner-scale));
+    border-color: var(--border-mid);
+    background: var(--surface-deep);
+    font-size: 0.84rem;
+    line-height: normal;
+  }
+
+  .countries-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .section-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-parchment);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .checkbox-row input,
+  .power-row input {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--gold-primary);
+    cursor: pointer;
+  }
+
+  .power-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .power-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.9rem;
+    color: var(--text-bright);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .power-row:last-child {
+    border-bottom: none;
+  }
+
+  .power-name {
+    font-weight: 500;
+  }
+
+  .problem {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--danger-text);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .page {
+    padding: 14px 12px 28px;
+  }
+
+  :global([data-layout="compact"]) .two-pane {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    margin-top: 0;
+  }
+
+  :global([data-layout="compact"]) .header-actions {
+    width: 100%;
+  }
+}

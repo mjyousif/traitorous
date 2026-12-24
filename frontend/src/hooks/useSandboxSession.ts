@@ -135,6 +135,7 @@ export function useSandboxSession({
   const handleSaveSandboxToAccount = async (
     customName: string,
     includeHypothetical = true,
+    options?: { mapId?: string; inactivePowers?: Power[] },
   ) => {
     if (!authUser) return;
     try {
@@ -143,7 +144,14 @@ export function useSandboxSession({
       const res = saveSandboxFromLobby
         ? await apiFetch('/games/new-sandbox', {
             method: 'POST',
-            json: { name: customName, display_name: authUser.displayName },
+            json: {
+              name: customName,
+              display_name: authUser.displayName,
+              ...(options?.mapId ? { map_id: options.mapId } : {}),
+              ...(options?.inactivePowers?.length
+                ? { inactive_powers: options.inactivePowers }
+                : {}),
+            },
           })
         : await apiFetch('/games/save-sandbox', {
             method: 'POST',
@@ -413,6 +421,7 @@ export function useSandboxSession({
     clearSandbox,
     saveSandboxModalOpen,
     setSaveSandboxModalOpen,
+    saveSandboxFromLobby,
     savingSandbox,
     canIncludeHypotheticalMoves,
     clearLastHypotheticalBranch,

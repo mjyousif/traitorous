@@ -21,21 +21,21 @@ export interface CampaignAwardsRowProps {
 function AwardIcon({ id }: { id: string }) {
   switch (id) {
     case 'kingmaker':
-      return <Crown size={13} aria-hidden="true" />;
+      return <Crown size={22} aria-hidden="true" />;
     case 'iron_chancellor':
-      return <Swords size={13} aria-hidden="true" />;
+      return <Swords size={22} aria-hidden="true" />;
     case 'grand_admiral':
-      return <Anchor size={13} aria-hidden="true" />;
+      return <Anchor size={22} aria-hidden="true" />;
     case 'attrition_magnet':
-      return <Flame size={13} aria-hidden="true" />;
+      return <Flame size={22} aria-hidden="true" />;
     case 'silver_tongue':
-      return <MessageSquare size={13} aria-hidden="true" />;
+      return <MessageSquare size={22} aria-hidden="true" />;
     case 'expansionist':
-      return <TrendingUp size={13} aria-hidden="true" />;
+      return <TrendingUp size={22} aria-hidden="true" />;
     case 'industrialist':
-      return <Hammer size={13} aria-hidden="true" />;
+      return <Hammer size={22} aria-hidden="true" />;
     default:
-      return <Award size={13} aria-hidden="true" />;
+      return <Award size={22} aria-hidden="true" />;
   }
 }
 
@@ -53,24 +53,23 @@ export const CampaignAwardsRow: React.FC<CampaignAwardsRowProps> = ({
             key={award.id}
             className={styles.awardCard}
             data-testid={`campaign-award-${award.id}`}
-            style={{
-              borderColor: meta.color,
-            }}
           >
-            <div className={styles.awardHeader}>
-              <span className={styles.awardTitle}>
+            <div className={styles.awardLead}>
+              <span className={styles.awardIcon}>
                 <AwardIcon id={award.id} />
-                <span>{award.title}</span>
               </span>
+              <div>
+                <div className={styles.awardTitle}>{award.title}</div>
+                <div className={styles.awardSubtitle}>{award.subtitle}</div>
+              </div>
             </div>
             <div className={styles.awardPower}>
               <span className={styles.awardPowerIdentity}>
-                <PowerFlag power={award.power} width={18} height={12} />
+                <PowerFlag power={award.power} width={16} height={11} />
                 <span>{meta.shortName}</span>
               </span>
               <span className={styles.awardValue}>{award.value}</span>
             </div>
-            <div className={styles.awardSubtitle}>{award.subtitle}</div>
           </div>
         );
       })}

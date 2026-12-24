@@ -1,15 +1,14 @@
-import { KeyRound, ShieldCheck, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import {
   MIN_PASSWORD_LEN,
   updateAccountPassword,
 } from '../../lib/accountCredentials';
-import { Modal, ModalCloseButton } from '../modal/Modal';
+import { Modal, ModalFooter } from '../modal/Modal';
+import { ModalBody, ModalHeader } from '../modal/ModalPrimitives';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { Spinner } from '../ui/Spinner';
-import authStyles from './AuthModal.module.css';
 
 interface PasswordRecoveryModalProps {
   isOpen: boolean;
@@ -59,9 +58,9 @@ export const PasswordRecoveryModal: React.FC<PasswordRecoveryModalProps> = ({
 
   return (
     <Modal
+      size="sm"
       onBackdropClick={submitting ? undefined : onClose}
       onEscape={submitting ? undefined : onClose}
-      cardClassName={authStyles.authModalCard}
       cardProps={{
         role: 'dialog',
         'aria-modal': true,
@@ -69,78 +68,67 @@ export const PasswordRecoveryModal: React.FC<PasswordRecoveryModalProps> = ({
         'data-testid': 'password-recovery-modal',
       }}
     >
-      <div className={authStyles.authModalHeader}>
-        <div className={authStyles.authModalTitleRow}>
-          <ShieldCheck size={20} className={authStyles.authShieldIcon} />
-          <h2 id="password-recovery-title">Set a New Password</h2>
-        </div>
-        <ModalCloseButton
-          onClick={onClose}
-          disabled={submitting}
-          aria-label="Close password recovery modal"
-        >
-          <X size={18} />
-        </ModalCloseButton>
-      </div>
+      <ModalHeader
+        title="Set a new password"
+        titleId="password-recovery-title"
+        subtitle={`Minimum ${MIN_PASSWORD_LEN} characters.`}
+        onClose={onClose}
+        closeDisabled={submitting}
+        closeLabel="Close password recovery modal"
+      />
 
-      <p className={authStyles.forgotHint}>
-        Choose a new password for your account (minimum {MIN_PASSWORD_LEN}{' '}
-        characters).
-      </p>
-
-      <form onSubmit={handleSubmit} className={authStyles.authForm}>
-        <div className={fieldStyles.field}>
-          <label htmlFor="recovery-new-password">
-            <KeyRound size={13} /> New Password
-          </label>
-          <input
-            id="recovery-new-password"
-            type="password"
-            name="new_password"
-            autoComplete="new-password"
-            placeholder={`Minimum ${MIN_PASSWORD_LEN} characters`}
-            required
-            minLength={MIN_PASSWORD_LEN}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            disabled={submitting}
-          />
-        </div>
-
-        <div className={fieldStyles.field}>
-          <label htmlFor="recovery-confirm-password">
-            <KeyRound size={13} /> Confirm New Password
-          </label>
-          <input
-            id="recovery-confirm-password"
-            type="password"
-            name="confirm_password"
-            autoComplete="new-password"
-            placeholder="Re-enter your new password"
-            required
-            minLength={MIN_PASSWORD_LEN}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            disabled={submitting}
-          />
-        </div>
-
-        {error && (
-          <div className={fieldStyles.errorAlert} role="alert">
-            {error}
+      <form onSubmit={handleSubmit}>
+        <ModalBody>
+          <div className={fieldStyles.field}>
+            <label htmlFor="recovery-new-password">New Password</label>
+            <input
+              id="recovery-new-password"
+              type="password"
+              name="new_password"
+              autoComplete="new-password"
+              placeholder={`Minimum ${MIN_PASSWORD_LEN} characters`}
+              required
+              minLength={MIN_PASSWORD_LEN}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              disabled={submitting}
+            />
           </div>
-        )}
 
-        <Button
-          type="submit"
-          variant="primary"
-          className={authStyles.authSubmitBtn}
-          disabled={submitting}
-          data-testid="password-recovery-submit-btn"
-        >
-          {submitting && <Spinner size={15} />}
-          <span>{submitting ? 'Saving...' : 'Update Password'}</span>
-        </Button>
+          <div className={fieldStyles.field}>
+            <label htmlFor="recovery-confirm-password">Confirm Password</label>
+            <input
+              id="recovery-confirm-password"
+              type="password"
+              name="confirm_password"
+              autoComplete="new-password"
+              placeholder="Re-enter password"
+              required
+              minLength={MIN_PASSWORD_LEN}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              disabled={submitting}
+            />
+          </div>
+
+          {error && (
+            <div className={fieldStyles.errorAlert} role="alert">
+              {error}
+            </div>
+          )}
+        </ModalBody>
+
+        <ModalFooter>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={submitting}
+            data-testid="password-recovery-submit-btn"
+          >
+            {submitting && <Spinner size={14} />}
+            <span>{submitting ? 'Saving...' : 'Update Password'}</span>
+          </Button>
+        </ModalFooter>
       </form>
     </Modal>
   );

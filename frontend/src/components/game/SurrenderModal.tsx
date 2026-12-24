@@ -1,11 +1,11 @@
-import { Flag, LogOut, ShieldAlert, Trash2, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
 import { turnMiddotLabel } from '../../utils/turnFormat';
-import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
+import { Modal, ModalFooter } from '../modal/Modal';
+import { ModalBody, ModalHeader } from '../modal/ModalPrimitives';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
@@ -48,272 +48,171 @@ export const SurrenderModal: React.FC<SurrenderModalProps> = ({
       (game.draw_powers?.length ?? 0) > 0);
   const isActiveMatch = !isSandbox && !isFinished && game.status !== 'pregame';
 
-  const handleSurrenderAndLeave = async () => {
-    setBusyAction('surrender-leave');
+  const runAction = async (
+    action: NonNullable<typeof busyAction>,
+    fn: () => Promise<void>,
+  ) => {
+    setBusyAction(action);
     try {
-      await onSurrender(game.game_id, power, true);
+      await fn();
       onClose();
     } finally {
       setBusyAction(null);
     }
   };
 
-  const handleSurrenderSpectate = async () => {
-    setBusyAction('spectate');
-    try {
-      await onSurrender(game.game_id, power, false);
-      onClose();
-    } finally {
-      setBusyAction(null);
-    }
-  };
+  const title = isSandbox
+    ? 'Delete Sandbox?'
+    : isFinished
+      ? 'Hide Game?'
+      : isActiveMatch
+        ? `Surrender ${meta.shortName}?`
+        : `Release ${meta.shortName}?`;
 
-  const handleReleaseSeat = async () => {
-    setBusyAction('release');
-    try {
-      await onReleaseSeat(game.game_id, power);
-      onClose();
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleHideGame = async () => {
-    setBusyAction('hide');
-    try {
-      await onHideGame(game.game_id, power);
-      onClose();
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleDeleteSandbox = async () => {
-    setBusyAction('delete');
-    try {
-      await onDeleteSandbox(game.game_id);
-      onClose();
-    } finally {
-      setBusyAction(null);
-    }
-  };
+  const subtitle = (
+    <span className={styles.subtitleRow}>
+      <PowerFlag
+        power={power}
+        width={16}
+        height={11}
+        className={styles.subtitleFlag}
+      />
+      <span>
+        {game.name} · {turnMiddotLabel(game)}
+      </span>
+    </span>
+  );
 
   return (
     <Modal
       scrim="emphatic"
+      size="lg"
       onBackdropClick={loading ? undefined : onClose}
       onEscape={loading ? undefined : onClose}
-      cardClassName={styles.surrenderModalCard}
       cardProps={{
         'data-testid': 'surrender-modal',
         'aria-labelledby': 'surrender-title',
       }}
     >
-      {/* Modal Header */}
-      <div className={styles.surrenderModalHeader}>
-        <div className={styles.surrenderHeaderTitleGroup}>
-          <div
-            className={styles.surrenderHazardBadge}
-            data-variant={isSandbox ? 'trash' : 'flag'}
-          >
-            {isSandbox ? (
-              <Trash2 size={24} />
-            ) : isActiveMatch ? (
-              <Flag size={24} />
-            ) : (
-              <LogOut size={24} />
-            )}
-          </div>
-          <div>
-            <div className={styles.surrenderOverline}>
-              {isSandbox
-                ? 'TACTICAL SANDBOX REMOVAL'
-                : isFinished
-                  ? 'HIDE FINISHED CAMPAIGN'
-                  : isActiveMatch
-                    ? 'SURRENDER SOVEREIGN COMMAND'
-                    : 'VACATE POWER IN LOBBY'}
-            </div>
-            <h2 id="surrender-title" className={styles.surrenderMainTitle}>
-              {isSandbox
-                ? `Delete "${game.name}"?`
-                : isFinished
-                  ? `Hide "${game.name}" from My Games?`
-                  : isActiveMatch
-                    ? `Surrender & Leave ${meta.shortName}?`
-                    : `Release ${meta.shortName} in Lobby?`}
-            </h2>
-          </div>
-        </div>
-        <ModalCloseButton onClick={onClose} disabled={loading}>
-          <X size={18} />
-        </ModalCloseButton>
-      </div>
+      <ModalHeader
+        title={title}
+        titleId="surrender-title"
+        subtitle={subtitle}
+        onClose={onClose}
+        closeDisabled={loading}
+        closeLabel="Cancel"
+      />
 
-      {/* Campaign & Power Identity Chip */}
-      <div
-        className={styles.surrenderPowerBanner}
-        style={{
-          borderColor: meta.color,
-          backgroundColor: meta.lightBg,
-        }}
-      >
-        <div className={styles.surrenderPowerCrest}>
-          <PowerFlag power={power} width={42} height={28} />
-        </div>
-        <div className={styles.surrenderPowerInfo}>
-          <strong style={{ color: meta.color }}>
-            {meta.name} ({meta.shortName})
-          </strong>
-          <span className={styles.surrenderCampaignName}>
-            Campaign: <strong>{game.name}</strong> ({turnMiddotLabel(game)})
-          </span>
-        </div>
-      </div>
-
-      {/* Warning Explanations */}
-      <div className={styles.surrenderBodyContent}>
+      <ModalBody>
         {isSandbox ? (
-          <p>
-            Are you sure you want to remove this saved tactical study from your
-            profile? All recorded movements, pre-moves, and scenarios in this
-            saved game will be permanently deleted.
+          <p className={styles.copy}>
+            Permanently deletes this saved sandbox and its history.
           </p>
         ) : isFinished ? (
-          <p>
-            This campaign has finished. Hiding it removes it from your My Games
-            list while keeping its board, history, and your career stats intact.
+          <p className={styles.copy}>
+            Removes this game from your list. History and stats remain intact.
           </p>
         ) : isActiveMatch ? (
-          <div className={styles.surrenderConsequencesBox}>
-            <div className={styles.consequenceItem}>
-              <ShieldAlert size={18} className={styles.warnIcon} />
-              <div>
-                <strong>Forces Enter Civil Disorder:</strong>
-                <p>
-                  All military units under {meta.shortName}&apos;s flag will
-                  immediately stand down to <code>HOLD</code> orders. Any
-                  explicit attack plans or supports will be discarded.
-                </p>
-              </div>
-            </div>
-            <div className={styles.consequenceItem}>
-              <LogOut size={18} className={styles.warnIcon} />
-              <div>
-                <strong>Surrender Is Final:</strong>
-                <p>
-                  Your seat in {meta.shortName} will be freed for another envoy
-                  to claim, and you will become a spectator and cannot take a
-                  seat in this match again.
-                </p>
-              </div>
-            </div>
-          </div>
+          <p className={styles.warningCopy}>
+            Your units will hold in civil disorder and your seat will open to
+            another player. You will not be able to rejoin this match.
+          </p>
         ) : (
-          <p>
-            This campaign has not commenced yet. Releasing your seat will free{' '}
-            <strong>{meta.shortName}</strong> so another diplomat can claim it.
-            You can re-join at any time before the campaign begins if seats
-            remain open.
+          <p className={styles.copy}>
+            Frees {meta.shortName} for another player. You can rejoin before the
+            match starts.
           </p>
         )}
-      </div>
 
-      {/* Modal Actions */}
-      <ModalFooter className={styles.surrenderModalFooter}>
-        <Button variant="secondary" onClick={onClose} disabled={loading}>
-          Cancel &amp; Keep Position
+        {/* Touch screens can't show button tooltips, so clarify the two surrender choices. */}
+        {isActiveMatch && (
+          <p
+            className={cx(styles.choiceNote, 'compact-only')}
+            data-testid="surrender-choice-note"
+          >
+            Spectate keeps you in the room as an observer; Leave returns you to
+            the lobby.
+          </p>
+        )}
+      </ModalBody>
+
+      <ModalFooter bordered={false} align={isActiveMatch ? 'between' : 'end'}>
+        <Button variant="ghost" onClick={onClose} disabled={loading}>
+          Cancel
         </Button>
 
         {isSandbox ? (
           <Button
-            variant="danger"
-            onClick={handleDeleteSandbox}
+            variant="danger-soft"
+            onClick={() =>
+              runAction('delete', () => onDeleteSandbox(game.game_id))
+            }
             disabled={loading}
           >
-            {busyAction === 'delete' ? (
-              <Spinner size={15} />
-            ) : (
-              <Trash2 size={15} />
-            )}
-            <span>
-              {busyAction === 'delete' ? 'Deleting...' : 'Delete Saved Study'}
-            </span>
+            {busyAction === 'delete' && <Spinner size={14} />}
+            <span>{busyAction === 'delete' ? 'Deleting…' : 'Delete'}</span>
           </Button>
         ) : isFinished ? (
-          <Button variant="danger" onClick={handleHideGame} disabled={loading}>
-            {busyAction === 'hide' ? (
-              <Spinner size={15} />
-            ) : (
-              <LogOut size={15} />
-            )}
-            <span>
-              {busyAction === 'hide' ? 'Hiding...' : 'Hide from My Games'}
-            </span>
+          <Button
+            variant="danger-soft"
+            onClick={() =>
+              runAction('hide', () => onHideGame(game.game_id, power))
+            }
+            disabled={loading}
+          >
+            {busyAction === 'hide' && <Spinner size={14} />}
+            <span>{busyAction === 'hide' ? 'Hiding…' : 'Hide'}</span>
           </Button>
         ) : isActiveMatch ? (
-          <div className={styles.surrenderBtnGroup}>
+          <div className={styles.btnGroup}>
             <Button
               variant="secondary"
-              onClick={handleSurrenderSpectate}
+              onClick={() =>
+                runAction('spectate', () =>
+                  onSurrender(game.game_id, power, false),
+                )
+              }
               disabled={loading}
-              title="Concede command to Civil Disorder, free your seat, and watch as a spectator"
+              title="Surrender your seat and watch as a spectator"
             >
-              {busyAction === 'spectate' ? (
-                <Spinner size={14} />
-              ) : (
-                <Flag size={14} />
-              )}
+              {busyAction === 'spectate' && <Spinner size={14} />}
               <span>
                 {busyAction === 'spectate'
-                  ? 'Surrendering...'
-                  : 'Surrender (Spectate)'}
+                  ? 'Surrendering…'
+                  : 'Surrender & Spectate'}
               </span>
             </Button>
             <Button
-              variant="danger"
-              onClick={handleSurrenderAndLeave}
+              variant="danger-soft"
+              onClick={() =>
+                runAction('surrender-leave', () =>
+                  onSurrender(game.game_id, power, true),
+                )
+              }
               disabled={loading}
-              title="Surrender command to Civil Disorder and return to the main lobby"
+              title="Surrender your seat and return to the lobby"
             >
-              {busyAction === 'surrender-leave' ? (
-                <Spinner size={15} />
-              ) : (
-                <LogOut size={15} />
-              )}
+              {busyAction === 'surrender-leave' && <Spinner size={14} />}
               <span>
                 {busyAction === 'surrender-leave'
-                  ? 'Processing...'
-                  : 'Surrender & Leave Game'}
+                  ? 'Leaving…'
+                  : 'Surrender & Leave'}
               </span>
             </Button>
           </div>
         ) : (
           <Button
-            variant="danger"
-            onClick={handleReleaseSeat}
+            variant="danger-soft"
+            onClick={() =>
+              runAction('release', () => onReleaseSeat(game.game_id, power))
+            }
             disabled={loading}
           >
-            {busyAction === 'release' ? (
-              <Spinner size={15} />
-            ) : (
-              <LogOut size={15} />
-            )}
+            {busyAction === 'release' && <Spinner size={14} />}
             <span>
-              {busyAction === 'release' ? 'Releasing...' : 'Release Seat'}
+              {busyAction === 'release' ? 'Releasing…' : 'Release Seat'}
             </span>
           </Button>
-        )}
-
-        {/* Touch screens can't show the buttons' tooltips, so the difference is spelled out. */}
-        {isActiveMatch && (
-          <p
-            className={cx(styles.surrenderChoiceNote, 'compact-only')}
-            data-testid="surrender-choice-note"
-          >
-            Both hand your units to Civil Disorder. Spectate keeps you in the
-            room as an observer; Leave returns you to the lobby.
-          </p>
         )}
       </ModalFooter>
     </Modal>
