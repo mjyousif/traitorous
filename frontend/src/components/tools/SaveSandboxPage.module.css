@@ -1,8 +1,8 @@
 @layer components {
   .page {
     position: fixed;
-    inset: 0;
-    z-index: var(--z-modal-raised);
+    inset: 60px 0 0 0;
+    z-index: var(--z-map-overlays);
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -117,6 +117,7 @@
 
 @layer compact {
   :global([data-layout="compact"]) .page {
+    inset: 52px 0 0 0;
     padding: 14px 12px 28px;
   }
 
