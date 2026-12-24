@@ -85,7 +85,7 @@ export const SeatList: React.FC<SeatListProps> = ({
               {!seat && (
                 <Button
                   size="sm"
-                  variant={mySeat ? 'ghost' : 'primary'}
+                  variant="ghost"
                   onClick={() => onClaim(power)}
                   data-testid={`waiting-room-claim-${power}`}
                 >

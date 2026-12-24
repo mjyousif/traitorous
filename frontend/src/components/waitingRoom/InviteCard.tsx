@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, EyeOff } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, Link2 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
@@ -27,12 +27,18 @@ export const InviteCard: React.FC<InviteCardProps> = ({
   const row = (
     id: string,
     label: string,
+    icon: React.ReactNode,
     value: string,
     displayValue = value,
     extraAction?: React.ReactNode,
   ) => (
     <li className={seatStyles.row}>
-      <span className={seatStyles.country}>{label}</span>
+      <span className={seatStyles.country}>
+        <span className={styles.rowIcon} aria-hidden="true">
+          {icon}
+        </span>
+        <span>{label}</span>
+      </span>
       <span className={seatStyles.player}>
         <code className={styles.value} data-testid={`waiting-room-${id}`}>
           {displayValue}
@@ -69,12 +75,13 @@ export const InviteCard: React.FC<InviteCardProps> = ({
 
   return (
     <ul className={seatStyles.list} data-testid="waiting-room-invite-list">
-      {row('link', 'Link', link)}
+      {row('link', 'Link', <Link2 size={15} />, link)}
       {isPrivate &&
         passcode &&
         row(
           'passcode',
           'Passcode',
+          <KeyRound size={15} />,
           passcode,
           showPasscode ? passcode : '*'.repeat(passcode.length),
           <Button

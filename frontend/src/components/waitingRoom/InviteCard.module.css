@@ -1,4 +1,13 @@
 @layer components {
+  .row-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
   .value {
     overflow: hidden;
     text-overflow: ellipsis;
