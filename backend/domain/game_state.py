@@ -361,6 +361,9 @@ class MultiplayerGameSummary(BaseModel):
     # The host's seat, filled in for a viewer by `sanitize_summary_for_viewer`, since the host's
     # account id (`creator_id`) is scrubbed for everyone else.
     host_power: PowerId | None = None
+    # How many countries the match plays with, filled in by `sanitize_summary_for_viewer` from the
+    # map and `rules.inactive_powers`. None when the map pack no longer exists.
+    max_players: int | None = None
 
 
 FIRST_YEAR = 1901

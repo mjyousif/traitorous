@@ -2,6 +2,7 @@
 
 import time
 
+from domain.game_rules import GameRules
 from domain.ids import DEFAULT_MAP_ID
 from engine.topology.board import BoardTopology
 from storage import map_store
@@ -46,6 +47,12 @@ def find_topology(map_id: str) -> BoardTopology | None:
     except (map_store.MapNotFoundError, map_store.InvalidMapAssetError):
         _MISSING_SINCE[map_id] = time.monotonic()
         return None
+
+
+def seat_count(map_id: str, rules: GameRules) -> int | None:
+    """How many countries a match on `map_id` plays with, or None when its map no longer exists."""
+    topology = find_topology(map_id)
+    return len(rules.powers_in_play(topology.powers)) if topology else None
 
 
 def invalidate_topology(map_id: str) -> None:

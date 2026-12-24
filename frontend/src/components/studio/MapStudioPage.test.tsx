@@ -203,4 +203,82 @@ describe('MapStudioPage', () => {
     expect(screen.getByTestId('studio-publish-btn')).toBeEnabled();
     expect(screen.getByTestId('studio-save-btn')).toBeEnabled();
   });
+
+  it('asks before a library action discards unsaved changes', async () => {
+    const user = userEvent.setup();
+    const base = createAegeanStarterDraft();
+    const summary = (id: string, name: string) => ({
+      id,
+      name,
+      powerCount: 3,
+      provinceCount: 14,
+      scCount: 7,
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const body = String(input).endsWith('/studio/maps')
+        ? {
+            myMaps: [summary('mine', 'My Map')],
+            templates: [summary('public', 'Public Map')],
+          }
+        : { ...base, manifest: { ...base.manifest, id: 'mine' } };
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <MapStudioPage
+        authUser={null}
+        onOpenAuth={vi.fn()}
+        onPlaytestMap={vi.fn(async () => {})}
+        onHostWithMap={vi.fn()}
+        triggerToast={vi.fn()}
+      />,
+    );
+    const root = screen.getByTestId('map-studio-page');
+    const library = () => screen.queryByTestId('studio-library-modal');
+    const openLibrary = () =>
+      user.click(screen.getByTestId('studio-library-btn'));
+    const startingId = root.getAttribute('data-map-id');
+
+    // Nothing edited yet: acts at once.
+    await openLibrary();
+    await user.click(screen.getByTestId('studio-template-blank'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(library()).not.toBeInTheDocument();
+    const blankId = root.getAttribute('data-map-id');
+    expect(blankId).not.toBe(startingId);
+
+    // The new starter is unsaved, so all four actions ask, and Cancel keeps everything.
+    await openLibrary();
+    await screen.findByText('My Map');
+    for (const name of [
+      'Use Aegean Starter',
+      'Use Blank Starter',
+      'Open Draft',
+      'Clone as New Draft',
+    ]) {
+      await user.click(screen.getByRole('button', { name }));
+      const ask = screen.getByRole('alertdialog');
+      await user.click(
+        within(ask).getAllByRole('button', { name: 'Cancel' })[1],
+      );
+      expect(library()).toBeInTheDocument();
+      expect(root).toHaveAttribute('data-map-id', blankId);
+    }
+
+    // Escape closes only the confirmation.
+    await user.click(screen.getByRole('button', { name: 'Open Draft' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(library()).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes('/studio/maps/'),
+      ),
+    ).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Open Draft' }));
+    await user.click(screen.getByTestId('btn-confirm-modal-confirm'));
+    expect(library()).not.toBeInTheDocument();
+    await waitFor(() => expect(root).toHaveAttribute('data-map-id', 'mine'));
+  });
 });

@@ -202,6 +202,7 @@ export function useSandboxSession({
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not clear the foreign moves. Please try again.');
     }
   };
 
@@ -284,6 +285,11 @@ export function useSandboxSession({
       }
     } catch (e) {
       console.error(e);
+      triggerToast(
+        entering
+          ? 'Could not enter Hypothetical Mode. Please try again.'
+          : 'Could not exit Hypothetical Mode. Please try again.',
+      );
     } finally {
       setTogglingSandbox(false);
     }
@@ -379,6 +385,7 @@ export function useSandboxSession({
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not reset the scenario. Please try again.');
     }
   };
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PhaseTimer } from '../../types/diplomacy';
 import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
 
@@ -294,5 +294,64 @@ describe('TopBarTurnClock', () => {
       '5 Minutes',
     );
     expect(screen.queryByTestId('btn-timer-pause')).toBeNull();
+  });
+
+  describe('popover opened late', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const openAfter = (remaining: number, elapsed: number) => {
+      vi.useFakeTimers({
+        toFake: [
+          'setTimeout',
+          'clearTimeout',
+          'setInterval',
+          'clearInterval',
+          'performance',
+          'Date',
+        ],
+      });
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+      const onExpire = vi.fn();
+      render(
+        <TopBarTurnClock
+          {...baseProps({
+            timer: { ...runningTimer, remaining_seconds: remaining },
+            onExpire,
+          })}
+        />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(elapsed * 1000);
+      });
+      fireEvent.click(screen.getByTestId('top-bar-timer-trigger'));
+      return onExpire;
+    };
+
+    it('agrees with the button once a long clock is under a day', () => {
+      openAfter(30 * 3600, 10 * 3600);
+      expect(screen.getByTestId('top-bar-timer-trigger')).toHaveTextContent(
+        '20:00:00',
+      );
+      expect(screen.getByText(/Need more time/)).toBeTruthy();
+      expect(screen.queryByText(/left$/)).toBeNull();
+    });
+
+    it('agrees with the button on a clock over a day', () => {
+      openAfter(3 * 86400, 10 * 3600);
+      expect(screen.getByTestId('top-bar-timer-trigger')).toHaveTextContent(
+        '2d 14:00:00',
+      );
+      expect(screen.getByText('2 d 14 h left')).toBeTruthy();
+    });
+
+    it('reports the clock running out once while open', () => {
+      const onExpire = openAfter(60, 30);
+      act(() => {
+        vi.advanceTimersByTime(30_500);
+      });
+      expect(onExpire).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -3,10 +3,7 @@ import { apiFetch, readErrorDetail } from '../../../lib/api';
 import { consumePreloadedStudioLibrary } from '../../../lib/studioPreload';
 import { invalidateMapPack } from '../../../map/mapPackStore';
 import type { ArtLayerRef } from '../../../types/mapPack';
-import {
-  analyzeDraftClient,
-  syncNodeLayerFromEdges,
-} from '../../../utils/studio/planarGraph';
+import { analyzeDraftClient } from '../../../utils/studio/planarGraph';
 import {
   buildDraftFromBundle,
   createAegeanStarterDraft,
@@ -24,9 +21,8 @@ import {
   validateStudioDraft,
 } from './studioApi';
 import { buildStudioPreviewPack } from './studioPreviewPack';
+import { useStudioHistory } from './useStudioHistory';
 import { useStudioRulesLock } from './useStudioRulesLock';
-
-const MAX_HISTORY = 40;
 
 export interface UseStudioDocumentOptions {
   initialMapId?: string | null;
@@ -37,13 +33,29 @@ export function useStudioDocument({
   initialMapId,
   triggerToast,
 }: UseStudioDocumentOptions) {
-  const [draft, setDraft] = useState<StudioDraft>(() =>
-    createAegeanStarterDraft(),
-  );
-  const [undoStack, setUndoStack] = useState<StudioDraft[]>([]);
-  const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);
+  const {
+    draft,
+    setDraft,
+    commitDraft,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    openDocument,
+    dirty,
+    setDirty,
+    serverReport,
+    setServerReport,
+    endCoalesce,
+    editRef,
+    documentRef,
+  } = useStudioHistory();
   const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
-  const [dirty, setDirty] = useState(false);
+  // Set on each raster upload, for the preview's URL only. Never cleared: the
+  // browser still holds the old picture after another map is loaded.
+  const [uploadVersions, setUploadVersions] = useState<Record<string, number>>(
+    {},
+  );
   // A studio opened on an existing map (e.g. "Return to Studio" after a
   // playtest) starts on a placeholder starter draft until that map loads.
   // Mutating actions are refused meanwhile so they never save or publish the
@@ -62,9 +74,6 @@ export function useStudioDocument({
   const [saving, setSaving] = useState(false);
   const [validating, setValidating] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [serverReport, setServerReport] = useState<MapValidationReport | null>(
-    null,
-  );
   const [library, setLibrary] = useState<StudioMapListResponse>({
     myMaps: [],
     templates: [],
@@ -83,78 +92,15 @@ export function useStudioDocument({
     library,
     useCallback(
       (forked: StudioDraft) => {
-        setDraft(forked);
-        setUndoStack([]);
-        setRedoStack([]);
+        openDocument(forked);
         setDirty(true);
-        setServerReport(null);
         triggerToast?.(
           `Forked as '${forked.manifest.name}' (${forked.manifest.id}).`,
         );
       },
-      [triggerToast],
+      [openDocument, setDirty, triggerToast],
     ),
   );
-
-  const commitDraft = useCallback(
-    (
-      updater: (prev: StudioDraft) => StudioDraft,
-      options: { recordUndo?: boolean; syncEdges?: boolean } = {},
-    ) => {
-      const { recordUndo = true, syncEdges = false } = options;
-      setDraft((prev) => {
-        if (recordUndo) {
-          setUndoStack((stack) => [...stack.slice(-(MAX_HISTORY - 1)), prev]);
-          setRedoStack([]);
-        }
-        const next = updater(prev);
-        if (syncEdges) {
-          return {
-            ...next,
-            nodes: {
-              ...next.nodes,
-              provinces: syncNodeLayerFromEdges(
-                next.nodes.provinces,
-                next.edges,
-              ),
-            },
-          };
-        }
-        return next;
-      });
-      setDirty(true);
-      setServerReport(null);
-    },
-    [],
-  );
-
-  const undo = useCallback(() => {
-    setUndoStack((stack) => {
-      if (stack.length === 0) return stack;
-      const previous = stack[stack.length - 1];
-      setDraft((current) => {
-        setRedoStack((r) => [current, ...r.slice(0, MAX_HISTORY - 1)]);
-        return previous;
-      });
-      setDirty(true);
-      setServerReport(null);
-      return stack.slice(0, -1);
-    });
-  }, []);
-
-  const redo = useCallback(() => {
-    setRedoStack((stack) => {
-      if (stack.length === 0) return stack;
-      const [next, ...rest] = stack;
-      setDraft((current) => {
-        setUndoStack((u) => [...u.slice(-(MAX_HISTORY - 1)), current]);
-        return next;
-      });
-      setDirty(true);
-      setServerReport(null);
-      return rest;
-    });
-  }, []);
 
   const fetchLibrary = useCallback(async () => {
     setLoadingLibrary(true);
@@ -196,12 +142,9 @@ export function useStudioDocument({
           detail,
           cloneId ? { cloneAsId: cloneId } : {},
         );
-        setDraft(loaded);
+        openDocument(loaded);
         syncBaselineFromDraft(loaded);
-        setUndoStack([]);
-        setRedoStack([]);
         setDirty(cloneAsNew);
-        setServerReport(null);
         setInlineSvgs({});
         triggerToast?.(
           cloneAsNew
@@ -216,7 +159,13 @@ export function useStudioDocument({
         setLoadingMap(false);
       }
     },
-    [setLoadingMap, syncBaselineFromDraft, triggerToast],
+    [
+      openDocument,
+      setDirty,
+      setLoadingMap,
+      syncBaselineFromDraft,
+      triggerToast,
+    ],
   );
 
   useEffect(() => {
@@ -231,24 +180,21 @@ export function useStudioDocument({
 
   const startTemplate = useCallback(
     (kind: 'blank' | 'aegean') => {
-      setDraft(
+      openDocument(
         kind === 'blank'
           ? createBlankStarterDraft()
           : createAegeanStarterDraft(),
       );
       clearBaseline();
-      setUndoStack([]);
-      setRedoStack([]);
       setInlineSvgs({});
       setDirty(true);
-      setServerReport(null);
       triggerToast?.(
         kind === 'blank'
           ? 'Started a blank 2-power map.'
           : 'Loaded the Aegean 3-power starter.',
       );
     },
-    [clearBaseline, triggerToast],
+    [clearBaseline, openDocument, setDirty, triggerToast],
   );
 
   const saveDraft = useCallback(
@@ -261,12 +207,27 @@ export function useStudioDocument({
         );
         return null;
       }
+      endCoalesce();
       setSaving(true);
+      const sentEdit = editRef.current;
+      const sentDocument = documentRef.current;
       try {
         const updatedDraft = await persistStudioDraft(target);
-        setDraft(updatedDraft);
-        syncBaselineFromDraft(updatedDraft);
-        setDirty(false);
+        // Another map opened meanwhile is left alone.
+        if (documentRef.current === sentDocument) {
+          if (editRef.current === sentEdit) {
+            setDraft(updatedDraft);
+            setDirty(false);
+          } else {
+            // Keep the newer edits, still unsaved; take only what the save set.
+            setDraft((current) => ({
+              ...current,
+              meta: updatedDraft.meta,
+              isNewUnsaved: false,
+            }));
+          }
+          syncBaselineFromDraft(updatedDraft);
+        }
         void fetchLibrary();
         triggerToast?.(`Saved '${updatedDraft.manifest.name}'.`);
         return updatedDraft;
@@ -281,6 +242,7 @@ export function useStudioDocument({
     },
     [
       draft,
+      endCoalesce,
       fetchLibrary,
       isBlockedByLock,
       refuseWhileLoading,
@@ -310,6 +272,7 @@ export function useStudioDocument({
     if (refuseWhileLoading()) return;
     setPublishing(true);
     try {
+      const sentDocument = documentRef.current;
       const ensured = dirty || draft.isNewUnsaved ? await saveDraft() : draft;
       if (!ensured) return;
       const res = await apiFetch(
@@ -322,8 +285,13 @@ export function useStudioDocument({
         return;
       }
       const data = await res.json();
-      setDraft((prev) => ({ ...prev, meta: { ...prev.meta, isPublic: true } }));
-      setServerReport(data.report);
+      if (documentRef.current === sentDocument) {
+        setDraft((prev) => ({
+          ...prev,
+          meta: { ...prev.meta, isPublic: true },
+        }));
+        setServerReport(data.report);
+      }
       invalidateMapPack(ensured.manifest.id);
       void fetchLibrary();
       triggerToast?.(`Published '${ensured.manifest.name}' to the Lobby!`);
@@ -406,8 +374,10 @@ export function useStudioDocument({
       fileOrSvg: File | { svgText: string; name?: string },
     ): Promise<ArtLayerRef | null> => {
       if (refuseWhileLoading()) return null;
+      const sentDocument = documentRef.current;
       const ensured = draft.isNewUnsaved ? await saveDraft() : draft;
-      if (!ensured) return null;
+      // Do not put this file on a map opened while the first save ran.
+      if (!ensured || documentRef.current !== sentDocument) return null;
       try {
         const { ref, inlineSvgText, rawPath } = await uploadStudioArt(
           ensured.manifest.id,
@@ -420,6 +390,8 @@ export function useStudioDocument({
             [ref.asset]: inlineSvgText,
             [rawPath]: inlineSvgText,
           }));
+        } else {
+          setUploadVersions((prev) => ({ ...prev, [ref.asset]: Date.now() }));
         }
         return ref;
       } catch (err) {
@@ -434,8 +406,8 @@ export function useStudioDocument({
 
   const clientReport = useMemo(() => analyzeDraftClient(draft), [draft]);
   const liveMapPack = useMemo(
-    () => buildStudioPreviewPack(draft, inlineSvgs),
-    [draft, inlineSvgs],
+    () => buildStudioPreviewPack(draft, inlineSvgs, uploadVersions),
+    [draft, inlineSvgs, uploadVersions],
   );
 
   return {
@@ -443,8 +415,8 @@ export function useStudioDocument({
     commitDraft,
     undo,
     redo,
-    canUndo: undoStack.length > 0,
-    canRedo: redoStack.length > 0,
+    canUndo,
+    canRedo,
     dirty,
     rulesChanged,
     loadingMap,

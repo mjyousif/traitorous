@@ -10,13 +10,18 @@ import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { ART_UPLOADS_OFF_NOTE } from './artUploadsNote';
+import { NumberInput } from './NumberInput';
 import styles from './StudioInspector.module.css';
 
 export interface ArtInspectorProps {
   draft: StudioDraft;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
   onUploadArtFile: (
     assetPath: string,
@@ -47,20 +52,24 @@ export function ArtInspector({
   const updateLayerRef = (
     slot: 'background' | 'foreground' | 'defs',
     ref: ArtLayerRef | undefined,
+    coalesceKey?: string,
   ) => {
-    onCommitDraft((prev) => ({
-      ...prev,
-      manifest: {
-        ...prev.manifest,
-        layers: {
-          ...prev.manifest.layers,
-          art: {
-            ...prev.manifest.layers.art,
-            [slot]: ref,
+    onCommitDraft(
+      (prev) => ({
+        ...prev,
+        manifest: {
+          ...prev.manifest,
+          layers: {
+            ...prev.manifest.layers,
+            art: {
+              ...prev.manifest.layers.art,
+              [slot]: ref,
+            },
           },
         },
-      },
-    }));
+      }),
+      { coalesceKey },
+    );
   };
 
   const handleUpload = async (
@@ -120,27 +129,27 @@ export function ArtInspector({
           <div className={styles.row2}>
             <div className={fieldStyles.field}>
               <label>Offset X</label>
-              <input
-                type="number"
+              <NumberInput
                 value={ref.offsetX ?? 0}
-                onChange={(e) =>
-                  updateLayerRef(slot, {
-                    ...ref,
-                    offsetX: Number(e.target.value) || 0,
-                  })
+                onCommit={(offsetX) =>
+                  updateLayerRef(
+                    slot,
+                    { ...ref, offsetX },
+                    `art-${slot}-offsetX`,
+                  )
                 }
               />
             </div>
             <div className={fieldStyles.field}>
               <label>Offset Y</label>
-              <input
-                type="number"
+              <NumberInput
                 value={ref.offsetY ?? 0}
-                onChange={(e) =>
-                  updateLayerRef(slot, {
-                    ...ref,
-                    offsetY: Number(e.target.value) || 0,
-                  })
+                onCommit={(offsetY) =>
+                  updateLayerRef(
+                    slot,
+                    { ...ref, offsetY },
+                    `art-${slot}-offsetY`,
+                  )
                 }
               />
             </div>
@@ -158,10 +167,11 @@ export function ArtInspector({
               step={0.02}
               value={ref.scale ?? 1}
               onChange={(e) =>
-                updateLayerRef(slot, {
-                  ...ref,
-                  scale: Number(e.target.value),
-                })
+                updateLayerRef(
+                  slot,
+                  { ...ref, scale: Number(e.target.value) },
+                  `art-${slot}-scale`,
+                )
               }
             />
           </div>
@@ -178,10 +188,11 @@ export function ArtInspector({
               step={0.05}
               value={ref.opacity ?? 1}
               onChange={(e) =>
-                updateLayerRef(slot, {
-                  ...ref,
-                  opacity: Number(e.target.value),
-                })
+                updateLayerRef(
+                  slot,
+                  { ...ref, opacity: Number(e.target.value) },
+                  `art-${slot}-opacity`,
+                )
               }
             />
           </div>

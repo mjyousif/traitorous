@@ -527,6 +527,35 @@ describe('useMapInteraction in a movement phase', () => {
     expect(r().selectedUnitId).toBeNull();
   });
 
+  it('drops a half-finished order when the selection changes outside the map', () => {
+    const t = setup({ units: [F_MAO, A_PAR] });
+    const selectOutsideMap = (id: string) =>
+      act(() => t.r().setSelectedUnitId(id));
+
+    t.clickUnit(F_MAO);
+    t.clickProvince('SPA');
+    expect(t.r().interaction.pendingCoastChoice?.target).toBe('SPA');
+    selectOutsideMap(A_PAR.id);
+    expect(t.r().interaction.pendingCoastChoice).toBeNull();
+
+    act(() => t.r().interaction.chooseSupport());
+    selectOutsideMap(F_MAO.id);
+    expect(t.r().interaction.interactionMode).toBe('MOVE');
+
+    act(() => t.r().interaction.chooseConvoy());
+    selectOutsideMap(A_PAR.id);
+    expect(t.r().interaction.interactionMode).toBe('MOVE');
+
+    selectOutsideMap(F_MAO.id);
+    act(() => t.r().interaction.chooseSupport());
+    t.clickUnit(A_PAR);
+    expect(t.r().interaction.interactionMode).toBe('SUPPORT_PICK_TARGET');
+    selectOutsideMap(A_PAR.id);
+    expect(t.r().interaction.interactionMode).toBe('MOVE');
+    expect(t.r().interaction.pendingAuxOrigin).toBeNull();
+    expect(t.onUpdateOrder).not.toHaveBeenCalled();
+  });
+
   it('ignores the click that ends a drag', () => {
     const { r, clickUnit, clickProvince, dragMovedRef } = setup({
       units: [A_PAR],

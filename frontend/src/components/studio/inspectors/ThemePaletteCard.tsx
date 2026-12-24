@@ -5,7 +5,11 @@ export interface ThemePaletteCardProps {
   draft: StudioDraft;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
 }
 
@@ -25,13 +29,16 @@ export function ThemePaletteCard({
           className={styles.colorInput}
           value={theme.voidFill ?? '#2c2926'}
           onChange={(e) =>
-            onCommitDraft((prev) => ({
-              ...prev,
-              style: {
-                ...prev.style,
-                theme: { ...prev.style.theme, voidFill: e.target.value },
-              },
-            }))
+            onCommitDraft(
+              (prev) => ({
+                ...prev,
+                style: {
+                  ...prev.style,
+                  theme: { ...prev.style.theme, voidFill: e.target.value },
+                },
+              }),
+              { coalesceKey: 'theme-void' },
+            )
           }
         />
       </div>
@@ -43,13 +50,16 @@ export function ThemePaletteCard({
           className={styles.colorInput}
           value={theme.seaFill}
           onChange={(e) =>
-            onCommitDraft((prev) => ({
-              ...prev,
-              style: {
-                ...prev.style,
-                theme: { ...prev.style.theme, seaFill: e.target.value },
-              },
-            }))
+            onCommitDraft(
+              (prev) => ({
+                ...prev,
+                style: {
+                  ...prev.style,
+                  theme: { ...prev.style.theme, seaFill: e.target.value },
+                },
+              }),
+              { coalesceKey: 'theme-sea' },
+            )
           }
         />
       </div>
@@ -61,17 +71,20 @@ export function ThemePaletteCard({
           className={styles.colorInput}
           value={theme.neutralFill}
           onChange={(e) =>
-            onCommitDraft((prev) => ({
-              ...prev,
-              style: {
-                ...prev.style,
-                theme: {
-                  ...prev.style.theme,
-                  neutralFill: e.target.value,
-                  parchment: e.target.value,
+            onCommitDraft(
+              (prev) => ({
+                ...prev,
+                style: {
+                  ...prev.style,
+                  theme: {
+                    ...prev.style.theme,
+                    neutralFill: e.target.value,
+                    parchment: e.target.value,
+                  },
                 },
-              },
-            }))
+              }),
+              { coalesceKey: 'theme-neutral' },
+            )
           }
         />
       </div>
@@ -83,13 +96,16 @@ export function ThemePaletteCard({
           className={styles.colorInput}
           value={theme.borderColor ?? '#2f2a24'}
           onChange={(e) =>
-            onCommitDraft((prev) => ({
-              ...prev,
-              style: {
-                ...prev.style,
-                theme: { ...prev.style.theme, borderColor: e.target.value },
-              },
-            }))
+            onCommitDraft(
+              (prev) => ({
+                ...prev,
+                style: {
+                  ...prev.style,
+                  theme: { ...prev.style.theme, borderColor: e.target.value },
+                },
+              }),
+              { coalesceKey: 'theme-border' },
+            )
           }
         />
       </div>
@@ -105,16 +121,19 @@ export function ThemePaletteCard({
           step={0.05}
           value={theme.defaultFillOpacity}
           onChange={(e) =>
-            onCommitDraft((prev) => ({
-              ...prev,
-              style: {
-                ...prev.style,
-                theme: {
-                  ...prev.style.theme,
-                  defaultFillOpacity: Number(e.target.value),
+            onCommitDraft(
+              (prev) => ({
+                ...prev,
+                style: {
+                  ...prev.style,
+                  theme: {
+                    ...prev.style.theme,
+                    defaultFillOpacity: Number(e.target.value),
+                  },
                 },
-              },
-            }))
+              }),
+              { coalesceKey: 'theme-fill-opacity' },
+            )
           }
         />
       </div>

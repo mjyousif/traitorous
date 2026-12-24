@@ -106,6 +106,7 @@
 @layer compact {
   :global([data-layout="compact"]) .bar {
     gap: 6px;
+    margin-bottom: 8px;
     padding: 8px 10px;
   }
 

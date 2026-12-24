@@ -13,7 +13,7 @@ from domain.game_state import GameState
 from domain.orders import OrderType, SimulationResult
 from domain.stats import OpeningPlayed, ProvinceHeat
 from engine.adjudicator.translator import order_to_diplomacy_str
-from engine.openings_index import canonical_orders, opening_names
+from engine.openings_index import canonical_orders, opening_book, opening_names
 from engine.topology.board import BoardTopology
 
 BOUNCES, CAPTURES, DISLODGEMENTS = 0, 1, 2
@@ -119,9 +119,10 @@ class GameFactsCollector:
         """Each power's first-turn orders and the book openings they follow."""
         if not self._saw_opening:
             return {}
+        book = opening_book(map_id)
         return {
             p: OpeningPlayed(
-                orders=f.opening_orders, names=opening_names(map_id, p, f.opening_orders)
+                orders=f.opening_orders, names=opening_names(book, p, f.opening_orders)
             )
             for p, f in self.facts.items()
         }

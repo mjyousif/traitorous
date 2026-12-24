@@ -38,7 +38,7 @@ export function buildStageAiPrompt(
       return [
         `Generate a Cartographic Theme & Marker \`style.json\` for "${draft.manifest.name}".`,
         `Powers: ${powerIds}. Provinces: ${provIds}.`,
-        'Return JSON matching `{"theme": {"parchment": "#efd3b0", "seaFill": "#9ec5d6", "borderColor": "#2f2a24", ...}, "typography": {...}, "powers": {...}, "provinces": {"PRO": {"unit": [x, y], "star": [x, y], "label": {"x": x, "y": y, "angle": 0, "size": 12}}}, "coastTags": []}`.',
+        'Return JSON matching `{"theme": {"parchment": "#efd3b0", "seaFill": "#9ec5d6", "borderColor": "#2f2a24", ...}, "typography": {...}, "powers": {...}, "provinces": {"PRO": {"unit": [x, y], "star": [x, y], "name": {"x": x, "y": y, "angle": 0, "size": 12}}}, "coastTags": []}`.',
       ].join('\n');
     case 'nations':
       return [

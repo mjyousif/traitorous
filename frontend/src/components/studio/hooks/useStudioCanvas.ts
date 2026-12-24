@@ -65,6 +65,27 @@ export function useStudioCanvas({
   const [edgeSourceId, setEdgeSourceId] = useState<string | null>(null);
   const [pointerSvg, setPointerSvg] = useState<Point | null>(null);
   const [crossingFlashIds, setCrossingFlashIds] = useState<string[]>([]);
+  // Whether the drag in progress has recorded its one undo step.
+  const dragRecordedRef = useRef(false);
+
+  const startDrag = useCallback((next: DragTarget | null) => {
+    dragRecordedRef.current = false;
+    setDrag(next);
+  }, []);
+
+  // The first move that changes the draft records the state before the drag.
+  const commitDrag = useCallback(
+    (updater: (prev: StudioDraft) => StudioDraft) => {
+      if (dragRecordedRef.current) {
+        onCommitDraft(updater, { recordUndo: false });
+        return;
+      }
+      if (JSON.stringify(updater(draft)) === JSON.stringify(draft)) return;
+      dragRecordedRef.current = true;
+      onCommitDraft(updater);
+    },
+    [draft, onCommitDraft],
+  );
 
   useEffect(() => {
     setEdgeSourceId(null);
@@ -123,7 +144,7 @@ export function useStudioCanvas({
       setZoom((prev) => {
         const next = Math.max(
           0.4,
-          Math.min(4, Number((prev + delta).toFixed(2))),
+          Math.min(4, Number((prev + delta).toFixed(4))),
         );
         setPan((p) => {
           const clamped = clampCamera({ x: p.x, y: p.y, zoom: next }, bounds);
@@ -258,7 +279,7 @@ export function useStudioCanvas({
       onSelectProvince(provinceId);
       if (stage === 'nodes' && tool === 'select') {
         const origin = draft.nodePositions[provinceId] ?? { x: 0, y: 0 };
-        setDrag({ kind: 'node', provinceId, origin });
+        startDrag({ kind: 'node', provinceId, origin });
       }
     },
     [
@@ -268,6 +289,7 @@ export function useStudioCanvas({
       onSelectProvince,
       removeProvince,
       stage,
+      startDrag,
       tool,
     ],
   );
@@ -303,62 +325,51 @@ export function useStudioCanvas({
       }
 
       if (drag.kind === 'node') {
-        onCommitDraft(
-          (prev) => ({
-            ...prev,
-            nodePositions: { ...prev.nodePositions, [drag.provinceId]: pt },
-          }),
-          { recordUndo: false },
-        );
+        commitDrag((prev) => ({
+          ...prev,
+          nodePositions: { ...prev.nodePositions, [drag.provinceId]: pt },
+        }));
         return;
       }
 
       if (drag.kind === 'vertex' && vertexEditMode) {
         const oldPt = drag.current;
         setDrag({ kind: 'vertex', origin: drag.origin, current: pt });
-        onCommitDraft(
-          (prev) => ({
-            ...prev,
-            geometry: moveSharedPolygonVertex(prev.geometry, oldPt, pt, 3),
-          }),
-          { recordUndo: false },
-        );
+        commitDrag((prev) => ({
+          ...prev,
+          geometry: moveSharedPolygonVertex(prev.geometry, oldPt, pt, 3),
+        }));
         return;
       }
 
       if (drag.kind === 'marker') {
-        onCommitDraft(
-          (prev) =>
-            applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
-          { recordUndo: false },
+        commitDrag((prev) =>
+          applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
         );
         return;
       }
 
       if (drag.kind === 'coast-marker') {
-        onCommitDraft(
-          (prev) => {
-            const pStyle = prev.style.provinces[drag.provinceId];
-            if (!pStyle) return prev;
-            return {
-              ...prev,
-              style: {
-                ...prev.style,
-                provinces: {
-                  ...prev.style.provinces,
-                  [drag.provinceId]: {
-                    ...pStyle,
-                    coasts: {
-                      ...(pStyle.coasts ?? {}),
-                      [drag.coast]: [pt.x, pt.y],
-                    },
+        commitDrag((prev) => {
+          const pStyle = prev.style.provinces[drag.provinceId];
+          if (!pStyle) return prev;
+          return {
+            ...prev,
+            style: {
+              ...prev.style,
+              provinces: {
+                ...prev.style.provinces,
+                [drag.provinceId]: {
+                  ...pStyle,
+                  coasts: {
+                    ...(pStyle.coasts ?? {}),
+                    [drag.coast]: [pt.x, pt.y],
                   },
                 },
               },
-            };
-          },
-          { recordUndo: false },
-        );
+            },
+          };
+        });
         return;
       }
 
@@ -367,33 +378,30 @@ export function useStudioCanvas({
           (Math.atan2(pt.y - drag.center.y, pt.x - drag.center.x) * 180) /
             Math.PI,
         );
-        onCommitDraft(
-          (prev) => {
-            const pStyle = prev.style.provinces[drag.provinceId];
-            if (!pStyle?.name) return prev;
-            return {
-              ...prev,
-              style: {
-                ...prev.style,
-                provinces: {
-                  ...prev.style.provinces,
-                  [drag.provinceId]: {
-                    ...pStyle,
-                    name: { ...pStyle.name, angle },
-                  },
+        commitDrag((prev) => {
+          const pStyle = prev.style.provinces[drag.provinceId];
+          if (!pStyle?.name) return prev;
+          return {
+            ...prev,
+            style: {
+              ...prev.style,
+              provinces: {
+                ...prev.style.provinces,
+                [drag.provinceId]: {
+                  ...pStyle,
+                  name: { ...pStyle.name, angle },
                 },
               },
-            };
-          },
-          { recordUndo: false },
-        );
+            },
+          };
+        });
       }
     },
     [
       clientToSvg,
       drag,
       draft.manifest.viewBox,
-      onCommitDraft,
+      commitDrag,
       vertexEditMode,
       zoom,
     ],
@@ -429,7 +437,7 @@ export function useStudioCanvas({
     edgeSourceId,
     pointerSvg,
     crossingFlashIds,
-    setDrag,
+    setDrag: startDrag,
     zoomBy,
     fitView,
     removeProvince,

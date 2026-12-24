@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PasscodeRequest } from '../hooks/useGameRoute';
+import { useLobbyScroll } from '../hooks/useLobbyScroll';
 import { getPowerMeta } from '../map/mapPackStore';
 import type {
   AuthUser,
@@ -113,6 +114,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   const [enteringGameId, setEnteringGameId] = useState<string | null>(null);
   const viewAllGames = uiSpacing === 'compact';
+  const scroll = useLobbyScroll(activeTab);
   const join = useJoinWithCodeForm({
     user,
     onOpenAuth,
@@ -189,6 +191,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div
+      {...scroll}
       className={styles.lobbyContainer}
       data-empty-games={emptyGamesView ? 'true' : undefined}
     >

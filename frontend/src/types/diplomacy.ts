@@ -315,6 +315,8 @@ export interface MultiplayerGameSummary {
   viewer_banned?: boolean;
   /** The host's seat, since the host's account id is not sent to other players. */
   host_power?: Power | null;
+  /** How many countries the match plays with. Missing from older servers. */
+  max_players?: number | null;
 }
 
 export interface PreviewUnit {

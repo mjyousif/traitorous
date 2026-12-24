@@ -22,7 +22,11 @@ export interface NationsInspectorProps {
   clientReport?: MapValidationReport;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
   onUploadArtFile: (
     assetPath: string,
@@ -153,10 +157,13 @@ export function NationsInspector({
             id="studio-map-name"
             value={draft.manifest.name}
             onChange={(e) =>
-              onCommitDraft((prev) => ({
-                ...prev,
-                manifest: { ...prev.manifest, name: e.target.value },
-              }))
+              onCommitDraft(
+                (prev) => ({
+                  ...prev,
+                  manifest: { ...prev.manifest, name: e.target.value },
+                }),
+                { coalesceKey: 'map-name' },
+              )
             }
           />
         </div>
@@ -284,21 +291,24 @@ export function NationsInspector({
                 <input
                   value={activePower.name}
                   onChange={(e) =>
-                    onCommitDraft((prev) => ({
-                      ...prev,
-                      nodes: {
-                        ...prev.nodes,
-                        powers: prev.nodes.powers.map((p) =>
-                          p.id === activePower.id
-                            ? {
-                                ...p,
-                                name: e.target.value,
-                                shortName: e.target.value,
-                              }
-                            : p,
-                        ),
-                      },
-                    }))
+                    onCommitDraft(
+                      (prev) => ({
+                        ...prev,
+                        nodes: {
+                          ...prev.nodes,
+                          powers: prev.nodes.powers.map((p) =>
+                            p.id === activePower.id
+                              ? {
+                                  ...p,
+                                  name: e.target.value,
+                                  shortName: e.target.value,
+                                }
+                              : p,
+                          ),
+                        },
+                      }),
+                      { coalesceKey: `power-${activePower.id}-name` },
+                    )
                   }
                 />
               </div>
@@ -307,17 +317,20 @@ export function NationsInspector({
                 <input
                   value={activePower.adjective}
                   onChange={(e) =>
-                    onCommitDraft((prev) => ({
-                      ...prev,
-                      nodes: {
-                        ...prev.nodes,
-                        powers: prev.nodes.powers.map((p) =>
-                          p.id === activePower.id
-                            ? { ...p, adjective: e.target.value }
-                            : p,
-                        ),
-                      },
-                    }))
+                    onCommitDraft(
+                      (prev) => ({
+                        ...prev,
+                        nodes: {
+                          ...prev.nodes,
+                          powers: prev.nodes.powers.map((p) =>
+                            p.id === activePower.id
+                              ? { ...p, adjective: e.target.value }
+                              : p,
+                          ),
+                        },
+                      }),
+                      { coalesceKey: `power-${activePower.id}-adjective` },
+                    )
                   }
                 />
               </div>
@@ -340,19 +353,22 @@ export function NationsInspector({
                   className={styles.colorInput}
                   value={activeStyle.color}
                   onChange={(e) =>
-                    onCommitDraft((prev) => ({
-                      ...prev,
-                      style: {
-                        ...prev.style,
-                        powers: {
-                          ...prev.style.powers,
-                          [activePower.id]: {
-                            ...activeStyle,
-                            color: e.target.value,
+                    onCommitDraft(
+                      (prev) => ({
+                        ...prev,
+                        style: {
+                          ...prev.style,
+                          powers: {
+                            ...prev.style.powers,
+                            [activePower.id]: {
+                              ...activeStyle,
+                              color: e.target.value,
+                            },
                           },
                         },
-                      },
-                    }))
+                      }),
+                      { coalesceKey: `power-${activePower.id}-color` },
+                    )
                   }
                 />
               </label>
@@ -363,19 +379,22 @@ export function NationsInspector({
                   className={styles.colorInput}
                   value={activeStyle.fillColor}
                   onChange={(e) =>
-                    onCommitDraft((prev) => ({
-                      ...prev,
-                      style: {
-                        ...prev.style,
-                        powers: {
-                          ...prev.style.powers,
-                          [activePower.id]: {
-                            ...activeStyle,
-                            fillColor: e.target.value,
+                    onCommitDraft(
+                      (prev) => ({
+                        ...prev,
+                        style: {
+                          ...prev.style,
+                          powers: {
+                            ...prev.style.powers,
+                            [activePower.id]: {
+                              ...activeStyle,
+                              fillColor: e.target.value,
+                            },
                           },
                         },
-                      },
-                    }))
+                      }),
+                      { coalesceKey: `power-${activePower.id}-fill` },
+                    )
                   }
                 />
               </label>
@@ -386,19 +405,22 @@ export function NationsInspector({
                   className={styles.colorInput}
                   value={activeStyle.borderColor}
                   onChange={(e) =>
-                    onCommitDraft((prev) => ({
-                      ...prev,
-                      style: {
-                        ...prev.style,
-                        powers: {
-                          ...prev.style.powers,
-                          [activePower.id]: {
-                            ...activeStyle,
-                            borderColor: e.target.value,
+                    onCommitDraft(
+                      (prev) => ({
+                        ...prev,
+                        style: {
+                          ...prev.style,
+                          powers: {
+                            ...prev.style.powers,
+                            [activePower.id]: {
+                              ...activeStyle,
+                              borderColor: e.target.value,
+                            },
                           },
                         },
-                      },
-                    }))
+                      }),
+                      { coalesceKey: `power-${activePower.id}-border` },
+                    )
                   }
                 />
               </label>
