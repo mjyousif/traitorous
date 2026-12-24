@@ -205,7 +205,9 @@ export async function fetchMapPack(
       fgArt,
       lightArt,
       bordersArt,
-      snowArt,
+      snowSpringArt,
+      snowFallArt,
+      snowWinterArt,
       preloadedFlagEntries,
     ] = await Promise.all([
       fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes), mapId),
@@ -226,7 +228,9 @@ export async function fetchMapPack(
       loadArtAsset(mapId, art.foreground, version, true),
       loadArtAsset(mapId, art.light, version),
       loadArtAsset(mapId, art.borders, version),
-      loadArtAsset(mapId, art.snow, version),
+      loadArtAsset(mapId, art.snowSpring, version),
+      loadArtAsset(mapId, art.snowFall, version),
+      loadArtAsset(mapId, art.snowWinter, version),
       hasManifestFlags
         ? Promise.all(
             Object.entries(manifestFlags).map(async ([pwr, ref]) => {
@@ -274,7 +278,9 @@ export async function fetchMapPack(
           foreground: fgArt,
           light: lightArt,
           borders: bordersArt,
-          snow: snowArt,
+          snowSpring: snowSpringArt,
+          snowFall: snowFallArt,
+          snowWinter: snowWinterArt,
         },
         flags,
         openings,

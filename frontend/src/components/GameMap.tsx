@@ -119,7 +119,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
     const painted = useLandPaint(
       provinces,
       displayOwnership,
-      isAdjustmentPhase,
+      isAdjustmentPhase ? 'Winter' : (props.season ?? 'Spring'),
     );
     const closeUps = useCloseUps(painted, squaresInView);
 

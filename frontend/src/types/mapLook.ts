@@ -56,7 +56,7 @@ export interface LandPaintDef {
   /** The shadow of the groove two powers' border is laid in; absent leaves it out. */
   grooveInk?: string | null;
   grooveOpacity?: number;
-  /** Winter snow, laid where the look's `snow` art says; absent keeps winter like the rest. */
+  /** Snow, laid where the look's `snow*` art for the season says; absent leaves it out. */
   snowInk?: string | null;
   snowOpacity?: number;
 }

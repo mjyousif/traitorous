@@ -41,8 +41,10 @@ export interface MapArtLayers {
   light?: ArtLayerRef;
   /** Borders between land provinces, inked by who holds each side (`theme.landBorders`). */
   borders?: ArtLayerRef;
-  /** Where snow lies in winter, as an image's transparency (`theme.landPaint`). */
-  snow?: ArtLayerRef;
+  /** Where snow lies in each season, as an image's transparency (`theme.landPaint`). */
+  snowSpring?: ArtLayerRef;
+  snowFall?: ArtLayerRef;
+  snowWinter?: ArtLayerRef;
 }
 
 export interface MapLayerRefs {
@@ -357,7 +359,9 @@ export interface LoadedMapPack {
     foreground?: LoadedArtAsset;
     light?: LoadedArtAsset;
     borders?: LoadedArtAsset;
-    snow?: LoadedArtAsset;
+    snowSpring?: LoadedArtAsset;
+    snowFall?: LoadedArtAsset;
+    snowWinter?: LoadedArtAsset;
   };
   flags: Record<Power, LoadedFlagAsset>;
   openings: Opening[];

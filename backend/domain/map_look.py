@@ -52,7 +52,7 @@ class LandPaintDef(CamelModel):
     # The shadow of the groove two powers' border is laid in. None leaves it out.
     groove_ink: str | None = None
     groove_opacity: float = Field(default=0.3, gt=0, le=1)
-    # Winter snow, laid where the look's `snow` art says. None keeps winter like any other season.
+    # Snow, laid where the look's `snow_*` art for the season says. None leaves it out.
     snow_ink: str | None = None
     snow_opacity: float = Field(default=0.8, gt=0, le=1)
 

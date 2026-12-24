@@ -19,7 +19,7 @@ export interface LandPainting {
   background: string;
   /** The light on the land, laid over the colours in hard light. */
   light: string;
-  /** Where snow lies, as an image's transparency, or null outside winter. */
+  /** Where snow lies, as an image's transparency, or null for none. */
   snow: string | null;
   bounds: MapViewBox;
   /** Every power's land, and the land nobody holds. */
@@ -147,7 +147,7 @@ const overlap = (a: MapViewBox, b: MapViewBox) =>
 
 /**
  * Paints the board as opaque pictures: every power's colour, deepening along the edge of its
- * land, its name, the winter's snow, and the light over all of it, on the still picture of the sea.
+ * land, its name, the season's snow, and the light over all of it, on the still picture of the sea.
  *
  * Doing this once when land changes hands costs less than blending colours over the terrain on
  * every frame of a zoom, and lets the light work on the colours themselves.

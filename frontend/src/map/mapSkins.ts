@@ -46,7 +46,9 @@ export function applySkinArt(
     foreground: skin.art.foreground ?? base.foreground,
     light: skin.art.light ?? base.light,
     borders: skin.art.borders ?? base.borders,
-    snow: skin.art.snow ?? base.snow,
+    snowSpring: skin.art.snowSpring ?? base.snowSpring,
+    snowFall: skin.art.snowFall ?? base.snowFall,
+    snowWinter: skin.art.snowWinter ?? base.snowWinter,
   };
 }
 

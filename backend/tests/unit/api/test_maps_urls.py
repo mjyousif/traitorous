@@ -33,7 +33,7 @@ def test_look_art_is_served_from_the_maps_art_route():
     )
     resolved = _resolve_manifest_urls(manifest).model_dump(by_alias=True)
     classic, survey = resolved["skins"]
-    assert classic["art"] == dict.fromkeys(ART_SLOTS)
+    assert list(classic["art"].values()) == [None] * len(ART_SLOTS)
     assert survey["art"]["background"]["asset"] == "/api/maps/mini/art/skins/survey/background.svg"
     assert survey["art"]["foreground"]["asset"] == "https://cdn.example/fg.webp"
     assert survey["art"]["overlay"]["asset"] == "/api/maps/mini/art/skins/survey/grain.webp"

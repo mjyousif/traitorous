@@ -52,22 +52,22 @@ const NONE = { shown: null, next: null };
 
 /**
  * The look's painted land (`theme.landPaint`) for the owners on the board, painted again in the
- * background when land changes hands or winter comes or goes. `shown` is null until the first picture is ready, for a
- * look without painted land, and where the browser cannot paint: the provinces then draw their
- * owners as plain tints.
+ * background when land changes hands or the season's snow does. `shown` is null until the first
+ * picture is ready, for a look without painted land, and where the browser cannot paint: the
+ * provinces then draw their owners as plain tints.
  */
 export function useLandPaint(
   provinces: Record<string, ProvinceInfo>,
   ownership: Record<string, Power>,
-  winter = false,
+  season: string,
 ): LandPaintState {
   const pack = useMapPack();
   const { activeSkin, art, manifest } = pack;
   const background = art.background?.kind === 'image' && art.background.url;
   const { owners, key: ownersKey } = useLandOwners(provinces, ownership);
   const latest = useMemo(
-    () => describePainting(pack, provinces, owners, winter),
-    [pack, provinces, owners, winter],
+    () => describePainting(pack, provinces, owners, season),
+    [pack, provinces, owners, season],
   );
   const key = latest
     ? `${manifest.id}:${activeSkin}:${latest.background}:${latest.snow ?? ''}:${ownersKey}`

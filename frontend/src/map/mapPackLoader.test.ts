@@ -191,7 +191,7 @@ describe('fetchMapPack', () => {
           },
           foreground: { kind: 'svg', asset: 'art/fg.svg' },
           light: { kind: 'image', asset: 'art/light.webp', tileSize: 256 },
-          snow: { kind: 'image', asset: 'art/snow.webp' },
+          snowSpring: { kind: 'image', asset: 'art/snow.webp' },
         },
       },
     };
@@ -256,7 +256,7 @@ describe('fetchMapPack', () => {
       url: expect.stringMatching(/\/art\/light\.webp\?v=abc123$/),
       tileSize: 256,
     });
-    expect(pack.art.snow).toMatchObject({
+    expect(pack.art.snowSpring).toMatchObject({
       url: expect.stringMatching(/\/art\/snow\.webp\?v=abc123$/),
     });
     expect(urls.some((url) => url.includes('.webp'))).toBe(false);

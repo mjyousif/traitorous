@@ -73,7 +73,9 @@ export function loadMapPackFromDisk(
     foreground: loadDiskArt(mapDir, artRefs.foreground),
     light: loadDiskArt(mapDir, artRefs.light),
     borders: loadDiskArt(mapDir, artRefs.borders),
-    snow: loadDiskArt(mapDir, artRefs.snow),
+    snowSpring: loadDiskArt(mapDir, artRefs.snowSpring),
+    snowFall: loadDiskArt(mapDir, artRefs.snowFall),
+    snowWinter: loadDiskArt(mapDir, artRefs.snowWinter),
   };
 
   const flags = Object.fromEntries(

@@ -106,7 +106,9 @@ def test_what_a_painted_look_needs_reaches_the_browser(europe):
     served = europe[0].model_dump(by_alias=True, mode="json")
     for look in (skin for skin in served["skins"] if skin["id"].startswith("table")):
         assert look["art"]["light"]["tileSize"] == 256
-        assert look["art"]["snow"]["asset"].endswith("snow.webp")
+        for season in ("Spring", "Fall", "Winter"):
+            snow = look["art"][f"snow{season}"]["asset"]
+            assert snow.endswith(f"snow-{season.lower()}.webp")
         assert look["art"]["borders"]["asset"].endswith("borders.svg")
         assert look["style"]["theme"]["landPaint"]["snowInk"]
 

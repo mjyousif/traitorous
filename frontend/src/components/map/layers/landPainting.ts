@@ -58,15 +58,33 @@ function powerLands(
   return [...lands.values()];
 }
 
+const SNOW_ART: Record<string, 'snowSpring' | 'snowFall' | 'snowWinter'> = {
+  Spring: 'snowSpring',
+  Fall: 'snowFall',
+  Winter: 'snowWinter',
+};
+
+/** Where snow lies this season, or null for a look without it and a season it has no art for. */
+function snowIn(
+  season: string,
+  { art, style }: LoadedMapPack,
+): LandPainting['snow'] {
+  const slot = SNOW_ART[season];
+  const snow = slot && art[slot];
+  return style.theme.landPaint?.snowInk && snow?.kind === 'image'
+    ? snow.url
+    : null;
+}
+
 /**
  * What to paint for a look with painted land (`theme.landPaint`) and the owners on the board, or
- * null for any other look. Only a look with `snow` art paints winter another way.
+ * null for any other look. Only a look with snow art paints one season unlike another.
  */
 export function describePainting(
   pack: LoadedMapPack,
   provinces: Record<string, ProvinceInfo>,
   owners: Owners,
-  winter: boolean,
+  season: string,
 ): LandPainting | null {
   const { art, manifest, style } = pack;
   const paint = style.theme.landPaint;
@@ -75,11 +93,10 @@ export function describePainting(
     return null;
   const held = powerLands(pack, provinces, owners);
   if (held.length === 0) return null;
-  const snows = winter && paint.snowInk && art.snow?.kind === 'image';
   return {
     background: art.background.url,
     light: art.light.url,
-    snow: snows && art.snow?.kind === 'image' ? art.snow.url : null,
+    snow: snowIn(season, pack),
     bounds: manifest.viewBox,
     // The powers' land goes over the rest, so its edge is whole.
     lands: [...bareLands(pack, owners), ...held],

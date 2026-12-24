@@ -57,9 +57,17 @@
           "kind": "svg",
           "asset": "art/skins/table/foreground.svg"
         },
-        "snow": {
+        "snowSpring": {
           "kind": "image",
-          "asset": "art/skins/table/snow.webp"
+          "asset": "art/skins/table/snow-spring.webp"
+        },
+        "snowFall": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-fall.webp"
+        },
+        "snowWinter": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-winter.webp"
         }
       },
       "style": {
@@ -280,9 +288,17 @@
           "kind": "svg",
           "asset": "art/skins/table-light/foreground.svg"
         },
-        "snow": {
+        "snowSpring": {
           "kind": "image",
-          "asset": "art/skins/table/snow.webp"
+          "asset": "art/skins/table/snow-spring.webp"
+        },
+        "snowFall": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-fall.webp"
+        },
+        "snowWinter": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-winter.webp"
         }
       },
       "style": {

@@ -37,15 +37,16 @@ function usePaintedLook(change?: (pack: LoadedMapPack) => void) {
 
 const draw = (ownership: Record<string, Power>) =>
   renderHook(
-    (props: Record<string, Power>) => useLandPaint(FRANCE_PROVINCES, props),
+    (props: Record<string, Power>) =>
+      useLandPaint(FRANCE_PROVINCES, props, 'Spring'),
     { initialProps: ownership },
   );
 
-const inWinter = (winter: boolean) =>
+const inSeason = (season: string) =>
   renderHook(
-    (props: { winter: boolean }) =>
-      useLandPaint(FRANCE_PROVINCES, HELD, props.winter),
-    { initialProps: { winter } },
+    (props: { season: string }) =>
+      useLandPaint(FRANCE_PROVINCES, HELD, props.season),
+    { initialProps: { season } },
   );
 
 const HELD: Record<string, Power> = {
@@ -120,34 +121,35 @@ describe('useLandPaint', () => {
     expect(paint).toHaveBeenCalledTimes(2);
   });
 
-  it('paints winter as a picture of its own, and has the autumn one ready after it', async () => {
+  it('paints each season as a picture of its own, and has the last one ready to go back to', async () => {
     usePaintedLook((pack) => {
-      pack.art.snow = { kind: 'image', url: 'snow.webp' };
+      pack.art.snowFall = { kind: 'image', url: 'fall.webp' };
+      pack.art.snowWinter = { kind: 'image', url: 'winter.webp' };
       pack.style.theme.landPaint = { washWidth: 12, snowInk: '#ffffff' };
     });
-    const { result, rerender } = inWinter(false);
+    const { result, rerender } = inSeason('Fall');
     await waitFor(() => expect(result.current.next).not.toBeNull());
     act(() => result.current.onNextShown());
-    const autumn = result.current.shown;
-    expect(open.mock.calls[0][0].snow).toBeNull();
+    const fall = result.current.shown;
+    expect(open.mock.calls[0][0].snow).toBe('fall.webp');
 
-    rerender({ winter: true });
+    rerender({ season: 'Winter' });
     await waitFor(() => expect(result.current.next).not.toBeNull());
-    expect(open.mock.calls[1][0].snow).toBe('snow.webp');
+    expect(open.mock.calls[1][0].snow).toBe('winter.webp');
     act(() => result.current.onNextShown());
 
-    rerender({ winter: false });
-    await waitFor(() => expect(result.current.next).toBe(autumn));
+    rerender({ season: 'Fall' });
+    await waitFor(() => expect(result.current.next).toBe(fall));
     expect(open).toHaveBeenCalledTimes(2);
   });
 
-  it('does not paint again for winter in a look without snow', async () => {
+  it('does not paint again for a new season in a look without snow', async () => {
     usePaintedLook();
-    const { result, rerender } = inWinter(false);
+    const { result, rerender } = inSeason('Fall');
     await waitFor(() => expect(result.current.next).not.toBeNull());
     act(() => result.current.onNextShown());
     const { shown } = result.current;
-    rerender({ winter: true });
+    rerender({ season: 'Winter' });
     await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
     expect(result.current).toMatchObject({ shown, next: null });
     expect(open).toHaveBeenCalledTimes(1);

@@ -1,10 +1,10 @@
-"""Where the board lies under snow in winter: how often the ground really is white.
+"""Where the board lies under snow in each season: how often the ground really is white.
 
 The records are ERA5, the European weather centre's hourly history of the world (see
-`ATTRIBUTION.md`): the snow on the ground at noon on five dates in each of the thirty winters from
-1940/41 to 1969/70, the earliest it covers. Its cells are about 28 km wide, so a whole mountain
-range can share one value; the chance of snow is then sharpened with the board's own terrain,
-which puts it on the peaks and clears the valleys.
+`ATTRIBUTION.md`): the snow on the ground at noon on five dates of the season, in thirty years from
+1940 to 1970, the earliest it covers. Its cells are about 28 km wide, so a whole mountain range can
+share one value; the chance of snow is then sharpened with the board's own terrain, which puts it
+on the peaks and clears the valleys.
 """
 
 from __future__ import annotations
@@ -28,8 +28,14 @@ ARCHIVE_START = dt.datetime(1900, 1, 1)
 CELL = 0.25  # degrees
 NORTH, SOUTH, WEST, EAST = 76, 22, -32, 62
 
-WINTERS = range(1940, 1970)
-DATES = ((12, 15), (1, 1), (1, 15), (2, 1), (2, 15))
+# Each year from the fall to the spring after it.
+YEARS = range(1940, 1970)
+# The middle of each season, and a month either side of it.
+DATES = {
+    "spring": ((3, 15), (4, 1), (4, 15), (5, 1), (5, 15)),
+    "fall": ((9, 15), (10, 1), (10, 15), (11, 1), (11, 15)),
+    "winter": ((12, 15), (1, 1), (1, 15), (2, 1), (2, 15)),
+}
 # Metres of water in the snow that make the ground white: about 3 cm of snow.
 WHITE = 0.005
 # How fast the odds of snow rise with height, as log-odds for each kilometre.
@@ -57,13 +63,13 @@ def _hour(variable: str, when: dt.datetime) -> np.ndarray:
     return world[rows][:, columns]
 
 
-def _records() -> Records:
-    path = _tile_cache() / "era5-white-ground.npz"
+def _records(season: str) -> Records:
+    path = _tile_cache() / f"era5-white-ground-{season}.npz"
     if not path.exists():
         days = [
             dt.datetime(year + (month < 7), month, day, 12)
-            for year in WINTERS
-            for month, day in DATES
+            for year in YEARS
+            for month, day in DATES[season]
         ]
         with ThreadPoolExecutor(8) as pool:
             white = sum(pool.map(lambda day: _hour("snow_depth", day) >= WHITE, days))
@@ -93,9 +99,9 @@ def _over_water(values: np.ndarray, land: np.ndarray) -> np.ndarray:
     return out
 
 
-def snow_cover(board: Board, metres: np.ndarray) -> np.ndarray:
+def snow_cover(board: Board, metres: np.ndarray, season: str) -> np.ndarray:
     """0 on bare ground to 1 on deep white, for every pixel. `metres` is the board's own terrain."""
-    records = _records()
+    records = _records(season)
     across, down = (board.carry(plane, cubic=True) for plane in warp())
     world = 256 * 2**WARP_ZOOM
     lon = (TILES_X.start * 256 + across + 0.5) / world * 360 - 180

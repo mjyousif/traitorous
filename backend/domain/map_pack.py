@@ -43,8 +43,10 @@ class MapArtLayers(CamelModel):
     # The borders between land provinces, one `<path data-between="BUR MAR">` for each run, inked
     # by who holds the two sides (`theme.landBorders`).
     borders: ArtLayerRef | None = None
-    # Where snow lies in winter, as an image's transparency, for a look with `theme.landPaint`.
-    snow: ArtLayerRef | None = None
+    # Where snow lies in each season, as an image's transparency, for a look with `theme.landPaint`.
+    snow_spring: ArtLayerRef | None = None
+    snow_fall: ArtLayerRef | None = None
+    snow_winter: ArtLayerRef | None = None
 
 
 ART_SLOTS = tuple(MapArtLayers.model_fields)

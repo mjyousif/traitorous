@@ -31,13 +31,14 @@ In `maps/europe_1901/art/skins/table/` and `table-light/`:
 And in `table/` alone, shared by both:
 
 - `borders.svg`: the borders between land provinces, which the app inks by who holds each side.
-- `snow.webp`: where snow lies in winter, as transparency.
+- `snow-spring.webp`, `snow-fall.webp`, `snow-winter.webp`: where snow lies in each season, as
+  transparency.
 
 The parts are in `scripts/map_table/`: the board's shapes (`board.py`), the terrain and the light
 on it (`terrain.py`, `relief.py`), rivers and lakes (`rivers.py`), the painting (`paint.py`), the
 lines (`borders.py`) and the snow (`snow.py`). The powers' colours are in `manifest.json`.
 
-It fetches about 400 MB the first time (terrain tiles, Natural Earth, and thirty winters of
+It fetches about 500 MB the first time (terrain tiles, Natural Earth, and thirty years of
 weather records) into the cache of `map_topo.py`; after that it takes about two minutes. The
 sources are credited in `ATTRIBUTION.md`. The output is deterministic, so a rebuild with no change
 here changes no file.
@@ -54,7 +55,7 @@ from map_table import borders, paint
 from map_table.board import Board
 from map_table.relief import relief
 from map_table.rivers import rivers_and_lakes
-from map_table.snow import snow_cover
+from map_table.snow import DATES, snow_cover
 from PIL import Image
 
 # Pixels to a map unit of the pictures under the whole board, and of the close-up squares.
@@ -93,7 +94,9 @@ def main() -> None:
     whole = Board(WHOLE)
     ground = relief(whole)
     waters = rivers_and_lakes(whole)
-    save_snow(snow_cover(whole, ground.metres), waters, shared / "snow.webp")
+    for season in DATES:
+        cover = snow_cover(whole, ground.metres, season)
+        save_snow(cover, waters, shared / f"snow-{season}.webp")
     for name, tones, sea_ink, coast_ink in LOOKS:
         out = ART / "skins" / name
         picture = paint.background(whole, ground, tones, waters, [sea.line for sea in seas])
