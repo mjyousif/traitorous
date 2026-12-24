@@ -236,7 +236,13 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
         </div>
       }
     >
-      <div className={styles.columns}>
+      <div
+        className={
+          isPrivate
+            ? `${styles.columns} ${styles.columnsPrivate}`
+            : styles.columns
+        }
+      >
         <div className={styles.panePanel}>
           {isPrivate ? (
             <div className={styles.privatePane}>
@@ -264,7 +270,13 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
         </div>
 
         {showPreview && (
-          <div className={styles.rightPane}>
+          <div
+            className={
+              isPrivate
+                ? `${styles.rightPane} ${styles.rightPanePrivate}`
+                : styles.rightPane
+            }
+          >
             <JoinGamePreview
               joinMode={joinMode}
               selectedRow={selectedRow}

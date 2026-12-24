@@ -23,6 +23,10 @@
     margin-top: 8px;
   }
 
+  .columns-private {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   .pane-panel {
     min-width: 0;
     display: flex;
@@ -45,6 +49,10 @@
     padding-left: 36px;
     border-left: 1px solid var(--border-slate);
     min-width: 0;
+  }
+
+  .right-pane-private {
+    padding-left: 28px;
   }
 }
 
