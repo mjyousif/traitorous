@@ -1,4 +1,3 @@
-import { ShieldCheck } from 'lucide-react';
 import type React from 'react';
 import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
@@ -20,16 +19,11 @@ export interface PrivacyPolicyPageProps {
  * accounts, press, logging, telemetry or browser storage must update it (see
  * docs/features/privacy-policy.md).
  */
-export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
-  onBackToLobby,
-}) => (
+export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = () => (
   <LegalPage
     title="Privacy Policy"
     updated={PRIVACY_POLICY_UPDATED}
-    icon={<ShieldCheck size={26} />}
     pageTestId="privacy-policy-page"
-    backTestId="privacy-back-lobby-btn"
-    onBackToLobby={onBackToLobby}
   >
     <h2>The short version</h2>
     <p>

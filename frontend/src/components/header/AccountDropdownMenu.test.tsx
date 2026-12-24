@@ -1,12 +1,38 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import type { AuthUser, MultiplayerGameSummary } from '../../types/diplomacy';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { notificationStore } from '../../lib/notificationStore';
+import { loadOwnAvatarUrl } from '../../lib/portraits';
+import type { AuthUser } from '../../types/diplomacy';
 import {
   AccountDropdownMenu,
   type AccountDropdownMenuProps,
 } from './AccountDropdownMenu';
+
+vi.mock('../../lib/portraits', () => ({
+  loadOwnAvatarUrl: vi.fn(),
+}));
+
+vi.mock('../../lib/notificationStore', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../lib/notificationStore')>();
+  return {
+    ...actual,
+    loadNotificationFeed: vi.fn(async () => ({
+      feed: {
+        notifications: [],
+        unread_count: 0,
+        has_more: false,
+      },
+      error: null,
+    })),
+  };
+});
+
+beforeEach(() => {
+  vi.mocked(loadOwnAvatarUrl).mockResolvedValue(null);
+});
 
 const ALICE: AuthUser = {
   id: 'user-alice',
@@ -15,54 +41,14 @@ const ALICE: AuthUser = {
   fullName: 'Alice Wonderland',
 };
 
-function makeGame(
-  overrides: Partial<MultiplayerGameSummary> = {},
-): MultiplayerGameSummary {
-  return {
-    game_id: 'mp_1',
-    name: 'Imperial Concert',
-    status: 'active',
-    season: 'Spring',
-    year: 1902,
-    phase: 'Movement',
-    created_by: 'alice@example.test',
-    creator_id: 'user-alice',
-    created_at: '2026-11-01T00:00:00Z',
-    participants: {
-      FRANCE: {
-        user_id: 'user-alice',
-        display_name: 'AliceHandle',
-        power: 'FRANCE',
-        joined_at: '2026-11-01T00:00:00Z',
-      },
-    },
-    finalized_powers: [],
-    is_sandbox: false,
-    ...overrides,
-  };
-}
-
 function renderMenu(overrides: Partial<AccountDropdownMenuProps> = {}) {
   const props: AccountDropdownMenuProps = {
-    viewMode: 'multiplayer',
-    activeGameId: 'mp_1',
-    activeGameSummary: makeGame(),
-    myGames: [
-      makeGame(),
-      makeGame({
-        game_id: 'sbx_saved_1',
-        name: 'Balkans Study',
-        is_sandbox: true,
-        participants: {},
-      }),
-    ],
     authUser: ALICE,
     onSignIn: vi.fn(),
     onSignOut: vi.fn(),
     onOpenAccount: vi.fn(),
     onOpenProfile: vi.fn(),
     onOpenDisplaySettings: vi.fn(),
-    onSelectGame: vi.fn(),
     ...overrides,
   };
   const view = render(<AccountDropdownMenu {...props} />);
@@ -88,28 +74,37 @@ describe('AccountDropdownMenu: profile header and structure', () => {
       'alice@example.test',
     );
 
-    // Order of sections: Profile -> My Profile -> Account Settings -> Display Settings -> Switch Game -> Sign Out
+    // Order of sections: Profile (clickable) -> Account Settings -> Display Settings -> Sign Out
     const profile = screen.getByTestId('account-menu-profile');
     const displayBtn = screen.getByTestId('account-menu-display-settings');
     const accountSettingsBtn = screen.getByTestId(
       'account-menu-account-settings',
     );
-    const changeGameBtn = screen.getByTestId('account-menu-change-game');
     const signOutBtn = screen.getByTestId('account-menu-signout');
-    const myProfileBtn = screen.getByTestId('account-menu-my-profile');
 
+    // Removed/moved options must not be rendered
+    expect(
+      screen.queryByTestId('account-menu-my-profile'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('account-menu-stats')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('account-menu-privacy'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('account-menu-terms')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('account-menu-studio')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('account-menu-change-game'),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('account-menu-edit-username'),
     ).not.toBeInTheDocument();
-    expect(myProfileBtn).toHaveTextContent('My Profile');
+    expect(
+      screen.getByTestId('account-menu-notifications'),
+    ).toBeInTheDocument();
     expect(accountSettingsBtn).toHaveTextContent('Account Settings');
 
     expect(
-      profile.compareDocumentPosition(myProfileBtn) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      myProfileBtn.compareDocumentPosition(accountSettingsBtn) &
+      profile.compareDocumentPosition(accountSettingsBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -117,13 +112,27 @@ describe('AccountDropdownMenu: profile header and structure', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      displayBtn.compareDocumentPosition(changeGameBtn) &
+      displayBtn.compareDocumentPosition(signOutBtn) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('shows initials fallback when no avatar is set and renders the portrait image when loaded', async () => {
+    vi.mocked(loadOwnAvatarUrl).mockResolvedValueOnce(null);
+    renderMenu();
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
     expect(
-      changeGameBtn.compareDocumentPosition(signOutBtn) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      screen.getByTestId('account-menu-avatar-initials'),
+    ).toHaveTextContent('AW');
+    expect(
+      screen.queryByTestId('account-menu-avatar-img'),
+    ).not.toBeInTheDocument();
+
+    vi.mocked(loadOwnAvatarUrl).mockResolvedValueOnce('/portraits/foch.jpg');
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    const img = await screen.findByTestId('account-menu-avatar-img');
+    expect(img).toHaveAttribute('src', '/portraits/foch.jpg');
   });
 
   it('does not duplicate the username when fullName is absent or matches displayName and opens Account Settings from menu', async () => {
@@ -178,25 +187,6 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     expect(props.onSignOut).not.toHaveBeenCalled();
   });
 
-  it('opens Statistics right under Account Settings, for guests too', async () => {
-    const onOpenStats = vi.fn();
-    renderMenu({ onOpenStats });
-    await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    const settings = screen.getByTestId('account-menu-account-settings');
-    const stats = screen.getByTestId('account-menu-stats');
-    expect(stats).toHaveTextContent('Statistics');
-    expect(settings.nextElementSibling).toBe(stats);
-    await userEvent.click(stats);
-    expect(onOpenStats).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
-
-    const guestStats = vi.fn();
-    renderMenu({ authUser: null, onOpenStats: guestStats });
-    await userEvent.click(screen.getAllByTestId('account-menu-trigger')[1]);
-    await userEvent.click(screen.getByTestId('account-menu-stats'));
-    expect(guestStats).toHaveBeenCalledTimes(1);
-  });
-
   it('signs out from the bottom button and closes the menu', async () => {
     const { props } = renderMenu();
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
@@ -205,84 +195,60 @@ describe('AccountDropdownMenu: profile header and structure', () => {
     expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
   });
 
-  it('opens My Profile when signed in and omits it for guests', async () => {
+  it('opens profile when clicking the profile header for signed-in users and does not for guests', async () => {
     const { props, rerender } = renderMenu();
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    await userEvent.click(screen.getByTestId('account-menu-my-profile'));
+    const profileBtn = screen.getByTestId('account-menu-profile');
+    expect(profileBtn.tagName).toBe('BUTTON');
+    await userEvent.click(profileBtn);
     expect(props.onOpenProfile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
 
     rerender(<AccountDropdownMenu {...props} authUser={null} />);
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
+    const guestProfile = screen.getByTestId('account-menu-profile');
+    expect(guestProfile.tagName).toBe('DIV');
     expect(
-      screen.queryByTestId('account-menu-my-profile'),
+      screen.queryByTestId('account-menu-avatar-initials'),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('account-menu-avatar-img'),
+    ).not.toBeInTheDocument();
+    await userEvent.click(guestProfile);
+    expect(props.onOpenProfile).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('AccountDropdownMenu: Display Settings action', () => {
-  it('shows Display Settings in the lobby and in a game, and opens the modal on click', async () => {
-    const { rerender, props } = renderMenu({ viewMode: 'sandbox' });
+  it('opens the modal on click and closes the menu', async () => {
+    const { props } = renderMenu();
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
     await userEvent.click(screen.getByTestId('account-menu-display-settings'));
 
     expect(props.onOpenDisplaySettings).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
-
-    rerender(<AccountDropdownMenu {...props} viewMode="lobby" />);
-    await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    await userEvent.click(screen.getByTestId('account-menu-display-settings'));
-    expect(props.onOpenDisplaySettings).toHaveBeenCalledTimes(2);
   });
-});
 
-describe('AccountDropdownMenu: Switch Game', () => {
-  it('shows Switch Game with inline current game subtext and switches on click', async () => {
-    const otherGame = makeGame({
-      game_id: 'mp_2',
-      name: 'Mediterranean Storm',
-      season: 'Fall',
-      year: 1903,
+  it('shows Notifications with unread badge for signed-in users and opens inline view', async () => {
+    notificationStore.setAccount(ALICE.id);
+    notificationStore.syncCount(ALICE.id, {
+      unread_count: 3,
+      unread_game_ids: ['mp_1'],
     });
-    const { props, rerender } = renderMenu({
-      viewMode: 'multiplayer',
-      activeGameId: 'mp_1',
-      myGames: [makeGame(), otherGame],
-    });
-
+    renderMenu();
     await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    const switchBtn = screen.getByTestId('account-menu-change-game');
-    expect(switchBtn).toHaveTextContent('Switch Game');
-    expect(screen.getByTestId('switch-game-current')).toHaveTextContent(
-      'Imperial Concert',
-    );
-    expect(screen.queryByTestId('change-game-list')).not.toBeInTheDocument();
-
-    await userEvent.click(switchBtn);
-    const list = screen.getByTestId('change-game-list');
-    expect(list).toBeInTheDocument();
-
-    const currentItem = within(list).getByTestId('change-game-item-mp_1');
-    const otherItem = within(list).getByTestId('change-game-item-mp_2');
-
-    expect(within(list).queryByTestId('change-game-item-solo')).toBeNull();
-    expect(currentItem).toHaveAttribute('data-current', 'true');
-    expect(otherItem).toHaveAttribute('data-current', 'false');
-
-    await userEvent.click(otherItem);
-    expect(props.onSelectGame).toHaveBeenCalledWith(otherGame);
-    expect(screen.queryByTestId('account-menu-panel')).not.toBeInTheDocument();
-
-    rerender(
-      <AccountDropdownMenu
-        {...props}
-        viewMode="sandbox"
-        activeGameSummary={null}
-      />,
-    );
-    await userEvent.click(screen.getByTestId('account-menu-trigger'));
-    expect(screen.getByTestId('switch-game-current')).toHaveTextContent(
-      'Current Match',
-    );
+    expect(
+      screen.getByTestId('account-menu-notifications-count'),
+    ).toHaveTextContent('3');
+    await userEvent.click(screen.getByTestId('account-menu-notifications'));
+    expect(
+      screen.getByTestId('account-menu-notifications-panel'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('account-menu-back'));
+    expect(
+      screen.getByTestId('account-menu-notifications'),
+    ).toBeInTheDocument();
+    notificationStore.reset();
   });
 
   it('closes on Escape and returns focus to trigger', async () => {

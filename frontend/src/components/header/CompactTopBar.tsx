@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
-  Crown,
-  Handshake,
+  BarChart3,
   Map as MapIcon,
   Menu,
   Search,
@@ -15,7 +14,6 @@ import { IconButton } from '../ui/IconButton';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
 import { GameSettingsMenu } from './GameSettingsMenu';
-import { NotificationBell } from './NotificationBell';
 import { TopBarTurnClock } from './TopBarTurnClock';
 import type { TopHeaderProps } from './TopHeader';
 import { TurnChronicle } from './TurnChronicle';
@@ -64,8 +62,6 @@ export function CompactTopBar({
   onSignIn,
   onSignOut,
   onOpenAccount,
-  onOpenNotifications,
-  onOpenStats,
   historyEntries,
   historyViewIndex,
   historyLocked = false,
@@ -74,7 +70,6 @@ export function CompactTopBar({
   onOpenGameOverModal,
   onOpenSearch,
   onOpenProfile,
-  onOpenStudio,
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
@@ -138,22 +133,21 @@ export function CompactTopBar({
 
           {gameOver && (
             <IconButton
-              tone="gold"
               data-testid="game-over-pill"
               data-result={winner ? 'solo' : 'draw'}
               onClick={onOpenGameOverModal}
               aria-label={
                 winner
-                  ? `${getPowerMeta(winner).shortName} wins. View campaign summary.`
-                  : 'The game ended in a draw. View campaign summary.'
+                  ? `${getPowerMeta(winner).shortName} wins. View match summary.`
+                  : 'The game ended in a draw. View match summary.'
               }
               title={
                 winner
-                  ? `${getPowerMeta(winner).shortName} wins — View Campaign Summary`
-                  : 'Draw — View Campaign Summary'
+                  ? `${getPowerMeta(winner).shortName} wins — View Match Summary`
+                  : 'Draw — View Match Summary'
               }
             >
-              {winner ? <Crown size={15} /> : <Handshake size={15} />}
+              <BarChart3 size={15} />
             </IconButton>
           )}
         </>
@@ -234,6 +228,10 @@ export function CompactTopBar({
           <GameSettingsMenu
             viewMode={viewMode}
             matchSummary={matchSummary}
+            activeGameId={activeGameId}
+            myGames={myGames}
+            authUser={authUser}
+            onSelectGame={onSelectGame}
             playerPower={playerPower}
             onSaveSandbox={onSaveSandbox}
             onResetSandbox={onResetSandbox}
@@ -253,30 +251,20 @@ export function CompactTopBar({
             onExitAdmin={onExitAdmin}
           />
         )}
-        {/* On a board the phone bar has no room: the account menu carries it. */}
-        {authUser && onOpenNotifications && !inGame && (
-          <NotificationBell
-            onOpen={onOpenNotifications}
-            active={viewMode === 'notifications'}
-            compact
-          />
-        )}
         <AccountDropdownMenu
-          viewMode={viewMode}
-          activeGameId={activeGameId}
-          activeGameSummary={matchSummary}
-          myGames={myGames}
           authUser={authUser}
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
-          onOpenNotifications={onOpenNotifications}
-          unreadOnTrigger={inGame}
-          onOpenStats={onOpenStats}
+          unreadOnTrigger
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}
-          onSelectGame={onSelectGame}
-          onOpenStudio={onOpenStudio}
+          onOpenNotificationGame={(gameId) => {
+            const target = myGames?.find((g) => g.game_id === gameId);
+            if (target && target.game_id !== activeGameId) {
+              onSelectGame?.(target);
+            }
+          }}
         />
       </div>
     </header>

@@ -1,6 +1,7 @@
 import { Calendar, Edit3, UserPlus } from 'lucide-react';
 import type React from 'react';
 import type { UserProfileResponse } from '../../types/diplomacy';
+import { getInitials } from '../../utils/initials';
 import { Button } from '../ui/Button';
 import styles from './UserProfilePage.module.css';
 
@@ -8,13 +9,6 @@ export interface ProfileHeaderProps {
   profile: UserProfileResponse;
   onEditProfile: () => void;
   onInviteToGame: () => void;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'E';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 function formatJoinDate(iso: string | null): string | null {

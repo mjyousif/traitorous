@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { TermsOfServicePage } from './TermsOfServicePage';
 
 const AGENT = {
@@ -41,7 +40,9 @@ describe('TermsOfServicePage', () => {
       screen.getByText(/not affiliated with, endorsed or sponsored by Hasbro/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Privacy Policy' }),
+      within(screen.getByRole('article')).getByRole('link', {
+        name: 'Privacy Policy',
+      }),
     ).toHaveAttribute('href', '/privacy');
   });
 
@@ -68,17 +69,5 @@ describe('TermsOfServicePage', () => {
       `mailto:${AGENT.email}`,
     );
     expect(screen.getByText(AGENT.designation)).toBeInTheDocument();
-  });
-
-  it('goes back to the lobby', async () => {
-    const onBackToLobby = vi.fn();
-    render(
-      <TermsOfServicePage
-        onBackToLobby={onBackToLobby}
-        copyrightAgent={null}
-      />,
-    );
-    await userEvent.click(screen.getByTestId('terms-back-lobby-btn'));
-    expect(onBackToLobby).toHaveBeenCalledOnce();
   });
 });
