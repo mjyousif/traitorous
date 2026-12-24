@@ -73,6 +73,7 @@ export function loadMapPackFromDisk(
     foreground: loadDiskArt(mapDir, artRefs.foreground),
     light: loadDiskArt(mapDir, artRefs.light),
     borders: loadDiskArt(mapDir, artRefs.borders),
+    snow: loadDiskArt(mapDir, artRefs.snow),
   };
 
   const flags = Object.fromEntries(

@@ -8,6 +8,7 @@ import {
 } from '../../../map/splitLongStrokes';
 import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
 import { InlineSvg } from '../../ui/InlineSvg';
+import type { CloseUp } from '../hooks/useCloseUps';
 import type { LandPaintState } from '../hooks/useLandPaint';
 
 function renderArtContent(
@@ -73,9 +74,16 @@ function renderArtContent(
 /**
  * The look's background art, or the board's painted picture in its place (`useLandPaint`). A new
  * picture is drawn over the one it replaces until it is on screen, so the map never blinks.
+ * Close-ups of the squares on screen (`useCloseUps`) lie over it.
  */
 export const StaticBackgroundLayer = memo(
-  ({ painted }: { painted?: LandPaintState }) => {
+  ({
+    painted,
+    closeUps = [],
+  }: {
+    painted?: LandPaintState;
+    closeUps?: CloseUp[];
+  }) => {
     const { art, manifest, style } = useMapPack();
     const { viewBox } = manifest;
     if (!art.background) {
@@ -109,6 +117,18 @@ export const StaticBackgroundLayer = memo(
             preserveAspectRatio="none"
             onLoad={picture === painted?.next ? painted.onNextShown : undefined}
             data-testid="painted-map"
+          />
+        ))}
+        {closeUps.map(({ url, box }) => (
+          <image
+            key={url}
+            href={url}
+            x={box.x}
+            y={box.y}
+            width={box.width}
+            height={box.height}
+            preserveAspectRatio="none"
+            data-testid="painted-close-up"
           />
         ))}
       </g>

@@ -5,6 +5,7 @@ import styles from './GameMap.module.css';
 import { PieceLiftFilter } from './MapPiece';
 import { MapFrame, useMapDesk } from './map/desk/MapDesk';
 import type { GameMapHandle, GameMapProps } from './map/gameMapTypes';
+import { useCloseUps } from './map/hooks/useCloseUps';
 import { useGameMap } from './map/hooks/useGameMap';
 import { useLandPaint } from './map/hooks/useLandPaint';
 import { BuildMenu } from './map/hud/BuildMenu';
@@ -79,6 +80,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       getProvincePoint,
       describePiece,
       bakedCameraRef,
+      squaresInView,
       scaleZoom,
       zoomLimit,
       resetCamera,
@@ -114,7 +116,12 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       unitLayerContext,
     } = useGameMap(props, ref);
     useMapDesk(containerRef);
-    const painted = useLandPaint(provinces, displayOwnership);
+    const painted = useLandPaint(
+      provinces,
+      displayOwnership,
+      isAdjustmentPhase,
+    );
+    const closeUps = useCloseUps(painted, squaresInView);
 
     // Paint the map canvas and provinces first; defer labels, arrows, and pieces to a
     // transition so cold board mount doesn't block the main thread in a single long task.
@@ -240,7 +247,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 style={{ transformOrigin: `${centerX}px ${centerY}px` }}
               >
                 {/* 1. AUTHENTIC OCEAN & EUROPEAN CONTINENT SILHOUETTE BACKDROP */}
-                <StaticBackgroundLayer painted={painted} />
+                <StaticBackgroundLayer painted={painted} closeUps={closeUps} />
                 <TerritoryWashLayer
                   provinces={provinces}
                   ownership={displayOwnership}

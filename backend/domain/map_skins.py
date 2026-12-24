@@ -6,15 +6,8 @@ copy is what checks a pack's looks before they are served.
 
 from typing import Any
 
-from domain.map_pack import (
-    MapManifest,
-    MapSkinDef,
-    MapSkinStylePatch,
-    MapThemeDef,
-    NameTypographyDef,
-    PowerStyleDef,
-    StyleLayer,
-)
+from domain.map_look import MapThemeDef, NameTypographyDef
+from domain.map_pack import MapManifest, MapSkinDef, MapSkinStylePatch, PowerStyleDef, StyleLayer
 from pydantic import BaseModel
 
 

@@ -59,6 +59,7 @@ export function BoardAppearanceSettings({
                 names={prefs.territoryNames}
                 scale={prefs.unitSize / 100}
                 theme={prefs.theme}
+                mapLook={prefs.mapLook}
               />
             )}
             <UnitMarkTiles

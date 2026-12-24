@@ -4,24 +4,20 @@ import re
 from typing import Any, Literal
 
 from domain.board import PowerId, ProvinceType, UnitType
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from pydantic.alias_generators import to_camel
+from domain.map_look import CamelModel, MapThemeDef, NameTypographyDef
+from pydantic import Field, model_validator
 
 _PROVINCE_ID_PATTERN = re.compile(r"^[A-Z0-9]{3}$")
 
 
-class _CamelModel(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
-
-
-class MapViewBox(_CamelModel):
+class MapViewBox(CamelModel):
     x: float = 0
     y: float = 0
     width: float
     height: float
 
 
-class ArtLayerRef(_CamelModel):
+class ArtLayerRef(CamelModel):
     kind: Literal["svg", "image"]
     asset: str
     offset_x: float = 0.0
@@ -29,9 +25,12 @@ class ArtLayerRef(_CamelModel):
     scale: float = 1.0
     opacity: float = 1.0
     blend_mode: str | None = None
+    # Set when the image also comes twice as sharp, in squares this many map units wide, for
+    # close-ups: `light.webp` in `light/<column>-<row>.webp`, counted from the top left.
+    tile_size: float | None = Field(default=None, ge=64)
 
 
-class MapArtLayers(_CamelModel):
+class MapArtLayers(CamelModel):
     defs: ArtLayerRef | None = None
     background: ArtLayerRef | None = None
     # Drawn over the province fills and under `foreground`, never hit by the pointer: paper grain,
@@ -44,12 +43,14 @@ class MapArtLayers(_CamelModel):
     # The borders between land provinces, one `<path data-between="BUR MAR">` for each run, inked
     # by who holds the two sides (`theme.landBorders`).
     borders: ArtLayerRef | None = None
+    # Where snow lies in winter, as an image's transparency, for a look with `theme.landPaint`.
+    snow: ArtLayerRef | None = None
 
 
 ART_SLOTS = tuple(MapArtLayers.model_fields)
 
 
-class MapLayerRefs(_CamelModel):
+class MapLayerRefs(CamelModel):
     nodes: str
     geometry: str
     style: str
@@ -64,7 +65,7 @@ _THEME_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MAX_MAP_SKINS = 8
 
 
-class MapSkinStylePatch(_CamelModel):
+class MapSkinStylePatch(CamelModel):
     """What a look changes in `style.json`: theme values, label styling and power colours.
 
     Province placements and coast tags are never patched, so every look of a map keeps the
@@ -77,7 +78,7 @@ class MapSkinStylePatch(_CamelModel):
     powers: dict[PowerId, dict[str, Any]] = Field(default_factory=dict)
 
 
-class MapSkinDef(_CamelModel):
+class MapSkinDef(CamelModel):
     """One look of a map: art slots that replace the pack's, plus a style patch.
 
     An art slot the look leaves out keeps the pack's own art for that slot. The map is drawn in
@@ -102,7 +103,7 @@ class MapSkinDef(_CamelModel):
         return self
 
 
-class MapManifest(_CamelModel):
+class MapManifest(CamelModel):
     schema_version: int = 1
     id: str
     version: str = "1.0.0"
@@ -129,14 +130,14 @@ class MapManifest(_CamelModel):
         return self
 
 
-class PowerIdentity(_CamelModel):
+class PowerIdentity(CamelModel):
     id: PowerId
     name: str
     short_name: str
     adjective: str
 
 
-class ProvinceNodeDef(_CamelModel):
+class ProvinceNodeDef(CamelModel):
     id: str
     name: str
     type: ProvinceType
@@ -147,7 +148,7 @@ class ProvinceNodeDef(_CamelModel):
     fleet_adj: dict[str, list[str]] = Field(default_factory=dict)
 
 
-class StartingUnitDef(_CamelModel):
+class StartingUnitDef(CamelModel):
     id: str
     power: PowerId
     unit_type: UnitType
@@ -155,7 +156,7 @@ class StartingUnitDef(_CamelModel):
     coast: str | None = None
 
 
-class NodeLayer(_CamelModel):
+class NodeLayer(CamelModel):
     powers: list[PowerIdentity]
     provinces: dict[str, ProvinceNodeDef]
     starting_units: list[StartingUnitDef]
@@ -192,20 +193,20 @@ class NodeLayer(_CamelModel):
         return self
 
 
-class ProvinceBorderGeometry(_CamelModel):
+class ProvinceBorderGeometry(CamelModel):
     path: str
     hit_path: str | None = None
     coast_paths: dict[str, str] | None = None
 
 
-class ImpassableShapeDef(_CamelModel):
+class ImpassableShapeDef(CamelModel):
     id: str
     kind: Literal["path", "polygon"]
     geometry: str
     transform: str | None = None
 
 
-class GeoBBoxDef(_CamelModel):
+class GeoBBoxDef(CamelModel):
     """A longitude and latitude box, in degrees."""
 
     min_lon: float = Field(ge=-180, le=180)
@@ -220,7 +221,7 @@ class GeoBBoxDef(_CamelModel):
         return self
 
 
-class MapCropDef(_CamelModel):
+class MapCropDef(CamelModel):
     """The Natural Earth crop a Map Studio map was drawn from.
 
     Studio rebuilds the locked coastline from it when the map is reopened. The game never reads it.
@@ -235,113 +236,14 @@ class MapCropDef(_CamelModel):
     )
 
 
-class GeometryLayer(_CamelModel):
+class GeometryLayer(CamelModel):
     provinces: dict[str, ProvinceBorderGeometry]
     impassable_shapes: list[ImpassableShapeDef] = Field(default_factory=list)
     # None for bundled maps and maps not made from a world crop.
     crop: MapCropDef | None = None
 
 
-class ArrowStyleDef(_CamelModel):
-    """A look's order arrows. Gameplay colours (errors, warnings, outcomes) are never changed."""
-
-    # Multiplies every arrow's stroke width (and so its head).
-    width_scale: float = Field(default=1.0, gt=0, le=4)
-    # Hand-drawn wobble: the largest sideways shift of the line, in map units. Baked into the
-    # path when it is built, never an SVG filter.
-    wobble: float = Field(default=0.0, ge=0, le=6)
-    # The pale outline under each arrow that keeps it readable over the fills.
-    halo: bool = True
-    opacity: float = Field(default=1.0, gt=0, le=1)
-    # Dash pattern for supports and convoys in place of the standard one.
-    support_dasharray: str | None = Field(default=None, max_length=40, pattern=r"^[0-9. ,]+$")
-
-
-class TerritoryWashDef(_CamelModel):
-    """An old atlas's hand-tinted borders: a power's colour, strongest along its frontier."""
-
-    # How far the colour reaches in, in map units.
-    width: float = Field(default=14.0, gt=0, le=64)
-    opacity: float = Field(default=0.8, gt=0, le=1)
-
-
-class LandPaintDef(_CamelModel):
-    """The land as one painted picture, redrawn only when it changes hands.
-
-    Each power's `fillColor` deepens to its `washColor` along the edge of its land, then the
-    look's `light` art shades it. Nothing see-through is left over the board, so the picture can
-    be rich and the map still zooms quickly.
-    """
-
-    # How far the colour at the edge reaches in, in map units.
-    wash_width: float = Field(default=26.0, gt=0, le=64)
-    wash_opacity: float = Field(default=1.0, gt=0, le=1)
-    # Each country's name, laid across its land under the light. None leaves the names out.
-    name_ink: str | None = None
-    name_opacity: float = Field(default=0.16, gt=0, le=1)
-    # The shadow of the groove two powers' border is laid in. None leaves it out.
-    groove_ink: str | None = None
-    groove_opacity: float = Field(default=0.3, gt=0, le=1)
-
-
-class BorderInkDef(_CamelModel):
-    color: str
-    width: float = Field(gt=0, le=8)
-
-
-class LandBordersDef(_CamelModel):
-    """The inks of the look's `borders` art, by who holds the land on each side."""
-
-    # Between two provinces of one power.
-    inside: BorderInkDef
-    # Where either side is land nobody holds.
-    unowned: BorderInkDef
-    # Between two powers: strokes laid over each other, widest first.
-    front: list[BorderInkDef] = Field(min_length=1, max_length=3)
-
-
-class HighlightInkDef(_CamelModel):
-    """A province lit as somewhere the selected unit can go: its tint and its outline."""
-
-    color: str
-    opacity: float = Field(gt=0, le=1)
-    # Under the pointer. None keeps the same colour.
-    hover_color: str | None = None
-    hover_opacity: float = Field(gt=0, le=1)
-    line: str
-    line_width: float = Field(default=3.5, gt=0, le=12)
-
-
-class HighlightsDef(_CamelModel):
-    """Where the selected unit can go, and a sea under the pointer. None keeps the standard ink.
-
-    The app reads every entry as a whole, so a look that changes one colour names the rest too.
-    """
-
-    # Land, then sea, the unit can move to by itself.
-    move: HighlightInkDef | None = None
-    move_sea: HighlightInkDef | None = None
-    # Land it can reach by convoy, then land that needs another power's fleet (outline only).
-    convoy: HighlightInkDef | None = None
-    far_convoy: BorderInkDef | None = None
-    # A sea under the pointer with no unit selected.
-    sea_hover: str | None = None
-    sea_hover_opacity: float = Field(default=0.22, gt=0, le=1)
-
-
-class SupplyPinDef(_CamelModel):
-    """Supply centres as enamelled pins, in the owner's piece colour."""
-
-    rim: str
-    # The rim's shaded edge.
-    rim_shade: str
-    # The face and star of a centre nobody holds, and the star of one somebody does.
-    empty_face: str
-    empty_star: str
-    star: str
-
-
-class HatchPatternDef(_CamelModel):
+class HatchPatternDef(CamelModel):
     """Lines laid over a power's territory fill ("hatching and tint")."""
 
     kind: Literal["hatch"] = "hatch"
@@ -354,84 +256,10 @@ class HatchPatternDef(_CamelModel):
     opacity: float = Field(default=0.6, ge=0, le=1)
 
 
-class MapThemeDef(_CamelModel):
-    parchment: str = "#efd3b0"
-    neutral_fill: str = "#f4d7b5"
-    neutral_hover_fill: str = "#fffbeb"
-    sea_fill: str = "#9ec5d6"
-    void_fill: str | None = None
-    # The open sea's colour in the look's background art, for drawings made without that art
-    # (the lobby's mini-maps). None keeps the mini-map's own sage.
-    sea_backdrop: str | None = None
-    default_fill_opacity: float = 0.48
-    default_hover_opacity: float = 0.68
-    default_shift_opacity: float = 0.54
-    render_native_borders: bool | None = None
-    border_color: str = "#2f2a24"
-    border_width: float = 1.2
-    sea_border_color: str = "#4b6c80"
-    sea_border_width: float = 1.0
-    sea_border_dasharray: str = "5 4"
-    impassable_stripe_color: str = "#000000"
-    impassable_stripe_opacity: float = 0.14
-    # The flat stone a thumbnail paints impassable land in, where the board shows the look's
-    # art. None keeps the mini map's own pale stone.
-    impassable_fill: str | None = None
-    # How order arrows are drawn; None keeps the standard arrows.
-    arrows: ArrowStyleDef | None = None
-    # Colour washed inward from each power's frontier; None keeps the plain tint.
-    territory_wash: TerritoryWashDef | None = None
-    # Paints the land as one picture; None tints the background art through the province shapes.
-    land_paint: LandPaintDef | None = None
-    # Inks for the `borders` art; a look with that art sets them.
-    land_borders: LandBordersDef | None = None
-    # None keeps the standard green and blue.
-    highlights: HighlightsDef | None = None
-    # None keeps the standard stars.
-    supply_pin: SupplyPinDef | None = None
-    # A dark line around the themes' own pieces, for a look whose sea or land is as light as they
-    # are. None leaves them their ivory edge alone.
-    piece_edge: str | None = None
-
-
-class SupplyNameDef(_CamelModel):
-    """How the names of supply centres differ from the other names of their type."""
-
-    font_weight: int | None = None
-    uppercase: bool | None = None
-    size_scale: float | None = Field(default=None, ge=0.5, le=2)
-    letter_spacing: float | None = Field(default=None, ge=0, le=10)
-
-
-class NameTypographyDef(_CamelModel):
-    font_style: Literal["normal", "italic"]
-    font_weight: int
-    uppercase: bool
-    halo: bool
-    # One size and letter spacing for every abbreviation of this type, so short
-    # codes read alike even where the full names are set at different sizes.
-    abbreviation_size: float | None = None
-    abbreviation_spacing: float | None = None
-    # A CSS font-family list for these names; None keeps the app's map font.
-    font_family: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9 ,'\"_-]+$")
-    # The names' ink and the halo behind them; None keeps the app's black ink and paper halo.
-    # A dark look sets light ink, or the names would vanish into its land.
-    color: str | None = None
-    halo_color: str | None = None
-    # Multiplies each name's own size, for a font that runs larger or smaller than the app's.
-    size_scale: float | None = Field(default=None, ge=0.5, le=2)
-    # Letter spacing for names whose placement sets none.
-    letter_spacing: float | None = Field(default=None, ge=0, le=10)
-    # Supply centres, set apart from their neighbours. None draws them like the rest.
-    supply_center: SupplyNameDef | None = None
-    # Sets each name along its placement's `bend`, spread by its `bendSpacing`.
-    curved: bool = False
-
-
 _HEX_COLOR = r"^#[0-9a-fA-F]{6}$"
 
 
-class FlagDesignDef(_CamelModel):
+class FlagDesignDef(CamelModel):
     """A flag picked in Map Studio's designer, drawn by the client from these choices.
 
     The colours are written into SVG markup, so only plain hex colours are accepted.
@@ -452,7 +280,7 @@ class FlagDesignDef(_CamelModel):
     emblem_color: str = Field(pattern=_HEX_COLOR)
 
 
-class PowerStyleDef(_CamelModel):
+class PowerStyleDef(CamelModel):
     color: str
     fill_color: str
     border_color: str
@@ -472,14 +300,14 @@ class PowerStyleDef(_CamelModel):
     wash_color: str | None = None
 
 
-class MapNameWrapDef(_CamelModel):
+class MapNameWrapDef(CamelModel):
     after: int
     leading: float
     size2: float | None = None
     spacing2: float | None = None
 
 
-class MapNamePlacementDef(_CamelModel):
+class MapNamePlacementDef(CamelModel):
     x: float
     y: float
     angle: float
@@ -497,7 +325,7 @@ class MapNamePlacementDef(_CamelModel):
     bend_spacing: float | None = None
 
 
-class ProvinceStyleDef(_CamelModel):
+class ProvinceStyleDef(CamelModel):
     unit: tuple[float, float]
     star: tuple[float, float] | None = None
     dislodged: tuple[float, float] | None = None
@@ -506,13 +334,13 @@ class ProvinceStyleDef(_CamelModel):
     short_name: str | None = None
 
 
-class CoastTagDef(_CamelModel):
+class CoastTagDef(CamelModel):
     id: str
     text: str
     svg: str
 
 
-class StyleLayer(_CamelModel):
+class StyleLayer(CamelModel):
     theme: MapThemeDef
     typography: dict[ProvinceType, NameTypographyDef]
     powers: dict[PowerId, PowerStyleDef]
@@ -520,18 +348,18 @@ class StyleLayer(_CamelModel):
     coast_tags: list[CoastTagDef] = Field(default_factory=list)
 
 
-class OpeningSourceDef(_CamelModel):
+class OpeningSourceDef(CamelModel):
     title: str
     author: str
     url: str
 
 
-class OpeningRelationDef(_CamelModel):
+class OpeningRelationDef(CamelModel):
     kind: Literal["against", "with"]
     power: PowerId
 
 
-class OpeningDef(_CamelModel):
+class OpeningDef(CamelModel):
     id: str
     power: PowerId
     name: str
@@ -545,5 +373,5 @@ class OpeningDef(_CamelModel):
     sources: list[OpeningSourceDef] = Field(default_factory=list)
 
 
-class OpeningsLayer(_CamelModel):
+class OpeningsLayer(CamelModel):
     openings: list[OpeningDef] = Field(default_factory=list)

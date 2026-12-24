@@ -1,24 +1,28 @@
-import { parsePath } from '../../../map/splitLongStrokes';
-import type { LandPaintDef, MapViewBox } from '../../../types/mapPack';
-import { drawCountryName, fitCountryName, type NameFit } from './countryNames';
-
-/** One power's land: its colour, the colour along its edge, and the outlines of its provinces. */
-export interface PaintedLand {
-  fill: string;
-  wash: string;
-  paths: string[];
-  /** The ones among them that are the power's home land, where its name reads best. */
-  homePaths: string[];
-  /** The country's name, laid across its land when the look asks for names. */
-  name: string;
-}
+import type { LandPaintDef } from '../../../types/mapLook';
+import type { MapViewBox } from '../../../types/mapPack';
+import { hexToLab } from '../../../utils/colorDifference';
+import { drawCountryName, type NameFit } from './countryNames';
+import {
+  type Ctx,
+  drawInMapUnits,
+  dropCanvas,
+  makeCanvas,
+  outlineBox,
+  type PaintedLand,
+  paintWash,
+  placeName,
+  type Wash,
+} from './landShapes';
 
 export interface LandPainting {
   /** The still picture of the sea and of land nobody holds. */
   background: string;
   /** The light on the land, laid over the colours in hard light. */
   light: string;
+  /** Where snow lies, as an image's transparency, or null outside winter. */
+  snow: string | null;
   bounds: MapViewBox;
+  /** Every power's land, and the land nobody holds. */
   lands: PaintedLand[];
   /** Borders where two owners meet (or an owner and unowned land), sunk into the ground. */
   fronts: string[];
@@ -27,18 +31,25 @@ export interface LandPainting {
   fontFamily: string;
 }
 
+/** A painting with its slow parts done, ready to draw the board or any close-up of it. */
+export interface LandPainter {
+  /** The whole board as one opaque picture. */
+  paintBoard: () => Promise<Blob>;
+  /** One square of it, in the light picture `light`, or null when the square is all sea. */
+  paintSquare: (light: string, box: MapViewBox) => Promise<Blob | null>;
+  /** Frees the memory it holds. */
+  close: () => void;
+}
+
 /** The painted picture is a photograph-like image, so JPEG; every browser can write it. */
 const PICTURE_TYPE = 'image/jpeg';
 const PICTURE_QUALITY = 0.92;
 
 export const DEFAULT_WASH_WIDTH = 12;
-/**
- * The wash fades as a sum of three shadows, in multiples of its width: together they follow
- * `exp(-distance / width)`, which one blur does not.
- */
-const WASH_BLURS = [3.67, 1.67, 0.67];
-/** Pixels per map unit of the wash. It is soft, so it needs no more. */
-const WASH_SCALE = 1;
+const DEFAULT_NAME_OPACITY = 0.16;
+const DEFAULT_SNOW_OPACITY = 0.8;
+/** How much of the snow lies over the wash, so a power's colour still shows along its border. */
+const SNOW_OVER_WASH = 0.28;
 
 /** The groove a front is laid in, as strokes over each other: width and share of its opacity. */
 const GROOVE = [
@@ -47,15 +58,13 @@ const GROOVE = [
 ];
 const DEFAULT_GROOVE_OPACITY = 0.3;
 
-type Ctx = CanvasRenderingContext2D;
-
-function makeCanvas(width: number, height: number): Ctx {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('No 2D canvas');
-  return ctx;
+interface PreparedLand {
+  fill: string;
+  /** Each province's outline and the box around it. */
+  shapes: { path: Path2D; box: MapViewBox }[];
+  whole: Path2D;
+  wash: Wash | null;
+  name: { text: string; fit: NameFit } | null;
 }
 
 async function loadPicture(url: string, signal: AbortSignal) {
@@ -70,230 +79,222 @@ async function breathe(signal: AbortSignal) {
   signal.throwIfAborted();
 }
 
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+/** How much of a power's hue its snow keeps, or every snowy country would look the same. */
+const SNOW_TINT = 0.6;
+
+function snowColour(ink: string, land: string): string {
+  const { L, a, b } = hexToLab(ink);
+  const under = hexToLab(land);
+  return `lab(${L}% ${a + under.a * SNOW_TINT} ${b + under.b * SNOW_TINT})`;
 }
 
-/** The map-unit box around some land, grown by `margin` and kept to whole units. */
-function landBox(paths: string[], margin: number, bounds: MapViewBox): Box {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const d of paths) {
-    const outline = parsePath(d);
-    if (!outline) return bounds;
-    for (const { start, segs } of outline) {
-      for (const point of [start, ...segs.map((seg) => seg.args)]) {
-        for (let i = 0; i + 1 < point.length; i += 2) {
-          x0 = Math.min(x0, point[i]);
-          x1 = Math.max(x1, point[i]);
-          y0 = Math.min(y0, point[i + 1]);
-          y1 = Math.max(y1, point[i + 1]);
-        }
-      }
-    }
-  }
-  const x = Math.floor(x0 - margin);
-  const y = Math.floor(y0 - margin);
-  return {
-    x,
-    y,
-    width: Math.ceil(x1 + margin) - x,
-    height: Math.ceil(y1 + margin) - y,
-  };
-}
-
-/** A canvas over `box` at `scale` pixels per map unit, drawn on in map units. */
-function boxCanvas(box: Box, scale: number): Ctx {
-  const ctx = makeCanvas(
-    Math.ceil(box.width * scale),
-    Math.ceil(box.height * scale),
-  );
-  ctx.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
-  // Closes the hairline seams between neighbouring provinces.
-  ctx.lineWidth = 1;
-  return ctx;
-}
-
-/** Map units per cell of the grid a name is fitted on. */
-const NAME_CELL = 4;
-/** The smallest name worth drawing and the largest that stays quiet, in map units. */
-const NAME_SIZES = { min: 17, max: 100 };
-
-/** Where a country's name goes on its land, in map units. */
-function placeName(land: PaintedLand, shapes: Path2D[], bounds: MapViewBox) {
-  const box = landBox(land.paths, NAME_CELL, bounds);
-  const ctx = boxCanvas(box, 1 / NAME_CELL);
-  for (const shape of shapes) {
-    ctx.fill(shape);
-    ctx.stroke(shape);
-  }
-  ctx.fillStyle = '#ffffff';
-  for (const d of land.homePaths) ctx.fill(new Path2D(d));
-  const { width, height } = ctx.canvas;
-  const { data } = ctx.getImageData(0, 0, width, height);
-  const cells = new Uint8Array(width * height);
-  // Home land is drawn in white, so the red channel tells it apart.
-  for (let i = 0; i < cells.length; i++) {
-    if (data[i * 4 + 3] > 127) cells[i] = data[i * 4] > 127 ? 2 : 1;
-  }
-  const fit = fitCountryName({ cells, width, height }, land.name.length, {
-    min: NAME_SIZES.min / NAME_CELL,
-    max: NAME_SIZES.max / NAME_CELL,
-  });
-  if (!fit) return null;
-  const toMap = ([x, y]: NameFit['start']) =>
-    [(x + 0.5) * NAME_CELL + box.x, (y + 0.5) * NAME_CELL + box.y] as const;
-  return {
-    start: toMap(fit.start),
-    control: toMap(fit.control),
-    end: toMap(fit.end),
-    size: fit.size * NAME_CELL,
-  };
-}
-
-/**
- * The colour along the edge of one power's land, fading inward. It is the shadow of everything
- * outside the land, cast inward, because Safari has no canvas `filter`.
- */
-function paintWash(
-  land: PaintedLand,
-  shapes: Path2D[],
-  width: number,
+/** The snow, in the look's own ink with a little of the colour it lies on. */
+function tintSnow(
+  mask: ImageBitmap,
+  ink: string,
+  lands: readonly PreparedLand[],
   bounds: MapViewBox,
-) {
-  const box = landBox(land.paths, width * 5, bounds);
-  const outside = boxCanvas(box, WASH_SCALE);
-  const { width: w, height: h } = outside.canvas;
-  outside.fillRect(box.x, box.y, box.width, box.height);
-  outside.globalCompositeOperation = 'destination-out';
-  for (const shape of shapes) {
-    outside.fill(shape);
-    outside.stroke(shape);
+): HTMLCanvasElement {
+  const ctx = makeCanvas(mask.width, mask.height);
+  drawInMapUnits(ctx, bounds);
+  for (const { fill, whole } of lands) {
+    // A browser that does not know `lab()` keeps the plain ink.
+    ctx.fillStyle = ink;
+    ctx.fillStyle = snowColour(ink, fill);
+    ctx.strokeStyle = ctx.fillStyle;
+    ctx.fill(whole);
+    ctx.stroke(whole);
   }
-
-  const band = makeCanvas(w, h);
-  band.shadowColor = land.wash;
-  // Only the shadows land on the canvas: the shape itself is drawn off its side.
-  band.shadowOffsetX = w * 2;
-  for (const blur of WASH_BLURS) {
-    band.shadowBlur = blur * width * WASH_SCALE;
-    band.drawImage(outside.canvas, -w * 2, 0);
-  }
-  return { canvas: band.canvas, box };
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(mask, bounds.x, bounds.y, bounds.width, bounds.height);
+  mask.close();
+  return ctx.canvas;
 }
 
+function prepareLand(
+  land: PaintedLand,
+  { bounds, paint }: LandPainting,
+): PreparedLand {
+  const paths = land.paths.map((d) => new Path2D(d));
+  const whole = new Path2D();
+  for (const path of paths) whole.addPath(path);
+  const fit = paint.nameInk ? placeName(land, paths, bounds) : null;
+  return {
+    fill: land.fill,
+    shapes: paths.map((path, i) => ({
+      path,
+      box: outlineBox([land.paths[i]], 1, bounds),
+    })),
+    whole,
+    wash: land.wash
+      ? paintWash(
+          land.paths,
+          paths,
+          land.wash,
+          paint.washWidth ?? DEFAULT_WASH_WIDTH,
+          bounds,
+        )
+      : null,
+    name: fit && land.name ? { text: land.name, fit } : null,
+  };
+}
+
+const overlap = (a: MapViewBox, b: MapViewBox) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+
 /**
- * Paints the whole board as one opaque picture: every power's colour, deepening along the edge of
- * its land, its name, and the light over all of it, laid on the still picture of the sea.
+ * Paints the board as opaque pictures: every power's colour, deepening along the edge of its
+ * land, its name, the winter's snow, and the light over all of it, on the still picture of the sea.
  *
  * Doing this once when land changes hands costs less than blending colours over the terrain on
  * every frame of a zoom, and lets the light work on the colours themselves.
  */
-export async function paintLand(
+export async function openLandPainter(
   painting: LandPainting,
   signal: AbortSignal,
-): Promise<Blob> {
-  const { bounds, lands, paint } = painting;
-  const [background, light] = await Promise.all([
+): Promise<LandPainter> {
+  const { bounds, paint } = painting;
+  const { snowInk } = paint;
+  const [background, snowMask] = await Promise.all([
     loadPicture(painting.background, signal),
-    loadPicture(painting.light, signal),
+    painting.snow && snowInk ? loadPicture(painting.snow, signal) : null,
   ]);
   signal.throwIfAborted();
-  const board = makeCanvas(light.width, light.height);
-  const { width, height } = board.canvas;
-  const toMap = () =>
-    board.setTransform(
-      width / bounds.width,
-      0,
-      0,
-      height / bounds.height,
-      (-bounds.x * width) / bounds.width,
-      (-bounds.y * height) / bounds.height,
-    );
-  const toPixels = () => board.setTransform(1, 0, 0, 1, 0, 0);
-
-  toMap();
-  board.lineWidth = 0.6;
-  const all = new Path2D();
-  const shapes = lands.map((land) => land.paths.map((d) => new Path2D(d)));
-  lands.forEach((land, i) => {
-    board.fillStyle = land.fill;
-    board.strokeStyle = land.fill;
-    for (const shape of shapes[i]) {
-      all.addPath(shape);
-      board.fill(shape);
-      board.stroke(shape);
-    }
-  });
-
-  board.globalAlpha = paint.washOpacity ?? 1;
-  for (const [i, land] of lands.entries()) {
-    const washWidth = paint.washWidth ?? DEFAULT_WASH_WIDTH;
-    const { canvas, box } = paintWash(land, shapes[i], washWidth, bounds);
-    // Kept to its own land: it would tint the neighbours' edges too.
-    board.save();
-    const own = new Path2D();
-    for (const shape of shapes[i]) own.addPath(shape);
-    board.clip(own);
-    board.drawImage(canvas, box.x, box.y, box.width, box.height);
-    board.restore();
+  const lands: PreparedLand[] = [];
+  for (const land of painting.lands) {
+    lands.push(prepareLand(land, painting));
     await breathe(signal);
   }
-  board.globalAlpha = 1;
-
+  const snow =
+    snowMask && snowInk ? tintSnow(snowMask, snowInk, lands, bounds) : null;
+  const all = new Path2D();
+  for (const { whole } of lands) all.addPath(whole);
+  const grooves = new Path2D(painting.fronts.join(''));
+  const font = (size: number) => `500 ${size}px ${painting.fontFamily}`;
   if (paint.nameInk) {
-    const font = (size: number) => `500 ${size}px ${painting.fontFamily}`;
     // The canvas would fall back to another font without waiting for this one.
     await document.fonts?.load(font(48)).catch(() => []);
     signal.throwIfAborted();
-    board.fillStyle = paint.nameInk;
-    board.globalAlpha = paint.nameOpacity ?? 0.16;
-    lands.forEach((land, i) => {
-      const fit = placeName(land, shapes[i], bounds);
-      if (fit) drawCountryName(board, land.name, fit, font);
-    });
-    board.globalAlpha = 1;
-    await breathe(signal);
   }
 
-  toPixels();
-  board.globalCompositeOperation = 'hard-light';
-  board.drawImage(light, 0, 0);
-  light.close();
-  board.globalCompositeOperation = 'source-over';
-  await breathe(signal);
+  const fillLands = (board: Ctx, box: MapViewBox) => {
+    board.lineWidth = 0.6;
+    for (const { fill, shapes } of lands) {
+      board.fillStyle = fill;
+      board.strokeStyle = fill;
+      for (const { path, box: around } of shapes) {
+        if (!overlap(around, box)) continue;
+        board.fill(path);
+        board.stroke(path);
+      }
+    }
+  };
 
-  toMap();
-  if (paint.grooveInk) {
-    const grooves = new Path2D(painting.fronts.join(''));
+  const layWashes = (board: Ctx, box: MapViewBox) => {
+    board.globalAlpha = paint.washOpacity ?? 1;
+    for (const { wash, whole } of lands) {
+      if (!wash || !overlap(wash.box, box)) continue;
+      // Kept to its own land: it would tint the neighbours' edges too.
+      board.save();
+      board.clip(whole);
+      const { x, y, width, height } = wash.box;
+      board.drawImage(wash.canvas, x, y, width, height);
+      board.restore();
+    }
+    board.globalAlpha = 1;
+  };
+
+  /** Snow under the wash and a little over it, which together come to the look's opacity. */
+  const laySnow = (board: Ctx, over: boolean) => {
+    if (!snow) return;
+    const full = paint.snowOpacity ?? DEFAULT_SNOW_OPACITY;
+    const top = full * SNOW_OVER_WASH;
+    board.globalAlpha = over ? top : 1 - (1 - full) / (1 - top);
+    board.drawImage(snow, bounds.x, bounds.y, bounds.width, bounds.height);
+    board.globalAlpha = 1;
+  };
+
+  const layNames = (board: Ctx) => {
+    if (!paint.nameInk) return;
+    board.fillStyle = paint.nameInk;
+    board.globalAlpha = paint.nameOpacity ?? DEFAULT_NAME_OPACITY;
+    for (const { name } of lands)
+      if (name) drawCountryName(board, name.text, name.fit, font);
+    board.globalAlpha = 1;
+  };
+
+  const cutGrooves = (board: Ctx) => {
+    if (!paint.grooveInk) return;
     board.strokeStyle = paint.grooveInk;
     board.lineJoin = 'round';
     board.lineCap = 'round';
-    for (const { width: lineWidth, share } of GROOVE) {
-      board.lineWidth = lineWidth;
+    for (const { width, share } of GROOVE) {
+      board.lineWidth = width;
       board.globalAlpha =
         (paint.grooveOpacity ?? DEFAULT_GROOVE_OPACITY) * share;
       board.stroke(grooves);
     }
     board.globalAlpha = 1;
-  }
+  };
 
-  board.globalCompositeOperation = 'destination-in';
-  board.fill(all);
-  board.globalCompositeOperation = 'destination-over';
-  toPixels();
-  board.drawImage(background, 0, 0, width, height);
-  background.close();
-  await breathe(signal);
+  /** Paints `box` of the map at the light picture's own size. */
+  const paintBox = async (lightUrl: string, box: MapViewBox) => {
+    const light = await loadPicture(lightUrl, signal);
+    signal.throwIfAborted();
+    const board = makeCanvas(light.width, light.height);
+    drawInMapUnits(board, box);
+    board.imageSmoothingQuality = 'high';
+    fillLands(board, box);
+    laySnow(board, false);
+    layWashes(board, box);
+    laySnow(board, true);
+    await breathe(signal);
+    layNames(board);
 
-  const blob = await new Promise<Blob | null>((resolve) =>
-    board.canvas.toBlob(resolve, PICTURE_TYPE, PICTURE_QUALITY),
-  );
-  // Safari frees a canvas's memory only once it is empty.
-  board.canvas.width = 0;
-  if (!blob) throw new Error('The painted map could not be saved as a picture');
-  signal.throwIfAborted();
-  return blob;
+    board.globalCompositeOperation = 'hard-light';
+    board.drawImage(light, box.x, box.y, box.width, box.height);
+    light.close();
+    board.globalCompositeOperation = 'source-over';
+    cutGrooves(board);
+    await breathe(signal);
+
+    board.globalCompositeOperation = 'destination-in';
+    board.fill(all);
+    board.globalCompositeOperation = 'destination-over';
+    board.drawImage(
+      background,
+      bounds.x,
+      bounds.y,
+      bounds.width,
+      bounds.height,
+    );
+    await breathe(signal);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      board.canvas.toBlob(resolve, PICTURE_TYPE, PICTURE_QUALITY),
+    );
+    dropCanvas(board.canvas);
+    signal.throwIfAborted();
+    if (!blob)
+      throw new Error('The painted map could not be saved as a picture');
+    return blob;
+  };
+
+  return {
+    paintBoard: () => paintBox(painting.light, bounds),
+    paintSquare: async (light, box) => {
+      const hasLand = lands.some(({ shapes }) =>
+        shapes.some((shape) => overlap(shape.box, box)),
+      );
+      return hasLand ? paintBox(light, box) : null;
+    },
+    close: () => {
+      background.close();
+      if (snow) dropCanvas(snow);
+      for (const { wash } of lands) if (wash) dropCanvas(wash.canvas);
+    },
+  };
 }

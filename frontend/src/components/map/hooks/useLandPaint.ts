@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
-import { parseLandBorders } from '../layers/landBorders';
-import {
-  type LandPainting,
-  type PaintedLand,
-  paintLand,
-} from '../layers/landPaint';
+import { type LandPainting, openLandPainter } from '../layers/landPaint';
+import { describePainting } from '../layers/landPainting';
 import { type LandOwners, useLandOwners } from './useLandOwners';
 
 export interface PaintedMap {
@@ -24,6 +19,9 @@ export interface LandPaintState {
   next: PaintedMap | null;
   /** Called once `next` is on screen, so the one under it can go. */
   onNextShown: () => void;
+  /** What is painted, for the close-ups (`useCloseUps`), and a key that names it. */
+  painting: LandPainting | null;
+  paintingKey: string | null;
 }
 
 /** Paintings kept, so stepping back through past turns does not paint them again. */
@@ -54,78 +52,28 @@ const NONE = { shown: null, next: null };
 
 /**
  * The look's painted land (`theme.landPaint`) for the owners on the board, painted again in the
- * background when land changes hands. `shown` is null until the first picture is ready, for a
+ * background when land changes hands or winter comes or goes. `shown` is null until the first picture is ready, for a
  * look without painted land, and where the browser cannot paint: the provinces then draw their
  * owners as plain tints.
  */
 export function useLandPaint(
   provinces: Record<string, ProvinceInfo>,
   ownership: Record<string, Power>,
+  winter = false,
 ): LandPaintState {
-  const {
-    activeSkin,
-    allProvinceGeometries,
-    art,
-    manifest,
-    powerMeta,
-    powerStyles,
-    style,
-  } = useMapPack();
-  const { owners, key: ownersKey } = useLandOwners(provinces, ownership);
-  const paint = style.theme.landPaint;
+  const pack = useMapPack();
+  const { activeSkin, art, manifest } = pack;
   const background = art.background?.kind === 'image' && art.background.url;
-  const light = art.light?.kind === 'image' && art.light.url;
-  const borders = art.borders?.kind === 'svg' ? art.borders.svg : null;
-  const fontFamily = style.typography.LAND?.fontFamily ?? MAP_NAME_FONT;
-
-  const painting = useMemo<LandPainting | null>(() => {
-    if (!paint || !background || !light || !ownersKey) return null;
-    const lands = new Map<Power, PaintedLand>();
-    for (const geom of allProvinceGeometries) {
-      const owner = owners[geom.id];
-      const fill = owner && powerMeta[owner]?.fillColor;
-      if (!owner || !fill) continue;
-      const land = lands.get(owner) ?? {
-        fill,
-        wash: powerStyles[owner]?.washColor ?? fill,
-        name: (powerMeta[owner].shortName ?? owner).toUpperCase(),
-        paths: [],
-        homePaths: [],
-      };
-      land.paths.push(geom.path);
-      if (provinces[geom.id]?.home_power === owner)
-        land.homePaths.push(geom.path);
-      lands.set(owner, land);
-    }
-    const fronts = parseLandBorders(borders)
-      .filter(({ between: [a, b] }) => owners[a] !== owners[b])
-      .map(({ d }) => d);
-    return {
-      background,
-      light,
-      bounds: manifest.viewBox,
-      lands: [...lands.values()],
-      fronts,
-      paint,
-      fontFamily,
-    };
-  }, [
-    paint,
-    background,
-    light,
-    ownersKey,
-    owners,
-    provinces,
-    allProvinceGeometries,
-    powerMeta,
-    powerStyles,
-    borders,
-    manifest,
-    fontFamily,
-  ]);
-  const key = painting
-    ? `${manifest.id}:${activeSkin}:${background}:${ownersKey}`
+  const { owners, key: ownersKey } = useLandOwners(provinces, ownership);
+  const latest = useMemo(
+    () => describePainting(pack, provinces, owners, winter),
+    [pack, provinces, owners, winter],
+  );
+  const key = latest
+    ? `${manifest.id}:${activeSkin}:${latest.background}:${latest.snow ?? ''}:${ownersKey}`
     : null;
+  // Every board update brings new province objects. The key says what of them is painted.
+  const painting = useMemo(() => latest, [key]);
 
   const [state, setState] = useState<{
     shown: PaintedMap | null;
@@ -150,7 +98,8 @@ export function useLandPaint(
     }
     const stop = new AbortController();
     const timer = setTimeout(() => {
-      paintLand(painting, stop.signal)
+      openLandPainter(painting, stop.signal)
+        .then((painter) => painter.paintBoard().finally(painter.close))
         .then((blob) => {
           const picture = {
             url: URL.createObjectURL(blob),
@@ -187,6 +136,8 @@ export function useLandPaint(
       shown: current(state.shown),
       next: current(state.next),
       onNextShown,
+      painting,
+      paintingKey: key,
     };
-  }, [state, background, onNextShown]);
+  }, [state, background, onNextShown, painting, key]);
 }

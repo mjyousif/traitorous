@@ -2,15 +2,8 @@
 
 import pytest
 from api.maps import _resolve_manifest_urls
-from domain.map_pack import (
-    ArrowStyleDef,
-    HatchPatternDef,
-    MapManifest,
-    MapThemeDef,
-    NameTypographyDef,
-    PowerStyleDef,
-    TerritoryWashDef,
-)
+from domain.map_look import ArrowStyleDef, MapThemeDef, NameTypographyDef, TerritoryWashDef
+from domain.map_pack import HatchPatternDef, MapManifest, PowerStyleDef
 from pydantic import ValidationError
 
 _TYPOGRAPHY = {"fontStyle": "normal", "fontWeight": 400, "uppercase": True, "halo": False}

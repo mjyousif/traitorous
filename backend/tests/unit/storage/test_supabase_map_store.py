@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from domain.board import ProvinceType, UnitType
+from domain.map_look import MapThemeDef, NameTypographyDef
 from domain.map_pack import (
     ArtLayerRef,
     GeometryLayer,
@@ -16,9 +17,7 @@ from domain.map_pack import (
     MapManifest,
     MapSkinDef,
     MapSkinStylePatch,
-    MapThemeDef,
     MapViewBox,
-    NameTypographyDef,
     NodeLayer,
     OpeningsLayer,
     PowerIdentity,

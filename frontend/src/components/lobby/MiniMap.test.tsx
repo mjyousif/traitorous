@@ -49,6 +49,31 @@ describe('MiniMap', () => {
     expect(map.querySelectorAll('[fill^="url("]')).toHaveLength(0);
   });
 
+  it("leans to the edge's colour on a map whose land is painted, dim inside", () => {
+    const base = getLoadedMapPack();
+    const draw = (painted: boolean) => {
+      const pack = structuredClone(base);
+      pack.powerMeta.FRANCE.fillColor = '#203040';
+      pack.powerStyles.FRANCE = {
+        ...pack.powerStyles.FRANCE,
+        fillColor: '#203040',
+        washColor: '#2a6384',
+      };
+      if (painted) pack.style.theme.landPaint = { washWidth: 12 };
+      setLoadedMapPack(pack);
+      const { unmount } = render(<MiniMap board={BOARD} label="Board" />);
+      const fill = province('PAR')?.getAttribute('fill');
+      unmount();
+      return fill;
+    };
+    try {
+      expect(draw(true)).toBe('rgb(40, 86, 115)');
+      expect(draw(false)).not.toBe(draw(true));
+    } finally {
+      setLoadedMapPack(base);
+    }
+  });
+
   it('lays the board stripes over impassable land only when asked', () => {
     render(<MiniMap board={BOARD} stripedLand label="Board" />);
     const map = screen.getByTestId('mini-map');

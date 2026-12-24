@@ -1,3 +1,4 @@
+import type { SupplyPinDef } from '../../types/mapLook';
 import type { Point } from '../../types/mapPack';
 import { cx } from '../../utils/cx';
 import type { TerritoryNames, Theme } from '../../utils/displayPrefs';
@@ -9,6 +10,7 @@ import {
   pieceTransform,
   SupplyStar,
 } from '../MapPiece';
+import { SupplyPin } from '../pieces/SupplyPin';
 import styles from './PiecePreviewCard.module.css';
 
 interface PreviewPalette {
@@ -22,9 +24,11 @@ interface PreviewPalette {
   seaLabel: { fill: string; stroke: string };
   fontFamily?: string;
   uppercase?: boolean;
+  /** Set when the look draws its supply centres as pins, not stars. */
+  pin?: SupplyPinDef;
 }
 
-/** Sample palettes matching `maps/europe_1901/manifest.json` skins (`classic`, `lamplit`, `pearl`). */
+/** Sample palettes matching `maps/europe_1901/manifest.json` skins (`classic`, `table`, `pearl`). */
 const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
   slate: {
     land: '#f4d7b5',
@@ -37,16 +41,23 @@ const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
     seaLabel: { fill: '#1f4a5c', stroke: 'rgba(222, 238, 245, 0.85)' },
   },
   '1901': {
-    land: '#3a2a1c',
-    sea: '#1b1611',
-    border: '#6e5a3e',
-    fillOpacity: 0.36,
-    green: { color: '#2f6e49', fill: '#6fae84' },
-    red: { color: '#a8382c', fill: '#cf6a5e' },
-    landLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.75)' },
-    seaLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.65)' },
+    land: '#3f3226',
+    sea: '#0b1a26',
+    border: '#c9a558',
+    fillOpacity: 0.86,
+    green: { color: '#2f634e', fill: '#254a38' },
+    red: { color: '#852115', fill: '#6a2a1c' },
+    landLabel: { fill: '#f1e4c8', stroke: 'rgba(18, 10, 6, 0.62)' },
+    seaLabel: { fill: '#a9c6cc', stroke: 'rgba(11, 26, 38, 0.8)' },
     fontFamily: "'EB Garamond', Georgia, serif",
     uppercase: true,
+    pin: {
+      rim: '#e3bd6b',
+      rimShade: '#7a5520',
+      emptyFace: '#2a1f16',
+      emptyStar: '#e3bd6b',
+      star: '#fff6df',
+    },
   },
   aero: {
     land: '#eef2fb',
@@ -57,6 +68,43 @@ const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
     red: { color: '#b51e34', fill: '#ff2f4b' },
     landLabel: { fill: '#13234d', stroke: 'rgba(255, 255, 255, 0.92)' },
     seaLabel: { fill: '#d8ecff', stroke: 'rgba(12, 59, 143, 0.75)' },
+  },
+};
+
+/** The other looks a theme offers (`DisplayPrefs.mapLook`), by the look's id in the manifest. */
+const LOOK_PALETTES: Partial<Record<Theme, Record<string, PreviewPalette>>> = {
+  '1901': {
+    'table-light': {
+      land: '#c8b592',
+      sea: '#628598',
+      border: '#5a2f16',
+      fillOpacity: 0.86,
+      green: { color: '#2f634e', fill: '#8fb396' },
+      red: { color: '#852115', fill: '#d58f78' },
+      landLabel: { fill: '#2b1b10', stroke: 'rgba(251, 243, 223, 0.72)' },
+      seaLabel: { fill: '#f3f5ec', stroke: 'rgba(60, 88, 104, 0.8)' },
+      fontFamily: "'EB Garamond', Georgia, serif",
+      uppercase: true,
+      pin: {
+        rim: '#8a5f24',
+        rimShade: '#5c3c14',
+        emptyFace: '#f3e8d0',
+        emptyStar: '#7a5a30',
+        star: '#fff6df',
+      },
+    },
+    lamplit: {
+      land: '#3a2a1c',
+      sea: '#1b1611',
+      border: '#6e5a3e',
+      fillOpacity: 0.36,
+      green: { color: '#2f6e49', fill: '#6fae84' },
+      red: { color: '#a8382c', fill: '#cf6a5e' },
+      landLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.75)' },
+      seaLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.65)' },
+      fontFamily: "'EB Garamond', Georgia, serif",
+      uppercase: true,
+    },
   },
 };
 
@@ -181,6 +229,7 @@ export function PiecePreviewCard({
   label,
   scale = 1,
   theme = 'slate',
+  mapLook,
 }: {
   style: BoardPieceStyle;
   mark: BoardUnitMark;
@@ -193,9 +242,12 @@ export function PiecePreviewCard({
   scale?: number;
   /** The UI theme whose matching map skin palette should color the preview. */
   theme?: Theme;
+  /** The player's pick among that theme's map looks; none is the theme's own. */
+  mapLook?: string | null;
 }) {
   const spec = getPieceStyleSpec(style);
-  const palette = PREVIEW_PALETTES[theme];
+  const palette =
+    LOOK_PALETTES[theme]?.[mapLook ?? ''] ?? PREVIEW_PALETTES[theme];
   return (
     <figure
       className={cx(styles.card, className)}
@@ -241,10 +293,19 @@ export function PiecePreviewCard({
           if (!p.star) return null;
           return (
             <g key={p.code} transform={`translate(${p.star.x}, ${p.star.y})`}>
-              <SupplyStar
-                ownerColor={p.owner ? palette[p.owner].color : undefined}
-                scale={spec.baseSize * scale}
-              />
+              {palette.pin ? (
+                <SupplyPin
+                  pin={palette.pin}
+                  isHome
+                  ownerColor={p.owner ? palette[p.owner].color : undefined}
+                  scale={spec.baseSize * scale}
+                />
+              ) : (
+                <SupplyStar
+                  ownerColor={p.owner ? palette[p.owner].color : undefined}
+                  scale={spec.baseSize * scale}
+                />
+              )}
             </g>
           );
         })}

@@ -44,4 +44,29 @@ describe('PiecePreviewCard', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Tokens with separate stars.')).toBeInTheDocument();
   });
+
+  it('shows the map look the player picked, in the theme that has it', () => {
+    const seaOf = (theme: 'slate' | '1901', mapLook: string | null) => {
+      const { container, unmount } = render(
+        <PiecePreviewCard
+          style="kriegsspiel"
+          mark="kriegsspiel"
+          names="full"
+          theme={theme}
+          mapLook={mapLook}
+        />,
+      );
+      const sea = container.querySelector('svg > rect')?.getAttribute('fill');
+      const pins = screen.queryAllByTestId('supply-pin').length;
+      unmount();
+      return { sea, pins };
+    };
+    const own = seaOf('1901', null);
+    const light = seaOf('1901', 'table-light');
+    const lamplit = seaOf('1901', 'lamplit');
+    expect(new Set([own.sea, light.sea, lamplit.sea]).size).toBe(3);
+    expect([own.pins, light.pins, lamplit.pins]).toEqual([2, 2, 0]);
+    expect(seaOf('1901', 'gone')).toEqual(own);
+    expect(seaOf('slate', 'table-light')).toEqual(seaOf('slate', null));
+  });
 });

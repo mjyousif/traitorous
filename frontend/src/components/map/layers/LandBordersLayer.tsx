@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
-import type { BorderInk } from '../../../types/mapPack';
+import type { BorderInk } from '../../../types/mapLook';
 import { useLandOwners } from '../hooks/useLandOwners';
 import { parseLandBorders } from './landBorders';
 

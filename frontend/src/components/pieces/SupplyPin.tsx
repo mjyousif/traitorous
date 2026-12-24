@@ -1,4 +1,4 @@
-import type { SupplyPinDef } from '../../types/mapPack';
+import type { SupplyPinDef } from '../../types/mapLook';
 
 /** Five-pointed star with the points at `r`, set upright. */
 function starPoints(r: number): string {

@@ -1,6 +1,7 @@
 """Map looks (`MapSkinDef`): manifest checks and laying a look's style patch over a pack."""
 
 import json
+import math
 
 import pytest
 from domain.map_pack import ART_SLOTS, MapManifest, MapSkinStylePatch, StyleLayer
@@ -14,8 +15,8 @@ REPO_ROOT = _default_maps_dir().parent
 # the source the art is rebuilt from.
 PAINTED_LOOKS = {
     "pearl": "scripts/map_look_pearl.py",
-    "table": "scripts/map_table/build.py",
-    "table-light": "scripts/map_table/build.py",
+    "table": "scripts/build_map_table.py",
+    "table-light": "scripts/build_map_table.py",
 }
 
 
@@ -80,6 +81,34 @@ def test_europe_look_art_is_in_the_pack():
                 assert source.is_file(), f"{skin.id} background source: {source}"
             if skin.art.foreground is not None:
                 assert skin.art.foreground.kind == "svg"
+
+
+def test_every_close_up_square_a_look_promises_is_in_the_pack():
+    """The browser works out the squares' names from the board's size, so none may be missing."""
+    maps_root = _default_maps_dir()
+    manifest = LocalFileMapStore().get_manifest(DEFAULT_MAP_ID)
+    checked = 0
+    for skin in manifest.skins:
+        light = skin.art.light if skin.art else None
+        if light is None or light.tile_size is None:
+            continue
+        folder = (maps_root / DEFAULT_MAP_ID / light.asset).with_suffix("")
+        columns = math.ceil(manifest.view_box.width / light.tile_size)
+        rows = math.ceil(manifest.view_box.height / light.tile_size)
+        wanted = {f"{column}-{row}.webp" for column in range(columns) for row in range(rows)}
+        assert {path.name for path in folder.iterdir()} == wanted, skin.id
+        checked += 1
+    assert checked == 2
+
+
+def test_what_a_painted_look_needs_reaches_the_browser(europe):
+    """The manifest is served from the model, so a field the model lacks would be dropped."""
+    served = europe[0].model_dump(by_alias=True, mode="json")
+    for look in (skin for skin in served["skins"] if skin["id"].startswith("table")):
+        assert look["art"]["light"]["tileSize"] == 256
+        assert look["art"]["snow"]["asset"].endswith("snow.webp")
+        assert look["art"]["borders"]["asset"].endswith("borders.svg")
+        assert look["style"]["theme"]["landPaint"]["snowInk"]
 
 
 def test_europe_looks_never_change_a_flag(europe):

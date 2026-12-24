@@ -46,7 +46,8 @@
         },
         "light": {
           "kind": "image",
-          "asset": "art/skins/table/light.webp"
+          "asset": "art/skins/table/light.webp",
+          "tileSize": 256
         },
         "borders": {
           "kind": "svg",
@@ -55,6 +56,10 @@
         "foreground": {
           "kind": "svg",
           "asset": "art/skins/table/foreground.svg"
+        },
+        "snow": {
+          "kind": "image",
+          "asset": "art/skins/table/snow.webp"
         }
       },
       "style": {
@@ -81,7 +86,9 @@
             "nameInk": "#fff1d0",
             "nameOpacity": 0.11,
             "grooveInk": "#080403",
-            "grooveOpacity": 0.3
+            "grooveOpacity": 0.3,
+            "snowInk": "#9fb0b9",
+            "snowOpacity": 0.74
           },
           "landBorders": {
             "inside": {
@@ -262,15 +269,20 @@
         },
         "light": {
           "kind": "image",
-          "asset": "art/skins/table-light/light.webp"
+          "asset": "art/skins/table-light/light.webp",
+          "tileSize": 256
         },
         "borders": {
           "kind": "svg",
-          "asset": "art/skins/table-light/borders.svg"
+          "asset": "art/skins/table/borders.svg"
         },
         "foreground": {
           "kind": "svg",
           "asset": "art/skins/table-light/foreground.svg"
+        },
+        "snow": {
+          "kind": "image",
+          "asset": "art/skins/table/snow.webp"
         }
       },
       "style": {
@@ -297,7 +309,9 @@
             "nameInk": "#2b1b10",
             "nameOpacity": 0.13,
             "grooveInk": "#4a3524",
-            "grooveOpacity": 0.12
+            "grooveOpacity": 0.12,
+            "snowInk": "#fbfdfd",
+            "snowOpacity": 0.9
           },
           "landBorders": {
             "inside": {

@@ -190,6 +190,8 @@ describe('fetchMapPack', () => {
             asset: `/api/maps/versioned/art/bg.svg?v=${v}`,
           },
           foreground: { kind: 'svg', asset: 'art/fg.svg' },
+          light: { kind: 'image', asset: 'art/light.webp', tileSize: 256 },
+          snow: { kind: 'image', asset: 'art/snow.webp' },
         },
       },
     };
@@ -237,7 +239,7 @@ describe('fetchMapPack', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    await fetchMapPack('versioned');
+    const pack = await fetchMapPack('versioned');
     const urls = fetchMock.mock.calls.map(([input]) => String(input));
     expect(urls).toContainEqual(
       expect.stringMatching(/\/art\/flags\/france\.svg\?v=abc123$/),
@@ -248,6 +250,16 @@ describe('fetchMapPack', () => {
     expect(urls).toContainEqual(
       expect.stringMatching(/\/art\/bg\.svg\?v=abc123$/),
     );
+    // A painted look's pictures are not fetched with the pack, only named
+    expect(pack.art.light).toEqual({
+      kind: 'image',
+      url: expect.stringMatching(/\/art\/light\.webp\?v=abc123$/),
+      tileSize: 256,
+    });
+    expect(pack.art.snow).toMatchObject({
+      url: expect.stringMatching(/\/art\/snow\.webp\?v=abc123$/),
+    });
+    expect(urls.some((url) => url.includes('.webp'))).toBe(false);
   });
 
   it('fetches flags in parallel with layers when manifest.layers.flags is present', async () => {

@@ -2,7 +2,7 @@ import type {
   BorderInk,
   HighlightInk,
   HighlightsDef,
-} from '../../../types/mapPack';
+} from '../../../types/mapLook';
 
 /** Every ink a lit province can be drawn in, with nothing left to fall back on. */
 export interface HighlightInks {

@@ -1,6 +1,7 @@
 """Unit tests for full Map Pack structural, graph, geometry, and DATC validation."""
 
 from domain.board import ProvinceType, UnitType
+from domain.map_look import MapThemeDef, NameTypographyDef
 from domain.map_pack import (
     ArtLayerRef,
     CoastTagDef,
@@ -8,9 +9,7 @@ from domain.map_pack import (
     MapArtLayers,
     MapLayerRefs,
     MapManifest,
-    MapThemeDef,
     MapViewBox,
-    NameTypographyDef,
     NodeLayer,
     PowerIdentity,
     PowerStyleDef,

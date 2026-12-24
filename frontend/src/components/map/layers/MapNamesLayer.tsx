@@ -3,7 +3,8 @@ import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
-import type { MapNamePlacement, NameTypography } from '../../../types/mapPack';
+import type { NameTypography } from '../../../types/mapLook';
+import type { MapNamePlacement } from '../../../types/mapPack';
 import { InlineSvg } from '../../ui/InlineSvg';
 import styles from './MapNamesLayer.module.css';
 

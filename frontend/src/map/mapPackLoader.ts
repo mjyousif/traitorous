@@ -141,9 +141,13 @@ async function loadArtAsset(
   const url = resolveArtUrl(mapId, ref.asset, version);
   const alignment = extractAlignment(ref);
   if (ref.kind === 'image') {
-    return alignment
-      ? { kind: 'image', url, alignment }
-      : { kind: 'image', url };
+    const { tileSize } = ref;
+    return {
+      kind: 'image',
+      url,
+      ...(alignment && { alignment }),
+      ...(tileSize && { tileSize }),
+    };
   }
   const rawSvg = await fetchText(url, mapId);
   const svg = splitStrokes ? splitLongStrokes(cleanSvg(rawSvg)) : rawSvg;
@@ -201,6 +205,7 @@ export async function fetchMapPack(
       fgArt,
       lightArt,
       bordersArt,
+      snowArt,
       preloadedFlagEntries,
     ] = await Promise.all([
       fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes), mapId),
@@ -221,6 +226,7 @@ export async function fetchMapPack(
       loadArtAsset(mapId, art.foreground, version, true),
       loadArtAsset(mapId, art.light, version),
       loadArtAsset(mapId, art.borders, version),
+      loadArtAsset(mapId, art.snow, version),
       hasManifestFlags
         ? Promise.all(
             Object.entries(manifestFlags).map(async ([pwr, ref]) => {
@@ -268,6 +274,7 @@ export async function fetchMapPack(
           foreground: fgArt,
           light: lightArt,
           borders: bordersArt,
+          snow: snowArt,
         },
         flags,
         openings,

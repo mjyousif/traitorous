@@ -4,17 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getLoadedMapPack, setLoadedMapPack } from '../../../map/mapPackStore';
 import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Power } from '../../../types/diplomacy';
-import { paintLand } from '../layers/landPaint';
+import type { LoadedMapPack } from '../../../types/mapPack';
+import { openLandPainter } from '../layers/landPaint';
 import { useLandPaint } from './useLandPaint';
 
-vi.mock('../layers/landPaint', () => ({ paintLand: vi.fn() }));
+vi.mock('../layers/landPaint', () => ({ openLandPainter: vi.fn() }));
 
-const paint = vi.mocked(paintLand);
+const open = vi.mocked(openLandPainter);
+const paint = vi.fn(async () => new Blob(['map']));
+const close = vi.fn();
 const BASE = getLoadedMapPack();
 let looks = 0;
 
 /** A look with painted land, on background art of its own so no test sees another's pictures. */
-function usePaintedLook() {
+function usePaintedLook(change?: (pack: LoadedMapPack) => void) {
   const pack = structuredClone(BASE);
   looks += 1;
   pack.art.background = { kind: 'image', url: `background-${looks}.webp` };
@@ -28,6 +31,7 @@ function usePaintedLook() {
     ...pack.powerStyles.FRANCE,
     washColor: '#123456',
   };
+  change?.(pack);
   setLoadedMapPack(pack);
 }
 
@@ -35,6 +39,13 @@ const draw = (ownership: Record<string, Power>) =>
   renderHook(
     (props: Record<string, Power>) => useLandPaint(FRANCE_PROVINCES, props),
     { initialProps: ownership },
+  );
+
+const inWinter = (winter: boolean) =>
+  renderHook(
+    (props: { winter: boolean }) =>
+      useLandPaint(FRANCE_PROVINCES, HELD, props.winter),
+    { initialProps: { winter } },
   );
 
 const HELD: Record<string, Power> = {
@@ -45,7 +56,13 @@ const HELD: Record<string, Power> = {
 
 beforeEach(() => {
   let n = 0;
+  close.mockReset();
   paint.mockReset().mockResolvedValue(new Blob(['map']));
+  open.mockReset().mockResolvedValue({
+    paintBoard: paint,
+    paintSquare: vi.fn(),
+    close,
+  });
   URL.createObjectURL = vi.fn(() => `blob:map-${looks}-${++n}`);
   URL.revokeObjectURL = vi.fn();
 });
@@ -55,7 +72,7 @@ describe('useLandPaint', () => {
   it('paints nothing for a look without painted land', async () => {
     const { result } = draw(HELD);
     await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-    expect(paint).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
     expect(result.current.shown).toBeNull();
   });
 
@@ -64,14 +81,16 @@ describe('useLandPaint', () => {
     const { result } = draw(HELD);
     expect(result.current).toMatchObject({ shown: null, next: null });
     await waitFor(() => expect(result.current.next).not.toBeNull());
-    const [{ lands, fronts, background }] = paint.mock.calls[0];
+    const [{ lands, fronts, background }] = open.mock.calls[0];
     expect(background).toBe(`background-${looks}.webp`);
     const france = lands.find((land) => land.name === 'FRANCE')!;
     expect(france.wash).toBe('#123456');
     expect(france.paths.length).toBeGreaterThanOrEqual(2);
-    expect(france.homePaths.length).toBeGreaterThan(0);
+    expect(france.homePaths?.length).toBeGreaterThan(0);
     // Only the border where two powers meet is a front
     expect(fronts).toEqual(['M2 2L3 3']);
+    // Its canvas and pictures are let go once the board is painted
+    expect(close).toHaveBeenCalledTimes(1);
 
     expect(result.current.shown).toBeNull();
     act(() => result.current.onNextShown());
@@ -101,10 +120,43 @@ describe('useLandPaint', () => {
     expect(paint).toHaveBeenCalledTimes(2);
   });
 
+  it('paints winter as a picture of its own, and has the autumn one ready after it', async () => {
+    usePaintedLook((pack) => {
+      pack.art.snow = { kind: 'image', url: 'snow.webp' };
+      pack.style.theme.landPaint = { washWidth: 12, snowInk: '#ffffff' };
+    });
+    const { result, rerender } = inWinter(false);
+    await waitFor(() => expect(result.current.next).not.toBeNull());
+    act(() => result.current.onNextShown());
+    const autumn = result.current.shown;
+    expect(open.mock.calls[0][0].snow).toBeNull();
+
+    rerender({ winter: true });
+    await waitFor(() => expect(result.current.next).not.toBeNull());
+    expect(open.mock.calls[1][0].snow).toBe('snow.webp');
+    act(() => result.current.onNextShown());
+
+    rerender({ winter: false });
+    await waitFor(() => expect(result.current.next).toBe(autumn));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not paint again for winter in a look without snow', async () => {
+    usePaintedLook();
+    const { result, rerender } = inWinter(false);
+    await waitFor(() => expect(result.current.next).not.toBeNull());
+    act(() => result.current.onNextShown());
+    const { shown } = result.current;
+    rerender({ winter: true });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(result.current).toMatchObject({ shown, next: null });
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves the plain tints when the browser cannot paint', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     usePaintedLook();
-    paint.mockRejectedValue(new Error('No 2D canvas'));
+    open.mockRejectedValue(new Error('No 2D canvas'));
     const { result } = draw(HELD);
     await waitFor(() => expect(warn).toHaveBeenCalled());
     expect(result.current).toMatchObject({ shown: null, next: null });
