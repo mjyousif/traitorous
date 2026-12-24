@@ -5,6 +5,7 @@ import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { gameLink } from '../../utils/gameRoute';
 import { Button } from '../ui/Button';
 import styles from './InviteCard.module.css';
+import seatStyles from './SeatList.module.css';
 
 export interface InviteCardProps {
   gameId: string;
@@ -30,16 +31,19 @@ export const InviteCard: React.FC<InviteCardProps> = ({
     displayValue = value,
     extraAction?: React.ReactNode,
   ) => (
-    <div className={styles.row}>
-      <span className={styles.label}>{label}</span>
-      <code className={styles.value} data-testid={`waiting-room-${id}`}>
-        {displayValue}
-      </code>
-      <div className={styles.actions}>
+    <li className={seatStyles.row}>
+      <span className={seatStyles.country}>{label}</span>
+      <span className={seatStyles.player}>
+        <code className={styles.value} data-testid={`waiting-room-${id}`}>
+          {displayValue}
+        </code>
+      </span>
+      <span className={seatStyles.action}>
         {extraAction}
         <Button
           variant="ghost"
-          className={styles.copyBtn}
+          size="sm"
+          className={styles.iconBtn}
           onClick={() => void copy(value, id)}
           aria-label={
             copied === id
@@ -57,14 +61,14 @@ export const InviteCard: React.FC<InviteCardProps> = ({
           }
           data-testid={`waiting-room-copy-${id}`}
         >
-          {copied === id ? <Check size={15} /> : <Copy size={15} />}
+          {copied === id ? <Check size={14} /> : <Copy size={14} />}
         </Button>
-      </div>
-    </div>
+      </span>
+    </li>
   );
 
   return (
-    <div className={styles.invite}>
+    <ul className={seatStyles.list} data-testid="waiting-room-invite-list">
       {row('link', 'Link', link)}
       {isPrivate &&
         passcode &&
@@ -75,15 +79,16 @@ export const InviteCard: React.FC<InviteCardProps> = ({
           showPasscode ? passcode : '*'.repeat(passcode.length),
           <Button
             variant="ghost"
-            className={styles.copyBtn}
+            size="sm"
+            className={styles.iconBtn}
             onClick={() => setShowPasscode((prev) => !prev)}
             aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'}
             title={showPasscode ? 'Hide passcode' : 'Show passcode'}
             data-testid="waiting-room-toggle-passcode"
           >
-            {showPasscode ? <EyeOff size={15} /> : <Eye size={15} />}
+            {showPasscode ? <EyeOff size={14} /> : <Eye size={14} />}
           </Button>,
         )}
-    </div>
+    </ul>
   );
 };
