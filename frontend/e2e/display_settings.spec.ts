@@ -60,6 +60,8 @@ async function openBoardWithOrder(page: Page): Promise<SandboxBoard> {
   );
   await openSandbox(page, board);
   await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+  // The land is painted just after the pieces arrive, and a zoom in that moment can skip frames.
+  await page.waitForSelector('[data-testid="painted-map"]', { timeout: 15000 });
   return board;
 }
 
