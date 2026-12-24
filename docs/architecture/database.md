@@ -285,7 +285,7 @@ flowchart LR
     SupaAuth["Supabase Auth (anon key)"]
     FastAPI["FastAPI Backend (service_role key)"]
     PG_Games["public.multiplayer_games / game_participants / game_phases / press_* / map_packs / game_results / game_bans / notification_settings / notifications (RLS: service_role only)"]
-    PG_Profiles["public.profiles (RLS: public select, backend writes)"]
+    PG_Profiles["public.profiles (public select on listed columns, backend writes)"]
 
     Client -->|"Sign in, OAuth, Session JWT"| SupaAuth
     Client -->|"REST /api/* and WS /ws/* (Bearer JWT)"| FastAPI
@@ -308,4 +308,4 @@ flowchart LR
 | `public.game_results`, `game_power_results` | **No access** (RLS `service_role` only; `record_game_result` and `global_game_stats` revoked from `public`, `anon`, `authenticated`) | Full read/write access |
 | `public.notification_settings` | **No access** (table grants revoked + RLS `service_role` only); players reach their setting through `/api/notifications/settings` | Full read/write access |
 | `public.notifications` | **No access** (table grants revoked + RLS `service_role` only); players read and mark their own through `/api/notifications` | Full read/write access |
-| `public.profiles` | `SELECT` only; insert, update and delete grants revoked (`20261223180000`). Players change their profile through `/api/account/*`, and `avatar_url` is limited to bundled portraits by `profiles_avatar_url_portrait` | Full read/write access |
+| `public.profiles` | `SELECT` on `id`, `display_name`, `avatar_url`, `created_at` and `updated_at` only (`20261224120000`; a new column stays backend-only until it is granted there or in a later migration); insert, update and delete grants revoked (`20261223180000`). Players change their profile through `/api/account/*`, and `avatar_url` is limited to bundled portraits by `profiles_avatar_url_portrait` | Full read/write access |

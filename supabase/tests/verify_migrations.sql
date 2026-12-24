@@ -1,8 +1,36 @@
 -- Behavioral assertions run after all supabase/migrations/*.sql have been applied twice.
 
--- Mirror Supabase's default table grants on profiles, then replay the migration that revokes writes.
-grant select, insert, update, delete on public.profiles to anon, authenticated;
+-- Mirror Supabase's default table grants on profiles, then replay the migrations that narrow them.
+grant select, insert, update, delete on public.profiles to anon, authenticated, service_role;
 \i supabase/migrations/20261223180000_profiles_backend_only_writes.sql
+\i supabase/migrations/20261224120000_profiles_column_grants.sql
+
+-- Browsers read exactly the listed columns, and the backend reads all of them.
+do $$
+declare
+  browser_role text;
+  got text[];
+begin
+  foreach browser_role in array array['anon', 'authenticated'] loop
+    select array_agg(attname::text order by attname) into got
+    from pg_attribute
+    where attrelid = 'public.profiles'::regclass
+      and attnum > 0
+      and not attisdropped
+      and has_column_privilege(browser_role, attrelid, attnum, 'select');
+    if got is distinct from array['avatar_url', 'created_at', 'display_name', 'id', 'updated_at'] then
+      raise exception 'Unexpected profiles columns readable by %: %', browser_role, got;
+    end if;
+  end loop;
+  if not has_table_privilege('service_role', 'public.profiles', 'select')
+    or not has_table_privilege('service_role', 'public.profiles', 'insert')
+    or not has_table_privilege('service_role', 'public.profiles', 'update')
+    or not has_table_privilege('service_role', 'public.profiles', 'delete')
+  then
+    raise exception 'Expected the backend to keep full access to profiles';
+  end if;
+end
+$$;
 
 -- Mirror Supabase default table grants so RLS checks below prove RLS (not missing grants) blocks access.
 grant select, insert, update, delete on
@@ -54,6 +82,11 @@ begin
   if not exists (select 1 from public.profiles where id = u1) then
     raise exception 'Expected profiles to stay readable';
   end if;
+  begin
+    perform * from public.profiles where id = u1;
+    raise exception 'Expected a browser read of every profile column to be denied';
+  exception when insufficient_privilege then null;
+  end;
 
   begin
     update public.profiles set display_name = 'Talleyrand' where id = u1;
