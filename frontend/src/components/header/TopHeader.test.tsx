@@ -67,7 +67,7 @@ describe('TopHeader: brand and navigation', () => {
       screen.queryByTestId('game-settings-subtitle'),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId('game-settings-type')).toHaveTextContent(
-      'Local sandbox',
+      'Sandbox',
     );
     expect(screen.getByTestId('game-settings-type-flask')).toBeInTheDocument();
     expect(
@@ -163,7 +163,9 @@ describe('TopHeader: the turn and the winner', () => {
 
   it('announces the winner', () => {
     renderHeader({ winner: 'ENGLAND' });
-    expect(screen.getByText('ENGLAND WINS')).toBeInTheDocument();
+    const pill = screen.getByTestId('game-over-pill');
+    expect(pill).toHaveTextContent('Match Summary');
+    expect(pill).toHaveAttribute('title', 'England wins — View Match Summary');
   });
 
   it('replaces the turn clock with the winner pill when a game is won', () => {
@@ -181,7 +183,11 @@ describe('TopHeader: the turn and the winner', () => {
       },
     });
     expect(screen.getByTestId('game-over-pill')).toHaveTextContent(
-      'TURKEY WINS',
+      'Match Summary',
+    );
+    expect(screen.getByTestId('game-over-pill')).toHaveAttribute(
+      'data-result',
+      'solo',
     );
     expect(screen.queryByText('Paused')).not.toBeInTheDocument();
     expect(
@@ -414,7 +420,7 @@ describe('TopHeader: Game Settings and Account dropdowns', () => {
 });
 
 describe('TopHeader: notification bell', () => {
-  it('shows the bell only to a signed-in player', async () => {
+  it('omits the standalone bell and puts notifications in the account menu', () => {
     const onOpenNotifications = vi.fn();
     const { rerender, props } = renderHeader({
       viewMode: 'lobby',
@@ -423,7 +429,6 @@ describe('TopHeader: notification bell', () => {
     expect(screen.queryByTestId('notification-bell')).not.toBeInTheDocument();
 
     rerender(<TopHeader {...props} authUser={ALICE} />);
-    await userEvent.click(screen.getByTestId('notification-bell'));
-    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('notification-bell')).not.toBeInTheDocument();
   });
 });

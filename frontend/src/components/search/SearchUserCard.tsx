@@ -1,6 +1,7 @@
 import { ArrowRight, Users } from 'lucide-react';
 import type React from 'react';
 import type { SearchUserHit } from '../../types/diplomacy';
+import { getInitials } from '../../utils/initials';
 import styles from './SearchCommandModal.module.css';
 
 export interface SearchUserCardProps {
@@ -9,13 +10,6 @@ export interface SearchUserCardProps {
   onSelect: () => void;
   onPointerHover: (e: React.PointerEvent) => void;
   itemRef?: (el: HTMLButtonElement | null) => void;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'E';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 export const SearchUserCard: React.FC<SearchUserCardProps> = ({

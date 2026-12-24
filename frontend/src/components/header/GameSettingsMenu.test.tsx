@@ -39,13 +39,13 @@ describe('GameSettingsMenu', () => {
 
     await userEvent.click(trigger);
     expect(
-      screen.getByRole('heading', { name: 'Game Settings' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('heading', { name: 'Game Settings' }),
+    ).not.toBeInTheDocument();
     const subtitle = screen.getByTestId('game-settings-subtitle');
     expect(subtitle).toHaveTextContent('Imperial Concert');
     expect(within(subtitle).getByTestId('power-flag-france')).toBeVisible();
     const gameType = screen.getByTestId('game-settings-type');
-    expect(gameType).toHaveTextContent('Live game');
+    expect(gameType).toHaveTextContent('Live');
     expect(
       within(gameType).getByTestId('game-settings-type-crown'),
     ).toBeInTheDocument();
@@ -84,13 +84,13 @@ describe('GameSettingsMenu', () => {
     expect(trigger).toHaveAttribute('data-solo-sandbox', 'true');
     await userEvent.click(trigger);
     expect(
-      screen.getByRole('heading', { name: 'Game Settings' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('heading', { name: 'Game Settings' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('game-settings-subtitle'),
     ).not.toBeInTheDocument();
     const gameType = screen.getByTestId('game-settings-type');
-    expect(gameType).toHaveTextContent('Local sandbox');
+    expect(gameType).toHaveTextContent('Sandbox');
     expect(
       within(gameType).getByTestId('game-settings-type-flask'),
     ).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe('GameSettingsMenu', () => {
       'Balkans Study',
     );
     const gameType = screen.getByTestId('game-settings-type');
-    expect(gameType).toHaveTextContent('Saved sandbox');
+    expect(gameType).toHaveTextContent('Sandbox');
     expect(
       within(gameType).getByTestId('game-settings-type-flask'),
     ).toBeInTheDocument();
@@ -236,6 +236,31 @@ describe('GameSettingsMenu', () => {
     expect(
       screen.queryByTestId('game-settings-surrender'),
     ).not.toBeInTheDocument();
+
+    rerender(
+      <GameSettingsMenu {...props} isSurrendered={false} gameOver={true} />,
+    );
+    expect(
+      screen.queryByTestId('game-settings-surrender'),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <GameSettingsMenu
+        {...props}
+        isSurrendered={false}
+        gameOver={false}
+        matchSummary={{ ...MATCH, status: 'completed' }}
+      />,
+    );
+    expect(
+      screen.queryByTestId('game-settings-surrender'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('game-settings-type')).toHaveTextContent(
+      'Concluded',
+    );
+    expect(
+      screen.getByTestId('game-settings-type-concluded'),
+    ).toBeInTheDocument();
   });
 
   it('shows Administrator submenu only for the game creator outside the lobby', async () => {
@@ -305,7 +330,7 @@ describe('GameSettingsMenu', () => {
     const { rerender, props } = renderGameSettings({ playerPower: null });
     await user.click(screen.getByTestId('game-settings-trigger'));
     const item = screen.getByTestId('game-settings-copy-link');
-    expect(item).toHaveTextContent('Copy game link');
+    expect(item).toHaveTextContent('Copy Game Link');
     await user.click(item);
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/game/mp_1`,
@@ -341,5 +366,64 @@ describe('GameSettingsMenu', () => {
     await user.click(item);
     expect(item).toHaveTextContent('Copy failed');
     expect(item).not.toHaveTextContent('Link copied');
+  });
+
+  it('shows Switch Game with inline current game subtext and switches on click', async () => {
+    const otherGame = {
+      game_id: 'mp_2',
+      name: 'Mediterranean Storm',
+      status: 'active',
+      season: 'Fall',
+      year: 1903,
+      phase: 'Movement',
+      created_by: 'alice@example.test',
+      creator_id: 'user-alice',
+      created_at: '2026-11-01T00:00:00Z',
+      participants: {},
+      finalized_powers: [],
+      is_sandbox: false,
+    } as MultiplayerGameSummary;
+    const onSelectGame = vi.fn();
+    const finishedGame = {
+      ...otherGame,
+      game_id: 'mp_done',
+      name: 'Old Campaign',
+      status: 'completed',
+    } as MultiplayerGameSummary;
+    const { rerender, props } = renderGameSettings({
+      activeGameId: 'mp_1',
+      myGames: [MATCH, otherGame, finishedGame],
+      onSelectGame,
+    });
+
+    await userEvent.click(screen.getByTestId('game-settings-trigger'));
+    const switchBtn = screen.getByTestId('game-settings-change-game');
+    expect(switchBtn).toHaveTextContent('Imperial Concert');
+    expect(switchBtn).toHaveTextContent('Live');
+    expect(screen.queryByTestId('change-game-list')).not.toBeInTheDocument();
+
+    await userEvent.click(switchBtn);
+    const list = screen.getByTestId('change-game-list');
+    expect(list).toBeInTheDocument();
+
+    const currentItem = within(list).getByTestId('change-game-item-mp_1');
+    const otherItem = within(list).getByTestId('change-game-item-mp_2');
+    expect(
+      within(list).queryByTestId('change-game-item-mp_done'),
+    ).not.toBeInTheDocument();
+    expect(currentItem).toHaveAttribute('data-current', 'true');
+    expect(otherItem).toHaveAttribute('data-current', 'false');
+
+    await userEvent.click(otherItem);
+    expect(onSelectGame).toHaveBeenCalledWith(otherGame);
+    expect(screen.queryByTestId('game-settings-panel')).not.toBeInTheDocument();
+
+    rerender(
+      <GameSettingsMenu {...props} viewMode="sandbox" matchSummary={null} />,
+    );
+    await userEvent.click(screen.getByTestId('game-settings-trigger'));
+    expect(screen.getByTestId('game-settings-change-game')).toHaveTextContent(
+      'Sandbox',
+    );
   });
 });

@@ -129,10 +129,7 @@ async function signInAsHost(page: Page) {
 }
 
 async function openStatsFromMenu(page: Page) {
-  await page.getByTestId('account-menu-trigger').first().click();
-  const item = page.getByTestId('account-menu-stats');
-  await expect(item).toBeVisible();
-  await item.click();
+  await page.goto('/stats');
   await expect(page).toHaveURL(/\/stats$/);
   await expect(page.getByTestId('global-stats-page')).toBeVisible();
 }
@@ -264,9 +261,7 @@ test.describe('Scenario: Public Statistics page', () => {
         .scrollIntoViewIfNeeded();
       await recorder.recordStep(phone, '05_phone_hot_spots');
       // Phone: check the zero-bounces state too, then tap Tunis on captures.
-      await phone
-        .getByTestId('province-heatmap')
-        .scrollIntoViewIfNeeded();
+      await phone.getByTestId('province-heatmap').scrollIntoViewIfNeeded();
       await expect(phone.getByTestId('heatmap-legend')).toContainText(
         'No bounces yet.',
       );

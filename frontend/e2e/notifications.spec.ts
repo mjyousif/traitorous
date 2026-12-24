@@ -115,14 +115,14 @@ async function openLobbyAs(
     }, theme);
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.getByTestId('notification-bell')).toBeVisible({
+  await expect(page.getByTestId('account-menu-trigger')).toBeVisible({
     timeout: 15000,
   });
   return page;
 }
 
 test.describe('Scenario: Notification bell', () => {
-  test('a resolved turn shows on the bell and the notifications page', async ({
+  test('a resolved turn shows on the account menu and inline notifications view', async ({
     browser,
   }) => {
     const recorder = new ScenarioRecorder('notifications');
@@ -133,22 +133,24 @@ test.describe('Scenario: Notification bell', () => {
       // 1. Germany waits in the lobby: nothing unread yet.
       const bob = await openLobbyAs(browser, BOB);
       recorder.attachListeners(bob);
-      const bell = bob.getByTestId('notification-bell');
-      await expect(bell).toHaveAttribute('data-unread', '0');
-      await expect(bob.getByTestId('notification-bell-count')).toHaveCount(0);
+      const trigger = bob.getByTestId('account-menu-trigger');
+      await expect(bob.getByTestId('account-menu-unread-count')).toHaveCount(0);
       await recorder.recordStep(bob, '01_bell_empty');
 
-      // 2. The turn resolves elsewhere: the bell counts it without a reload.
+      // 2. The turn resolves elsewhere: the account menu badge counts it without a reload.
       await resolveSpring(gameId);
-      await expect(bell).toHaveAttribute('data-unread', '1', {
-        timeout: 15000,
-      });
-      await expect(bob.getByTestId('notification-bell-count')).toHaveText('1');
+      await expect(bob.getByTestId('account-menu-unread-count')).toHaveText(
+        '1',
+        { timeout: 15000 },
+      );
       await recorder.recordStep(bob, '02_bell_counts_the_turn');
 
-      // 3. The bell opens the notifications page: Fall orders are due.
-      await bell.click();
-      await expect(bob).toHaveURL(/\/notifications$/);
+      // 3. Account menu -> Notifications opens the inline notifications view: Fall orders are due.
+      await trigger.click();
+      await bob.getByTestId('account-menu-notifications').click();
+      await expect(
+        bob.getByTestId('account-menu-notifications-panel'),
+      ).toBeVisible();
       const row = bob
         .getByTestId('notification-row')
         .filter({ hasText: matchName });
@@ -158,7 +160,7 @@ test.describe('Scenario: Notification bell', () => {
       await expect(row).toHaveAttribute('data-unread', 'true');
       await recorder.recordStep(bob, '03_notifications_page');
 
-      // 3b. The same bell and page in the other two themes.
+      // 3b. The same inline notifications view in the other two themes.
       for (const theme of ['slate', 'aero'] as const) {
         const themed = await openLobbyAs(browser, BOB, false, theme);
         recorder.attachListeners(themed);
@@ -166,7 +168,8 @@ test.describe('Scenario: Notification bell', () => {
           'data-theme',
           theme,
         );
-        await themed.getByTestId('notification-bell').click();
+        await themed.getByTestId('account-menu-trigger').click();
+        await themed.getByTestId('account-menu-notifications').click();
         await expect(
           themed.getByTestId('notification-row').filter({ hasText: matchName }),
         ).toHaveAttribute('data-unread', 'true');
@@ -174,27 +177,29 @@ test.describe('Scenario: Notification bell', () => {
         await themed.context().close();
       }
 
-      // 4. Clicking it opens the match, and the bell is clear.
+      // 4. Clicking it opens the match, and the badge is clear.
       await row.click();
       await expect(bob).toHaveURL(new RegExp(`/game/${gameId}$`));
       await bob.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
-      await expect(bell).toHaveAttribute('data-unread', '0');
+      await expect(bob.getByTestId('account-menu-unread-count')).toHaveCount(0);
       await recorder.recordStep(bob, '04_match_opened_bell_clear');
 
-      // 5. France, on a phone: the bell sits in the phone top bar.
+      // 5. France, on a phone: the unread badge sits on the account menu trigger.
       const alice = await openLobbyAs(browser, ALICE, true);
       recorder.attachListeners(alice);
-      const phoneBell = alice.getByTestId('notification-bell');
-      await expect(phoneBell).toHaveAttribute('data-unread', '1', {
-        timeout: 15000,
-      });
-      await recorder.recordStep(alice, '05_phone_bell_counts');
-      await phoneBell.click();
-      await expect(alice.getByTestId('compact-brand')).toHaveText(
-        'Notifications',
+      const phoneTrigger = alice.getByTestId('account-menu-trigger');
+      await expect(alice.getByTestId('account-menu-unread-count')).toHaveText(
+        '1',
+        { timeout: 15000 },
       );
+      await recorder.recordStep(alice, '05_phone_bell_counts');
+      await phoneTrigger.click();
+      await alice.getByTestId('account-menu-notifications').click();
+      await expect(
+        alice.getByTestId('account-menu-notifications-panel'),
+      ).toBeVisible();
       await expect(
         alice.getByTestId('notification-row').filter({ hasText: matchName }),
       ).toHaveAttribute('data-unread', 'true');

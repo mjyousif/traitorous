@@ -9,17 +9,11 @@ import {
   updateAccountFullName,
 } from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
+import { getInitials } from '../../utils/initials';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
 import { Spinner } from '../ui/Spinner';
 import styles from './AccountSettingsPage.module.css';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'E';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 export interface AccountIdentitySectionProps {
   user: AuthUser;
