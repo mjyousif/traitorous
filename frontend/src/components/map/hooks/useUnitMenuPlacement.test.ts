@@ -193,6 +193,15 @@ describe('useUnitMenuPlacement on a wide screen', () => {
     expect(result.current.showUnitMenu).toBe(true);
   });
 
+  it('makes way for the coast picker, and comes back when it is cancelled (#989)', () => {
+    const choice: PendingCoastChoice = { target: 'SPA', coasts: ['NC', 'SC'] };
+    const { result, rerender } = setup(select(A_PAR));
+    rerender({ pendingCoastChoice: choice });
+    expect(result.current.showUnitMenu).toBe(false);
+    rerender({ pendingCoastChoice: null });
+    expect(result.current.showUnitMenu).toBe(true);
+  });
+
   it('never reports a docked bar', () => {
     const { rerender, onDockedBarChange } = setup();
     rerender(select(A_PAR));
