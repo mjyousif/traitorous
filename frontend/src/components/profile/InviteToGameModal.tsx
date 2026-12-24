@@ -1,12 +1,19 @@
 import { Check, Copy, Plus, UserPlus, X } from 'lucide-react';
 import type React from 'react';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
+import { getAllPowers } from '../../map/mapPackStore';
 import type { MultiplayerGameSummary } from '../../types/diplomacy';
 import { gameLink } from '../../utils/gameRoute';
+import { powersInPlay } from '../../utils/powersInPlay';
 import { Modal, ModalCloseButton } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './InviteToGameModal.module.css';
+
+/** The match's seat total; the fallback covers a summary without `max_players`. */
+const seatTotal = (g: MultiplayerGameSummary): number =>
+  g.max_players ??
+  powersInPlay(getAllPowers(g.map_id), g.rules?.inactive_powers).length;
 
 export interface InviteToGameModalProps {
   isOpen: boolean;
@@ -32,7 +39,7 @@ export const InviteToGameModal: React.FC<InviteToGameModalProps> = ({
       !g.is_sandbox &&
       !g.is_draft &&
       g.status !== 'completed' &&
-      Object.keys(g.participants).length < 7,
+      Object.keys(g.participants).length < seatTotal(g),
   );
 
   return (
@@ -78,7 +85,7 @@ export const InviteToGameModal: React.FC<InviteToGameModalProps> = ({
                 <div className={styles.inviteRowInfo}>
                   <span className={styles.inviteRowName}>{g.name}</span>
                   <span className={styles.inviteRowMeta}>
-                    {seatsUsed}/7 seats · {g.season} {g.year}
+                    {seatsUsed}/{seatTotal(g)} seats · {g.season} {g.year}
                   </span>
                 </div>
                 <Button

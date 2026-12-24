@@ -20,10 +20,17 @@ export function resolvePreviewUrl(mapId: string, asset: string): string {
   return `${API_BASE.replace(/\/api\/?$/, '')}/api/maps/${mapId}/art/${rel}`;
 }
 
+/** `version` marks a re-upload to the same path, so the preview fetches it again. */
+function withUploadVersion(url: string, version: number | undefined): string {
+  if (!version || /^(?:data:|blob:)/i.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}upload=${version}`;
+}
+
 export function refToPreviewAsset(
   mapId: string,
   ref: ArtLayerRef | undefined,
   inlineSvgs: Record<string, string>,
+  uploadVersions: Record<string, number> = {},
 ): LoadedArtAsset | undefined {
   if (!ref) return undefined;
   const alignment =
@@ -51,18 +58,27 @@ export function refToPreviewAsset(
       ? { kind: 'svg', svg: inlineSvg, alignment }
       : { kind: 'svg', svg: inlineSvg };
   }
-  const url = resolvePreviewUrl(mapId, ref.asset);
+  const url = withUploadVersion(
+    resolvePreviewUrl(mapId, ref.asset),
+    uploadVersions[ref.asset],
+  );
   return alignment ? { kind: 'image', url, alignment } : { kind: 'image', url };
 }
 
 export function buildStudioPreviewPack(
   draft: StudioDraft,
   inlineSvgs: Record<string, string>,
+  uploadVersions: Record<string, number> = {},
 ): LoadedMapPack {
   const flags = {} as Record<Power, LoadedFlagAsset>;
   for (const pwr of draft.nodes.powers) {
     const flagRef = draft.style.powers[pwr.id]?.flag;
-    const asset = refToPreviewAsset(draft.manifest.id, flagRef, inlineSvgs);
+    const asset = refToPreviewAsset(
+      draft.manifest.id,
+      flagRef,
+      inlineSvgs,
+      uploadVersions,
+    );
     if (asset) flags[pwr.id] = asset;
   }
   return buildLoadedMapPack({
@@ -75,16 +91,19 @@ export function buildStudioPreviewPack(
         draft.manifest.id,
         draft.manifest.layers.art.defs,
         inlineSvgs,
+        uploadVersions,
       ),
       background: refToPreviewAsset(
         draft.manifest.id,
         draft.manifest.layers.art.background,
         inlineSvgs,
+        uploadVersions,
       ),
       foreground: refToPreviewAsset(
         draft.manifest.id,
         draft.manifest.layers.art.foreground,
         inlineSvgs,
+        uploadVersions,
       ),
     },
     flags,

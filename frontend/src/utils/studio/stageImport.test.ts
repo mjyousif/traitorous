@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { buildStageAiPrompt } from './stageAiPrompts';
 import { importStagePayload } from './stageImport';
 import { createAegeanStarterDraft } from './studioTemplates';
 
@@ -123,5 +124,42 @@ describe('stageImport', () => {
         'bad.svg',
       ),
     ).toThrow(/No shapes matched/);
+  });
+
+  it('keeps the province style fields a partial import does not mention', () => {
+    const draft = createAegeanStarterDraft();
+    const before = {
+      ...draft.style.provinces.ATH,
+      name: { x: 1, y: 2, angle: -20, size: 14, spacing: 1.5 },
+      coasts: { NC: [1, 1], SC: [2, 2] } as Record<string, [number, number]>,
+    };
+    draft.style.provinces.ATH = before;
+
+    const out = importStagePayload(
+      draft,
+      'style',
+      JSON.stringify({
+        provinces: {
+          ATH: { unit: [5, 5], name: { x: 5, y: 9 }, coasts: { NC: [3, 3] } },
+          SPA: null,
+          COR: 'nonsense',
+        },
+      }),
+    );
+
+    expect(out.draft.style.provinces.ATH).toEqual({
+      ...before,
+      unit: [5, 5],
+      name: { ...before.name, x: 5, y: 9 },
+      coasts: { NC: [3, 3], SC: [2, 2] },
+    });
+    expect(out.draft.style.provinces.SPA).toEqual(draft.style.provinces.SPA);
+    expect(out.draft.style.provinces.COR).toEqual(draft.style.provinces.COR);
+  });
+
+  it('asks the style AI prompt for the `name` anchor', () => {
+    const prompt = buildStageAiPrompt(createAegeanStarterDraft(), 'style');
+    expect(prompt).toContain('"name": {"x": x, "y": y');
+    expect(prompt).not.toContain('"label"');
   });
 });

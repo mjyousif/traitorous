@@ -256,7 +256,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                       maxLength={24}
                       required
                     />
-                    <span>
+                    <span className={styles.hint}>
                       2–24 characters. Shown in lobbies, room cards, and game
                       standings.
                     </span>

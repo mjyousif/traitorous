@@ -78,6 +78,7 @@ export function addAdjustmentEntries(
       power: order.power,
       unitType: order.unit_type,
       locationLabel: formatLocationLabel(order.origin, buildCoast, provinces),
+      orderType: 'BUILD',
       verb: 'BUILD',
       detail: `Built ${unitWord} in ${provinceName(provinces, order.origin)}${
         order.unit_type === 'F' && coast ? ` (${coast})` : ''
@@ -112,6 +113,7 @@ export function addAdjustmentEntries(
       power: inferredPower,
       unitType: inferredType,
       locationLabel: loc,
+      orderType: 'BUILD',
       verb: 'BUILD',
       detail:
         res.reason || `Built unit in ${provinceName(provinces, res.origin)}`,
@@ -137,6 +139,7 @@ export function addAdjustmentEntries(
       iconKind: 'ban',
       locationLabel:
         waivedCount === 1 ? '1 build waived' : `${waivedCount} builds waived`,
+      orderType: 'WAIVE',
       verb: 'WAIVE',
       detail: '',
       outcomeLabel: 'Waived',
@@ -176,6 +179,7 @@ export function addAdjustmentEntries(
       power: unit.power,
       unitType: unit.unit_type,
       locationLabel: formatLocationLabel(unit.province, unit.coast, provinces),
+      orderType: 'DISBAND',
       verb: 'DISBAND',
       detail:
         !wasExplicit && res?.reason

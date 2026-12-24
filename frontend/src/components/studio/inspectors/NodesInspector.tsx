@@ -34,7 +34,11 @@ export interface NodesInspectorProps {
   onSelectProvince: (id: string | null) => void;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
   onRemoveProvince: (provinceId: string) => void;
   onConnectEdge: (fromId: string, toId: string) => void;
@@ -187,8 +191,10 @@ export function NodesInspector({
                 value={prov.name}
                 onChange={(e) => {
                   const name = e.target.value;
-                  onCommitDraft((prev) =>
-                    updateProvinceInDraft(prev, selectedProvinceId, { name }),
+                  onCommitDraft(
+                    (prev) =>
+                      updateProvinceInDraft(prev, selectedProvinceId, { name }),
+                    { coalesceKey: `prov-${selectedProvinceId}-name` },
                   );
                 }}
               />

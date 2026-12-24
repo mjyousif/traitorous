@@ -44,6 +44,11 @@
     pointer-events: none;
   }
 
+  /* A long label wraps; it never squeezes the icon beside it. */
+  .button > svg {
+    flex-shrink: 0;
+  }
+
   .button:hover:not(:disabled) {
     background: var(--_hover-bg);
     border-color: var(--_hover-border);

@@ -10,7 +10,10 @@ import {
 } from '../game/PhaseTimerWidget';
 import styles from './TopBarTurnClock.module.css';
 
-export type TopBarTurnClockProps = Omit<PhaseTimerWidgetProps, 'compact'>;
+export type TopBarTurnClockProps = Omit<
+  PhaseTimerWidgetProps,
+  'compact' | 'countdownSeconds'
+>;
 
 /**
  * Compact top-bar turn clock trigger next to the season/year readout.
@@ -138,7 +141,11 @@ export function TopBarTurnClock(props: TopBarTurnClockProps) {
           aria-label="Turn Clock"
           data-testid="top-bar-timer-popover"
         >
-          <PhaseTimerWidget {...props} compact={false} />
+          <PhaseTimerWidget
+            {...props}
+            compact={false}
+            countdownSeconds={seconds}
+          />
         </div>
       )}
     </div>

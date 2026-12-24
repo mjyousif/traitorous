@@ -62,6 +62,8 @@ export function useBoardExits({
   };
   /** Signs out, which also drops a multiplayer, sandbox, or settings view to the lobby. */
   const handleSignOut = async () => {
+    if (!(await confirmIfDirty('sign out'))) return;
+    closeAdminTools();
     seats.clearPreviousGame();
     clearLastHypotheticalBranch?.();
     await signOutUser();

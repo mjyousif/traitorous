@@ -175,6 +175,12 @@
     margin-bottom: 4px;
   }
 
+  .hint {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
   .session-hint {
     margin: 0;
     font-size: 0.82rem;

@@ -23,24 +23,24 @@ export function availableHistoryFilters(
     return { powers, actions: null };
   }
 
-  const presentVerbs = new Set<string>();
+  const presentTypes = new Set<string>();
   for (const group of unfiltered.groups) {
     for (const entry of group.entries) {
-      presentVerbs.add(entry.verb);
+      presentTypes.add(entry.orderType);
     }
   }
 
   if (turn.phase === 'Adjustments' || turn.season === 'Winter') {
     return {
       powers,
-      actions: ALL_ADJUSTMENT_ACTIONS.filter((a) => presentVerbs.has(a)),
+      actions: ALL_ADJUSTMENT_ACTIONS.filter((a) => presentTypes.has(a)),
     };
   }
 
   if (turn.phase === 'Movement') {
     return {
       powers,
-      actions: ALL_HISTORY_ACTIONS.filter((a) => presentVerbs.has(a)),
+      actions: ALL_HISTORY_ACTIONS.filter((a) => presentTypes.has(a)),
     };
   }
 

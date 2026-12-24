@@ -280,6 +280,7 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not clear your orders. Please try again.');
     } finally {
       clearingRef.current = false;
       setClearingOrders(false);
@@ -336,6 +337,7 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not finalize your orders. Please try again.');
     } finally {
       finalizingRef.current = false;
       setFinalizing(false);
@@ -358,9 +360,14 @@ export function useMatchActions({
         applyServerState(st);
         triggerToast('Orders unlocked for editing.');
         fetchGamesList();
+      } else {
+        triggerToast(
+          await readErrorDetail(res, 'Could not unlock your orders.'),
+        );
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not unlock your orders. Please try again.');
     } finally {
       finalizingRef.current = false;
       setFinalizing(false);
@@ -393,6 +400,7 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not reach the clock. Please try again.');
     }
   };
 
@@ -434,6 +442,7 @@ export function useMatchActions({
       }
     } catch (e) {
       console.error(e);
+      triggerToast('Could not resolve the turn. Please try again.');
     } finally {
       adjudicatingRef.current = false;
       setAdjudicating(false);

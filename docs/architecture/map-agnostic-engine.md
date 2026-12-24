@@ -147,6 +147,7 @@ sequenceDiagram
 - **Headers**: the manifest is `public, no-cache` with an `ETag`. A layer or art request whose `?v=` is the current version is `public, max-age=31536000, immutable`; with no `v` or an old one it is `public, no-cache` (still answered, with an `ETag`). A draft is `private, no-store` everywhere.
 - **Flags**: a flag is referenced from `style.json`, not the manifest, so `mapPackLoader.ts` adds the pack version it read from the manifest's layer URLs.
 - **Server memory**: `SupabaseMapStore` keeps each layer and art file with the version it was read at and reads it again only when the version moves. Only the small metadata read (`updated_at`) follows `MAP_CACHE_TTL_SECONDS`, so a pack changed by a seed from another process shows within that TTL. A pack only the local fallback knows has no version and its copies lapse after the TTL. `MAP_CACHE_TTL_SECONDS=0` turns caching off.
+- **Opening names**: `engine/openings_index.py` caches each map's opening book by map id and pack version, so a Studio edit shows without a restart, and never caches a failed read.
 - **Hot gameplay path (`#789`)**: `get_topology(map_id)` checks `_TOPOLOGY_CACHE` before touching `MapStore` so `POST /api/order` never pays for `map_packs_meta` TTL refreshes (Studio write endpoints call `invalidate_topology(map_id)` directly), and `SupabaseMapStore`'s `httpx.Client` reuses `SUPABASE_KEEPALIVE_EXPIRY_SECONDS` from `storage.supabase_http`.
 
 ---

@@ -3,7 +3,7 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = "~> 6.0"
+      version = "~> 7.7"
     }
   }
 }
@@ -96,8 +96,8 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
     timeout = "3600s"
 
     scaling {
-      min_instance_count = 0  # Scales to zero when idle ($0 idle cost)
-      max_instance_count = 1  # Games live in this one process: a second instance would overwrite them
+      min_instance_count = 0 # Scales to zero when idle ($0 idle cost)
+      max_instance_count = 1 # Games live in this one process: a second instance would overwrite them
     }
 
     containers {

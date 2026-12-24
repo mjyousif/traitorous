@@ -160,6 +160,23 @@ export function MapStudioPage({
     if (ok) await doc.deleteCurrentMap();
   };
 
+  /** Run a library action that replaces the draft, asking first if it has unsaved changes. */
+  const replaceDraft = async (event: React.MouseEvent, replace: () => void) => {
+    if (doc.dirty) {
+      const ok = await confirm(
+        {
+          title: 'Discard Unsaved Changes',
+          message: `Your unsaved changes to '${doc.draft.manifest.name}' will be lost.`,
+          confirmLabel: 'Discard Changes',
+        },
+        event,
+      );
+      if (!ok) return;
+    }
+    setLibraryOpen(false);
+    replace();
+  };
+
   return (
     <div
       className={styles.studioRoot}
@@ -443,8 +460,15 @@ export function MapStudioPage({
         open={libraryOpen}
         library={doc.library}
         onClose={() => setLibraryOpen(false)}
-        onStartTemplate={doc.startTemplate}
-        onLoadMap={(mapId, clone) => void doc.loadMapIntoStudio(mapId, clone)}
+        onStartTemplate={(kind, event) =>
+          void replaceDraft(event, () => doc.startTemplate(kind))
+        }
+        onLoadMap={(mapId, clone, event) =>
+          void replaceDraft(
+            event,
+            () => void doc.loadMapIntoStudio(mapId, clone),
+          )
+        }
       />
       {confirmModal}
     </div>

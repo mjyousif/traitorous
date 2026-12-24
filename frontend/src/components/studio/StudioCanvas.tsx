@@ -16,6 +16,7 @@ import type {
 } from '../../utils/studio/studioTypes';
 import { InlineSvg } from '../ui/InlineSvg';
 import type { DragTarget } from './hooks/useStudioCanvas';
+import { useStudioWheel } from './hooks/useStudioWheel';
 import styles from './StudioCanvas.module.css';
 import { StudioCanvasOverlays } from './StudioCanvasOverlays';
 
@@ -117,6 +118,18 @@ export function StudioCanvas({
   const { theme } = draft.style;
   const useNative = theme.renderNativeBorders ?? !liveMapPack.art.foreground;
 
+  useStudioWheel(svgRef, onZoomBy);
+
+  // In the capture phase, because markers stop the event: a drag then ends
+  // wherever the button is released.
+  const capturePointer = (e: React.PointerEvent<SVGSVGElement>) => {
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // The pointer is already gone.
+    }
+  };
+
   return (
     <div className={styles.canvasStage} data-testid="studio-canvas-stage">
       <div className={styles.canvasHudTopLeft}>
@@ -148,13 +161,11 @@ export function StudioCanvas({
         data-testid="studio-canvas-svg"
         data-tool={brushActive ? 'brush' : stage === 'nodes' ? tool : 'select'}
         viewBox={`${viewX} ${viewY} ${viewW} ${viewH}`}
+        onPointerDownCapture={capturePointer}
         onPointerDown={onSvgPointerDown}
         onPointerMove={onSvgPointerMove}
         onPointerUp={onSvgPointerUp}
-        onWheel={(e) => {
-          e.preventDefault();
-          onZoomBy(e.deltaY < 0 ? 0.15 : -0.15);
-        }}
+        onPointerCancel={onSvgPointerUp}
       >
         <defs>
           <pattern

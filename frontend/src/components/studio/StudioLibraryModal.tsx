@@ -10,8 +10,9 @@ export interface StudioLibraryModalProps {
   open: boolean;
   library: StudioMapListResponse;
   onClose: () => void;
-  onStartTemplate: (kind: 'blank' | 'aegean') => void;
-  onLoadMap: (mapId: string, clone: boolean) => void;
+  /** This and `onLoadMap` leave the dialog open: the page closes it once it goes ahead. */
+  onStartTemplate: (kind: 'blank' | 'aegean', event: React.MouseEvent) => void;
+  onLoadMap: (mapId: string, clone: boolean, event: React.MouseEvent) => void;
 }
 
 export function StudioLibraryModal({
@@ -51,10 +52,7 @@ export function StudioLibraryModal({
                 size="sm"
                 variant="primary"
                 data-testid="studio-template-aegean"
-                onClick={() => {
-                  onStartTemplate('aegean');
-                  onClose();
-                }}
+                onClick={(e) => onStartTemplate('aegean', e)}
               >
                 <PlusCircle size={13} />
                 <span>Use Aegean Starter</span>
@@ -69,10 +67,7 @@ export function StudioLibraryModal({
                 size="sm"
                 variant="secondary"
                 data-testid="studio-template-blank"
-                onClick={() => {
-                  onStartTemplate('blank');
-                  onClose();
-                }}
+                onClick={(e) => onStartTemplate('blank', e)}
               >
                 <PlusCircle size={13} />
                 <span>Use Blank Starter</span>
@@ -101,10 +96,7 @@ export function StudioLibraryModal({
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => {
-                      onLoadMap(m.id, false);
-                      onClose();
-                    }}
+                    onClick={(e) => onLoadMap(m.id, false, e)}
                   >
                     <FolderOpen size={13} />
                     <span>Open Draft</span>
@@ -131,10 +123,7 @@ export function StudioLibraryModal({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => {
-                    onLoadMap(m.id, true);
-                    onClose();
-                  }}
+                  onClick={(e) => onLoadMap(m.id, true, e)}
                 >
                   <Copy size={13} />
                   <span>Clone as New Draft</span>
