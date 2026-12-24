@@ -1,12 +1,13 @@
 # Map Looks
 
-A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours (for `europe_1901`: Classic, Lamplit and Pearl). The look follows the player's [Theme](themes.md): each look names the themes it is drawn for, so the 1901 theme draws Europe in Lamplit, Frutiger Aero in Pearl, and Default in Classic. The look never changes the game, and two players in one match can see different looks.
+A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours. The look follows the player's [Theme](themes.md): each look names the themes it is drawn for, and where a theme has more than one, the player picks. The 1901 theme draws Europe as the Map Table and also offers a light Map Table and Lamplit, Frutiger Aero draws it in Pearl, and Slate in Classic. The look never changes the game, and two players in one match can see different looks.
 
 ## Contents
 
 - [User-facing behavior](#user-facing-behavior)
 - [What a look is](#what-a-look-is)
 - [Europe's looks](#europes-looks)
+- [Painted land](#painted-land)
 - [Relief layer](#relief-layer)
 - [How a look reaches the map](#how-a-look-reaches-the-map)
 - [Invariants](#invariants)
@@ -16,11 +17,11 @@ A map can ship more than one look: the same provinces, placements and rules draw
 
 ## User-facing behavior
 
-- There is no separate look setting. **Theme** sits at the top of the **Board Appearance** tab of **Display Settings** (top bar account menu), on desktop and phone alike, and picking a theme restyles both the app and the map.
-- A map draws the look that names the player's theme (`themes`), else its default look (`defaultSkin`), else its own art and style. A map with no look for the 1901 theme simply stays in its default.
-- The theme saves like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
-- Switching to a theme with another look keeps the board on screen and swaps the new look in once it has loaded. If it cannot load, the board stays in the look it had.
-- The lobby's mini maps take the colours of the look the theme draws. A thumbnail leaves out the look's background art, so the look's `seaBackdrop` (the art's open-sea colour) stands in under the sea wash; a look without one keeps the mini map's own sage. Impassable land, which the board shows in the look's art, takes the look's `impassableFill` (and its stripe colour) on a thumbnail; without one it keeps the mini map's pale stone.
+- **Theme** in **Display Settings** (top bar account menu), on desktop and phone alike, restyles both the app and the map. Under it, **Map** shows the looks that theme offers for the map on screen as picture tiles; with only one there is nothing to choose, so the group is left out.
+- A map draws the player's pick (`DisplayPrefs.mapLook`) when their theme offers it, else the first look that names the theme (`themes`), else its default look (`defaultSkin`), else its own art and style. Picking the theme's own look saves no pick, so the map goes on following the theme. A pick the theme does not have is kept and ignored: it comes back with the theme.
+- The theme and the pick save like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
+- Switching to another look keeps the board on screen and swaps the new look in once it has loaded. If it cannot load, the board stays in the look it had.
+- The lobby's mini maps and the preview in Display Settings take the colours of the look the player sees. On a look with [painted land](#painted-land) a mini map fills each country with the colour of its edge, since the dim middle alone would look dull at that size. A thumbnail leaves out the look's background art, so the look's `seaBackdrop` (the art's open-sea colour) stands in under the sea wash; a look without one keeps the mini map's own sage. Impassable land, which the board shows in the look's art, takes the look's `impassableFill` (and its stripe colour) on a thumbnail; without one it keeps the mini map's pale stone.
 
 ---
 
@@ -32,8 +33,8 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 | :--- | :--- |
 | `id` | `^[a-z][a-z0-9_-]{0,31}$`, unique within the map. The loaded pack records it in `activeSkin`. |
 | `name` | The look's name (1 to 40 characters). |
-| `themes` | The interface themes (`DisplayPrefs.theme` ids, for example `"1901"`) that draw the map in this look. A theme may be named by only one look of a map. |
-| `art` | Optional `defs`, `background`, `overlay` and `foreground` slots, each an `ArtLayerRef`. A slot the look sets replaces the pack's art for that slot; a slot it leaves out keeps the pack's. Look art lives under the pack's `art/` folder (for example `art/skins/lamplit/background.webp`) and is served by the same `/api/maps/{map_id}/art/...` route. |
+| `themes` | The interface themes (`DisplayPrefs.theme` ids, for example `"1901"`) that draw the map in this look. Several looks may name one theme: the first is the theme's own, and the player can pick another. |
+| `art` | Optional `defs`, `background`, `overlay`, `foreground`, `light`, `borders` and `snow` slots, each an `ArtLayerRef` (the last three are for [painted land](#painted-land)). A slot the look sets replaces the pack's art for that slot; a slot it leaves out keeps the pack's. Look art lives under the pack's `art/` folder (for example `art/skins/lamplit/background.webp`) and is served by the same `/api/maps/{map_id}/art/...` route. |
 | `style` | Optional patch over `style.json`: `theme`, `typography` (per province type) and `powers` (per power). Each entry is merged key by key over the pack's value. Province placements (`provinces`) and `coastTags` cannot be patched, so every look shares one layout. |
 
 `defaultSkin` names the look for every theme no look names. Without it, the pack's own art and style are the default. A map has at most 8 looks.
@@ -46,7 +47,7 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
     "name": "Lamplit",
     "themes": ["1901"],
     "art": { "background": { "kind": "image", "asset": "art/skins/lamplit/background.webp" } },
-    "style": { "theme": { "seaFill": "#1b1611" }, "powers": { "FRANCE": { "fillColor": "#3f5d66" } } }
+    "style": { "theme": { "seaFill": "#1b1611" }, "powers": { "FRANCE": { "fillColor": "#45697d" } } }
   }
 ],
 "defaultSkin": "classic"
@@ -56,15 +57,17 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 
 ## Europe's looks
 
-`europe_1901` ships three looks: **Classic** for the Default theme (`defaultSkin`), **Lamplit** for the 1901 theme, and **Pearl** for the Frutiger Aero theme (drawn only while [`ENABLE_AERO_THEME`](../architecture/feature-flags.md#frutiger-aero-behind-a-flag) is on).
+`europe_1901` ships **Classic** for the Slate theme (`defaultSkin`); **Map Table**, **Map Table, light** and **Lamplit** for the 1901 theme, Map Table first; and **Pearl** for the Frutiger Aero theme (drawn only while [`ENABLE_AERO_THEME`](../architecture/feature-flags.md#frutiger-aero-behind-a-flag) is on).
 
 | Look | Paper and sea | Borders and coast | Territory | Names | Order arrows |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Classic | `art/background.webp` (2× raster baked from `art/background.svg` with the `#Shape` coastline shadow) and `style.json`, unchanged | `art/foreground.svg` in black ink | The game colours, tinted | Libre Baskerville | The standard arrows |
+| Map Table | A relief map on a dark table: real terrain at four times Lamplit's detail, lit from the north-west, with rivers and lakes, over a deep blue sea whose floor, depth lines and coast shelves are real too. Painted in Python (`build_map_table.py`), no `background.svg` | Gold where two powers meet, thin black inside a country, pale blue lines with a glow between seas | [Painted](#painted-land): each country's colour is strongest along its border and dark inside, with its name faintly across its land. Snow in winter | EB Garamond in ivory: supply centres in bold capitals, other provinces in upper and lower case, seas in spaced italic capitals on a curve | As Lamplit's |
+| Map Table, light | The same map in daylight: pale land, a grey-blue sea, unowned land in earth colours so that it never passes for snow | Dark brown where two powers meet, thin tan inside a country, white between seas | The same, in light colours. Blocks get a dark edge (`theme.pieceEdge`), since some are as light as the sea | The same, in dark brown | Deep colours with a pale halo |
 | Lamplit | The 1901 theme's umber desk: umber land in soft terrain relief (real hill shading lit from around the north-west, high ground lifted toward ivory, no land contours), a sounded sea (slate shallows over a near-black ocean, the sea floor faintly shaded, engraved brass water-lining and the 200 m shelf line) with coast rings, a gilt graticule, and an even paper tooth, all running to every edge of the board with no vignette (`background.webp` from `background.svg` plus `map_look_relief.py`) | The theme's gold ink, hand-drawn and simplified (`foreground.svg`), heavy enough that the border between two provinces of one power still shows through its tint (#812) | An atlas wash: each country's colour glows along its frontier and fades into dark, muted land, like the hand-tinted borders of an old atlas. England is brick red, Austria dusty rose, Russia dark green and Italy olive; France, Germany and Turkey keep their usual colours | EB Garamond (the 1901 theme's body font) in the theme's ivory, with a dark halo | Chalk: each power's colour mixed toward cream, hand-drawn, no halo |
 | Pearl | Made for the Aero theme's soap-bubble pieces: pearl-white land with a faint iridescent film and a rainbow rim at every coast, on a deep glossy blue sea with a glare and sparkles. Baked over it, so it shows through the fills: the real relief in white and navy (hill shading and contours every 500 m), a pearl shimmer (soap-film sheen, fine grain, sparkles; lighter on the sea) and a glaze (a bright band under each north shore, a dark lip on the south, a glossy rim and diagonal window reflections). Painted in Python (`map_look_pearl.py`), no `background.svg` | Blue-grey ink, hand-drawn (`foreground.svg`) | Vivid candy colours (sky blue, royal blue, slate, emerald, red, violet, saffron) at 65%, untextured, so the baked texture breaks them up | Libre Baskerville in deep navy with a white halo; sea names pale blue | The standard arrows |
 
-- A look may recolour a power's land and its pieces. Lamplit gives England, Italy, Austria and Russia colours of their own (`color`, with `borderColor`, `lightBg`, `uiColor` and `arrowColor` to match, so the panels agree with the board); Pearl changes only the land. Flags are the same in every look.
+- A look may recolour a power's land and its pieces. The 1901 theme's looks give England, Italy, Austria and Russia colours of their own (`color`, with `borderColor`, `lightBg`, `uiColor` and `arrowColor` to match, so the panels agree with the board); Pearl changes only the land. Flags are the same in every look.
 - Lamplit's land has three parts: a dark tint (`fillColor` at `fillOpacity`), a brighter wash along the frontier (`washColor`, drawn by `theme.territoryWash`) and the relief showing through both. The wash is tuned per power so each one fades by about the same amount to the eye: a dark colour such as Russia's green needs a lighter tint opacity or a stronger wash than France's blue.
 - Lamplit takes its colours from the 1901 theme's palette (`styles/theme-1901.css`: surfaces, gold, ivory), so the board and the panels around it read as one desk. Its fonts are self-hosted with the app's other fonts (`styles/fonts.css`). The theme's other faces were measured for the names too: IM Fell English SC and Special Elite (the theme's telegram face) have many-node glyphs that made Firefox's renderer work about a quarter to a third harder on every zoom and drag, while EB Garamond costs no more than Classic's Libre Baskerville.
 - **Two-slot pattern for every pack and look (#621):** author art as SVG using canonical slot filenames (`background.{svg,webp}`, `foreground.svg`). Under the province fills (`background`), ship a 2× WebP image baked from that SVG (including blurs, gradients, paper grain, and vignette). Over the fills (`foreground`), keep filter-free live SVG so lines stay crisp at any zoom. Avoid full-board translucent `overlay` textures—a separate RGBA overlay layer cuts Firefox no-GPU frame rates by 30–35%, whereas baking grain into `background.webp` shows through translucent fills at zero compositing cost.
@@ -74,10 +77,35 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
   - **Pearl** (`art/skins/pearl/`): `map_look_pearl.py` paints the land, sea and texture with numpy (seeded) at one cell per map unit, scales them to twice the map's size and saves `background.webp`; `foreground.svg` is made like Lamplit's in Pearl's ink. It needs no browser.
   - The shared helpers (path parsing, the wobble, rasterizing, the land mask, province centroids and `foreground_svg`) are in `scripts/map_art.py`.
   - Rasterization runs through `scripts/rasterize_svg.mjs` using the frontend's Playwright with Chrome (`deviceScaleFactor: 2`) and saves WebP via Pillow (`quality=82, method=6, RGB`). The script needs `numpy`, Pillow, `contourpy`, the frontend's Playwright with Chrome and (the first time) the network for the terrain tiles, none of which the app needs; rebuilding with no change to the script or classic art produces byte-identical files.
+- `scripts/build_map_table.py` (`uv run scripts/build_map_table.py`) paints both Map Tables; its parts are in `scripts/map_table/`. It uses the fit of [`map_topo.py`](#relief-layer) with zoom 7 tiles, Natural Earth's rivers and lakes (none of the reservoirs dammed after 1901), and thirty winters of ERA5 weather records for the snow. The first run downloads about 400 MB into the terrain cache; later ones take about two minutes and change no byte.
 - **Shared relief layer (`scripts/map_topo.py`)**: one height and sea-depth field for `europe_1901`, which any look can draw through a `TopoInk` on its `Look` (contour colour, widths, levels in metres, index-line spacing, shading colours and strength, optional sea soundings). Lamplit paints it as soft relief and a sounded sea (`map_look_relief.py`); Pearl reads the same `TopoField` and draws its own white-and-navy shading and contours. See [Relief layer](#relief-layer).
 - `map_validator.py` rejects any live SVG `<filter>` (`LIVE_SVG_FILTER`) and warns on un-baked SVG backgrounds (`SVG_BACKGROUND_ART`), full-board overlays (`OVERLAY_ART_PERF`), and oversized foregrounds (`LARGE_FOREGROUND_SVG`). Every line in `foreground.svg` is hand-drawn once by a smooth displacement field that depends only on position, so a border still meets the coastline it ends on, and every ink is opaque, pre-blended with the paper, since a translucent outline is drawn in pieces inside a group of its own.
 - The looks' colours, fonts and arrows are the `style` patches in `manifest.json`, so they can be tuned without rebuilding the art.
 - A texture meant to break up strong fills (Pearl's) is baked into `background.webp` and the fills kept translucent enough (65%) for it to show, rather than drawn in an `overlay` over them: the overlay looked the same at 80% fills but costs Firefox without a GPU 30–35% of its frame rate (#621).
+
+---
+
+## Painted land
+
+Most looks tint the background art through see-through province shapes. That mutes the art, and the browser blends the tints again on every frame. A look with `theme.landPaint` has its land painted instead, once, whenever land changes hands:
+
+```mermaid
+flowchart LR
+    Owners["owners on the board<br/>+ winter or not"] --> Paint["landPaint.ts<br/>(canvas)"]
+    Sea["background art<br/>sea and unowned land"] --> Paint
+    Light["light art<br/>relief, hard light"] --> Paint
+    Snow["snow art<br/>winter only"] --> Paint
+    Paint --> Board["one opaque picture<br/>under clear province shapes"]
+    Tiles["light/&lt;column&gt;-&lt;row&gt;.webp<br/>loaded when zoomed in"] --> Close["sharper squares<br/>of what is on screen"]
+    Paint --> Close
+```
+
+- **What is painted**: each power's `fillColor`, deepening to its `washColor` along the edge of its land (`washWidth`); its name across its largest stretch of land (`nameInk`, fitted by `countryNames.ts`); a shadowed groove under each border between two owners (`grooveInk`); then the `light` art over all of it in hard light, where mid grey changes nothing. Land nobody holds is painted the same way in the look's neutral colours.
+- **Provinces become clear hit areas** (`ProvincesLayer`). Clicks, highlights, hatching and past-turn stripes work as in any look and draw over the picture. A province whose owner the picture does not show yet keeps its plain tint, so a change of hands shows at once, before the new picture is ready.
+- **Winter**: in the Adjustments phase, on the live board or a past turn, snow (`snowInk`) lies where the `snow` art says, tinted by the country under it. The art comes from how often the ground really was white at midwinter from 1940 to 1970, so North Africa and Turkey's coasts stay bare.
+- **Close-ups**: `light.tileSize` says the light also comes twice as sharp, in squares that many map units wide, named by column and row beside the whole picture. Once the map lies still at more than `CLOSE_UP_PIXELS` screen pixels to a map unit, `useCloseUps` paints the squares on screen and lays them over the board. Nothing sharper is loaded before that.
+- **Borders** (`borders` art, `LandBordersLayer`) are one path for each pair of land provinces (`data-between="BUR MAR"`), inked by `theme.landBorders`: `inside` one country, `unowned`, or `front`, several strokes over each other. `foreground` holds the coast and the borders between seas, which never change.
+- **If the browser cannot paint**, or before the first picture is ready, the provinces keep their plain tints over the background art. The last few pictures are kept, so paging through past turns does not paint them again.
 
 ---
 
@@ -107,28 +135,30 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Prefs["useDisplayPrefs<br/>theme"] -->|setMapTheme| Store["mapPackStore"]
+    Prefs["useDisplayPrefs<br/>theme, mapLook"] -->|setMapTheme| Store["mapPackStore"]
     Device["localStorage copy"] -->|read at start| Store
-    Store -->|"fetchMapPack(mapId, theme)"| Loader["mapPackLoader"]
+    Store -->|"fetchMapPack(mapId, theme, look)"| Loader["mapPackLoader"]
     Loader -->|"resolveSkin, applySkinArt, applySkinStyle"| Pack["LoadedMapPack<br/>activeSkin"]
     Pack --> Map["GameMap, MiniMap, flags, names"]
 ```
 
-- The map pack store reads the device's saved theme when it starts, so the first load is already in the right look, and `useDisplayPrefs` hands it every later change (`setMapTheme`, beside writing `data-theme`). A theme change refetches only the maps whose look it changes.
-- `fetchMapPack(mapId, theme)` resolves the look (`resolveSkin`: the look whose `themes` hold the theme, else `defaultSkin`, else none), replaces the art slots it sets and lays its style patch over `style.json` (`src/map/mapSkins.ts`) before building the pack, so everything downstream (fills, borders, names, flags, the mini maps) reads the look through `useMapPack()` with no extra props. The loaded pack records the look it was built with in `activeSkin`.
-- Each theme's pack is cached separately (keyed by map id and theme), so switching back is instant.
-- In production the backend reads map packs from `public.map_packs`, which each deploy fills from `maps/` (`scripts/seed_maps.py`). The row keeps the looks in its `skins` and `default_skin` columns (`upsert_map_pack` writes them, `manifest_from_row` reads them back), and art under `art/skins/` is uploaded with the rest of the pack's art. A row saved before those columns existed reads as a map with no looks.
-- The backend checks every look when it reads a manifest (`domain/map_skins.py`, `check_skins`): a theme named by two looks, a patch key the style layer does not have, a power or province type the map does not define, or a value the style layer would refuse makes the manifest unreadable (`InvalidMapAssetError`).
+- The map pack store reads the device's saved theme and pick when it starts, so the first load is already in the right look, and `useDisplayPrefs` hands it every later change (`setMapTheme`, beside writing `data-theme`). A change refetches only the maps whose look it changes.
+- `fetchMapPack(mapId, theme, look)` resolves the look (`resolveSkin`: the player's pick if its `themes` hold the theme, else the first look that does, else `defaultSkin`, else none; the backend's `find_skin` agrees), replaces the art slots it sets and lays its style patch over `style.json` (`src/map/mapSkins.ts`) before building the pack, so everything downstream (fills, borders, names, flags, the mini maps) reads the look through `useMapPack()` with no extra props. The loaded pack records the look it was built with in `activeSkin`.
+- Each look's pack is cached separately (keyed by map id, theme and pick), so switching back is instant.
+- In production the backend reads map packs from `public.map_packs`, which each deploy fills from `maps/` (`scripts/seed_maps.py`). The row keeps the looks in its `skins` and `default_skin` columns (`upsert_map_pack` writes them, `manifest_from_row` reads them back), and everything under `art/`, close-up squares included, is uploaded with the rest of the pack's art. A row saved before those columns existed reads as a map with no looks.
+- The backend checks every look when it reads a manifest (`domain/map_skins.py`, `check_skins`): a patch key the style layer does not have, a power or province type the map does not define, or a value the style layer would refuse makes the manifest unreadable (`InvalidMapAssetError`).
 
 ---
 
 ## Invariants
 
-- A look follows the player's theme, a display preference. It never enters `GameState`, orders, or any request to the backend other than fetching the map's files.
+- A look follows the player's theme and pick, both display preferences. It never enters `GameState`, orders, or any request to the backend other than fetching the map's files.
 - Every manifest field a look needs must reach `public.map_packs`: local dev, the tests and E2E read `maps/` straight from disk, so only the Supabase round trip (`test_supabase_map_store.py`, `test_postgrest_live_map_packs.py`) shows a field production drops.
+- **Painted land stays cheap to move**: the painted board and its close-ups are opaque images, nothing see-through covers the whole board, and coast and borders are drawn in short solid pieces (`splitLongStrokes`). A live filter, a blend mode or a long unbroken stroke would bring back the work the painting saves.
+- Every close-up square a look's `tileSize` promises is in the pack (`test_map_skins.py`), since the browser works out their names.
 - Every look keeps its powers apart: piece colours at least ΔE00 20 from each other, land fills at least 12 from each other and 8 from neutral land and sea (`powerColors.test.ts`).
 - A look changes art and style only, never placements, nodes, geometry or rules, so every look of a map shares one layout and one game.
-- **Two-slot art rule:** author pack and look art as SVG using canonical filenames (`background.{svg,webp}`, `foreground.svg`); ship the static `background` under province fills as a built 2× WebP image (`kind: "image"` with blurs/grain baked in), keep `foreground` borders and coastlines as filter-free live SVG (`kind: "svg"`), and avoid full-board `overlay` layers. A look painted in code (Pearl) bakes to the same 2× WebP, with its script as the source in place of `background.svg`.
+- **Two-slot art rule:** author pack and look art as SVG using canonical filenames (`background.{svg,webp}`, `foreground.svg`); ship the static `background` under province fills as a built 2× WebP image (`kind: "image"` with blurs/grain baked in), keep `foreground` borders and coastlines as filter-free live SVG (`kind: "svg"`), and avoid full-board `overlay` layers. A look painted in code (Pearl, Map Table) bakes to the same 2× WebP, with its script as the source in place of `background.svg`. The see-through `snow` art is only ever painted from, never laid on the board.
 - A theme is only a request to a map: a map with no look for it shows its default look.
 - The Map Studio works on a map's own art and style. A Studio bundle carries no looks (`StudioMapBundle` drops them), so a copied pack never points at look art it does not have.
 
