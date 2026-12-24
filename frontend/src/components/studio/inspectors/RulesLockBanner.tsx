@@ -25,7 +25,7 @@ export function RulesLockBanner({
         <span>
           {rulesChanged
             ? 'Node graph or rules changed. Live matches use this map, so Save is blocked — fork your edits as a new version instead.'
-            : 'Node graph and rules are locked because multiplayer matches use this map. Borders, art, and style can still be updated.'}
+            : 'Node graph and rules are locked because multiplayer matches use this map. Borders and style can still be updated.'}
         </span>
       </div>
       {onForkVersion && (

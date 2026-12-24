@@ -198,9 +198,41 @@ class ImpassableShapeDef(_CamelModel):
     transform: str | None = None
 
 
+class GeoBBoxDef(_CamelModel):
+    """A longitude and latitude box, in degrees."""
+
+    min_lon: float = Field(ge=-180, le=180)
+    min_lat: float = Field(ge=-90, le=90)
+    max_lon: float = Field(ge=-180, le=180)
+    max_lat: float = Field(ge=-90, le=90)
+
+    @model_validator(mode="after")
+    def _check_order(self) -> "GeoBBoxDef":
+        if self.min_lon >= self.max_lon or self.min_lat >= self.max_lat:
+            raise ValueError("A crop's minimum longitude and latitude must be below its maximum.")
+        return self
+
+
+class MapCropDef(_CamelModel):
+    """The Natural Earth crop a Map Studio map was drawn from.
+
+    Studio rebuilds the locked coastline from it when the map is reopened. The game never reads it.
+    """
+
+    bbox: GeoBBoxDef
+    resolution: Literal["110m", "50m", "10m"]
+    max_vertices: int = Field(ge=3, le=20000)
+    # The reference layers that steer borders between provinces.
+    layers: list[Literal["rivers", "borders", "admin1", "glaciated"]] = Field(
+        default_factory=list, max_length=4
+    )
+
+
 class GeometryLayer(_CamelModel):
     provinces: dict[str, ProvinceBorderGeometry]
     impassable_shapes: list[ImpassableShapeDef] = Field(default_factory=list)
+    # None for bundled maps and maps not made from a world crop.
+    crop: MapCropDef | None = None
 
 
 class ArrowStyleDef(_CamelModel):
@@ -285,12 +317,38 @@ class NameTypographyDef(_CamelModel):
     halo_color: str | None = None
 
 
+_HEX_COLOR = r"^#[0-9a-fA-F]{6}$"
+
+
+class FlagDesignDef(_CamelModel):
+    """A flag picked in Map Studio's designer, drawn by the client from these choices.
+
+    The colours are written into SVG markup, so only plain hex colours are accepted.
+    """
+
+    pattern: Literal[
+        "vertical-tricolor",
+        "horizontal-tricolor",
+        "bicolor-horizontal",
+        "nordic-cross",
+        "saltire",
+        "canton",
+    ]
+    primary_color: str = Field(pattern=_HEX_COLOR)
+    secondary_color: str = Field(pattern=_HEX_COLOR)
+    tertiary_color: str = Field(pattern=_HEX_COLOR)
+    emblem: Literal["none", "star", "crown", "shield"]
+    emblem_color: str = Field(pattern=_HEX_COLOR)
+
+
 class PowerStyleDef(_CamelModel):
     color: str
     fill_color: str
     border_color: str
     light_bg: str
     flag: ArtLayerRef | None = None
+    # Drawn in place of `flag` when set.
+    flag_design: FlagDesignDef | None = None
     ui_color: str | None = None
     fill_opacity: float | None = None
     hover_opacity: float | None = None

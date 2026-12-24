@@ -1,6 +1,5 @@
 """Integration tests for `/api/studio/maps/*` authoring, secrecy, playtest, and publishing."""
 
-import base64
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,15 @@ from storage.map_store import LocalFileMapStore
 from tests.integration.security.helpers import alice_headers, bob_headers
 
 client = TestClient(app)
+
+_FLAG_DESIGN = {
+    "pattern": "nordic-cross",
+    "primaryColor": "#2563eb",
+    "secondaryColor": "#f8fafc",
+    "tertiaryColor": "#1e293b",
+    "emblem": "star",
+    "emblemColor": "#fbbf24",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -211,26 +219,8 @@ def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
         == 403
     )
 
-    # Alice uploads a custom SVG flag and validates
-    svg_b64 = base64.b64encode(
-        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#2563eb"/></svg>'
-    ).decode("ascii")
-    upload_res = client.post(
-        "/api/studio/maps/studio_aegean/assets",
-        json={
-            "assetPath": "flags/athens.svg",
-            "contentType": "image/svg+xml",
-            "contentBase64": svg_b64,
-        },
-        headers=alice_headers(),
-    )
-    assert upload_res.status_code == 200
-    assert upload_res.json()["url"] == "/api/maps/studio_aegean/art/flags/athens.svg"
-
-    bundle["style"]["powers"]["ATHENS"]["flag"] = {
-        "kind": "svg",
-        "asset": "art/flags/athens.svg",
-    }
+    # Alice designs a flag and validates
+    bundle["style"]["powers"]["ATHENS"]["flagDesign"] = _FLAG_DESIGN
     assert (
         client.put(
             "/api/studio/maps/studio_aegean", json=bundle, headers=alice_headers()
@@ -321,17 +311,6 @@ def test_studio_stores_and_serves_rewritten_svg(isolated_map_store):
     served = client.get("/api/maps/studio_clean/style", headers=alice_headers())
     for style in (created.json()["style"], updated.json()["style"], served.json()):
         assert [t["svg"] for t in style["coastTags"]] == ["<text>NC</text>"]
-
-    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><!-- note --><g /></svg>'
-    upload = {
-        "assetPath": "defs.svg",
-        "contentType": "image/svg+xml",
-        "contentBase64": base64.b64encode(svg).decode("ascii"),
-    }
-    sent = client.post(f"{base}/studio_clean/assets", json=upload, headers=alice_headers())
-    assert sent.status_code == 200
-    art = client.get("/api/maps/studio_clean/art/defs.svg", headers=alice_headers())
-    assert art.content == b'<svg xmlns="http://www.w3.org/2000/svg"><g /></svg>'
 
     tag["svg"] = "<style>.a{fill:red}</style>"
     refused = client.put(f"{base}/studio_clean", json=bundle, headers=alice_headers())
@@ -449,3 +428,93 @@ def test_studio_rules_lock_and_safe_published_updates(
         client.delete("/api/studio/maps/studio_lock_test", headers=alice_headers()).status_code
         == 503
     )
+
+
+def test_studio_has_no_file_upload(isolated_map_store):
+    bundle = _sample_studio_bundle("studio_no_upload")
+    assert client.post("/api/studio/maps", json=bundle, headers=alice_headers()).status_code == 201
+    res = client.post(
+        "/api/studio/maps/studio_no_upload/assets",
+        json={
+            "assetPath": "background.svg",
+            "contentType": "image/svg+xml",
+            "contentBase64": "PHN2Zy8+",
+        },
+        headers=alice_headers(),
+    )
+    assert res.status_code in (404, 405)
+
+
+def test_studio_keeps_art_a_map_already_has(isolated_map_store):
+    """A map whose art was uploaded before uploads were removed still saves and serves it."""
+    bundle = _sample_studio_bundle("studio_art_rt")
+    assert client.post("/api/studio/maps", json=bundle, headers=alice_headers()).status_code == 201
+    flag = b'<svg xmlns="http://www.w3.org/2000/svg"><g /></svg>'
+    isolated_map_store.upload_art_asset("studio_art_rt", "background.png", b"png")
+    isolated_map_store.upload_art_asset("studio_art_rt", "flags/athens.svg", flag)
+
+    # A served address is stored as the canonical path.
+    bundle["manifest"]["layers"]["art"]["background"] = {
+        "kind": "image",
+        "asset": "/api/maps/studio_art_rt/art/background.png?v=1",
+    }
+    bundle["style"]["powers"]["ATHENS"]["flag"] = {"kind": "svg", "asset": "art/flags/athens.svg"}
+    url = "/api/studio/maps/studio_art_rt"
+    assert client.put(url, json=bundle, headers=alice_headers()).status_code == 200
+
+    fetched = client.get(url, headers=alice_headers()).json()
+    assert fetched["manifest"]["layers"]["art"]["background"]["asset"] == "art/background.png"
+    assert fetched["style"]["powers"]["ATHENS"]["flag"]["asset"] == "art/flags/athens.svg"
+    resave = {k: fetched[k] for k in ("manifest", "nodes", "geometry", "style", "openings")}
+    assert client.put(url, json=resave, headers=alice_headers()).status_code == 200
+
+    layers = client.get("/api/maps/studio_art_rt", headers=alice_headers()).json()["layers"]
+    assert "/api/maps/studio_art_rt/art/background.png" in layers["art"]["background"]["asset"]
+    served = client.get(layers["flags"]["ATHENS"]["asset"], headers=alice_headers())
+    assert served.content == flag
+
+
+def test_studio_round_trips_the_crop_and_flag_design(isolated_map_store):
+    """What Studio needs to reopen a map is saved with it, and players get the flag design."""
+    bundle = _sample_studio_bundle("studio_crop")
+    crop = {
+        "bbox": {"minLon": -10, "minLat": 30, "maxLon": 40, "maxLat": 48},
+        "resolution": "50m",
+        "maxVertices": 3600,
+        "layers": ["rivers", "borders"],
+    }
+    bundle["geometry"]["crop"] = crop
+    bundle["style"]["powers"]["ATHENS"]["flagDesign"] = _FLAG_DESIGN
+    assert client.post("/api/studio/maps", json=bundle, headers=alice_headers()).status_code == 201
+
+    fetched = client.get("/api/studio/maps/studio_crop", headers=alice_headers()).json()
+    assert fetched["geometry"]["crop"] == crop
+    style = client.get("/api/maps/studio_crop/style", headers=alice_headers()).json()
+    assert style["powers"]["ATHENS"]["flagDesign"] == _FLAG_DESIGN
+
+
+@pytest.mark.parametrize(
+    "layer,patch",
+    [
+        ("flag", {"primaryColor": '"/><script>alert(1)</script>'}),
+        ("flag", {"emblemColor": "url(https://evil.example/x)"}),
+        ("flag", {"pattern": "<g/>"}),
+        ("crop", {"resolution": "../secret"}),
+        ("crop", {"maxVertices": 10_000_000}),
+        ("crop", {"bbox": {"minLon": 40, "minLat": 30, "maxLon": -10, "maxLat": 48}}),
+    ],
+)
+def test_studio_refuses_unsafe_flag_designs_and_crops(isolated_map_store, layer: str, patch: dict):
+    bundle = _sample_studio_bundle("studio_unsafe")
+    if layer == "flag":
+        bundle["style"]["powers"]["ATHENS"]["flagDesign"] = {**_FLAG_DESIGN, **patch}
+    else:
+        bundle["geometry"]["crop"] = {
+            "bbox": {"minLon": -10, "minLat": 30, "maxLon": 40, "maxLat": 48},
+            "resolution": "50m",
+            "maxVertices": 3600,
+            "layers": [],
+            **patch,
+        }
+    res = client.post("/api/studio/maps", json=bundle, headers=alice_headers())
+    assert res.status_code == 422

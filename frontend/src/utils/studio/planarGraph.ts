@@ -1,13 +1,6 @@
 import type { ProvinceType } from '../../types/diplomacy';
 import type { NodeLayer, Point, ProvinceNodeDef } from '../../types/mapPack';
-import { collectDatcNamingIssues } from './datcKeywords';
-import type {
-  MapValidationIssue,
-  MapValidationReport,
-  StudioDraft,
-  StudioEdge,
-  StudioEdgeMode,
-} from './studioTypes';
+import type { StudioEdge, StudioEdgeMode } from './studioTypes';
 
 const EPS = 1e-6;
 
@@ -66,69 +59,6 @@ export function edgeMatchesPair(
   );
 }
 
-/** Return IDs of all existing edges that would cross segment (u, v). */
-export function findEdgeCrossings(
-  positions: Record<string, Point>,
-  edges: StudioEdge[],
-  u: string,
-  v: string,
-): string[] {
-  const pu = positions[u];
-  const pv = positions[v];
-  if (!pu || !pv || u === v) return [];
-
-  const crossings: string[] = [];
-  for (const edge of edges) {
-    if (edge.from === u || edge.to === u || edge.from === v || edge.to === v) {
-      continue;
-    }
-    const p1 = positions[edge.from];
-    const p2 = positions[edge.to];
-    if (!p1 || !p2) continue;
-    if (segmentsCross(pu, pv, p1, p2)) {
-      crossings.push(edge.id);
-    }
-  }
-  return crossings;
-}
-
-/** Return IDs of crossing edge pairs if `nodeId` were moved to `candidatePos`. */
-export function findCrossingsOnNodeMove(
-  positions: Record<string, Point>,
-  edges: StudioEdge[],
-  nodeId: string,
-  candidatePos: Point,
-): string[] {
-  const nextPositions = { ...positions, [nodeId]: candidatePos };
-  const attached = edges.filter((e) => e.from === nodeId || e.to === nodeId);
-  const bad = new Set<string>();
-
-  for (const edge of attached) {
-    const p1 = nextPositions[edge.from];
-    const p2 = nextPositions[edge.to];
-    if (!p1 || !p2) continue;
-    for (const other of edges) {
-      if (other.id === edge.id) continue;
-      if (
-        other.from === edge.from ||
-        other.from === edge.to ||
-        other.to === edge.from ||
-        other.to === edge.to
-      ) {
-        continue;
-      }
-      const q1 = nextPositions[other.from];
-      const q2 = nextPositions[other.to];
-      if (!q1 || !q2) continue;
-      if (segmentsCross(p1, p2, q1, q2)) {
-        bad.add(edge.id);
-        bad.add(other.id);
-      }
-    }
-  }
-  return Array.from(bad);
-}
-
 /** Choose default edge traversal mode based on endpoint terrain types. */
 export function defaultEdgeModeFor(
   a: ProvinceNodeDef | undefined,
@@ -148,7 +78,7 @@ export function defaultEdgeModeFor(
 }
 
 /** Auto-promote `LAND` provinces connected to `SEA` (or with split coasts) to `COAST`. */
-export function autoDeriveProvinceTypes(
+function autoDeriveProvinceTypes(
   provinces: Record<string, ProvinceNodeDef>,
   edges: StudioEdge[],
 ): Record<string, ProvinceNodeDef> {
@@ -274,19 +204,20 @@ export function syncNodeLayerFromEdges(
   return out;
 }
 
-/** Reconstruct deduplicated `StudioEdge[]` from a loaded `NodeLayer`. */
+/** Reconstruct deduplicated `StudioEdge[]` from a loaded `NodeLayer`, preserving distinct split-coast links. */
 export function edgesFromNodeLayer(nodes: NodeLayer): StudioEdge[] {
-  const byPair = new Map<string, StudioEdge>();
-  const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const byKey = new Map<string, StudioEdge>();
+  const basePairKey = (a: string, b: string) =>
+    a < b ? `${a}|${b}` : `${b}|${a}`;
 
   for (const [pid, prov] of Object.entries(nodes.provinces)) {
     for (const nbr of prov.armyAdj) {
       const target = nbr.split('/')[0];
       if (!nodes.provinces[target] || pid === target) continue;
-      const key = pairKey(pid, target);
-      if (!byPair.has(key)) {
+      const key = basePairKey(pid, target);
+      if (!byKey.has(key)) {
         const [from, to] = pid < target ? [pid, target] : [target, pid];
-        byPair.set(key, { id: `e_${from}_${to}`, from, to, mode: 'army' });
+        byKey.set(key, { id: `e_${from}_${to}`, from, to, mode: 'army' });
       }
     }
 
@@ -294,15 +225,20 @@ export function edgesFromNodeLayer(nodes: NodeLayer): StudioEdge[] {
       for (const raw of targets) {
         const [target, targetCoast] = raw.split('/');
         if (!nodes.provinces[target] || pid === target) continue;
-        const key = pairKey(pid, target);
-        const existing = byPair.get(key);
+        const [from, to] = pid < target ? [pid, target] : [target, pid];
         const fromCoast =
           pid < target ? coast || undefined : targetCoast || undefined;
         const toCoast =
           pid < target ? targetCoast || undefined : coast || undefined;
-        if (!existing) {
-          const [from, to] = pid < target ? [pid, target] : [target, pid];
-          byPair.set(key, {
+        const baseKey = basePairKey(pid, target);
+        const existingBase = byKey.get(baseKey);
+        const hasCoasts = Boolean(fromCoast || toCoast);
+        const coastKey = hasCoasts
+          ? `${baseKey}|${fromCoast ?? ''}|${toCoast ?? ''}`
+          : baseKey;
+
+        if (!existingBase) {
+          byKey.set(baseKey, {
             id: `e_${from}_${to}`,
             from,
             to,
@@ -310,162 +246,29 @@ export function edgesFromNodeLayer(nodes: NodeLayer): StudioEdge[] {
             ...(fromCoast && { fromCoast }),
             ...(toCoast && { toCoast }),
           });
-        } else if (existing.mode === 'army') {
-          existing.mode = 'both';
-          if (fromCoast) existing.fromCoast = fromCoast;
-          if (toCoast) existing.toCoast = toCoast;
+        } else if (existingBase.mode === 'army') {
+          existingBase.mode = 'both';
+          if (fromCoast) existingBase.fromCoast = fromCoast;
+          if (toCoast) existingBase.toCoast = toCoast;
+        } else if (
+          hasCoasts &&
+          (existingBase.fromCoast !== fromCoast ||
+            existingBase.toCoast !== toCoast) &&
+          !byKey.has(coastKey)
+        ) {
+          const suffix = [fromCoast, toCoast].filter(Boolean).join('_');
+          byKey.set(coastKey, {
+            id: `e_${from}_${to}_${suffix}`,
+            from,
+            to,
+            mode: 'fleet',
+            ...(fromCoast && { fromCoast }),
+            ...(toCoast && { toCoast }),
+          });
         }
       }
     }
   }
 
-  return Array.from(byPair.values()).sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/** Real-time client validation report (crossings, topology, geometry, powers, SCs). */
-export function analyzeDraftClient(draft: StudioDraft): MapValidationReport {
-  const errors: MapValidationIssue[] = [];
-  const warnings: MapValidationIssue[] = [];
-  const provs = draft.nodes.provinces;
-  const provIds = Object.keys(provs);
-
-  if (!/^[a-z0-9_-]{1,64}$/.test(draft.manifest.id)) {
-    errors.push({
-      code: 'INVALID_MAP_ID',
-      severity: 'error',
-      message: 'Map ID must be lowercase alphanumeric, _ or - (1-64 chars).',
-    });
-  }
-  if (!draft.manifest.name.trim()) {
-    errors.push({
-      code: 'EMPTY_MAP_NAME',
-      severity: 'error',
-      message: 'Map name cannot be empty.',
-    });
-  }
-  if (draft.nodes.powers.length < 2) {
-    errors.push({
-      code: 'TOO_FEW_POWERS',
-      severity: 'error',
-      message: 'At least 2 powers are required.',
-    });
-  }
-
-  errors.push(...collectDatcNamingIssues(draft));
-
-  const scCount = provIds.filter((id) => provs[id].isSupplyCenter).length;
-  if (scCount < 2) {
-    errors.push({
-      code: 'TOO_FEW_SCS',
-      severity: 'error',
-      message: 'At least 2 supply centers are required.',
-    });
-  } else if (draft.manifest.victoryCenters > scCount) {
-    errors.push({
-      code: 'VICTORY_EXCEEDS_SCS',
-      severity: 'error',
-      message: `Victory threshold (${draft.manifest.victoryCenters}) exceeds total SCs (${scCount}).`,
-    });
-  }
-
-  // Planar crossing check
-  for (let i = 0; i < draft.edges.length; i++) {
-    const e1 = draft.edges[i];
-    const p1 = draft.nodePositions[e1.from];
-    const p2 = draft.nodePositions[e1.to];
-    if (!p1 || !p2) continue;
-    for (let j = i + 1; j < draft.edges.length; j++) {
-      const e2 = draft.edges[j];
-      if (
-        e1.from === e2.from ||
-        e1.from === e2.to ||
-        e1.to === e2.from ||
-        e1.to === e2.to
-      ) {
-        continue;
-      }
-      const q1 = draft.nodePositions[e2.from];
-      const q2 = draft.nodePositions[e2.to];
-      if (q1 && q2 && segmentsCross(p1, p2, q1, q2)) {
-        errors.push({
-          code: 'PLANAR_CROSSING',
-          severity: 'error',
-          message: `Edges ${e1.from}-${e1.to} and ${e2.from}-${e2.to} cross each other.`,
-          provinceId: e1.from,
-        });
-      }
-    }
-  }
-
-  for (const pid of provIds) {
-    if (!draft.geometry.provinces[pid]?.path?.trim()) {
-      errors.push({
-        code: 'MISSING_GEOMETRY',
-        severity: 'error',
-        message: `Province '${pid}' needs a border polygon (Generate Borders).`,
-        provinceId: pid,
-      });
-    }
-    if (!draft.style.provinces[pid]) {
-      errors.push({
-        code: 'MISSING_PROVINCE_STYLE',
-        severity: 'error',
-        message: `Province '${pid}' is missing unit/marker coordinates.`,
-        provinceId: pid,
-      });
-    }
-  }
-
-  // Disconnected navigable provinces
-  const navigable = provIds.filter((id) => provs[id].type !== 'IMPASSABLE');
-  if (navigable.length > 1) {
-    const adj = new Map<string, string[]>();
-    for (const id of navigable) adj.set(id, []);
-    for (const e of draft.edges) {
-      if (e.mode === 'border') continue;
-      if (adj.has(e.from) && adj.has(e.to)) {
-        adj.get(e.from)?.push(e.to);
-        adj.get(e.to)?.push(e.from);
-      }
-    }
-    const seen = new Set<string>([navigable[0]]);
-    const queue = [navigable[0]];
-    while (queue.length > 0) {
-      const cur = queue.shift() as string;
-      for (const nxt of adj.get(cur) ?? []) {
-        if (!seen.has(nxt)) {
-          seen.add(nxt);
-          queue.push(nxt);
-        }
-      }
-    }
-    for (const id of navigable) {
-      if (!seen.has(id)) {
-        warnings.push({
-          code: 'DISCONNECTED_PROVINCE',
-          severity: 'warning',
-          message: `Province '${id}' is disconnected from the graph.`,
-          provinceId: id,
-        });
-      }
-    }
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors,
-    warnings,
-    stats: {
-      provinceCount: provIds.length,
-      landCount: provIds.filter((id) => provs[id].type === 'LAND').length,
-      coastCount: provIds.filter((id) => provs[id].type === 'COAST').length,
-      seaCount: provIds.filter((id) => provs[id].type === 'SEA').length,
-      impassableCount: provIds.filter((id) => provs[id].type === 'IMPASSABLE')
-        .length,
-      scCount,
-      powerCount: draft.nodes.powers.length,
-      unitCount: draft.nodes.startingUnits.length,
-      victoryCenters: draft.manifest.victoryCenters,
-    },
-  };
+  return Array.from(byKey.values()).sort((a, b) => a.id.localeCompare(b.id));
 }

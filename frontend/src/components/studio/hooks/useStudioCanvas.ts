@@ -4,10 +4,7 @@ import { clampCamera } from '../../../utils/mapCameraHelpers';
 import {
   defaultEdgeModeFor,
   edgeMatchesPair,
-  findCrossingsOnNodeMove,
-  findEdgeCrossings,
 } from '../../../utils/studio/planarGraph';
-import { moveSharedPolygonVertex } from '../../../utils/studio/polygonGenerator';
 import {
   addProvinceToDraft,
   applyMarkerPositionInDraft,
@@ -23,7 +20,6 @@ import type {
 export type DragTarget =
   | { kind: 'pan'; startClientX: number; startClientY: number; startPan: Point }
   | { kind: 'node'; provinceId: string; origin: Point }
-  | { kind: 'vertex'; origin: Point; current: Point }
   | {
       kind: 'marker';
       provinceId: string;
@@ -36,7 +32,6 @@ export interface UseStudioCanvasOptions {
   draft: StudioDraft;
   stage: StudioStage;
   tool: StudioTool;
-  vertexEditMode: boolean;
   selectedProvinceId: string | null;
   onSelectProvince: (provinceId: string | null) => void;
   onCommitDraft: (
@@ -52,7 +47,6 @@ export function useStudioCanvas({
   draft,
   stage,
   tool,
-  vertexEditMode,
   selectedProvinceId,
   onSelectProvince,
   onCommitDraft,
@@ -64,7 +58,6 @@ export function useStudioCanvas({
   const [drag, setDrag] = useState<DragTarget | null>(null);
   const [edgeSourceId, setEdgeSourceId] = useState<string | null>(null);
   const [pointerSvg, setPointerSvg] = useState<Point | null>(null);
-  const [crossingFlashIds, setCrossingFlashIds] = useState<string[]>([]);
   // Whether the drag in progress has recorded its one undo step.
   const dragRecordedRef = useRef(false);
 
@@ -90,15 +83,6 @@ export function useStudioCanvas({
   useEffect(() => {
     setEdgeSourceId(null);
   }, [tool, stage]);
-
-  const flashCrossings = useCallback(
-    (edgeIds: string[], message: string) => {
-      setCrossingFlashIds(edgeIds);
-      triggerToast?.(message);
-      window.setTimeout(() => setCrossingFlashIds([]), 900);
-    },
-    [triggerToast],
-  );
 
   const clientToSvg = useCallback(
     (clientX: number, clientY: number): Point => {
@@ -193,18 +177,6 @@ export function useStudioCanvas({
         draft.nodes.provinces[toId],
       );
       if (!mode) return;
-      const crossings = findEdgeCrossings(
-        draft.nodePositions,
-        draft.edges,
-        fromId,
-        toId,
-      );
-      if (crossings.length > 0) {
-        flashCrossings(
-          crossings,
-          `Note: edge ${fromId} ↔ ${toId} crosses visually — organic/masked borders route curved paths around it.`,
-        );
-      }
       const [a, b] = fromId < toId ? [fromId, toId] : [toId, fromId];
       onCommitDraft(
         (prev) => ({
@@ -214,14 +186,7 @@ export function useStudioCanvas({
         { syncEdges: true },
       );
     },
-    [
-      draft.edges,
-      draft.nodePositions,
-      draft.nodes.provinces,
-      flashCrossings,
-      onCommitDraft,
-      triggerToast,
-    ],
+    [draft.edges, draft.nodes.provinces, onCommitDraft, triggerToast],
   );
 
   const handleSvgPointerDown = useCallback(
@@ -332,16 +297,6 @@ export function useStudioCanvas({
         return;
       }
 
-      if (drag.kind === 'vertex' && vertexEditMode) {
-        const oldPt = drag.current;
-        setDrag({ kind: 'vertex', origin: drag.origin, current: pt });
-        commitDrag((prev) => ({
-          ...prev,
-          geometry: moveSharedPolygonVertex(prev.geometry, oldPt, pt, 3),
-        }));
-        return;
-      }
-
       if (drag.kind === 'marker') {
         commitDrag((prev) =>
           applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
@@ -397,37 +352,10 @@ export function useStudioCanvas({
         });
       }
     },
-    [
-      clientToSvg,
-      drag,
-      draft.manifest.viewBox,
-      commitDrag,
-      vertexEditMode,
-      zoom,
-    ],
+    [clientToSvg, drag, draft.manifest.viewBox, commitDrag, zoom],
   );
 
-  const handleSvgPointerUp = useCallback(() => {
-    if (!drag) return;
-    if (drag.kind === 'node') {
-      const currentPos = draft.nodePositions[drag.provinceId];
-      if (currentPos) {
-        const bad = findCrossingsOnNodeMove(
-          draft.nodePositions,
-          draft.edges,
-          drag.provinceId,
-          currentPos,
-        );
-        if (bad.length > 0) {
-          flashCrossings(
-            bad,
-            'Note: moved node crosses another edge visually — regenerate organic/masked borders to route around it.',
-          );
-        }
-      }
-    }
-    setDrag(null);
-  }, [drag, draft.edges, draft.nodePositions, flashCrossings]);
+  const handleSvgPointerUp = useCallback(() => setDrag(null), []);
 
   return {
     svgRef,
@@ -436,7 +364,6 @@ export function useStudioCanvas({
     pan,
     edgeSourceId,
     pointerSvg,
-    crossingFlashIds,
     setDrag: startDrag,
     zoomBy,
     fitView,

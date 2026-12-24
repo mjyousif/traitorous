@@ -40,7 +40,6 @@ _STUDIO_ENDPOINTS = [
     ("POST", "/api/studio/maps/custom_test/publish", None),
     ("POST", "/api/studio/maps/custom_test/unpublish", None),
     ("DELETE", "/api/studio/maps/custom_test", None),
-    ("POST", "/api/studio/maps/custom_test/assets", {}),
     ("POST", "/api/studio/maps/custom_test/playtest", None),
 ]
 
@@ -51,7 +50,6 @@ def test_features_defaults_to_disabled_and_is_uncached(monkeypatch: pytest.Monke
     assert res.status_code == 200
     assert res.json() == {
         "map_studio": False,
-        "map_art_uploads": False,
         "aero_theme": False,
         "copyright_agent": None,
     }
@@ -76,7 +74,6 @@ def test_studio_endpoints_return_404_when_disabled(
     assert feat_res.status_code == 200
     assert feat_res.json() == {
         "map_studio": False,
-        "map_art_uploads": False,
         "aero_theme": False,
         "copyright_agent": None,
     }
@@ -98,7 +95,6 @@ def test_studio_flag_truthy_values_enable_feature_and_routes(
     assert feat_res.status_code == 200
     assert feat_res.json() == {
         "map_studio": True,
-        "map_art_uploads": True,
         "aero_theme": False,
         "copyright_agent": None,
     }
@@ -130,99 +126,37 @@ def test_public_maps_remain_available_when_studio_disabled(monkeypatch: pytest.M
     assert {"europe_1901", "ancient_greece"}.issubset(map_ids)
 
 
-def _hosted(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("K_SERVICE", "traitorous")
-    monkeypatch.setenv("ENABLE_MAP_STUDIO", "true")
-
-
-_UPLOAD = {
-    "assetPath": "background.svg",
-    "contentType": "image/svg+xml",
-    "contentBase64": "PHN2Zy8+",
-}
-
-
-def _upload_status() -> int:
-    """Status of an art upload to a map that does not exist: 403 when uploads are off (checked
-    before the map is looked up), otherwise whatever the map lookup answers."""
-    res = client.post("/api/studio/maps/custom_test/assets", json=_UPLOAD, headers=alice_headers())
-    return res.status_code
-
-
 def test_repo_agent_file_is_valid_json_with_every_field():
     raw = json.loads(Path(features.__file__).with_name("copyright_agent.json").read_text("utf-8"))
     assert set(_AGENT) <= set(raw)
 
 
-def test_hosted_studio_works_but_refuses_art_without_a_dmca_agent(monkeypatch: pytest.MonkeyPatch):
-    _hosted(monkeypatch)
-    assert client.get("/api/features").json() == {
-        "map_studio": True,
-        "map_art_uploads": False,
-        "aero_theme": False,
-        "copyright_agent": None,
-    }
-    assert client.get("/api/studio/maps", headers=alice_headers()).status_code == 200
-    res = client.post("/api/studio/maps/custom_test/assets", json=_UPLOAD, headers=alice_headers())
-    assert res.status_code == 403
-    assert res.json()["detail"] == "Uploading map art is turned off on this server."
-
-
-def test_hosted_art_stays_off_when_the_agent_file_is_missing(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+def test_incomplete_or_missing_dmca_agent_counts_as_none(
+    monkeypatch: pytest.MonkeyPatch, agent_file: Path, tmp_path: Path
 ):
-    _hosted(monkeypatch)
-    monkeypatch.setattr(features, "COPYRIGHT_AGENT_PATH", tmp_path / "missing.json")
-    assert client.get("/api/features").json()["map_art_uploads"] is False
-    assert _upload_status() == 403
-
-
-@pytest.mark.parametrize(
-    "override",
-    [
+    for override in (
         {"address": None},
         {"phone": "   "},
         {"email": "not-an-email"},
         {"designation": "1234567"},
         {"designation": "DMCA-12"},
         {"name": 7},
-    ],
-)
-def test_hosted_art_stays_off_with_an_incomplete_dmca_agent(
-    monkeypatch: pytest.MonkeyPatch, agent_file: Path, override: dict
-):
-    _hosted(monkeypatch)
-    agent_file.write_text(json.dumps({**_AGENT, **override}), encoding="utf-8")
-    body = client.get("/api/features").json()
-    assert body["map_art_uploads"] is False
-    assert body["copyright_agent"] is None
-    assert _upload_status() == 403
+    ):
+        agent_file.write_text(json.dumps({**_AGENT, **override}), encoding="utf-8")
+        assert client.get("/api/features").json()["copyright_agent"] is None, override
+    monkeypatch.setattr(features, "COPYRIGHT_AGENT_PATH", tmp_path / "missing.json")
+    assert client.get("/api/features").json()["copyright_agent"] is None
 
 
-def test_hosted_art_uploads_open_once_the_dmca_agent_is_registered(
+def test_registered_dmca_agent_is_published_and_does_not_enable_studio(
     monkeypatch: pytest.MonkeyPatch, agent_file: Path
 ):
-    _hosted(monkeypatch)
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
     agent_file.write_text(
         json.dumps({**_AGENT, "email": " copyright@example.com "}), encoding="utf-8"
     )
     assert client.get("/api/features").json() == {
-        "map_studio": True,
-        "map_art_uploads": True,
-        "aero_theme": False,
-        "copyright_agent": _AGENT,
-    }
-    assert _upload_status() != 403
-
-
-def test_dmca_agent_alone_enables_neither_studio_nor_uploads(
-    monkeypatch: pytest.MonkeyPatch, agent_file: Path
-):
-    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
-    agent_file.write_text(json.dumps(_AGENT), encoding="utf-8")
-    assert client.get("/api/features").json() == {
         "map_studio": False,
-        "map_art_uploads": False,
         "aero_theme": False,
         "copyright_agent": _AGENT,
     }

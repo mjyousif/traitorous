@@ -25,11 +25,8 @@ export interface StudioCanvasProps {
   liveMapPack: LoadedMapPack;
   stage: StudioStage;
   tool: StudioTool;
-  vertexEditMode: boolean;
-  brushActive?: boolean;
-  maskPreviewUrl?: string | null;
-  showMaskOverlay?: boolean;
   selectedProvinceId: string | null;
+  highlightedProvinceIds?: string[];
   layers: StudioLayerVisibility;
   onToggleLayer: (key: keyof StudioLayerVisibility) => void;
   svgRef: React.RefObject<SVGSVGElement | null>;
@@ -37,7 +34,6 @@ export interface StudioCanvasProps {
   pan: Point;
   edgeSourceId: string | null;
   pointerSvg: Point | null;
-  crossingFlashIds: string[];
   onSetDrag: (drag: DragTarget | null) => void;
   onZoomBy: (delta: number) => void;
   onFitView: () => void;
@@ -88,11 +84,8 @@ export function StudioCanvas({
   liveMapPack,
   stage,
   tool,
-  vertexEditMode,
-  brushActive = false,
-  maskPreviewUrl,
-  showMaskOverlay = false,
   selectedProvinceId,
+  highlightedProvinceIds = [],
   layers,
   onToggleLayer,
   svgRef,
@@ -100,7 +93,6 @@ export function StudioCanvas({
   pan,
   edgeSourceId,
   pointerSvg,
-  crossingFlashIds,
   onSetDrag,
   onZoomBy,
   onFitView,
@@ -136,7 +128,6 @@ export function StudioCanvas({
         {(
           [
             ['borders', 'Borders'],
-            ['art', 'Art'],
             ['graph', 'Graph'],
             ['markers', 'Markers'],
             ['labels', 'Labels'],
@@ -159,7 +150,7 @@ export function StudioCanvas({
         ref={svgRef}
         className={styles.svgCanvas}
         data-testid="studio-canvas-svg"
-        data-tool={brushActive ? 'brush' : stage === 'nodes' ? tool : 'select'}
+        data-tool={stage === 'nodes' ? tool : 'select'}
         viewBox={`${viewX} ${viewY} ${viewW} ${viewH}`}
         onPointerDownCapture={capturePointer}
         onPointerDown={onSvgPointerDown}
@@ -175,6 +166,9 @@ export function StudioCanvas({
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
+            {!(layers.art && liveMapPack.art.background) && (
+              <rect width={8} height={8} fill={theme.neutralFill} />
+            )}
             <rect
               width={4}
               height={8}
@@ -216,7 +210,9 @@ export function StudioCanvas({
                 layers.art && liveMapPack.art.background,
               );
               const isSea = prov.type === 'SEA';
-              const isSelected = selectedProvinceId === pid;
+              const isHighlighted =
+                selectedProvinceId === pid ||
+                highlightedProvinceIds.includes(pid);
               const pStyle = prov.homePower
                 ? draft.style.powers[prov.homePower]
                 : undefined;
@@ -242,7 +238,7 @@ export function StudioCanvas({
                   fill={fill}
                   fillOpacity={fillOpacity}
                   stroke={
-                    isSelected
+                    isHighlighted
                       ? '#facc15'
                       : useNative
                         ? isSea
@@ -251,7 +247,7 @@ export function StudioCanvas({
                         : 'none'
                   }
                   strokeWidth={
-                    isSelected
+                    isHighlighted
                       ? 3
                       : useNative
                         ? isSea
@@ -318,20 +314,6 @@ export function StudioCanvas({
         {layers.art &&
           liveMapPack.art.foreground &&
           renderStudioArt(liveMapPack.art.foreground, vb)}
-
-        {showMaskOverlay && maskPreviewUrl && (
-          <image
-            href={maskPreviewUrl}
-            x={vb.x}
-            y={vb.y}
-            width={vb.width}
-            height={vb.height}
-            opacity={0.48}
-            preserveAspectRatio="none"
-            pointerEvents="none"
-            data-testid="studio-terrain-mask-overlay"
-          />
-        )}
 
         {layers.labels &&
           Object.entries(draft.style.provinces).map(([pid, pStyle]) => {
@@ -414,12 +396,11 @@ export function StudioCanvas({
           draft={draft}
           stage={stage}
           tool={tool}
-          vertexEditMode={vertexEditMode}
           selectedProvinceId={selectedProvinceId}
+          highlightedProvinceIds={highlightedProvinceIds}
           layers={layers}
           edgeSourceId={edgeSourceId}
           pointerSvg={pointerSvg}
-          crossingFlashIds={crossingFlashIds}
           onSetDrag={onSetDrag}
           onNodePointerDown={onNodePointerDown}
         />

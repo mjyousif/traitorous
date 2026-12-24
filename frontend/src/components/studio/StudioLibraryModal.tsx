@@ -1,4 +1,4 @@
-import { Copy, FolderOpen, PlusCircle } from 'lucide-react';
+import { FolderOpen, Globe } from 'lucide-react';
 import type { StudioMapListResponse } from '../../utils/studio/studioTypes';
 import { Modal } from '../modal/Modal';
 import {
@@ -13,16 +13,16 @@ export interface StudioLibraryModalProps {
   open: boolean;
   library: StudioMapListResponse;
   onClose: () => void;
-  /** This and `onLoadMap` leave the dialog open: the page closes it once it goes ahead. */
-  onStartTemplate: (kind: 'blank' | 'aegean', event: React.MouseEvent) => void;
-  onLoadMap: (mapId: string, clone: boolean, event: React.MouseEvent) => void;
+  onOpenWorldCrop: () => void;
+  /** Leaves the dialog open: the page closes it once it goes ahead. */
+  onLoadMap: (mapId: string, event: React.MouseEvent) => void;
 }
 
 export function StudioLibraryModal({
   open,
   library,
   onClose,
-  onStartTemplate,
+  onOpenWorldCrop,
   onLoadMap,
 }: StudioLibraryModalProps) {
   if (!open) return null;
@@ -50,40 +50,29 @@ export function StudioLibraryModal({
 
       <ModalBody scrollable className={styles.body}>
         <section className={styles.section}>
-          <ModalSectionLabel>Starter templates</ModalSectionLabel>
+          <ModalSectionLabel>New map</ModalSectionLabel>
           <div className={styles.grid}>
             <div className={styles.item}>
-              <div className={styles.itemTitle}>Aegean 431 BC</div>
-              <div className={styles.itemMeta}>3 powers · 14 provinces</div>
+              <div className={styles.itemTitle}>Crop the world map</div>
+              <div className={styles.itemMeta}>
+                Pick a region and build on its real coastline
+              </div>
               <Button
                 size="sm"
                 variant="primary"
-                data-testid="studio-template-aegean"
-                onClick={(e) => onStartTemplate('aegean', e)}
+                data-testid="studio-template-world-crop"
+                onClick={onOpenWorldCrop}
               >
-                <PlusCircle size={13} />
-                <span>Use Aegean</span>
-              </Button>
-            </div>
-            <div className={styles.item}>
-              <div className={styles.itemTitle}>Blank Theater</div>
-              <div className={styles.itemMeta}>2 powers · 6 provinces</div>
-              <Button
-                size="sm"
-                variant="secondary"
-                data-testid="studio-template-blank"
-                onClick={(e) => onStartTemplate('blank', e)}
-              >
-                <PlusCircle size={13} />
-                <span>Use Blank</span>
+                <Globe size={13} />
+                <span>Choose Region</span>
               </Button>
             </div>
           </div>
         </section>
 
-        {library.myMaps.length > 0 && (
-          <section className={styles.section}>
-            <ModalSectionLabel>My maps</ModalSectionLabel>
+        <section className={styles.section}>
+          <ModalSectionLabel>My maps</ModalSectionLabel>
+          {library.myMaps.length > 0 ? (
             <div className={styles.grid}>
               {library.myMaps.map((m) => (
                 <div key={m.id} className={styles.item}>
@@ -95,7 +84,7 @@ export function StudioLibraryModal({
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={(e) => onLoadMap(m.id, false, e)}
+                    onClick={(e) => onLoadMap(m.id, e)}
                   >
                     <FolderOpen size={13} />
                     <span>Open</span>
@@ -103,30 +92,9 @@ export function StudioLibraryModal({
                 </div>
               ))}
             </div>
-          </section>
-        )}
-
-        <section className={styles.section}>
-          <ModalSectionLabel>Clone public map</ModalSectionLabel>
-          <div className={styles.grid}>
-            {library.templates.map((m) => (
-              <div key={m.id} className={styles.item}>
-                <div className={styles.itemTitle}>{m.name}</div>
-                <div className={styles.itemMeta}>
-                  {m.isBundled ? 'Official' : 'Community'} · {m.powerCount}{' '}
-                  powers · {m.provinceCount} provinces
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={(e) => onLoadMap(m.id, true, e)}
-                >
-                  <Copy size={13} />
-                  <span>Clone</span>
-                </Button>
-              </div>
-            ))}
-          </div>
+          ) : (
+            <p className={styles.itemMeta}>No saved maps yet.</p>
+          )}
         </section>
       </ModalBody>
     </Modal>

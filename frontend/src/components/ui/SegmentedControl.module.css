@@ -54,9 +54,14 @@
     font-weight: 600;
   }
 
-  .option:hover {
+  .option:hover:not(:disabled) {
     color: var(--segmented-hover-ink);
     background: var(--segmented-hover-bg);
+  }
+
+  .option:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .option:focus-visible {

@@ -103,8 +103,7 @@ Phase 2 ([#481](https://github.com/mjyousif/traitorous/issues/481), PR [#502](ht
 Phase 3 ([#482](https://github.com/mjyousif/traitorous/issues/482)) builds an interactive browser **Map & Nation Creator Studio**:
 
 - **Planar Node-Graph Editor**: Place/edit `LAND`, `COAST`, `SEA`, and `IMPASSABLE` nodes, split coasts, supply centers, and adjacency edges with real-time planar edge-crossing guards (`nodes.json`).
-- **Procedural Border Polygon Generator**: Synthesize non-overlapping province polygons matching graph adjacencies with optional manual vertex refinement (`geometry.json`).
-- **Art Layer Uploader & Alignment Controls**: Upload SVG or raster PNG/WebP `background`/`foreground` art overlays and custom `<defs>` to Supabase Storage (`art/`).
+- **World Crop**: Every new map starts from a region of the real world, whose coastline stays fixed while Studio draws the province borders inside it (`geometry.json`). See [Cropping a Map from the World](map-studio-world-crop.md).
 - **Interactive Style & Nation Editors**: Drag/scale anchors for stars, labels, coast tags, and units (`style.json`); configure custom nations (`PowerId`, colors, opacities, flags, home centers, starting units); playtest live in Sandbox and publish for multiplayer matches.
 
 ---
@@ -159,7 +158,7 @@ sequenceDiagram
 | **Phase 0** | Single canonical `MapLayout`, declarative `PieceStyleSpec`, derived `flagDirection` | **Implemented** | [#456](https://github.com/mjyousif/traitorous/issues/456), [Map Renderer](../frontend/map-renderer.md) |
 | **Phase 1** | Extract Europe 1901 into standalone 4-layer Map Pack (`maps/europe_1901/`), `MapStore` protocol, `/api/maps/*`, `<MapPackProvider>`, self-contained SVG art & flags | **Implemented** | [#480](https://github.com/mjyousif/traitorous/pull/480), [#201](https://github.com/mjyousif/traitorous/issues/201) |
 | **Phase 2** | Open `PowerId`, `BoardTopology`, dynamic `diplomacy.Map`, `map_id` on matches, `SupabaseMapStore` (`public.map_packs` + `map-assets`), multi-map frontend, deploy sync | **Implemented** | [#481](https://github.com/mjyousif/traitorous/issues/481), [#502](https://github.com/mjyousif/traitorous/pull/502), [Custom Maps Guide](../guides/custom-maps.md) |
-| **Phase 3** | Interactive Map & Nation Creator Studio UI (planar graph editor, procedural borders, art uploader, style & flag editors, publish flow) & UI map picker | **Implemented** (Studio gated behind `ENABLE_MAP_STUDIO`) | [#482](https://github.com/mjyousif/traitorous/issues/482), [#292](https://github.com/mjyousif/traitorous/issues/292) |
+| **Phase 3** | Interactive Map & Nation Creator Studio UI (world crop, province graph editor, borders, style & flag editors, publish flow) & UI map picker | **Implemented** (Studio gated behind `ENABLE_MAP_STUDIO`) | [#482](https://github.com/mjyousif/traitorous/issues/482), [#292](https://github.com/mjyousif/traitorous/issues/292) |
 
 ---
 

@@ -2,20 +2,19 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAegeanStarterDraft } from '../../utils/studio/studioTemplates';
+import { makeAegeanDraft } from '../../test/studioDraftFixtures';
 import { buildStudioPreviewPack } from './hooks/studioPreviewPack';
 import { StudioCanvas, type StudioCanvasProps } from './StudioCanvas';
 
 afterEach(cleanup);
 
 function renderCanvas(overrides: Partial<StudioCanvasProps> = {}) {
-  const draft = createAegeanStarterDraft();
+  const draft = makeAegeanDraft();
   const props: StudioCanvasProps = {
     draft,
-    liveMapPack: buildStudioPreviewPack(draft, {}),
+    liveMapPack: buildStudioPreviewPack(draft),
     stage: 'nodes',
     tool: 'select',
-    vertexEditMode: false,
     selectedProvinceId: null,
     layers: {
       graph: true,
@@ -30,7 +29,6 @@ function renderCanvas(overrides: Partial<StudioCanvasProps> = {}) {
     pan: { x: 0, y: 0 },
     edgeSourceId: null,
     pointerSvg: null,
-    crossingFlashIds: [],
     onSetDrag: vi.fn(),
     onZoomBy: vi.fn(),
     onFitView: vi.fn(),

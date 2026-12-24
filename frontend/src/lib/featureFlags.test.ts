@@ -25,7 +25,6 @@ describe('fetchFeatureFlags', () => {
     const flags = await fetchFeatureFlags();
     expect(flags).toEqual({
       mapStudio: true,
-      mapArtUploads: false,
       aeroTheme: false,
       copyrightAgent: null,
     });
@@ -67,13 +66,11 @@ describe('fetchFeatureFlags', () => {
       ok: true,
       json: async () => ({
         map_studio: true,
-        map_art_uploads: true,
         copyright_agent: AGENT,
       }),
     });
     expect(await fetchFeatureFlags()).toEqual({
       mapStudio: true,
-      mapArtUploads: true,
       aeroTheme: false,
       copyrightAgent: AGENT,
     });

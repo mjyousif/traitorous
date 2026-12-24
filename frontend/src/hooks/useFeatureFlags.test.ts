@@ -22,7 +22,6 @@ describe('useFeatureFlags', () => {
     expect(result.current).toEqual({
       flags: {
         mapStudio: false,
-        mapArtUploads: false,
         aeroTheme: false,
         copyrightAgent: null,
       },
@@ -31,7 +30,6 @@ describe('useFeatureFlags', () => {
 
     resolveFlags({
       mapStudio: true,
-      mapArtUploads: false,
       aeroTheme: false,
       copyrightAgent: null,
     });
@@ -39,7 +37,6 @@ describe('useFeatureFlags', () => {
       expect(result.current).toEqual({
         flags: {
           mapStudio: true,
-          mapArtUploads: false,
           aeroTheme: false,
           copyrightAgent: null,
         },
@@ -61,7 +58,6 @@ describe('useFeatureFlags', () => {
     unmount();
     resolveFlags({
       mapStudio: true,
-      mapArtUploads: false,
       aeroTheme: false,
       copyrightAgent: null,
     });

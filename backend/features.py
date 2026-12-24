@@ -7,7 +7,6 @@ import re
 from pathlib import Path
 
 from pydantic import BaseModel
-from runtime_mode import is_hosted
 
 logger = logging.getLogger("diplomacy.features")
 
@@ -34,7 +33,6 @@ class FeatureFlags(BaseModel):
     """Public runtime feature flags returned by `GET /api/features`."""
 
     map_studio: bool = False
-    map_art_uploads: bool = False
     aero_theme: bool = False
     copyright_agent: CopyrightAgent | None = None
 
@@ -57,7 +55,6 @@ COPYRIGHT_AGENT_PATH = Path(__file__).with_name("copyright_agent.json")
 _DESIGNATION = re.compile(r"^DMCA-\d{6,}$")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _AGENT_FIELDS = ("name", "address", "phone", "email", "designation")
-_warned_missing_agent = False
 
 
 def get_copyright_agent() -> CopyrightAgent | None:
@@ -93,30 +90,6 @@ def is_map_studio_enabled() -> bool:
     return parse_bool_env("ENABLE_MAP_STUDIO", default=False)
 
 
-def is_map_art_upload_enabled() -> bool:
-    """Whether Studio may store art files (layers, `defs.svg`, flags) through
-    `POST /api/studio/maps/{map_id}/assets`.
-
-    Uploaded images are the content most likely to infringe someone's copyright, and the §512
-    safe harbor for them needs a DMCA agent registered with the US Copyright Office and named in
-    the Terms of Service. So a hosted server refuses art uploads until `copyright_agent.json` names
-    one; the rest of Studio (nodes, borders, style, nations, publishing) is unaffected. A
-    developer's machine needs no agent.
-    """
-    global _warned_missing_agent
-    if not is_map_studio_enabled():
-        return False
-    if not is_hosted() or get_copyright_agent() is not None:
-        return True
-    if not _warned_missing_agent:
-        _warned_missing_agent = True
-        logger.info(
-            "Map Studio art uploads are off: no DMCA agent in backend/%s",
-            COPYRIGHT_AGENT_PATH.name,
-        )
-    return False
-
-
 def is_aero_theme_enabled() -> bool:
     """Whether players may pick the Frutiger Aero theme. A theme is drawn only in the browser, so
     there is no endpoint to guard: the frontend reads this flag and hides the theme."""
@@ -127,7 +100,6 @@ def get_feature_flags() -> FeatureFlags:
     """Return the current public runtime feature flags."""
     return FeatureFlags(
         map_studio=is_map_studio_enabled(),
-        map_art_uploads=is_map_art_upload_enabled(),
         aero_theme=is_aero_theme_enabled(),
         copyright_agent=get_copyright_agent(),
     )

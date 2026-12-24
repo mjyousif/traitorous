@@ -99,7 +99,7 @@ These preferences change only one player's view. They never enter `GameState` or
 ## Legal Pages
 
 - [Privacy Policy Page](privacy-policy.md): The public `/privacy` page and the rule that it changes with what the app stores.
-- [Terms of Service & Copyright Takedowns](terms-of-service.md): The public `/terms` page, DMCA takedowns and why hosted Studio takes no art uploads.
+- [Terms of Service & Copyright Takedowns](terms-of-service.md): The public `/terms` page, DMCA takedowns and why Map Studio takes no uploads.
 
 ## Writing a Feature Page
 

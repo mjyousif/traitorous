@@ -72,7 +72,6 @@ flowchart LR
 | `POST` | `/api/studio/maps` | Create a new private custom Map Pack draft (`401` if guest, `409` on ID collision) | `StudioMapBundle` | `StudioMapDetailResponse` |
 | `PUT` | `/api/studio/maps/{map_id}` | Update an existing custom Map Pack (`403` on bundled or non-owner maps; `409` `RULES_LOCKED` on rule/node edits once multiplayer matches exist; `422` if invalid while published; `503` if usage check unavailable) | `StudioMapBundle` | `StudioMapDetailResponse` |
 | `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation | `StudioMapBundle` | `MapValidationReport` |
-| `POST` | `/api/studio/maps/{map_id}/assets` | Upload sanitized `.svg`/`.png`/`.webp` background, foreground, defs, or flag asset (5 MiB max; owner only) | `MapArtUploadRequest` | `MapArtUploadResponse` |
 | `POST` | `/api/studio/maps/{map_id}/publish` | Validate and publish a custom Map Pack to public Lobby listings (owner only; `422` if invalid) | *None* | `StudioPublishResponse` |
 | `POST` | `/api/studio/maps/{map_id}/unpublish` | Revert a published custom Map Pack to private draft (owner only) | *None* | `StudioPublishResponse` |
 | `DELETE` | `/api/studio/maps/{map_id}` | Delete a custom Map Pack (`403` on bundled or non-owner maps; `409` `MAP_IN_USE` while multiplayer matches reference it; `503` if usage check unavailable) | *None* | `{ status, id }` |
@@ -210,13 +209,12 @@ The `/api/features` router ([`backend/api/features.py`](../../backend/api/featur
   ```json
   {
     "map_studio": false,
-    "map_art_uploads": false,
     "aero_theme": false,
     "copyright_agent": null
   }
   ```
   `copyright_agent` is `null` until [`backend/copyright_agent.json`](../../backend/copyright_agent.json) is fully filled in, then `{ "name", "address", "phone", "email", "designation" }` (all public: the statute asks for them on the site, and the Terms of Service shows them).
-- **Evaluation semantics**: Reads `ENABLE_MAP_STUDIO` and `ENABLE_AERO_THEME` dynamically (`1`/`true`/`yes`/`on` → `true`; `0`/`false`/`no`/`off`, unset, empty, or unrecognized → `false`, failing closed). `map_art_uploads` is `map_studio`, except that on a hosted server (`runtime_mode.is_hosted()`) it stays `false` until `copyright_agent` is set; while it is `false`, `POST /api/studio/maps/{map_id}/assets` answers `403` (see [Terms of Service](../features/terms-of-service.md#art-uploads-and-the-dmca-agent)). When `map_studio` is `false`, `_StudioFeatureRoute` in [`backend/api/studio.py`](../../backend/api/studio.py) short-circuits every `/api/studio/maps/*` route with `404 Not Found` prior to body parsing or authentication.
+- **Evaluation semantics**: Reads `ENABLE_MAP_STUDIO` and `ENABLE_AERO_THEME` dynamically (`1`/`true`/`yes`/`on` → `true`; `0`/`false`/`no`/`off`, unset, empty, or unrecognized → `false`, failing closed). When `map_studio` is `false`, `_StudioFeatureRoute` in [`backend/api/studio.py`](../../backend/api/studio.py) short-circuits every `/api/studio/maps/*` route with `404 Not Found` prior to body parsing or authentication.
 
 See [Runtime Feature Flags](../architecture/feature-flags.md) for full lifecycle details.
 

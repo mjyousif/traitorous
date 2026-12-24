@@ -123,6 +123,17 @@ export function isReservedProvinceId(id: string): boolean {
   return RESERVED_PROVINCE_IDS.has(up) || RESERVED_DATC_KEYWORDS.has(up);
 }
 
+/**
+ * True when a 3-char province ID is safe from Python's `str.istitle()` trap
+ * in `python-diplomacy` `.map` files (e.g. `'N01'.istitle() === True` causes
+ * the parser to treat the province as a fleet-only Titlecase token and raise
+ * `ONE-WAY ADJACENCY`).
+ */
+export function isDatcCaseSafeProvinceId(code: string): boolean {
+  const up = normalizeWord(code);
+  return /^[A-Z0-9]{3}$/.test(up) && /[A-Z]{2}/.test(up);
+}
+
 /** Generate a DATC-valid power ID that avoids 1/3-char lengths and reserved directives. */
 export function makeSafePowerId(
   rawName: string,
@@ -173,6 +184,13 @@ export function collectDatcNamingIssues(
         severity: 'error',
         provinceId: pid,
         message: `Province ID '${pid}' is a reserved order keyword (e.g. THE, CUT, TSR, VIA). Choose another 3-char code.`,
+      });
+    } else if (/^[A-Z0-9]{3}$/.test(upId) && !isDatcCaseSafeProvinceId(upId)) {
+      issues.push({
+        code: 'INVALID_PROVINCE_ID',
+        severity: 'error',
+        provinceId: pid,
+        message: `Province ID '${pid}' must contain at least two consecutive letters (e.g. 'NAA', 'PAR') for DATC compatibility.`,
       });
     }
 

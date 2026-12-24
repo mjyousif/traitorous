@@ -2,35 +2,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../../../lib/api';
 import { consumePreloadedStudioLibrary } from '../../../lib/studioPreload';
 import { invalidateMapPack } from '../../../map/mapPackStore';
-import type { ArtLayerRef } from '../../../types/mapPack';
-import { analyzeDraftClient } from '../../../utils/studio/planarGraph';
-import {
-  buildDraftFromBundle,
-  createAegeanStarterDraft,
-  createBlankStarterDraft,
-} from '../../../utils/studio/studioTemplates';
+import { buildDraftFromBundle } from '../../../utils/studio/bundleHydrate';
+import { analyzeDraftClient } from '../../../utils/studio/clientValidation';
+import { createEmptyScratchDraft } from '../../../utils/studio/emptyTemplate';
 import type {
   MapValidationReport,
   StudioDraft,
   StudioMapDetailResponse,
   StudioMapListResponse,
 } from '../../../utils/studio/studioTypes';
-import {
-  persistStudioDraft,
-  uploadStudioArt,
-  validateStudioDraft,
-} from './studioApi';
+import { persistStudioDraft, validateStudioDraft } from './studioApi';
 import { buildStudioPreviewPack } from './studioPreviewPack';
 import { useStudioHistory } from './useStudioHistory';
 import { useStudioRulesLock } from './useStudioRulesLock';
 
 export interface UseStudioDocumentOptions {
   initialMapId?: string | null;
+  onMapIdChange?: (mapId: string | null) => void;
   triggerToast?: (msg: string) => void;
 }
 
 export function useStudioDocument({
   initialMapId,
+  onMapIdChange,
   triggerToast,
 }: UseStudioDocumentOptions) {
   const {
@@ -50,14 +44,8 @@ export function useStudioDocument({
     editRef,
     documentRef,
   } = useStudioHistory();
-  const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
-  // Set on each raster upload, for the preview's URL only. Never cleared: the
-  // browser still holds the old picture after another map is loaded.
-  const [uploadVersions, setUploadVersions] = useState<Record<string, number>>(
-    {},
-  );
   // A studio opened on an existing map (e.g. "Return to Studio" after a
-  // playtest) starts on a placeholder starter draft until that map loads.
+  // playtest) starts on an empty placeholder draft until that map loads.
   // Mutating actions are refused meanwhile so they never save or publish the
   // placeholder as a new map.
   const [loadingMap, setLoadingMapState] = useState(Boolean(initialMapId));
@@ -71,6 +59,8 @@ export function useStudioDocument({
     triggerToast?.('Still loading the map. Try again in a moment.');
     return true;
   }, [triggerToast]);
+  // False while the draft is only the placeholder, before a map is made or opened.
+  const [hasDocument, setHasDocument] = useState(false);
   const [saving, setSaving] = useState(false);
   const [validating, setValidating] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -79,7 +69,10 @@ export function useStudioDocument({
     templates: [],
   });
   const [loadingLibrary, setLoadingLibrary] = useState(false);
+  /** The saved map the draft is, which the page's `initialMapId` follows. */
   const loadedInitialRef = useRef<string | null>(null);
+  /** Counts maps asked for, so a slow load never replaces a later one. */
+  const loadRequestRef = useRef(0);
 
   const {
     rulesChanged,
@@ -125,7 +118,8 @@ export function useStudioDocument({
   }, []);
 
   const loadMapIntoStudio = useCallback(
-    async (mapId: string, cloneAsNew = false) => {
+    async (mapId: string) => {
+      const request = ++loadRequestRef.current;
       setLoadingMap(true);
       try {
         const res = await apiFetch(`/studio/maps/${encodeURIComponent(mapId)}`);
@@ -134,38 +128,61 @@ export function useStudioDocument({
             await readErrorDetail(res, `Failed to load map '${mapId}'`),
           );
         }
-        const detail = (await res.json()) as StudioMapDetailResponse;
-        const cloneId = cloneAsNew
-          ? `${detail.manifest.id}_copy_${Math.random().toString(36).slice(2, 5)}`
-          : undefined;
-        const loaded = buildDraftFromBundle(
-          detail,
-          cloneId ? { cloneAsId: cloneId } : {},
+        const saved = buildDraftFromBundle(
+          (await res.json()) as StudioMapDetailResponse,
         );
+        let message = `Loaded '${saved.manifest.name}'.`;
+        let loaded = saved;
+        if (saved.geometry.crop) {
+          try {
+            const { restoreLockedSilhouette } = await import(
+              '../../../utils/studio/worldCrop/cropSource'
+            );
+            loaded = await restoreLockedSilhouette(saved);
+          } catch {
+            message = `Loaded '${saved.manifest.name}' without its coastline, so its borders can't be redrawn. Open it again to retry.`;
+          }
+        }
+        if (loadRequestRef.current !== request) return;
         openDocument(loaded);
+        setHasDocument(true);
         syncBaselineFromDraft(loaded);
-        setDirty(cloneAsNew);
-        setInlineSvgs({});
-        triggerToast?.(
-          cloneAsNew
-            ? `Cloned '${detail.manifest.name}' into a new draft.`
-            : `Loaded '${detail.manifest.name}'.`,
-        );
+        loadedInitialRef.current = mapId;
+        onMapIdChange?.(mapId);
+        setDirty(false);
+        triggerToast?.(message);
       } catch (err) {
+        if (loadRequestRef.current !== request) return;
         triggerToast?.(
           err instanceof Error ? err.message : 'Failed to load map pack.',
         );
       } finally {
-        setLoadingMap(false);
+        if (loadRequestRef.current === request) setLoadingMap(false);
       }
     },
     [
+      onMapIdChange,
       openDocument,
       setDirty,
       setLoadingMap,
       syncBaselineFromDraft,
       triggerToast,
     ],
+  );
+
+  /** Opens a map that has never been saved, such as one just cropped. */
+  const openNewDraft = useCallback(
+    (next: StudioDraft) => {
+      loadRequestRef.current += 1;
+      setLoadingMap(false);
+      openDocument(next);
+      setHasDocument(true);
+      clearBaseline();
+      setDirty(true);
+      loadedInitialRef.current = null;
+      onMapIdChange?.(null);
+    },
+    [clearBaseline, onMapIdChange, openDocument, setDirty, setLoadingMap],
   );
 
   useEffect(() => {
@@ -175,27 +192,8 @@ export function useStudioDocument({
   useEffect(() => {
     if (!initialMapId || loadedInitialRef.current === initialMapId) return;
     loadedInitialRef.current = initialMapId;
-    void loadMapIntoStudio(initialMapId, false);
+    void loadMapIntoStudio(initialMapId);
   }, [initialMapId, loadMapIntoStudio]);
-
-  const startTemplate = useCallback(
-    (kind: 'blank' | 'aegean') => {
-      openDocument(
-        kind === 'blank'
-          ? createBlankStarterDraft()
-          : createAegeanStarterDraft(),
-      );
-      clearBaseline();
-      setInlineSvgs({});
-      setDirty(true);
-      triggerToast?.(
-        kind === 'blank'
-          ? 'Started a blank 2-power map.'
-          : 'Loaded the Aegean 3-power starter.',
-      );
-    },
-    [clearBaseline, openDocument, setDirty, triggerToast],
-  );
 
   const saveDraft = useCallback(
     async (overrideDraft?: StudioDraft): Promise<StudioDraft | null> => {
@@ -227,6 +225,8 @@ export function useStudioDocument({
             }));
           }
           syncBaselineFromDraft(updatedDraft);
+          loadedInitialRef.current = updatedDraft.manifest.id;
+          onMapIdChange?.(updatedDraft.manifest.id);
         }
         void fetchLibrary();
         triggerToast?.(`Saved '${updatedDraft.manifest.name}'.`);
@@ -245,6 +245,7 @@ export function useStudioDocument({
       endCoalesce,
       fetchLibrary,
       isBlockedByLock,
+      onMapIdChange,
       refuseWhileLoading,
       syncBaselineFromDraft,
       triggerToast,
@@ -341,77 +342,46 @@ export function useStudioDocument({
     triggerToast,
   ]);
 
-  const deleteCurrentMap = useCallback(async () => {
-    if (refuseWhileLoading()) return;
-    if (draft.isNewUnsaved) {
-      startTemplate('aegean');
-      return;
+  const deleteCurrentMap = useCallback(async (): Promise<boolean> => {
+    if (refuseWhileLoading()) return false;
+    if (!draft.isNewUnsaved) {
+      const res = await apiFetch(
+        `/studio/maps/${encodeURIComponent(draft.manifest.id)}`,
+        { method: 'DELETE' },
+      );
+      if (!res.ok) {
+        triggerToast?.(await readErrorDetail(res, 'Failed to delete map.'));
+        return false;
+      }
+      invalidateMapPack(draft.manifest.id);
+      void fetchLibrary();
+      triggerToast?.('Deleted custom map.');
     }
-    const res = await apiFetch(
-      `/studio/maps/${encodeURIComponent(draft.manifest.id)}`,
-      { method: 'DELETE' },
-    );
-    if (!res.ok) {
-      triggerToast?.(await readErrorDetail(res, 'Failed to delete map.'));
-      return;
-    }
-    invalidateMapPack(draft.manifest.id);
-    void fetchLibrary();
-    startTemplate('aegean');
-    triggerToast?.('Deleted custom map.');
+    openDocument(createEmptyScratchDraft());
+    setHasDocument(false);
+    clearBaseline();
+    setDirty(false);
+    loadedInitialRef.current = null;
+    onMapIdChange?.(null);
+    return true;
   }, [
+    clearBaseline,
     draft.isNewUnsaved,
     draft.manifest.id,
     fetchLibrary,
+    onMapIdChange,
+    openDocument,
     refuseWhileLoading,
-    startTemplate,
+    setDirty,
     triggerToast,
   ]);
 
-  const uploadArtFile = useCallback(
-    async (
-      assetPath: string,
-      fileOrSvg: File | { svgText: string; name?: string },
-    ): Promise<ArtLayerRef | null> => {
-      if (refuseWhileLoading()) return null;
-      const sentDocument = documentRef.current;
-      const ensured = draft.isNewUnsaved ? await saveDraft() : draft;
-      // Do not put this file on a map opened while the first save ran.
-      if (!ensured || documentRef.current !== sentDocument) return null;
-      try {
-        const { ref, inlineSvgText, rawPath } = await uploadStudioArt(
-          ensured.manifest.id,
-          assetPath,
-          fileOrSvg,
-        );
-        if (inlineSvgText !== null) {
-          setInlineSvgs((prev) => ({
-            ...prev,
-            [ref.asset]: inlineSvgText,
-            [rawPath]: inlineSvgText,
-          }));
-        } else {
-          setUploadVersions((prev) => ({ ...prev, [ref.asset]: Date.now() }));
-        }
-        return ref;
-      } catch (err) {
-        triggerToast?.(
-          err instanceof Error ? err.message : 'Asset upload failed.',
-        );
-        return null;
-      }
-    },
-    [draft, refuseWhileLoading, saveDraft, triggerToast],
-  );
-
   const clientReport = useMemo(() => analyzeDraftClient(draft), [draft]);
-  const liveMapPack = useMemo(
-    () => buildStudioPreviewPack(draft, inlineSvgs, uploadVersions),
-    [draft, inlineSvgs, uploadVersions],
-  );
+  const liveMapPack = useMemo(() => buildStudioPreviewPack(draft), [draft]);
 
   return {
     draft,
+    hasDocument,
     commitDraft,
     undo,
     redo,
@@ -430,13 +400,12 @@ export function useStudioDocument({
     liveMapPack,
     fetchLibrary,
     loadMapIntoStudio,
-    startTemplate,
+    openNewDraft,
     saveDraft,
     forkAsNewVersion,
     runServerValidation,
     publishMap,
     unpublishMap,
     deleteCurrentMap,
-    uploadArtFile,
   };
 }

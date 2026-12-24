@@ -22,6 +22,7 @@ docs/
 ├── architecture/
 │   ├── system-overview.md                 # Full-stack architecture, design principles & state sync
 │   ├── runtime-and-infrastructure.md      # Cloud Run scale-to-zero, single-instance model, lazy loading & clock/timeouts
+│   ├── map-studio-world-crop.md           # How Map Studio crops a map from the world, draws borders & what it saves
 │   ├── feature-flags.md                   # Runtime feature flags (ENABLE_MAP_STUDIO, ENABLE_AERO_THEME), /api/features, 404 guards & toggling
 │   ├── consistency-and-persistence.md     # L1 cache, write-through persistence, state_revision & atomic edits
 │   ├── secrecy-and-authorization.md       # Order masking, WS auth handshake, press visibility & seat authorization
@@ -48,7 +49,7 @@ docs/
 │   ├── sign-in-and-account-settings.md    # Sign-in methods, usernames, portraits, passkeys & Account Settings
 │   ├── account-deletion.md                # Self-service Delete Account: what happens to seats, games, logs & stats
 │   ├── privacy-policy.md                  # Public /privacy page: what is stored, processors, retention & keeping it true
-│   ├── terms-of-service.md                # Public /terms page, DMCA takedowns & why hosted Studio takes no art uploads
+│   ├── terms-of-service.md                # Public /terms page, DMCA takedowns & why Map Studio takes no uploads
 │   ├── notifications-and-sound.md         # Tab title, match sounds, turn emails & notification bell
 │   ├── display-settings.md                # Every Display Settings option & how choices are saved
 │   ├── map-looks.md                       # Per-player choice among a map's looks (skins)
@@ -99,6 +100,7 @@ flowchart TD
 
 - [System Overview & Architecture](architecture/system-overview.md): High-level topology, architectural principles, state synchronization, and sandbox checkpointing.
 - [Runtime & Infrastructure Model](architecture/runtime-and-infrastructure.md): Cloud Run scale-to-zero (`min_instance_count = 0`, `max_instance_count = 1`), lazy loading, request-driven phase clock, and WebSocket heartbeats/timeouts.
+- [Map Studio: Cropping a Map from the World](architecture/map-studio-world-crop.md): The one way to make a map in Studio: picking a region, the locked coastline, how borders and links are drawn, what a saved map keeps of its crop, and refreshing the Natural Earth data.
 - [Runtime Feature Flags](architecture/feature-flags.md): Fail-closed runtime flags (`ENABLE_MAP_STUDIO`, `ENABLE_AERO_THEME`, `GET /api/features`), pre-validation `404` route guards, lazy chunk splitting, and Cloud Run/Terraform/CI toggling.
 - [Consistency & Persistence](architecture/consistency-and-persistence.md): In-memory L1 store vs. Supabase JSONB, coalesced write-through saves, `state_revision` optimistic concurrency, and atomic board edits.
 - [Secrecy & Authorization](architecture/secrecy-and-authorization.md): Order masking (`sanitize_game_state_for_viewer`), WebSocket `auth` handshake, press visibility, and per-seat mutation checks.
@@ -129,7 +131,7 @@ flowchart TD
 - [Sign-In & Account Settings](features/sign-in-and-account-settings.md): Password, magic link, Google, Discord and passkey sign-in, username rules and changes, profile portraits, and the Account Settings page.
 - [Account Deletion](features/account-deletion.md): Deleting your own account from Account Settings, what happens to live and finished seats, hosted games, sandboxes, admin logs and statistics, and the order the server does it in.
 - [Privacy Policy Page](features/privacy-policy.md): The public `/privacy` page, where it is linked (sign-in modal, account menu), what data it describes and the rule that it changes with what the app stores.
-- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why a hosted Map Studio refuses art uploads without a registered DMCA agent.
+- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why Map Studio takes no uploads.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators, distinct chimes for press, turns, clock votes and host actions, turn emails, and the notification bell.
 - [Map Options](features/map-options.md): The panel under Fit Map and the Display Settings Map group, starting with Smooth zoom, which eases the zoom buttons between levels.

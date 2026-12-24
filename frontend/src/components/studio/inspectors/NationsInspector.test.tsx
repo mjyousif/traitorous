@@ -3,20 +3,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { makeAegeanDraft } from '../../../test/studioDraftFixtures';
 import type { LoadedMapPack } from '../../../types/mapPack';
-import { createAegeanStarterDraft } from '../../../utils/studio/studioTemplates';
 import { NationsInspector } from './NationsInspector';
 
 const renderInspector = () => {
-  const draft = createAegeanStarterDraft();
+  const draft = makeAegeanDraft();
   const liveMapPack = { flags: {} } as unknown as LoadedMapPack;
   return render(
     <NationsInspector
       draft={draft}
       liveMapPack={liveMapPack}
       onCommitDraft={vi.fn()}
-      onUploadArtFile={vi.fn()}
-      uploadsEnabled
     />,
   );
 };

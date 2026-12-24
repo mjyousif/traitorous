@@ -1,14 +1,10 @@
-"""Security validation and sanitization for custom Map Pack art and flag assets."""
+"""Security checks for a custom Map Pack's art references and inline SVG."""
 
-import base64
-import binascii
 import re
 import xml.etree.ElementTree as ET  # noqa: S405 - DOCTYPE/ENTITY declarations rejected before parsing
 from xml.sax.saxutils import escape
 
 from storage.map_store import InvalidMapAssetError
-
-MAX_MAP_ASSET_BYTES = 5 * 1024 * 1024  # 5 MiB
 
 _ALLOWED_EXTENSIONS: dict[str, str] = {
     ".svg": "image/svg+xml",
@@ -105,27 +101,6 @@ def sanitize_art_asset_path(asset_path: str, content_type: str) -> tuple[str, st
     return rel, expected_mime
 
 
-def decode_base64_asset(content_base64: str) -> bytes:
-    """Decode base64 payload (stripping optional data URI prefix) and enforce size limit."""
-    raw = content_base64.strip()
-    if raw.startswith("data:"):
-        comma_idx = raw.find(",")
-        if comma_idx == -1:
-            raise InvalidMapAssetError("Malformed data URI payload.")
-        raw = raw[comma_idx + 1 :]
-    try:
-        data = base64.b64decode(raw, validate=True)
-    except (binascii.Error, ValueError) as ex:
-        raise InvalidMapAssetError("Invalid base64 art asset payload.") from ex
-    if not data:
-        raise InvalidMapAssetError("Art asset payload cannot be empty.")
-    if len(data) > MAX_MAP_ASSET_BYTES:
-        raise InvalidMapAssetError(
-            f"Art asset exceeds maximum size of {MAX_MAP_ASSET_BYTES // (1024 * 1024)} MiB."
-        )
-    return data
-
-
 def _split_name(name: str) -> tuple[str, str]:
     """An ElementTree name as `(namespace, local name)`."""
     if name.startswith("{"):
@@ -201,19 +176,6 @@ def _parse_svg(text: str) -> ET.Element:
         raise InvalidMapAssetError(f"Malformed SVG XML: {ex}") from ex
 
 
-def sanitize_svg_document(svg_bytes: bytes) -> bytes:
-    """Check a full SVG document and return it rewritten from its parsed elements."""
-    try:
-        text = svg_bytes.decode("utf-8")
-    except UnicodeDecodeError as ex:
-        raise InvalidMapAssetError("SVG payload must be valid UTF-8.") from ex
-    root = _clean_element(_parse_svg(text))
-    if root is None or root.tag != "svg":
-        raise InvalidMapAssetError("SVG root element must be <svg>.")
-    root.set("xmlns", _SVG_NS)
-    return ET.tostring(root, encoding="unicode").encode("utf-8")
-
-
 def sanitize_svg_fragment(svg_text: str) -> str:
     """Check an inline SVG fragment (e.g. `style.coastTags[].svg`) and return it rewritten."""
     if not svg_text.strip():
@@ -223,18 +185,3 @@ def sanitize_svg_fragment(svg_text: str) -> str:
         return ""
     children = "".join(ET.tostring(child, encoding="unicode") for child in root)
     return escape(root.text or "") + children
-
-
-def sanitize_art_bytes(data: bytes, content_type: str) -> bytes:
-    """Check an uploaded `.svg`, `.png` or `.webp` and return the bytes to store."""
-    if content_type == "image/svg+xml":
-        return sanitize_svg_document(data)
-    if content_type == "image/png":
-        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise InvalidMapAssetError("File bytes do not match PNG signature.")
-        return data
-    if content_type == "image/webp":
-        if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
-            raise InvalidMapAssetError("File bytes do not match WebP signature.")
-        return data
-    raise InvalidMapAssetError(f"Unsupported content type '{content_type}'.")

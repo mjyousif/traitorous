@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { ArtLayerRef, LoadedMapPack } from '../../../types/mapPack';
+import type { LoadedMapPack } from '../../../types/mapPack';
 import { cx } from '../../../utils/cx';
 import { makeSafePowerId } from '../../../utils/studio/datcKeywords';
 import type {
@@ -12,6 +12,7 @@ import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { DraftFlagPreview } from './DraftFlagPreview';
 import { FlagDesignerCard } from './FlagDesignerCard';
+import { HomeSupplyCentersCard } from './HomeSupplyCentersCard';
 import { RulesLockBanner } from './RulesLockBanner';
 import { StartingUnitsCard } from './StartingUnitsCard';
 import styles from './StudioInspector.module.css';
@@ -20,6 +21,7 @@ export interface NationsInspectorProps {
   draft: StudioDraft;
   liveMapPack: LoadedMapPack;
   clientReport?: MapValidationReport;
+  selectedProvinceId?: string | null;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
     options?: {
@@ -28,12 +30,6 @@ export interface NationsInspectorProps {
       coalesceKey?: string;
     },
   ) => void;
-  onUploadArtFile: (
-    assetPath: string,
-    fileOrSvg: File | { svgText: string; name?: string },
-  ) => Promise<ArtLayerRef | null>;
-  /** False when the server refuses art uploads, which covers designed flags too. */
-  uploadsEnabled?: boolean;
   rulesChanged?: boolean;
   onForkVersion?: () => void;
 }
@@ -52,9 +48,8 @@ export function NationsInspector({
   draft,
   liveMapPack,
   clientReport,
+  selectedProvinceId,
   onCommitDraft,
-  onUploadArtFile,
-  uploadsEnabled = false,
   rulesChanged,
   onForkVersion,
 }: NationsInspectorProps) {
@@ -429,11 +424,9 @@ export function NationsInspector({
 
           <FlagDesignerCard
             key={activePower.id}
-            powerId={activePower.id}
+            applied={activeStyle.flagDesign}
             primaryColor={activeStyle.color}
-            onUploadFlagFile={onUploadArtFile}
-            uploadsEnabled={uploadsEnabled}
-            onFlagAssigned={(ref) =>
+            onApply={(flagDesign) =>
               onCommitDraft((prev) => ({
                 ...prev,
                 style: {
@@ -442,12 +435,20 @@ export function NationsInspector({
                     ...prev.style.powers,
                     [activePower.id]: {
                       ...prev.style.powers[activePower.id],
-                      flag: ref,
+                      flag: undefined,
+                      flagDesign,
                     },
                   },
                 },
               }))
             }
+          />
+
+          <HomeSupplyCentersCard
+            draft={draft}
+            activePower={activePower}
+            selectedProvinceId={selectedProvinceId}
+            onCommitDraft={onCommitDraft}
           />
 
           <StartingUnitsCard

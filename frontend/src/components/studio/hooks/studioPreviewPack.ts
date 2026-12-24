@@ -1,5 +1,6 @@
 import { API_BASE } from '../../../lib/apiBase';
 import { buildLoadedMapPack } from '../../../map/buildMapLayout';
+import { designedFlagAsset } from '../../../map/flagSvg';
 import type { Power } from '../../../types/diplomacy';
 import type {
   ArtLayerRef,
@@ -9,7 +10,7 @@ import type {
 } from '../../../types/mapPack';
 import type { StudioDraft } from '../../../utils/studio/studioTypes';
 
-export function resolvePreviewUrl(mapId: string, asset: string): string {
+function resolvePreviewUrl(mapId: string, asset: string): string {
   if (/^(?:https?:|data:|blob:)/i.test(asset) || asset.startsWith('/api/')) {
     if (asset.startsWith('/api/')) {
       return `${API_BASE.replace(/\/api\/?$/, '')}${asset}`;
@@ -20,17 +21,9 @@ export function resolvePreviewUrl(mapId: string, asset: string): string {
   return `${API_BASE.replace(/\/api\/?$/, '')}/api/maps/${mapId}/art/${rel}`;
 }
 
-/** `version` marks a re-upload to the same path, so the preview fetches it again. */
-function withUploadVersion(url: string, version: number | undefined): string {
-  if (!version || /^(?:data:|blob:)/i.test(url)) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}upload=${version}`;
-}
-
-export function refToPreviewAsset(
+function refToPreviewAsset(
   mapId: string,
   ref: ArtLayerRef | undefined,
-  inlineSvgs: Record<string, string>,
-  uploadVersions: Record<string, number> = {},
 ): LoadedArtAsset | undefined {
   if (!ref) return undefined;
   const alignment =
@@ -52,59 +45,31 @@ export function refToPreviewAsset(
         }
       : undefined;
 
-  const inlineSvg = inlineSvgs[ref.asset];
-  if (ref.kind === 'svg' && inlineSvg) {
-    return alignment
-      ? { kind: 'svg', svg: inlineSvg, alignment }
-      : { kind: 'svg', svg: inlineSvg };
-  }
-  const url = withUploadVersion(
-    resolvePreviewUrl(mapId, ref.asset),
-    uploadVersions[ref.asset],
-  );
+  const url = resolvePreviewUrl(mapId, ref.asset);
   return alignment ? { kind: 'image', url, alignment } : { kind: 'image', url };
 }
 
-export function buildStudioPreviewPack(
-  draft: StudioDraft,
-  inlineSvgs: Record<string, string>,
-  uploadVersions: Record<string, number> = {},
-): LoadedMapPack {
+/** The draft as a loaded map pack. Art saved with older maps is shown as pictures. */
+export function buildStudioPreviewPack(draft: StudioDraft): LoadedMapPack {
+  const mapId = draft.manifest.id;
   const flags = {} as Record<Power, LoadedFlagAsset>;
-  for (const pwr of draft.nodes.powers) {
-    const flagRef = draft.style.powers[pwr.id]?.flag;
-    const asset = refToPreviewAsset(
-      draft.manifest.id,
-      flagRef,
-      inlineSvgs,
-      uploadVersions,
-    );
-    if (asset) flags[pwr.id] = asset;
+  for (const { id } of draft.nodes.powers) {
+    const style = draft.style.powers[id];
+    const flag = style?.flagDesign
+      ? designedFlagAsset(style.flagDesign)
+      : refToPreviewAsset(mapId, style?.flag);
+    if (flag) flags[id] = flag;
   }
+  const { defs, background, foreground } = draft.manifest.layers.art;
   return buildLoadedMapPack({
     manifest: draft.manifest,
     nodes: draft.nodes,
     geometry: draft.geometry,
     style: draft.style,
     art: {
-      defs: refToPreviewAsset(
-        draft.manifest.id,
-        draft.manifest.layers.art.defs,
-        inlineSvgs,
-        uploadVersions,
-      ),
-      background: refToPreviewAsset(
-        draft.manifest.id,
-        draft.manifest.layers.art.background,
-        inlineSvgs,
-        uploadVersions,
-      ),
-      foreground: refToPreviewAsset(
-        draft.manifest.id,
-        draft.manifest.layers.art.foreground,
-        inlineSvgs,
-        uploadVersions,
-      ),
+      defs: refToPreviewAsset(mapId, defs),
+      background: refToPreviewAsset(mapId, background),
+      foreground: refToPreviewAsset(mapId, foreground),
     },
     flags,
     openings: draft.openings,

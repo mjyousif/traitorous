@@ -7,7 +7,7 @@ import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the terms last changed. Update it with every change to what the page says. */
-export const TERMS_UPDATED = '6 December 2026';
+export const TERMS_UPDATED = '24 December 2026';
 
 /** The path the terms are served at, linked from the lobby footer, sign-in and the account menu. */
 export { TERMS_PATH } from '../../utils/viewMode';
@@ -79,8 +79,8 @@ export const TermsOfServicePage: React.FC<TermsOfServicePageProps> = ({
         misleading;
       </li>
       <li>
-        upload or post anything you do not have the right to share, including
-        other people's art or maps;
+        post anything you do not have the right to share, including other
+        people's art or maps;
       </li>
       <li>
         attack, overload, scrape or probe the service, or try to read anything
@@ -88,18 +88,18 @@ export const TermsOfServicePage: React.FC<TermsOfServicePageProps> = ({
       </li>
     </ul>
 
-    <h2>What you post and upload</h2>
+    <h2>What you post</h2>
     <p>
       You keep ownership of what you create: your display name, press messages,
-      and any maps or art you upload. So that we can run the service, you give
-      us a worldwide, non-exclusive, royalty-free licence to store, copy,
-      display, adapt (for example to resize or reformat it) and share that
-      content within Traitorous, for as long as it is on the service. A map you
-      publish may also be played by other players. Messages and moves that are
-      part of a match's history stay with that match after you leave it.
+      and any maps you make. So that we can run the service, you give us a
+      worldwide, non-exclusive, royalty-free licence to store, copy, display,
+      adapt (for example to resize or reformat it) and share that content within
+      Traitorous, for as long as it is on the service. A map you publish may
+      also be played by other players. Messages and moves that are part of a
+      match's history stay with that match after you leave it.
     </p>
     <p>
-      You promise that you have the rights to everything you upload, and that it
+      You promise that you have the rights to everything you post, and that it
       does not break these terms or the law.
     </p>
 

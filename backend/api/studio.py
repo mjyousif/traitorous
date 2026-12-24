@@ -3,7 +3,7 @@
 import json
 
 from api.games import sync_lobby_with_db
-from api.maps import _handle_store_error, _resolve_manifest_urls
+from api.maps import _handle_store_error
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
 from api.studio_guards import (
     collect_studio_live_svgs,
@@ -22,8 +22,6 @@ from domain.map_pack import (
 )
 from domain.requests import GameBootstrapResponse
 from domain.studio import (
-    MapArtUploadRequest,
-    MapArtUploadResponse,
     MapPackMeta,
     MapValidationReport,
     StudioMapBundle,
@@ -34,14 +32,9 @@ from domain.studio import (
 from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.routing import APIRoute
-from features import is_map_art_upload_enabled, is_map_studio_enabled
+from features import is_map_studio_enabled
 from security.auth import AuthUser, get_current_user
-from security.map_assets import (
-    decode_base64_asset,
-    sanitize_art_asset_path,
-    sanitize_art_bytes,
-    sanitize_svg_fragment,
-)
+from security.map_assets import sanitize_art_asset_path, sanitize_svg_fragment
 from security.passcode import client_address
 from services.map_validator import validate_map_pack
 from storage.map_store import (
@@ -109,7 +102,7 @@ def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser
 def _load_bundle(
     store: MapStore, map_id: str
 ) -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer, OpeningsLayer]:
-    manifest = _resolve_manifest_urls(store.get_manifest(map_id))
+    manifest = store.get_manifest(map_id)
     nodes = store.get_nodes(map_id)
     geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
     style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
@@ -125,6 +118,43 @@ def _with_clean_coast_tags(bundle: StudioMapBundle) -> StudioMapBundle:
     ]
     style = bundle.style.model_copy(update={"coast_tags": tags})
     return bundle.model_copy(update={"style": style})
+
+
+def _normalize_art_ref(ref: ArtLayerRef | None, map_id: str) -> ArtLayerRef | None:
+    """A map saved with its art as a served `/api/maps/<id>/art/` address keeps the stored path."""
+    if ref is None:
+        return None
+    asset = ref.asset.strip()
+    prefix = f"api/maps/{map_id}/art/"
+    trimmed = asset.lstrip("/")
+    if trimmed.startswith(prefix):
+        rel = trimmed[len(prefix) :].split("?", 1)[0]
+        return ref.model_copy(update={"asset": f"art/{rel}"})
+    return ref
+
+
+def _normalize_bundle_art_refs(bundle: StudioMapBundle) -> StudioMapBundle:
+    mid = bundle.manifest.id
+    art = bundle.manifest.layers.art
+    norm_art = art.model_copy(
+        update={
+            slot: _normalize_art_ref(getattr(art, slot), mid)
+            for slot in ("defs", "background", "overlay", "foreground")
+        }
+    )
+    norm_flags = {
+        pid: norm
+        for pid, ref in bundle.manifest.layers.flags.items()
+        if (norm := _normalize_art_ref(ref, mid)) is not None
+    }
+    norm_layers = bundle.manifest.layers.model_copy(update={"art": norm_art, "flags": norm_flags})
+    norm_manifest = bundle.manifest.model_copy(update={"layers": norm_layers})
+    norm_powers = {
+        pid: ps.model_copy(update={"flag": _normalize_art_ref(ps.flag, mid)})
+        for pid, ps in bundle.style.powers.items()
+    }
+    norm_style = bundle.style.model_copy(update={"powers": norm_powers})
+    return bundle.model_copy(update={"manifest": norm_manifest, "style": norm_style})
 
 
 def _validate_art_ref(ref: ArtLayerRef | None, where: str) -> None:
@@ -215,6 +245,7 @@ def create_studio_map(
     try:
         _validate_map_id(map_id)
         bundle = _with_clean_coast_tags(bundle)
+        bundle = _normalize_bundle_art_refs(bundle)
         _validate_bundle_art_refs(bundle)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
@@ -245,7 +276,7 @@ def create_studio_map(
     )
     invalidate_topology(map_id)
     return StudioMapDetailResponse(
-        manifest=_resolve_manifest_urls(bundle.manifest),
+        manifest=bundle.manifest,
         nodes=bundle.nodes,
         geometry=bundle.geometry,
         style=bundle.style,
@@ -270,6 +301,7 @@ def update_studio_map(
     existing_meta = _require_editable_owner(store, map_id, user)
     try:
         bundle = _with_clean_coast_tags(bundle)
+        bundle = _normalize_bundle_art_refs(bundle)
         _validate_bundle_art_refs(bundle)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
@@ -288,7 +320,7 @@ def update_studio_map(
         raise HTTPException(status_code=400, detail=str(ex)) from ex
     invalidate_topology(map_id)
     return StudioMapDetailResponse(
-        manifest=_resolve_manifest_urls(bundle.manifest),
+        manifest=bundle.manifest,
         nodes=bundle.nodes,
         geometry=bundle.geometry,
         style=bundle.style,
@@ -366,34 +398,6 @@ def delete_studio_map(
     store.delete_map_pack(map_id)
     invalidate_topology(map_id)
     return {"status": "deleted", "id": map_id}
-
-
-@router.post("/{map_id}/assets", response_model=MapArtUploadResponse)
-def upload_studio_art_asset(
-    map_id: str,
-    req: MapArtUploadRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
-):
-    user = _require_authenticated_user(current_user)
-    if not is_map_art_upload_enabled():
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Uploading map art is turned off on this server.",
-        )
-    store = get_map_store()
-    _require_editable_owner(store, map_id, user)
-    try:
-        rel, mime = sanitize_art_asset_path(req.asset_path, req.content_type)
-        art_bytes = sanitize_art_bytes(decode_base64_asset(req.content_base64), mime)
-        store.upload_art_asset(map_id, rel, art_bytes)
-    except InvalidMapAssetError as ex:
-        raise HTTPException(status_code=400, detail=str(ex)) from ex
-    kind = "svg" if mime == "image/svg+xml" else "image"
-    return MapArtUploadResponse(
-        asset_path=f"art/{rel}",
-        url=f"/api/maps/{map_id}/art/{rel}",
-        kind=kind,
-    )
 
 
 @router.post("/{map_id}/playtest", response_model=GameBootstrapResponse)

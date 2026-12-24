@@ -170,6 +170,7 @@ def test_single_column_jsonb_reads_and_art_storage_vs_cdn():
         loaded_nodes = store.get_nodes("mini_sea")
         assert len(loaded_nodes.powers) == 2
         assert json.loads(store.get_geometry_bytes("mini_sea")) == {
+            "crop": None,
             "impassableShapes": [],
             "provinces": {},
         }

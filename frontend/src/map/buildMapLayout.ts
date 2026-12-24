@@ -105,6 +105,10 @@ export function buildLoadedMapPack({
     }
   }
 
+  const allProvinceGeometries = Object.values(provinceGeometry).sort(
+    (a, b) => (seaIds.has(a.id) ? 0 : 1) - (seaIds.has(b.id) ? 0 : 1),
+  );
+
   return {
     manifest,
     viewBoxString,
@@ -117,7 +121,7 @@ export function buildLoadedMapPack({
     powerMeta,
     powerStyles: style.powers,
     provinceGeometry,
-    allProvinceGeometries: Object.values(provinceGeometry),
+    allProvinceGeometries,
     layout,
     seaIds,
     impassableShapes: geometry.impassableShapes ?? [],

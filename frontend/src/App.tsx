@@ -437,7 +437,6 @@ export function App() {
           studioNav={studioNav}
           mapStudioEnabled={mapStudioEnabled}
           copyrightAgent={featureFlags.copyrightAgent}
-          mapArtUploads={featureFlags.mapArtUploads}
           triggerToast={triggerToast}
           {...topNav.contentProps}
         />

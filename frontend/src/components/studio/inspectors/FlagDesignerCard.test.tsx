@@ -1,38 +1,51 @@
 // @vitest-environment jsdom
 
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FlagDesignerCard } from './FlagDesignerCard';
 
-const renderCard = (uploadsEnabled?: boolean) =>
-  render(
-    <FlagDesignerCard
-      powerId="ENG"
-      primaryColor="#2563eb"
-      onUploadFlagFile={vi.fn()}
-      onFlagAssigned={vi.fn()}
-      uploadsEnabled={uploadsEnabled}
-    />,
-  );
-
 describe('FlagDesignerCard', () => {
-  it('offers upload and the designed flag when the server takes art', () => {
-    renderCard(true);
-    expect(screen.getByText('Upload Flag')).toBeInTheDocument();
-    expect(
+  it('applies the design as data, with no file to upload', async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
+    render(<FlagDesignerCard primaryColor="#2563eb" onApply={onApply} />);
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+
+    await user.selectOptions(
+      screen.getByDisplayValue('Vertical Tricolor'),
+      'nordic-cross',
+    );
+    await user.selectOptions(screen.getByDisplayValue('Star'), 'none');
+    await user.click(
       screen.getByRole('button', { name: /Apply Designed Flag/ }),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId('studio-flag-uploads-off')).toBeNull();
+    );
+    expect(onApply).toHaveBeenCalledWith({
+      pattern: 'nordic-cross',
+      primaryColor: '#2563eb',
+      secondaryColor: '#f8fafc',
+      tertiaryColor: '#1e293b',
+      emblem: 'none',
+      emblemColor: '#fbbf24',
+    });
   });
 
-  it('explains instead when art uploads are off, the default', () => {
-    renderCard();
-    expect(screen.getByTestId('studio-flag-uploads-off')).toHaveTextContent(
-      'Uploading art is turned off on this server.',
+  it("starts from the nation's applied design", () => {
+    render(
+      <FlagDesignerCard
+        applied={{
+          pattern: 'saltire',
+          primaryColor: '#111111',
+          secondaryColor: '#222222',
+          tertiaryColor: '#333333',
+          emblem: 'crown',
+          emblemColor: '#444444',
+        }}
+        primaryColor="#2563eb"
+        onApply={vi.fn()}
+      />,
     );
-    expect(screen.queryByText('Upload Flag')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /Apply Designed Flag/ }),
-    ).toBeNull();
+    expect(screen.getByDisplayValue('Saltire')).toBeInTheDocument();
+    expect(screen.getByLabelText('1')).toHaveValue('#111111');
   });
 });
