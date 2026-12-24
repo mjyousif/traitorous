@@ -3,7 +3,10 @@ import { getPowerMeta } from '../../map/mapPackStore';
 import type { Power } from '../../types/diplomacy';
 import type { HistoryOwnershipChange } from '../../utils/historyOwnershipChanges';
 import type { HistoryPhaseKind } from '../../utils/historyTurnLog';
-import { powerShortNameOrNeutral } from '../../utils/powerHelpers';
+import {
+  accessiblePowerColor,
+  powerShortNameOrNeutral,
+} from '../../utils/powerHelpers';
 import { SupplyStar } from '../MapPiece';
 import { Card } from '../ui/Card';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
@@ -17,7 +20,7 @@ const OwnerTag: React.FC<{ power: Power | null }> = ({ power }) => (
       style={
         power
           ? ({
-              '--owner-color': getPowerMeta(power).fillColor,
+              '--owner-color': accessiblePowerColor(power),
             } as React.CSSProperties)
           : undefined
       }

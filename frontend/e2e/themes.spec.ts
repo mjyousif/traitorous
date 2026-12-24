@@ -194,6 +194,8 @@ test.describe('Scenario: Themes and map looks', () => {
       });
       await expect(piecesOf(page, 'block')).toHaveCount(22);
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
+      // Each country's colour glows along its frontier, painted into one image.
+      await expect(page.getByTestId('territory-wash')).toHaveCount(1);
       await rec.recordStep(page, '01_1901_lamplit_default', ART);
 
       // 2. The Theme choice heads Board Appearance, each option drawn in its own theme.

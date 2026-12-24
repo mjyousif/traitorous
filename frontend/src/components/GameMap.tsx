@@ -24,6 +24,7 @@ import {
 } from './map/layers/StaticLayers';
 import { SupplyCentersLayer } from './map/layers/SupplyCentersLayer';
 import { TerritoryShiftPatternDefs } from './map/layers/TerritoryShiftPatternDefs';
+import { TerritoryWashLayer } from './map/layers/TerritoryWashLayer';
 import { UnitsLayer } from './map/layers/UnitsLayer';
 
 export type {
@@ -234,6 +235,10 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
               >
                 {/* 1. AUTHENTIC OCEAN & EUROPEAN CONTINENT SILHOUETTE BACKDROP */}
                 <StaticBackgroundLayer />
+                <TerritoryWashLayer
+                  provinces={provinces}
+                  ownership={displayOwnership}
+                />
 
                 {/* 2. INTERACTIVE PROVINCE POLYGONS (Sea, Land, Coastal & Split Coasts) */}
                 <ProvincesLayer

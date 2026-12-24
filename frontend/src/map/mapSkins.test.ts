@@ -107,25 +107,40 @@ describe('europe_1901 on disk', () => {
     expect(europe.art.foreground?.kind).toBe('svg');
   });
 
-  it('keeps every power colour but the territory fill in Lamplit', () => {
-    {
-      const look = loadMapPackFromDisk('europe_1901', '1901');
-      expect(look.activeSkin).toBe('lamplit');
-      expect(look.art.background?.kind).toBe('image');
-      expect(look.art.foreground?.kind).toBe('svg');
-      for (const [power, base] of Object.entries(europe.style.powers)) {
-        const styled =
-          look.style.powers[power as keyof typeof look.style.powers];
-        expect(styled.color).toBe(base.color);
-        expect(styled.lightBg).toBe(base.lightBg);
-        expect(styled.fillColor).not.toBe(base.fillColor);
-      }
-      expect(look.art.background).toEqual({
-        kind: 'image',
-        url: 'art/skins/lamplit/background.webp',
-      });
-      expect(look.art.overlay).toBeUndefined();
+  it("washes Lamplit's land in each power's own colour, with no hatching", () => {
+    const look = loadMapPackFromDisk('europe_1901', '1901');
+    expect(look.activeSkin).toBe('lamplit');
+    expect(look.art.background).toEqual({
+      kind: 'image',
+      url: 'art/skins/lamplit/background.webp',
+    });
+    expect(look.art.foreground?.kind).toBe('svg');
+    expect(look.art.overlay).toBeUndefined();
+    expect(look.style.theme.territoryWash).toBeDefined();
+    for (const [power, base] of Object.entries(europe.style.powers)) {
+      const styled = look.style.powers[power as keyof typeof look.style.powers];
+      expect(styled.fillColor).not.toBe(base.fillColor);
+      expect(styled.washColor).toBeDefined();
+      expect(styled.pattern).toBeUndefined();
+      expect(styled.flag).toEqual(base.flag);
     }
+  });
+
+  it('gives England, Italy, Austria and Russia pieces of their own in Lamplit', () => {
+    const look = loadMapPackFromDisk('europe_1901', '1901');
+    const recoloured = Object.entries(europe.style.powers)
+      .filter(
+        ([power, base]) =>
+          look.style.powers[power as keyof typeof look.style.powers].color !==
+          base.color,
+      )
+      .map(([power]) => power);
+    expect(recoloured.sort()).toEqual([
+      'AUSTRIA',
+      'ENGLAND',
+      'ITALY',
+      'RUSSIA',
+    ]);
   });
 
   it("bakes Pearl's texture under its vivid fills, with no overlay", () => {

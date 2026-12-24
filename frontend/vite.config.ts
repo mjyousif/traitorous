@@ -74,6 +74,7 @@ const ISOLATED_MOCK_TESTS = [
   'src/components/header/VersionBadge.test.tsx',
   'src/components/lobby/GuestLanding.test.tsx',
   'src/components/macro/AdminTurnClockSidebar.test.tsx',
+  'src/components/map/layers/TerritoryWashLayer.test.tsx',
   'src/components/notifications/NotificationsPage.test.tsx',
   'src/components/profile/UserProfilePage.test.tsx',
   'src/components/search/SearchCommandModal.test.tsx',

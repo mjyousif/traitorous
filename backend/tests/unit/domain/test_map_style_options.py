@@ -1,4 +1,4 @@
-"""Renderer options a map pack's style can set: overlay art, hatching, name fonts, arrow style."""
+"""Renderer options a map pack's style can set: overlay art, hatching, name fonts, arrow style, territory wash."""
 
 import pytest
 from api.maps import _resolve_manifest_urls
@@ -9,6 +9,7 @@ from domain.map_pack import (
     MapThemeDef,
     NameTypographyDef,
     PowerStyleDef,
+    TerritoryWashDef,
 )
 from pydantic import ValidationError
 
@@ -23,10 +24,12 @@ _POWER = {
 
 def test_options_default_to_the_standard_look():
     assert MapThemeDef().arrows is None
+    assert MapThemeDef().territory_wash is None
     assert NameTypographyDef.model_validate(_TYPOGRAPHY).font_family is None
     power = PowerStyleDef.model_validate(_POWER)
     assert power.pattern is None
     assert power.arrow_color is None
+    assert power.wash_color is None
 
 
 def test_arrow_style_reads_camel_case_and_fills_defaults():
@@ -59,6 +62,17 @@ def test_hatch_pattern_defaults_and_limits():
         PowerStyleDef.model_validate({**_POWER, "pattern": {"spacing": 0}})
     with pytest.raises(ValidationError):
         PowerStyleDef.model_validate({**_POWER, "pattern": {"kind": "dots"}})
+
+
+def test_territory_wash_defaults_and_limits():
+    assert MapThemeDef.model_validate({"territoryWash": {}}).territory_wash == TerritoryWashDef(
+        width=14, opacity=0.8
+    )
+    power = PowerStyleDef.model_validate({**_POWER, "washColor": "#a23b2c"})
+    assert power.wash_color == "#a23b2c"
+    for bad in [{"width": 0}, {"width": 65}, {"opacity": 0}, {"opacity": 1.1}]:
+        with pytest.raises(ValidationError):
+            MapThemeDef.model_validate({"territoryWash": bad})
 
 
 def test_name_font_takes_a_font_family_list_only():
