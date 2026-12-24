@@ -408,6 +408,7 @@ interface MultiplayerGameSummary {
   rules?: GameRules;           // The match's game options (column multiplayer_games.rules)
   host_power?: Power | null;   // The host's seat, filled in per viewer; null when the host holds none
   viewer_banned?: boolean;     // True when the current viewer has an active ban in this match
+  max_players?: number | null; // Countries the match plays with, filled in when served (not stored)
 }
 
 interface BoardPreview {

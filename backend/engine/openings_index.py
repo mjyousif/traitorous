@@ -17,6 +17,8 @@ from storage import map_store
 
 _VIA_SUFFIX = " VIA"
 
+Book = tuple[tuple[str, frozenset[str], str], ...]
+
 
 def canonical_orders(snap: GameState, power: PowerId, topology: BoardTopology) -> list[str]:
     """`power`'s orders in `snap`, sorted, with an unordered unit written as a hold.
@@ -51,26 +53,28 @@ def _hold(unit: Unit) -> Order:
 
 
 @lru_cache(maxsize=16)
-def _book(map_id: str) -> tuple[tuple[str, frozenset[str], str], ...]:
-    """Every book opening on a map as `(power, orders, name)`; empty if the map has none."""
-    try:
-        layer = OpeningsLayer.model_validate_json(
-            map_store.get_map_store().get_openings_bytes(map_id)
-        )
-    except Exception:  # noqa: BLE001 - a map without readable openings just has no book
-        return ()
+def _book(map_id: str, version: str) -> Book:
+    """The openings of one version of a map pack. A failed read raises, so it is not cached."""
+    layer = OpeningsLayer.model_validate_json(map_store.get_map_store().get_openings_bytes(map_id))
     return tuple((o.power, frozenset(o.orders), o.name) for o in layer.openings)
 
 
-def opening_names(map_id: str, power: PowerId, orders: list[str]) -> list[str]:
+def opening_book(map_id: str) -> Book:
+    """Every book opening on a map as `(power, orders, name)`; empty if the map has none or they
+    cannot be read right now. Fetch it once, then match each power against it."""
+    try:
+        return _book(map_id, map_store.get_map_store().get_pack_version(map_id))
+    except Exception:  # noqa: BLE001 - a map without readable openings just has no book
+        return ()
+
+
+def opening_names(book: Book, power: PowerId, orders: list[str]) -> list[str]:
     """The book openings `orders` follow: the most specific match, every name when two openings
     share the same orders. Empty when the turn is off-book or was not played."""
     if not orders:
         return []
     played = set(orders)
-    matches = [
-        (len(book), name) for p, book, name in _book(map_id) if p == power and book <= played
-    ]
+    matches = [(len(line), name) for p, line, name in book if p == power and line <= played]
     if not matches:
         return []
     best = max(size for size, _ in matches)

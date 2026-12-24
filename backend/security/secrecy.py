@@ -8,7 +8,7 @@ from engine.adjudicator.resolver import adjudicate_turn
 from engine.game_over import is_game_over
 from engine.order_utils import create_default_orders
 from engine.reachability import compute_unit_options
-from engine.topology.registry import get_topology
+from engine.topology.registry import get_topology, seat_count
 from fastapi import Depends, HTTPException, Request, status
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
@@ -296,6 +296,7 @@ def sanitize_summary_for_viewer(
             "surrendered_participants": sanitized_surrendered,
             "board": summary.board if keep_board else None,
             "host_power": host_power,
+            "max_players": seat_count(summary.map_id, summary.rules),
             "bans": [],
             "viewer_banned": viewer_banned,
         }

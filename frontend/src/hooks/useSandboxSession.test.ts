@@ -672,3 +672,46 @@ describe('useSandboxSession: saving a sandbox', () => {
     expect(result.current.canIncludeHypotheticalMoves).toBe(false);
   });
 });
+
+describe('useSandboxSession: failures say so (#1030)', () => {
+  type Sandbox = ReturnType<typeof useSandboxSession>;
+  const offline = () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    supabase.authedFetch.mockRejectedValue(new TypeError('offline'));
+  };
+
+  it.each<[string, (s: Sandbox) => Promise<void>, string]>([
+    [
+      'entering Hypothetical Mode',
+      (s) => s.handleToggleSandboxMode(),
+      'Could not enter Hypothetical Mode. Please try again.',
+    ],
+    [
+      'the scenario reset',
+      (s) => s.handleLoadScenario('standard_1901'),
+      'Could not reset the scenario. Please try again.',
+    ],
+    [
+      'clearing foreign moves',
+      (s) => s.handleClearForeignPreMoves(),
+      'Could not clear the foreign moves. Please try again.',
+    ],
+  ])('says so when %s cannot reach the server', async (_name, run, msg) => {
+    offline();
+    const o = makeOptions();
+    const { result } = renderSandbox(o);
+    await act(() => run(result.current));
+    expect(o.triggerToast).toHaveBeenCalledExactlyOnceWith(msg);
+  });
+
+  it('says so when leaving Hypothetical Mode cannot reach the server', async () => {
+    const o = makeOptions();
+    const { result } = await enterPrivateCopy(o);
+    vi.mocked(o.triggerToast).mockClear();
+    offline();
+    await act(() => result.current.handleToggleSandboxMode());
+    expect(o.triggerToast).toHaveBeenCalledExactlyOnceWith(
+      'Could not exit Hypothetical Mode. Please try again.',
+    );
+  });
+});

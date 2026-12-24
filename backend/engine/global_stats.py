@@ -31,7 +31,7 @@ from domain.global_stats import (
     ProvinceSums,
     SumTotals,
 )
-from engine.openings_index import opening_names
+from engine.openings_index import opening_book, opening_names
 
 MIN_GAMES = 3
 OPENINGS_MIN_GAMES = 300
@@ -194,6 +194,7 @@ def _openings(
     rows: list[OpeningSums], powers: dict[str, PowerSums], map_id: str
 ) -> list[OpeningRow]:
     by_power: dict[str, list[OpeningRow]] = defaultdict(list)
+    book = opening_book(map_id)
     for o in rows:
         if o.games < MIN_GAMES:
             continue
@@ -203,7 +204,7 @@ def _openings(
             OpeningRow(
                 power=o.power,
                 orders=orders,
-                names=opening_names(map_id, o.power, orders),
+                names=opening_names(book, o.power, orders),
                 games=o.games,
                 play_rate=_rate(o.games, power_games),
                 win_rate=_rate(o.solos, o.games),

@@ -9,7 +9,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a newer pull request run cancels the one before it: a run on main may be deploying.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   code-quality:
@@ -70,6 +71,22 @@ jobs:
       # (frontend/package-lock.json) whose licence is not in scripts/license_policy.json.
       - name: Check runtime dependency licences
         run: uv run --locked --no-dev python scripts/check_licenses.py check
+
+  terraform-check:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: '1.9.8'
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
 
   backend-tests:
     name: Backend Tests (Pytest)
@@ -258,6 +275,10 @@ jobs:
     needs: [code-quality, license-check, backend-tests, frontend-tests, test-migrations]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment: production
+    # One deploy at a time, and never stopped part way by a newer one.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

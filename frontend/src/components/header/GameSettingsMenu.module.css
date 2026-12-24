@@ -37,6 +37,11 @@
     color: var(--text-soft);
   }
 
+  .game-settings-subtitle > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .game-settings-subtitle-flag {
     flex: none;
     border-radius: calc(2px * var(--corner-scale));

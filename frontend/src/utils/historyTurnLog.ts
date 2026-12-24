@@ -32,6 +32,8 @@ export interface HistoryOrderEntry {
   power: Power;
   unitType: UnitType | null;
   iconKind?: 'ban';
+  /** What the action filters compare; `verb` is only what the row shows. */
+  orderType: Order['order_type'];
   locationLabel: string;
   verb: string;
   detail: string;
@@ -146,6 +148,7 @@ function addAdminTurnEntries(
         power: order.power,
         unitType: order.unit_type,
         locationLabel,
+        orderType: 'BUILD',
         verb: 'SPAWN',
         detail: `Spawned ${unitWord} in ${provinceName(provinces, order.origin)}${coast ? ` (${coast})` : ''}`,
         outcomeLabel: 'Added',
@@ -159,6 +162,7 @@ function addAdminTurnEntries(
         power: order.power,
         unitType: order.unit_type,
         locationLabel,
+        orderType: 'DISBAND',
         verb: 'REMOVE',
         detail: `Removed ${unitWord} in ${provinceName(provinces, order.origin)}`,
         outcomeLabel: 'Removed',
@@ -173,6 +177,7 @@ function addAdminTurnEntries(
         power: order.power,
         unitType: order.unit_type,
         locationLabel,
+        orderType: 'MOVE',
         verb: 'RELOCATE',
         detail: `Relocated → ${provinceName(provinces, order.target)}${targetCoast}`,
         outcomeLabel: 'Moved',
@@ -234,6 +239,7 @@ function addRetreatEntries(
         power: unit.power,
         unitType: unit.unit_type,
         locationLabel,
+        orderType: 'RETREAT',
         verb: 'RETREAT',
         detail: `Retreat → ${provinceName(provinces, target)}${targetCoast}`,
         outcomeLabel,
@@ -248,6 +254,7 @@ function addRetreatEntries(
         power: unit.power,
         unitType: unit.unit_type,
         locationLabel,
+        orderType: 'DISBAND',
         verb: 'DISBAND',
         detail: `Disbanded in ${provinceName(provinces, unit.province)}`,
         outcomeLabel: 'Disbanded',
@@ -290,6 +297,7 @@ function addMovementEntries(
       power: unit.power,
       unitType: unit.unit_type,
       locationLabel: formatLocationLabel(unit.province, unit.coast, provinces),
+      orderType,
       verb: summary.verb,
       detail: summary.targetText,
       outcomeLabel: outcome.label,

@@ -69,6 +69,11 @@ export interface PhaseTimerWidgetProps {
   consensusInfo?: ConsensusStatusInfo;
   /** Phone: start as a small pill at the top of the map, and open the full widget on a tap. */
   compact?: boolean;
+  /**
+   * A countdown the caller is already running. The widget then shows it, starts none of its own
+   * and leaves `onExpire` to the caller.
+   */
+  countdownSeconds?: number | null;
 }
 
 const LOW_TIME_SECONDS = 60;
@@ -147,8 +152,14 @@ export const PhaseTimerWidget: React.FC<PhaseTimerWidgetProps> = ({
   inactiveReason,
   consensusInfo,
   compact = false,
+  countdownSeconds,
 }) => {
-  const seconds = useCountdown(timer?.remaining_seconds, onExpire);
+  const shared = countdownSeconds !== undefined;
+  const ownSeconds = useCountdown(
+    shared ? null : timer?.remaining_seconds,
+    shared ? undefined : onExpire,
+  );
+  const seconds = shared ? countdownSeconds : ownSeconds;
   const [expanded, setExpanded] = useState(false);
   const isPlayer = !!timer && !!seatPower && timer.players.includes(seatPower);
   const longTerm = clockMode === 'long';

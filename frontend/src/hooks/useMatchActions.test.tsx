@@ -750,3 +750,52 @@ describe('useMatchActions: optimistic order callbacks', () => {
     spy.mockRestore();
   });
 });
+
+describe('useMatchActions: failures say so (#1030)', () => {
+  it("shows the server's reason when an unlock is refused", async () => {
+    supabase.authedFetch.mockResolvedValue(
+      reply(409, { detail: 'The turn has already resolved.' }),
+    );
+    const { result } = renderActions();
+    await act(() => result.current.handleUnfinalizeClick());
+    expect(opts.triggerToast).toHaveBeenCalledExactlyOnceWith(
+      'The turn has already resolved.',
+    );
+    expect(opts.applyServerState).not.toHaveBeenCalled();
+  });
+
+  type Actions = ReturnType<typeof useMatchActions>;
+  it.each<[string, (a: Actions) => Promise<void>, string]>([
+    [
+      'unlock',
+      (a) => a.handleUnfinalizeClick(),
+      'Could not unlock your orders. Please try again.',
+    ],
+    [
+      'finalize',
+      (a) => a.handleFinalizeClick(),
+      'Could not finalize your orders. Please try again.',
+    ],
+    [
+      'clear all',
+      (a) => a.handleClearAllOrders(),
+      'Could not clear your orders. Please try again.',
+    ],
+    [
+      'turn clock',
+      (a) => a.postTimerAction('start'),
+      'Could not reach the clock. Please try again.',
+    ],
+    [
+      'resolve turn',
+      (a) => a.handleAdjudicateTurn(),
+      'Could not resolve the turn. Please try again.',
+    ],
+  ])('says so when %s cannot reach the server', async (_name, run, msg) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    supabase.authedFetch.mockRejectedValue(new TypeError('offline'));
+    const { result } = renderActions();
+    await act(() => run(result.current));
+    expect(opts.triggerToast).toHaveBeenCalledExactlyOnceWith(msg);
+  });
+});

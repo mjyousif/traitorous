@@ -3,7 +3,7 @@
 from domain.board import Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
-from engine.openings_index import canonical_orders, opening_names
+from engine.openings_index import canonical_orders, opening_book, opening_names
 from engine.topology.registry import get_topology
 
 MAP_ID = "europe_1901"
@@ -65,20 +65,19 @@ def test_canonical_orders_drops_via_convoy_marker():
 
 def test_opening_names_matches_book_and_reports_off_book_and_unplayed():
     england = ["A LVP - YOR", "F EDI - NWG", "F LON - NTH"]
-    assert opening_names(MAP_ID, "ENGLAND", england) == ["Northern Opening, Yorkshire Variation"]
-    assert opening_names(MAP_ID, "ENGLAND", ["A LVP H", "F EDI H", "F LON H"]) == []
-    assert opening_names(MAP_ID, "ENGLAND", []) == []
+    book = opening_book(MAP_ID)
+    assert opening_names(book, "ENGLAND", england) == ["Northern Opening, Yorkshire Variation"]
+    assert opening_names(book, "ENGLAND", ["A LVP H", "F EDI H", "F LON H"]) == []
+    assert opening_names(book, "ENGLAND", []) == []
 
 
 def test_opening_names_returns_every_name_when_two_openings_share_orders():
-    from engine.openings_index import _book
-
     by_orders: dict[tuple[str, frozenset[str]], list[str]] = {}
-    for power, orders, name in _book(MAP_ID):
+    for power, orders, name in opening_book(MAP_ID):
         by_orders.setdefault((power, orders), []).append(name)
     (power, orders), names = next((k, v) for k, v in by_orders.items() if len(v) > 1)
-    assert opening_names(MAP_ID, power, sorted(orders)) == sorted(names)
+    assert opening_names(opening_book(MAP_ID), power, sorted(orders)) == sorted(names)
 
 
 def test_opening_names_unknown_map_has_no_book():
-    assert opening_names("no_such_map", "ENGLAND", ["F LON - NTH"]) == []
+    assert opening_book("no_such_map") == ()

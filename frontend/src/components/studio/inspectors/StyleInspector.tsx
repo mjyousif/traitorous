@@ -7,6 +7,7 @@ import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { NumberInput } from './NumberInput';
 import styles from './StudioInspector.module.css';
 import { ThemePaletteCard } from './ThemePaletteCard';
 
@@ -15,7 +16,11 @@ export interface StyleInspectorProps {
   selectedProvinceId: string | null;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
-    options?: { recordUndo?: boolean; syncEdges?: boolean },
+    options?: {
+      recordUndo?: boolean;
+      syncEdges?: boolean;
+      coalesceKey?: string;
+    },
   ) => void;
 }
 
@@ -37,20 +42,26 @@ export function StyleInspector({
     ? draft.style.provinces[selectedProvinceId]
     : undefined;
 
-  const updateProvStyle = (updater: (cur: ProvinceStyle) => ProvinceStyle) => {
+  const updateProvStyle = (
+    updater: (cur: ProvinceStyle) => ProvinceStyle,
+    coalesceKey?: string,
+  ) => {
     if (!selectedProvinceId || !pStyle) return;
-    onCommitDraft((prev) => ({
-      ...prev,
-      style: {
-        ...prev.style,
-        provinces: {
-          ...prev.style.provinces,
-          [selectedProvinceId]: updater(
-            prev.style.provinces[selectedProvinceId] ?? pStyle,
-          ),
+    onCommitDraft(
+      (prev) => ({
+        ...prev,
+        style: {
+          ...prev.style,
+          provinces: {
+            ...prev.style.provinces,
+            [selectedProvinceId]: updater(
+              prev.style.provinces[selectedProvinceId] ?? pStyle,
+            ),
+          },
         },
-      },
-    }));
+      }),
+      { coalesceKey },
+    );
   };
 
   return (
@@ -59,7 +70,7 @@ export function StyleInspector({
       data-testid="studio-style-inspector"
     >
       {selectedProvinceId && prov && pStyle ? (
-        <div className={styles.sectionCard}>
+        <div key={selectedProvinceId} className={styles.sectionCard}>
           <h3 className={styles.sectionTitle}>
             Markers &amp; Label: {selectedProvinceId}
           </h3>
@@ -71,27 +82,25 @@ export function StyleInspector({
           <div className={styles.row2}>
             <div className={fieldStyles.field}>
               <label>Unit X</label>
-              <input
-                type="number"
+              <NumberInput
                 value={pStyle.unit[0]}
-                onChange={(e) =>
-                  updateProvStyle((c) => ({
-                    ...c,
-                    unit: [Number(e.target.value) || 0, c.unit[1]],
-                  }))
+                onCommit={(x) =>
+                  updateProvStyle(
+                    (c) => ({ ...c, unit: [x, c.unit[1]] }),
+                    `prov-${selectedProvinceId}-unit-x`,
+                  )
                 }
               />
             </div>
             <div className={fieldStyles.field}>
               <label>Unit Y</label>
-              <input
-                type="number"
+              <NumberInput
                 value={pStyle.unit[1]}
-                onChange={(e) =>
-                  updateProvStyle((c) => ({
-                    ...c,
-                    unit: [c.unit[0], Number(e.target.value) || 0],
-                  }))
+                onCommit={(y) =>
+                  updateProvStyle(
+                    (c) => ({ ...c, unit: [c.unit[0], y] }),
+                    `prov-${selectedProvinceId}-unit-y`,
+                  )
                 }
               />
             </div>
@@ -101,33 +110,31 @@ export function StyleInspector({
             <div className={styles.row2}>
               <div className={fieldStyles.field}>
                 <label>SC Star X</label>
-                <input
-                  type="number"
+                <NumberInput
                   value={pStyle.star?.[0] ?? pStyle.unit[0] - 16}
-                  onChange={(e) =>
-                    updateProvStyle((c) => ({
-                      ...c,
-                      star: [
-                        Number(e.target.value) || 0,
-                        c.star?.[1] ?? c.unit[1] - 16,
-                      ],
-                    }))
+                  onCommit={(x) =>
+                    updateProvStyle(
+                      (c) => ({
+                        ...c,
+                        star: [x, c.star?.[1] ?? c.unit[1] - 16],
+                      }),
+                      `prov-${selectedProvinceId}-star-x`,
+                    )
                   }
                 />
               </div>
               <div className={fieldStyles.field}>
                 <label>SC Star Y</label>
-                <input
-                  type="number"
+                <NumberInput
                   value={pStyle.star?.[1] ?? pStyle.unit[1] - 16}
-                  onChange={(e) =>
-                    updateProvStyle((c) => ({
-                      ...c,
-                      star: [
-                        c.star?.[0] ?? c.unit[0] - 16,
-                        Number(e.target.value) || 0,
-                      ],
-                    }))
+                  onCommit={(y) =>
+                    updateProvStyle(
+                      (c) => ({
+                        ...c,
+                        star: [c.star?.[0] ?? c.unit[0] - 16, y],
+                      }),
+                      `prov-${selectedProvinceId}-star-y`,
+                    )
                   }
                 />
               </div>
@@ -155,52 +162,49 @@ export function StyleInspector({
               <div className={styles.row3}>
                 <div className={fieldStyles.field}>
                   <label>Angle°</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     value={pStyle.name.angle}
-                    onChange={(e) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name
-                          ? { ...c.name, angle: Number(e.target.value) || 0 }
-                          : undefined,
-                      }))
+                    onCommit={(angle) =>
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name ? { ...c.name, angle } : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-angle`,
+                      )
                     }
                   />
                 </div>
                 <div className={fieldStyles.field}>
                   <label>Size</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min={6}
                     max={48}
                     value={pStyle.name.size}
-                    onChange={(e) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name
-                          ? {
-                              ...c.name,
-                              size: Math.max(6, Number(e.target.value) || 12),
-                            }
-                          : undefined,
-                      }))
+                    onCommit={(size) =>
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name ? { ...c.name, size } : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-size`,
+                      )
                     }
                   />
                 </div>
                 <div className={fieldStyles.field}>
                   <label>Spacing</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     step={0.5}
                     value={pStyle.name.spacing ?? 0}
-                    onChange={(e) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name
-                          ? { ...c.name, spacing: Number(e.target.value) || 0 }
-                          : undefined,
-                      }))
+                    onCommit={(spacing) =>
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name ? { ...c.name, spacing } : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-spacing`,
+                      )
                     }
                   />
                 </div>
@@ -209,29 +213,30 @@ export function StyleInspector({
               <div className={styles.row2}>
                 <div className={fieldStyles.field}>
                   <label>Wrap After Words</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min={0}
                     max={5}
                     value={pStyle.name.wrap?.after ?? 0}
-                    onChange={(e) => {
-                      const after = Number(e.target.value) || 0;
-                      updateProvStyle((c) => ({
-                        ...c,
-                        name: c.name
-                          ? {
-                              ...c.name,
-                              wrap:
-                                after > 0
-                                  ? {
-                                      after,
-                                      leading: c.name.wrap?.leading ?? 12,
-                                    }
-                                  : undefined,
-                            }
-                          : undefined,
-                      }));
-                    }}
+                    onCommit={(after) =>
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          name: c.name
+                            ? {
+                                ...c.name,
+                                wrap:
+                                  after > 0
+                                    ? {
+                                        after,
+                                        leading: c.name.wrap?.leading ?? 12,
+                                      }
+                                    : undefined,
+                              }
+                            : undefined,
+                        }),
+                        `prov-${selectedProvinceId}-wrap`,
+                      )
+                    }
                   />
                 </div>
                 <div className={fieldStyles.field}>
@@ -240,10 +245,13 @@ export function StyleInspector({
                     placeholder="e.g. NTH"
                     value={pStyle.shortName ?? ''}
                     onChange={(e) =>
-                      updateProvStyle((c) => ({
-                        ...c,
-                        shortName: e.target.value || undefined,
-                      }))
+                      updateProvStyle(
+                        (c) => ({
+                          ...c,
+                          shortName: e.target.value || undefined,
+                        }),
+                        `prov-${selectedProvinceId}-short-name`,
+                      )
                     }
                   />
                 </div>
@@ -347,17 +355,15 @@ export function StyleInspector({
             value={newTagText}
             onChange={(e) => setNewTagText(e.target.value.toUpperCase())}
           />
-          <input
+          <NumberInput
             aria-label="Coast tag X"
-            type="number"
             value={newTagX}
-            onChange={(e) => setNewTagX(Number(e.target.value) || 0)}
+            onCommit={setNewTagX}
           />
-          <input
+          <NumberInput
             aria-label="Coast tag Y"
-            type="number"
             value={newTagY}
-            onChange={(e) => setNewTagY(Number(e.target.value) || 0)}
+            onCommit={setNewTagY}
           />
         </div>
         <Button
