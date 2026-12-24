@@ -12,6 +12,7 @@ export interface UnitSearchInputProps {
   clearTestId: string;
   inputClassName?: string;
   placeholder?: string;
+  ariaLabel?: string;
   clearTitle?: string;
 }
 
@@ -23,6 +24,7 @@ export const UnitSearchInput: React.FC<UnitSearchInputProps> = ({
   clearTestId,
   inputClassName,
   placeholder = 'Search units…',
+  ariaLabel = 'Search units',
   clearTitle,
 }) => (
   <div className={styles.unitSearchWrap}>
@@ -31,7 +33,7 @@ export const UnitSearchInput: React.FC<UnitSearchInputProps> = ({
       className={cx(styles.unitSearchInput, inputClassName)}
       data-testid={inputTestId}
       placeholder={placeholder}
-      aria-label="Search units"
+      aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(e.target.value)}
     />

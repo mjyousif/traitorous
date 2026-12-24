@@ -1,10 +1,16 @@
 @layer components {
-  .two-pane {
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .columns {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 56px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 48px;
     align-items: start;
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   .pane-panel {
@@ -20,18 +26,28 @@
     max-width: 560px;
   }
 
-  .pane-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-parchment);
+  .mode-control {
+    height: 46px;
+    align-items: stretch;
+  }
+
+  .refresh-btn {
+    width: 46px;
+    height: 46px;
+    padding: 0;
   }
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .two-pane {
-    grid-template-columns: 1fr;
+  :global([data-layout="compact"]) .header-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  :global([data-layout="compact"]) .columns {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 20px;
     margin-top: 0;
   }

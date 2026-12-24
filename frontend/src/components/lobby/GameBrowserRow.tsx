@@ -7,6 +7,7 @@ import {
   useOptionalMapPack,
 } from '../../map/mapPackStore';
 import type { LobbyGameRow, Power } from '../../types/diplomacy';
+import { cx } from '../../utils/cx';
 import {
   isRowJoinable,
   relativeTime,
@@ -15,6 +16,7 @@ import {
   shortTurn,
 } from '../../utils/lobbyBrowse';
 import { turnLabel, turnMiddotLabel } from '../../utils/turnFormat';
+import historyStyles from '../profile/ProfileGameHistory.module.css';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
@@ -41,6 +43,9 @@ export interface GameBrowserRowProps {
   onWatch?: () => void;
   /** Simplified guest spectating mode: full turn label, no flags or join button. */
   spectateOnly?: boolean;
+  variant?: 'card' | 'page';
+  selected?: boolean;
+  onSelect?: () => void;
   now: number;
 }
 
@@ -59,6 +64,9 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
   onClaim,
   onWatch,
   spectateOnly = false,
+  variant = 'card',
+  selected = false,
+  onSelect,
   now,
 }) => {
   const activePack = useOptionalMapPack();
@@ -77,24 +85,51 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
     myPower && joiningKey === `${row.game_id}_${myPower}`,
   );
 
+  const isPage = variant === 'page';
+
   return (
     <li
-      className={styles.row}
+      className={
+        isPage ? cx(historyStyles.gameRow, styles.pageRow) : styles.row
+      }
       data-expanded={showSeats}
+      data-selected={selected ? 'true' : undefined}
       data-spectate={spectateOnly || undefined}
+      data-variant={variant}
       data-testid={`browser-row-${row.game_id}`}
+      onClick={onSelect}
     >
-      <div className={styles.main}>
-        <div className={styles.name}>
-          <span className={styles.gameName}>{row.name}</span>
+      <div className={isPage ? styles.pageMain : styles.main}>
+        <div
+          className={
+            isPage
+              ? cx(historyStyles.gameRowText, styles.pageName)
+              : styles.name
+          }
+        >
           <span
-            className={styles.meta}
+            className={isPage ? historyStyles.gameRowTitle : styles.gameName}
+          >
+            {row.name}
+          </span>
+          <span
+            className={isPage ? historyStyles.gameRowMeta : styles.meta}
             title={`Last move ${new Date(row.last_moved_at).toLocaleString()}`}
           >
-            by {row.host_name} · {relativeTime(row.last_moved_at, now)}
+            {isPage ? (
+              <>
+                <span>by {row.host_name}</span>
+                <span className={historyStyles.metaDot}>·</span>
+                <span>
+                  {row.status === 'pregame' ? 'Not started' : turnLabel(row)}
+                </span>
+              </>
+            ) : (
+              `by ${row.host_name} · ${relativeTime(row.last_moved_at, now)}`
+            )}
           </span>
         </div>
-        {row.status === 'pregame' ? (
+        {isPage ? null : row.status === 'pregame' ? (
           <span
             className={styles.turn}
             title="Its host has not started it yet"
@@ -148,77 +183,81 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
             })}
           </ul>
         )}
-        <span className={styles.action}>
-          {myPower ? (
-            <Button
-              variant="primary"
-              size="sm"
-              className={styles.button}
-              disabled={resuming}
-              onClick={() => onClaim(myPower)}
-            >
-              {resuming ? <Spinner size={12} /> : <Play size={12} />}
-              <span>{resuming ? 'Entering...' : 'Resume'}</span>
-            </Button>
-          ) : (
-            <>
-              {onWatch && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={styles.button}
-                  data-testid="browser-row-watch"
-                  disabled={watching}
-                  onClick={onWatch}
-                  title={`Spectate "${row.name}" without a seat`}
-                >
-                  {watching ? <Spinner size={12} /> : <Eye size={12} />}
-                  <span>
-                    {watching
-                      ? 'Opening...'
-                      : spectateOnly
-                        ? 'Spectate'
-                        : 'Watch'}
-                  </span>
-                </Button>
-              )}
-              {!spectateOnly && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  aria-expanded={joinable && !pool ? showSeats : undefined}
-                  disabled={!joinable || signingUp}
-                  onClick={
-                    pool ? () => onClaim(row.open_powers[0] as Power) : onToggle
-                  }
-                  data-testid={pool ? 'browser-row-sign-up' : undefined}
-                >
-                  <span>
-                    {joinable
-                      ? pool
-                        ? signingUp
-                          ? 'Entering...'
-                          : 'Sign up'
-                        : 'Join'
-                      : row.status === 'completed'
-                        ? 'Finished'
-                        : 'Full'}
-                  </span>
-                  {joinable &&
-                    !pool &&
-                    (showSeats ? (
-                      <ChevronUp size={13} />
-                    ) : (
-                      <ChevronDown size={13} />
-                    ))}
-                </Button>
-              )}
-            </>
-          )}
-        </span>
+        {!isPage && (
+          <span className={styles.action}>
+            {myPower ? (
+              <Button
+                variant="primary"
+                size="sm"
+                className={styles.button}
+                disabled={resuming}
+                onClick={() => onClaim(myPower)}
+              >
+                {resuming ? <Spinner size={12} /> : <Play size={12} />}
+                <span>{resuming ? 'Entering...' : 'Resume'}</span>
+              </Button>
+            ) : (
+              <>
+                {onWatch && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={styles.button}
+                    data-testid="browser-row-watch"
+                    disabled={watching}
+                    onClick={onWatch}
+                    title={`Spectate "${row.name}" without a seat`}
+                  >
+                    {watching ? <Spinner size={12} /> : <Eye size={12} />}
+                    <span>
+                      {watching
+                        ? 'Opening...'
+                        : spectateOnly
+                          ? 'Spectate'
+                          : 'Watch'}
+                    </span>
+                  </Button>
+                )}
+                {!spectateOnly && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    aria-expanded={joinable && !pool ? showSeats : undefined}
+                    disabled={!joinable || signingUp}
+                    onClick={
+                      pool
+                        ? () => onClaim(row.open_powers[0] as Power)
+                        : onToggle
+                    }
+                    data-testid={pool ? 'browser-row-sign-up' : undefined}
+                  >
+                    <span>
+                      {joinable
+                        ? pool
+                          ? signingUp
+                            ? 'Entering...'
+                            : 'Sign up'
+                          : 'Join'
+                        : row.status === 'completed'
+                          ? 'Finished'
+                          : 'Full'}
+                    </span>
+                    {joinable &&
+                      !pool &&
+                      (showSeats ? (
+                        <ChevronUp size={13} />
+                      ) : (
+                        <ChevronDown size={13} />
+                      ))}
+                  </Button>
+                )}
+              </>
+            )}
+          </span>
+        )}
       </div>
 
-      {showSeats && (
+      {!isPage && showSeats && (
         <div className={styles.claimGrid} data-testid="browser-row-claims">
           {rowPowers.map((power) => {
             const meta = getPowerMeta(power, row.map_id);

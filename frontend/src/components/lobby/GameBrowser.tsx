@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
+  LobbyGameRow,
   MultiplayerGameSummary,
   Power,
 } from '../../types/diplomacy';
@@ -13,6 +14,7 @@ import {
   myPowerIn,
   pageCount,
 } from '../../utils/lobbyBrowse';
+import historyStyles from '../profile/ProfileGameHistory.module.css';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
 import { Spinner, spinIconClass } from '../ui/Spinner';
@@ -37,6 +39,10 @@ export interface GameBrowserProps {
   onWatchGame: (gameId: string) => Promise<void>;
   /** Simplified guest spectating view: no filters, auto-refreshes every 10s, Spectate only. */
   spectateOnly?: boolean;
+  /** `page` renders unboxed inside the `/join` two-pane shell; `card` keeps the bordered Panel. */
+  variant?: 'card' | 'page';
+  selectedGameId?: string | null;
+  onSelectRow?: (row: LobbyGameRow | null) => void;
 }
 
 /** The public games, paged and filtered: open seats first, then most recently played. */
@@ -50,6 +56,9 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   onJoinOrEnterGame,
   onWatchGame,
   spectateOnly = false,
+  variant = 'card',
+  selectedGameId = null,
+  onSelectRow,
 }) => {
   const [autoTick, setAutoTick] = useState(0);
   useEffect(() => {
@@ -68,6 +77,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [joiningKey, setJoiningKey] = useState<string | null>(null);
   const [watchingGameId, setWatchingGameId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const now = Date.now();
   const busy = loadingGames || loading;
 
@@ -100,66 +110,102 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
     }
   };
 
-  const rows = result?.games ?? [];
+  const isPage = variant === 'page';
+  const rawRows = result?.games ?? [];
+  const myCreatedIds =
+    isPage && user
+      ? new Set(
+          myGames.filter((g) => g.creator_id === user.id).map((g) => g.game_id),
+        )
+      : null;
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const rows = (
+    myCreatedIds
+      ? rawRows.filter((row) => !myCreatedIds.has(row.game_id))
+      : rawRows
+  ).filter((row) =>
+    trimmedSearch
+      ? row.name.toLowerCase().includes(trimmedSearch) ||
+        row.host_name.toLowerCase().includes(trimmedSearch)
+      : true,
+  );
   const pages = pageCount(result?.total ?? 0, result?.page_size);
-  const filtered = hasActiveFilters(filters);
+  const filtered = hasActiveFilters(filters) || Boolean(trimmedSearch);
 
-  return (
-    <Panel data-testid="game-browser">
-      <div className={sectionStyles.lobbySectionHeader}>
-        <div className={sectionStyles.lobbySectionTitle}>
-          <Globe size={18} />
-          <h2>
-            {spectateOnly
-              ? 'Spectate a Public Game'
-              : 'Multiplayer Lobbies — Pick Your Country'}
-          </h2>
-          {busy && (
-            <Spinner
-              size={15}
-              className={styles.headerSpinner}
-              label="Loading lobbies"
-              testId="game-browser-spinner"
-            />
-          )}
-        </div>
-        {!spectateOnly && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onRefreshGames}
-            disabled={busy}
-            aria-busy={busy || undefined}
-            data-testid="game-browser-refresh"
-          >
-            <RefreshCw
-              size={14}
-              className={busy ? spinIconClass : undefined}
-              data-spinning={busy ? 'true' : undefined}
-              aria-hidden="true"
-            />
-            <span>Refresh</span>
-          </Button>
+  const header = isPage ? null : (
+    <div className={sectionStyles.lobbySectionHeader}>
+      <div className={sectionStyles.lobbySectionTitle}>
+        <Globe size={18} />
+        <h2>
+          {spectateOnly
+            ? 'Spectate a Public Game'
+            : 'Multiplayer Lobbies — Pick Your Country'}
+        </h2>
+        {busy && (
+          <Spinner
+            size={15}
+            className={styles.headerSpinner}
+            label="Loading lobbies"
+            testId="game-browser-spinner"
+          />
         )}
       </div>
+      {!spectateOnly && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onRefreshGames}
+          disabled={busy}
+          aria-busy={busy || undefined}
+          data-testid="game-browser-refresh"
+        >
+          <RefreshCw
+            size={14}
+            className={busy ? spinIconClass : undefined}
+            data-spinning={busy ? 'true' : undefined}
+            aria-hidden="true"
+          />
+          <span>Refresh</span>
+        </Button>
+      )}
+    </div>
+  );
+
+  const emptyClass = isPage ? styles.emptyPage : sectionStyles.lobbyEmptyBox;
+
+  const content = (
+    <>
+      {header}
 
       {!spectateOnly && (
-        <GameBrowserFilters filters={filters} onChange={setFilters} />
+        <GameBrowserFilters
+          filters={filters}
+          onChange={setFilters}
+          variant={variant}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
       )}
 
       {error && rows.length === 0 ? (
-        <Panel
-          as="div"
-          tone="inset"
-          padding="none"
-          className={sectionStyles.lobbyEmptyBox}
-          role="alert"
-        >
-          Could not load games: {error}
-        </Panel>
+        isPage ? (
+          <div className={emptyClass} role="alert">
+            Could not load games: {error}
+          </div>
+        ) : (
+          <Panel
+            as="div"
+            tone="inset"
+            padding="none"
+            className={emptyClass}
+            role="alert"
+          >
+            Could not load games: {error}
+          </Panel>
+        )
       ) : busy && rows.length === 0 ? (
         <div
-          className={sectionStyles.lobbyEmptyBox}
+          className={emptyClass}
           data-testid="game-browser-loading"
           role="status"
         >
@@ -167,36 +213,59 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           <span>Loading multiplayer lobbies…</span>
         </div>
       ) : rows.length === 0 && result ? (
-        <Panel
-          as="div"
-          tone="inset"
-          padding="none"
-          className={sectionStyles.lobbyEmptyBox}
-          data-variant="no-lobbies"
-        >
-          <Globe size={28} className={styles.emptyIcon} />
-          <div>
-            <strong>
-              {spectateOnly
-                ? 'No Public Games to Watch Right Now'
-                : filtered
-                  ? 'No Games Match These Filters'
-                  : 'No Open Campaigns Right Now'}
-            </strong>
-            <p>
-              {spectateOnly
-                ? 'Sign in to host your own match, or check back once a public game opens.'
-                : filtered
-                  ? 'Try clearing a filter, or host your own match with Host game.'
-                  : "Host a new public or private match with Host game, or join a friend's game with Join with code."}
-            </p>
+        isPage ? (
+          <div className={emptyClass} data-variant="no-lobbies">
+            <Globe size={24} className={styles.emptyIcon} />
+            <div>
+              <strong>
+                {spectateOnly
+                  ? 'No Public Games to Watch Right Now'
+                  : filtered
+                    ? 'No Games Match These Filters'
+                    : 'No Open Campaigns Right Now'}
+              </strong>
+              <p className={styles.emptyText}>
+                {spectateOnly
+                  ? 'Sign in to host your own match, or check back once a public game opens.'
+                  : filtered
+                    ? 'Try clearing a filter, or host your own match with Host game.'
+                    : "Host a new public or private match with Host game, or join a friend's game with Join with code."}
+              </p>
+            </div>
           </div>
-        </Panel>
+        ) : (
+          <Panel
+            as="div"
+            tone="inset"
+            padding="none"
+            className={emptyClass}
+            data-variant="no-lobbies"
+          >
+            <Globe size={28} className={styles.emptyIcon} />
+            <div>
+              <strong>
+                {spectateOnly
+                  ? 'No Public Games to Watch Right Now'
+                  : filtered
+                    ? 'No Games Match These Filters'
+                    : 'No Open Campaigns Right Now'}
+              </strong>
+              <p>
+                {spectateOnly
+                  ? 'Sign in to host your own match, or check back once a public game opens.'
+                  : filtered
+                    ? 'Try clearing a filter, or host your own match with Host game.'
+                    : "Host a new public or private match with Host game, or join a friend's game with Join with code."}
+              </p>
+            </div>
+          </Panel>
+        )
       ) : (
         <>
           <ul
-            className={styles.list}
+            className={isPage ? historyStyles.gameList : styles.list}
             data-testid="browser-list"
+            data-variant={variant}
             data-busy={busy ? 'true' : undefined}
             aria-busy={busy || undefined}
           >
@@ -206,17 +275,21 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
                 row={row}
                 now={now}
                 expanded={expandedId === row.game_id}
-                onToggle={() =>
+                selected={isPage && selectedGameId === row.game_id}
+                onSelect={onSelectRow ? () => onSelectRow(row) : undefined}
+                onToggle={() => {
+                  onSelectRow?.(row);
                   setExpandedId((id) =>
                     id === row.game_id ? null : row.game_id,
-                  )
-                }
+                  );
+                }}
                 myPower={myPowerIn(row.game_id, myGames, user?.id ?? null)}
                 joiningKey={joiningKey}
                 watching={watchingGameId === row.game_id}
                 onClaim={(power) => claim(row.game_id, row.name, power)}
                 onWatch={() => void watch(row.game_id)}
                 spectateOnly={spectateOnly}
+                variant={variant}
               />
             ))}
           </ul>
@@ -225,6 +298,20 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           )}
         </>
       )}
-    </Panel>
+    </>
   );
+
+  if (isPage) {
+    return (
+      <div
+        className={styles.pageContainer}
+        data-testid="game-browser"
+        data-variant="page"
+      >
+        {content}
+      </div>
+    );
+  }
+
+  return <Panel data-testid="game-browser">{content}</Panel>;
 };

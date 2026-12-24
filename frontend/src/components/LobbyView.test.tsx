@@ -240,8 +240,10 @@ describe('LobbyView game browser', () => {
     const { props, user } = setup({ games: [OPEN] });
     openJoinPublic();
     const row = await browserRow('mp_open');
-    expect(within(row).queryByRole('button', { name: 'Join' })).toBeNull();
-    await user.click(within(row).getByTestId('browser-row-watch'));
+    await user.click(row);
+    const preview = screen.getByTestId('join-game-preview');
+    expect(within(preview).getByTestId('preview-join-btn')).toBeDisabled();
+    await user.click(within(preview).getByTestId('browser-row-watch'));
     expect(props.onWatchGame).toHaveBeenCalledWith('mp_open');
     expect(props.onOpenAuth).not.toHaveBeenCalled();
   });
@@ -255,28 +257,36 @@ describe('LobbyView game browser', () => {
     const { user } = setup({ games: [OPEN], onJoinOrEnterGame });
     openJoinPublic();
     const row = await browserRow('mp_open');
-    await user.click(within(row).getByRole('button', { name: 'Join' }));
-    await user.click(within(row).getByRole('button', { name: /Claim Turkey/ }));
+    await user.click(row);
+    const preview = screen.getByTestId('join-game-preview');
+    await user.click(within(preview).getByTestId('preview-join-btn'));
+    await user.click(within(preview).getByRole('button', { name: /Turkey/ }));
     expect(onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_open',
       'TURKEY',
     );
-    expect(within(row).getByText('Entering...')).toBeInTheDocument();
+    expect(
+      within(preview).getByRole('button', { name: /Turkey/ }),
+    ).toBeDisabled();
     await act(async () => finish());
-    expect(within(row).queryByText('Entering...')).not.toBeInTheDocument();
+    expect(
+      within(preview).getByRole('button', { name: /Turkey/ }),
+    ).toBeEnabled();
   });
 
   it('offers Resume on a public game the player already holds a seat in', async () => {
     stubBrowse([browseRow({ game_id: 'mp_mine', name: 'My Table' })]);
-    const { props } = setup({ games: [MINE] });
+    const { props, user } = setup({ games: [MINE] });
     openJoinPublic();
     const row = await browserRow('mp_mine');
     expect(within(row).getByTestId('seat-AUSTRIA')).toHaveAttribute(
       'data-seat',
       'mine',
     );
-    expect(within(row).queryByRole('button', { name: 'Join' })).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: /Resume/ }));
+    await user.click(row);
+    const preview = screen.getByTestId('join-game-preview');
+    expect(within(preview).queryByTestId('preview-join-btn')).toBeNull();
+    fireEvent.click(within(preview).getByRole('button', { name: /Resume/ }));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_mine',
       'AUSTRIA',

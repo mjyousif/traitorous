@@ -1,4 +1,32 @@
 @layer components {
+  .page-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .page-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-parchment);
+  }
+
   .header-spinner {
     color: var(--gold-primary);
   }
@@ -17,8 +45,27 @@
     transition: opacity 0.15s ease;
   }
 
+  .list[data-variant="page"] {
+    gap: 0;
+  }
+
   .list[data-busy="true"] {
     opacity: 0.65;
+  }
+
+  .empty-page {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  .empty-text {
+    margin: 4px 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
   }
 
   .empty-icon {
