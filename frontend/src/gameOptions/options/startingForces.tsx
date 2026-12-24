@@ -1,29 +1,28 @@
 import {
-  SegmentedControl,
-  type SegmentedOption,
-} from '../../components/ui/SegmentedControl';
+  type RadioChoice,
+  RadioOptionList,
+} from '../../components/settings/SettingsControls';
 import type { GameRules, StartingForces } from '../../types/diplomacy';
 import type { GameOptionControlProps, GameOptionDef } from '../types';
-import styles from './OptionControl.module.css';
 
 const LABELS: Record<StartingForces, string> = {
   standard: 'Standard',
   choose: 'Players pick',
 };
 
-/** Each choice's tooltip, and its chip's. */
+/** Each choice's description, tooltip, and chip detail. */
 const DETAILS: Record<StartingForces, string> = {
   standard: "Every country starts with the map's usual units.",
   choose:
-    'The game opens with a Setup turn: each player secretly builds an army or fleet in every home centre, or leaves one empty. A centre left unpicked gets its usual unit.',
+    'Starts with a Setup turn where each player picks armies or fleets for their home centres.',
 };
 
-const CHOICES: readonly SegmentedOption<StartingForces>[] = (
+const CHOICES: readonly RadioChoice<StartingForces>[] = (
   ['standard', 'choose'] as const
 ).map((value) => ({
   value,
   label: LABELS[value],
-  title: DETAILS[value],
+  description: DETAILS[value],
   testId: `starting-forces-${value}`,
 }));
 
@@ -32,15 +31,14 @@ function StartingForcesControl({
   onChange,
 }: GameOptionControlProps<'starting_forces'>) {
   return (
-    <div className={styles.control}>
-      <SegmentedControl
-        value={value}
-        options={CHOICES}
-        onChange={onChange}
-        ariaLabel="Starting forces"
-        testId="starting-forces"
-      />
-    </div>
+    <RadioOptionList
+      name="game-option-starting-forces"
+      value={value}
+      options={CHOICES}
+      onChange={onChange}
+      ariaLabel="Starting forces"
+      testId="starting-forces"
+    />
   );
 }
 

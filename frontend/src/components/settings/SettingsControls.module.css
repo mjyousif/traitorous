@@ -1,0 +1,70 @@
+@layer components {
+  .subgroup {
+    margin: 2px 0 0 8px;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--surface-active);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 2px 0;
+    cursor: pointer;
+  }
+
+  .row[data-center="true"] {
+    align-items: center;
+  }
+
+  .input {
+    margin: 2px 0 0;
+    width: 15px;
+    height: 15px;
+    flex: none;
+    accent-color: var(--gold-warm);
+    cursor: pointer;
+  }
+
+  .row[data-center="true"] .input {
+    margin-top: 0;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .description {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .row {
+    min-height: 36px;
+    padding: 4px 0;
+  }
+}

@@ -20,7 +20,7 @@
   }
 
   .classic {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
+    font-size: inherit;
+    color: inherit;
   }
 }

@@ -44,9 +44,7 @@ describe('NewGamePage', () => {
   it('starts as a classic public game with a suggested name', () => {
     setup();
     expect((nameField() as HTMLInputElement).value).toMatch(/^Ada's /);
-    expect(
-      screen.getByRole('button', { name: 'Public', pressed: true }),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('access-public')).toBeChecked();
     expect(screen.queryByLabelText('Passcode')).not.toBeInTheDocument();
     expect(within(glance()).getByText('Classic rules')).toBeInTheDocument();
     expect(within(glance()).getByText('Public')).toBeInTheDocument();
@@ -65,16 +63,14 @@ describe('NewGamePage', () => {
       [],
     );
     expect(screen.queryByRole('group', { name: 'Country' })).toBeNull();
-    expect(
-      within(glance()).getByText('Picked in the waiting room'),
-    ).toBeVisible();
   });
 
   it('creates the game with the trimmed name and the rules picked', async () => {
     const { props, user } = setup();
     await user.clear(nameField());
     await user.type(nameField(), '  Vienna ');
-    await user.click(screen.getByRole('button', { name: 'Public only' }));
+    await user.click(screen.getByTestId('new-game-category-variants'));
+    await user.click(screen.getByTestId('press-rule-public'));
     expect(within(glance()).getByText('Public press only')).toBeInTheDocument();
     await user.click(createButton());
     expect(props.onCreateGame).toHaveBeenCalledTimes(1);
@@ -97,6 +93,7 @@ describe('NewGamePage', () => {
   it('sets a live pace: three vote lengths, and its retreats and builds', async () => {
     const { props, user } = setup();
     expect(within(glance()).getByText('Long-term')).toBeInTheDocument();
+    await user.click(screen.getByTestId('new-game-category-pace'));
     await user.click(screen.getByTestId('pace-live'));
     expect(within(glance()).getByText('Live')).toBeInTheDocument();
     // Three are picked, so a fourth waits until one is dropped.
@@ -107,7 +104,8 @@ describe('NewGamePage', () => {
       'Pick 3 vote lengths for a live game.',
     );
     await user.click(screen.getByTestId('pace-vote-45'));
-    await user.selectOptions(screen.getByTestId('pace-live-retreats'), '10');
+    await user.click(screen.getByTestId('pace-live-retreats'));
+    await user.click(screen.getByRole('option', { name: '10 min' }));
     await user.click(createButton());
     expect(draftSent(props).pace).toEqual({
       ...defaultPace(),
@@ -132,7 +130,8 @@ describe('NewGamePage', () => {
       screen.queryByRole('button', { name: 'Suggest another name' }),
     ).not.toBeInTheDocument();
     await user.type(nameField(), 'Vienna');
-    await user.click(screen.getByRole('button', { name: 'No press' }));
+    await user.click(screen.getByTestId('new-game-category-variants'));
+    await user.click(screen.getByTestId('press-rule-none'));
     await user.click(createButton());
     expect(createButton()).toHaveTextContent('Sign in to create');
     expect(props.onOpenAuth).toHaveBeenCalledWith(
@@ -140,6 +139,7 @@ describe('NewGamePage', () => {
       'signup',
     );
     expect(props.onCreateGame).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId('new-game-category-basics'));
     expect(nameField()).toHaveValue('Vienna');
     // A sign-in that reloads the page finds the draft again, without any passcode.
     const stored = JSON.parse(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)!);
@@ -152,7 +152,7 @@ describe('NewGamePage', () => {
 
   it('holds a private game back until it has a passcode', async () => {
     const { props, user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Private' }));
+    await user.click(screen.getByTestId('access-private'));
     expect(createButton()).toBeDisabled();
     expect(screen.getByTestId('new-game-problem')).toHaveTextContent(
       'A private game needs a passcode.',
@@ -161,14 +161,12 @@ describe('NewGamePage', () => {
     expect(props.onCreateGame).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText('Passcode'), 'sekret');
     expect(createButton()).toBeEnabled();
-    expect(
-      within(glance()).getByText('Private, with a passcode'),
-    ).toBeVisible();
+    expect(within(glance()).getByText('Private')).toBeVisible();
   });
 
   it('sends a private game with its passcode, with no dialog between it and the waiting room', async () => {
     const { props, user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Private' }));
+    await user.click(screen.getByTestId('access-private'));
     await user.type(screen.getByLabelText('Passcode'), 'sekret');
     await user.click(createButton());
     expect(draftSent(props)).toMatchObject({
@@ -180,12 +178,9 @@ describe('NewGamePage', () => {
 
   it('offers the start rule with the players', async () => {
     const { props, user } = setup();
+    await user.click(screen.getByTestId('new-game-category-players'));
     const players = screen.getByTestId('new-game-players');
-    await user.click(
-      within(players).getByRole('button', {
-        name: 'Once every seat is filled',
-      }),
-    );
+    await user.click(within(players).getByTestId('start-unlock-full'));
     expect(
       within(glance()).getByText('Starts with every seat filled'),
     ).toBeVisible();
@@ -195,16 +190,10 @@ describe('NewGamePage', () => {
 
   it('draws the countries at random, with no start rule to pick', async () => {
     const { props, user } = setup();
+    await user.click(screen.getByTestId('new-game-category-players'));
     const players = screen.getByTestId('new-game-players');
-    await user.click(
-      within(players).getByRole('button', { name: 'Random draw' }),
-    );
-    expect(
-      within(players).queryByRole('button', {
-        name: 'Once every seat is filled',
-      }),
-    ).toBeNull();
-    expect(within(glance()).getByText('Drawn at Start')).toBeVisible();
+    await user.click(within(players).getByTestId('assignment-random'));
+    expect(within(players).queryByTestId('start-unlock-full')).toBeNull();
     expect(within(glance()).getByText('Random draw')).toBeVisible();
     await user.click(createButton());
     expect(draftSent(props).rules.assignment).toBe('random');
@@ -243,6 +232,7 @@ describe('NewGamePage', () => {
 
   it('leaves countries out, and brings one back', async () => {
     const { user, props } = setup();
+    await user.click(screen.getByTestId('new-game-category-players'));
     await user.click(screen.getByTestId('country-in-play-ITALY'));
     await user.click(screen.getByTestId('country-in-play-GERMANY'));
     expect(within(glance()).getByText('5 countries')).toBeInTheDocument();
@@ -262,7 +252,8 @@ describe('NewGamePage', () => {
 
   it('remembers the settings of a created game, but never its name or passcode', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'No press' }));
+    await user.click(screen.getByTestId('new-game-category-variants'));
+    await user.click(screen.getByTestId('press-rule-none'));
     await user.click(createButton());
     expect(JSON.parse(localStorage.getItem(LAST_GAME_SETTINGS_KEY)!)).toEqual({
       mapId: 'europe_1901',

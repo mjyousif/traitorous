@@ -1,10 +1,9 @@
 import {
-  SegmentedControl,
-  type SegmentedOption,
-} from '../../components/ui/SegmentedControl';
+  type RadioChoice,
+  RadioOptionList,
+} from '../../components/settings/SettingsControls';
 import type { GameRules, PressRule } from '../../types/diplomacy';
 import type { GameOptionControlProps, GameOptionDef } from '../types';
-import styles from './OptionControl.module.css';
 
 const LABELS: Record<PressRule, string> = {
   full: 'Full press',
@@ -12,34 +11,32 @@ const LABELS: Record<PressRule, string> = {
   none: 'No press',
 };
 
-/** Each choice's tooltip, and its chip's. */
+/** Each choice's description, tooltip, and chip detail. */
 const DETAILS: Record<PressRule, string> = {
-  full: 'Players talk in the public box and in private threads.',
-  public:
-    'Players talk only in the public box, where everyone reads every message.',
-  none: 'Nobody sends press until the game is over ("gunboat"), when the public box opens.',
+  full: 'Players can message publicly and privately.',
+  public: 'Only the public box is open.',
+  none: 'No press until the game ends.',
 };
 
-const CHOICES: readonly SegmentedOption<PressRule>[] = (
+const CHOICES: readonly RadioChoice<PressRule>[] = (
   ['full', 'public', 'none'] as const
 ).map((value) => ({
   value,
   label: LABELS[value],
-  title: DETAILS[value],
+  description: DETAILS[value],
   testId: `press-rule-${value}`,
 }));
 
 function PressControl({ value, onChange }: GameOptionControlProps<'press'>) {
   return (
-    <div className={styles.control}>
-      <SegmentedControl
-        value={value}
-        options={CHOICES}
-        onChange={onChange}
-        ariaLabel="Press"
-        testId="press-rule"
-      />
-    </div>
+    <RadioOptionList
+      name="game-option-press"
+      value={value}
+      options={CHOICES}
+      onChange={onChange}
+      ariaLabel="Press"
+      testId="press-rule"
+    />
   );
 }
 

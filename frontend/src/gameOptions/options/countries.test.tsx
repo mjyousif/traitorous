@@ -67,10 +67,7 @@ describe('Countries in play', () => {
       />,
     );
     expect(screen.getByTestId('country-in-play-FRANCE')).toBeEnabled();
-    expect(screen.getByTestId('country-in-play-ITALY')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByTestId('country-in-play-ITALY')).toBeChecked();
     fireEvent.click(screen.getByTestId('country-in-play-ITALY'));
     expect(onChange).toHaveBeenLastCalledWith(['ITALY']);
 
@@ -82,10 +79,7 @@ describe('Countries in play', () => {
         context={CONTEXT}
       />,
     );
-    expect(screen.getByTestId('country-in-play-ITALY')).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByTestId('country-in-play-ITALY')).not.toBeChecked();
     // A second country keeps the map's order.
     fireEvent.click(screen.getByTestId('country-in-play-GERMANY'));
     expect(onChange).toHaveBeenLastCalledWith(['GERMANY', 'ITALY']);

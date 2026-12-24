@@ -1,29 +1,28 @@
 import {
-  SegmentedControl,
-  type SegmentedOption,
-} from '../../components/ui/SegmentedControl';
+  type RadioChoice,
+  RadioOptionList,
+} from '../../components/settings/SettingsControls';
 import type { Assignment, GameRules } from '../../types/diplomacy';
 import type { GameOptionControlProps, GameOptionDef } from '../types';
-import styles from './OptionControl.module.css';
 
 const LABELS: Record<Assignment, string> = {
   choose: 'Players choose',
   random: 'Random draw',
 };
 
-/** Each choice's tooltip, and its chip's. */
+/** Each choice's description, tooltip, and chip detail. */
 const DETAILS: Record<Assignment, string> = {
   choose: 'Each player picks a free country when they join.',
   random:
-    'Players sign up to a pool. When you start the game, the countries are drawn at random. Start needs a full pool.',
+    'Players sign up to a pool. Countries are drawn at random when the game starts.',
 };
 
-const CHOICES: readonly SegmentedOption<Assignment>[] = (
+const CHOICES: readonly RadioChoice<Assignment>[] = (
   ['choose', 'random'] as const
 ).map((value) => ({
   value,
   label: LABELS[value],
-  title: DETAILS[value],
+  description: DETAILS[value],
   testId: `assignment-${value}`,
 }));
 
@@ -32,15 +31,14 @@ function AssignmentControl({
   onChange,
 }: GameOptionControlProps<'assignment'>) {
   return (
-    <div className={styles.control}>
-      <SegmentedControl
-        value={value}
-        options={CHOICES}
-        onChange={onChange}
-        ariaLabel="Countries"
-        testId="assignment"
-      />
-    </div>
+    <RadioOptionList
+      name="game-option-assignment"
+      value={value}
+      options={CHOICES}
+      onChange={onChange}
+      ariaLabel="Countries"
+      testId="assignment"
+    />
   );
 }
 

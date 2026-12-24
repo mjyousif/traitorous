@@ -73,7 +73,7 @@
     flex-shrink: 0;
   }
 
-  .actions > button[class] {
+  .actions > button[class]:not([data-icon-only="true"]) {
     min-width: 148px;
     padding: 11px 20px;
     font-size: 0.94rem;
@@ -102,7 +102,9 @@
     flex-wrap: wrap;
   }
 
-  :global([data-layout="compact"]) .actions > button[class] {
+  :global([data-layout="compact"])
+    .actions
+    > button[class]:not([data-icon-only="true"]) {
     flex: 1 1 0;
     min-width: 0;
     min-height: 46px;

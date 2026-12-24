@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import { AlertTriangle, type LucideIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
 import styles from './SettingsCategorySidebar.module.css';
 
@@ -6,6 +6,8 @@ export interface SettingsCategoryItem<T extends string> {
   id: T;
   label: string;
   icon: LucideIcon;
+  /** When true, displays a small amber warning icon on the tab. */
+  hasWarning?: boolean;
 }
 
 export interface SettingsCategorySidebarProps<T extends string> {
@@ -37,7 +39,7 @@ export function SettingsCategorySidebar<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
     >
-      {categories.map(({ id, label, icon: Icon }) => (
+      {categories.map(({ id, label, icon: Icon, hasWarning }) => (
         <Button
           key={id}
           variant="ghost"
@@ -53,6 +55,15 @@ export function SettingsCategorySidebar<T extends string>({
             <Icon size={16} />
           </span>
           <span>{label}</span>
+          {hasWarning && (
+            <span
+              className={styles.categoryWarning}
+              aria-label="Needs attention"
+              data-testid={`${testIdPrefix}-${id}-warning`}
+            >
+              <AlertTriangle size={14} aria-hidden="true" />
+            </span>
+          )}
         </Button>
       ))}
     </div>
