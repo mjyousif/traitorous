@@ -1,8 +1,11 @@
-import { Compass, Eye, Globe, KeyRound } from 'lucide-react';
+import { Globe, KeyRound } from 'lucide-react';
 import type React from 'react';
 import type { AuthUser } from '../../types/diplomacy';
 import type { JoinMode } from '../header/LobbyNavTabs';
-import { SegmentedControl } from '../ui/SegmentedControl';
+import {
+  type SettingsCategoryItem,
+  SettingsCategorySidebar,
+} from '../settings/SettingsCategorySidebar';
 import { GameBrowser, type GameBrowserProps } from './GameBrowser';
 import styles from './JoinGameTab.module.css';
 import {
@@ -10,6 +13,11 @@ import {
   type JoinWithCodeCardProps,
 } from './JoinWithCodeCard';
 import { LobbyPageShell } from './LobbyPageShell';
+
+const JOIN_CATEGORIES: readonly SettingsCategoryItem<JoinMode>[] = [
+  { id: 'public', label: 'Public', icon: Globe },
+  { id: 'private', label: 'Private', icon: KeyRound },
+];
 
 export interface JoinGameTabProps extends JoinWithCodeCardProps {
   user: AuthUser | null;
@@ -19,8 +27,8 @@ export interface JoinGameTabProps extends JoinWithCodeCardProps {
 }
 
 /**
- * Full-page Join view (/join): switches between Public (Multiplayer Lobbies)
- * and Private (Join with Game ID & passcode).
+ * Full-page Join view (`/join`): matches the `/settings` and `/display` layout with
+ * `LobbyPageShell` and the shared `SettingsCategorySidebar` switching between Public and Private.
  */
 export const JoinGameTab: React.FC<JoinGameTabProps> = ({
   user,
@@ -30,85 +38,34 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
   ...cardProps
 }) => {
   return (
-    <LobbyPageShell
-      title="Join Game"
-      subtitle={
-        joinMode === 'public'
-          ? 'Browse open multiplayer lobbies and claim a country, or watch a live match.'
-          : 'Enter a Game ID and passcode shared by your host to claim a nation, or spectate a campaign without taking a seat.'
-      }
-      testId="join-tab-panel"
-      headerActions={
-        <SegmentedControl
-          value={joinMode}
-          onChange={onJoinModeChange}
+    <LobbyPageShell title="Join Game" testId="join-tab-panel">
+      <div className={styles.twoPane}>
+        <SettingsCategorySidebar
+          categories={JOIN_CATEGORIES}
+          activeCategory={joinMode}
+          onSelect={onJoinModeChange}
           ariaLabel="Join game visibility"
-          semantics="tabs"
-          tone="gold"
-          className={styles.modeSwitch}
-          optionClassName={styles.modeOption}
-          testId="join-mode-switch"
-          options={[
-            {
-              value: 'public',
-              label: 'Public',
-              icon: <Globe size={18} aria-hidden="true" />,
-              testId: 'join-mode-public',
-            },
-            {
-              value: 'private',
-              label: 'Private',
-              icon: <KeyRound size={18} aria-hidden="true" />,
-              testId: 'join-mode-private',
-            },
-          ]}
+          tabIdPrefix="join-mode"
+          panelId="join-game-tabpanel"
+          testIdPrefix="join-mode"
         />
-      }
-    >
-      {joinMode === 'public' ? (
-        <GameBrowser {...gameBrowserProps} />
-      ) : (
-        <div className={styles.columns}>
-          <JoinWithCodeCard user={user} {...cardProps} />
 
-          <aside className={styles.guideCard} aria-label="How joining works">
-            <h2 className={styles.guideTitle}>How Joining Works</h2>
-            <ul className={styles.guideList}>
-              <li className={styles.guideItem}>
-                <KeyRound size={16} className={styles.guideIcon} />
-                <div>
-                  <strong>Private &amp; Invite-Only Matches</strong>
-                  <p>
-                    Paste the Game ID (such as <code>mp_3d8f2b</code>) and the
-                    lobby passcode from your host, then pick an open Great
-                    Power.
-                  </p>
-                </div>
-              </li>
-              <li className={styles.guideItem}>
-                <Eye size={16} className={styles.guideIcon} />
-                <div>
-                  <strong>Watch Without a Seat</strong>
-                  <p>
-                    Want to follow the diplomacy and turn history without
-                    commanding a power? Use <em>Watch without a seat</em>.
-                  </p>
-                </div>
-              </li>
-              <li className={styles.guideItem}>
-                <Compass size={16} className={styles.guideIcon} />
-                <div>
-                  <strong>Looking for an Open Table?</strong>
-                  <p>
-                    Switch to <strong>Public</strong> above to browse open
-                    multiplayer lobbies.
-                  </p>
-                </div>
-              </li>
-            </ul>
-          </aside>
+        <div
+          id="join-game-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`join-mode-${joinMode}`}
+          className={styles.panePanel}
+        >
+          {joinMode === 'public' ? (
+            <GameBrowser {...gameBrowserProps} />
+          ) : (
+            <div className={styles.privatePane}>
+              <h2 className={styles.paneTitle}>Join Private Game</h2>
+              <JoinWithCodeCard user={user} variant="page" {...cardProps} />
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </LobbyPageShell>
   );
 };

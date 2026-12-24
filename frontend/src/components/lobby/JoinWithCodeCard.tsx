@@ -23,6 +23,8 @@ export interface JoinWithCodeCardProps {
   handleJoinCodeSubmit: (e: React.FormEvent) => void;
   /** Watches the match without claiming a seat (the nation picked is ignored). */
   handleWatchClick: () => void;
+  /** `page` renders unboxed without the duplicate card header inside `/join`. */
+  variant?: 'card' | 'page';
 }
 
 /** The Join Private Campaign card: a Game ID, a passcode and the country to claim. */
@@ -39,9 +41,77 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
   joinCodeError,
   handleJoinCodeSubmit,
   handleWatchClick,
+  variant = 'card',
 }) => {
   const joining = joinCodeLoading && joinCodeAction !== 'watch';
   const watching = joinCodeLoading && joinCodeAction === 'watch';
+  const form = (
+    <form onSubmit={handleJoinCodeSubmit} className={styles.lobbyCreateForm}>
+      <div className={fieldStyles.field}>
+        <label htmlFor="join-code-id">Game ID</label>
+        <input
+          id="join-code-id"
+          type="text"
+          placeholder="e.g. mp_3d8f2b"
+          value={joinCodeGameId}
+          onChange={(e) => setJoinCodeGameId(e.target.value)}
+          required
+        />
+      </div>
+
+      <div className={fieldStyles.field}>
+        <label htmlFor="join-code-passcode">Lobby Passcode</label>
+        <input
+          id="join-code-passcode"
+          type="text"
+          placeholder="Enter lobby passcode"
+          value={joinCodePasscode}
+          onChange={(e) => setJoinCodePasscode(e.target.value)}
+        />
+      </div>
+
+      <div className={fieldStyles.field}>
+        <label>Nation to Claim</label>
+        <PowerPicker selected={joinCodePower} onSelect={setJoinCodePower} />
+      </div>
+
+      {joinCodeError && (
+        <div className={fieldStyles.errorAlert} data-testid="join-code-error">
+          <AlertTriangle size={14} />
+          <span>{joinCodeError}</span>
+        </div>
+      )}
+
+      <button
+        type="submit"
+        className={styles.lobbyJoinSubmitBtn}
+        disabled={joinCodeLoading || !joinCodeGameId.trim()}
+      >
+        {joining ? <Spinner size={15} /> : <KeyRound size={15} />}
+        <span>
+          {joining
+            ? 'Verifying & Joining...'
+            : user
+              ? `Unlock & Claim ${getPowerMeta(joinCodePower).shortName}`
+              : 'Sign In to Join Campaign'}
+        </span>
+      </button>
+      <Button
+        variant="ghost"
+        data-testid="join-code-watch"
+        disabled={joinCodeLoading || !joinCodeGameId.trim()}
+        onClick={handleWatchClick}
+      >
+        {watching ? <Spinner size={15} /> : <Eye size={15} />}
+        <span>{watching ? 'Opening...' : 'Watch without a seat'}</span>
+      </Button>
+    </form>
+  );
+
+  if (variant === 'page') {
+    return <div data-testid="join-with-code-card">{form}</div>;
+  }
+
   return (
     <Panel as="div" data-variant="join" data-testid="join-with-code-card">
       <div className={styles.lobbyCreateHeader}>
@@ -52,67 +122,7 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
         Have a Game ID and passcode from a host? Enter them below to claim your
         nation and join the war room, or watch the match without a seat.
       </p>
-
-      <form onSubmit={handleJoinCodeSubmit} className={styles.lobbyCreateForm}>
-        <div className={fieldStyles.field}>
-          <label htmlFor="join-code-id">Game ID</label>
-          <input
-            id="join-code-id"
-            type="text"
-            placeholder="e.g. mp_3d8f2b"
-            value={joinCodeGameId}
-            onChange={(e) => setJoinCodeGameId(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className={fieldStyles.field}>
-          <label htmlFor="join-code-passcode">Lobby Passcode</label>
-          <input
-            id="join-code-passcode"
-            type="text"
-            placeholder="Enter lobby passcode"
-            value={joinCodePasscode}
-            onChange={(e) => setJoinCodePasscode(e.target.value)}
-          />
-        </div>
-
-        <div className={fieldStyles.field}>
-          <label>Nation to Claim</label>
-          <PowerPicker selected={joinCodePower} onSelect={setJoinCodePower} />
-        </div>
-
-        {joinCodeError && (
-          <div className={fieldStyles.errorAlert} data-testid="join-code-error">
-            <AlertTriangle size={14} />
-            <span>{joinCodeError}</span>
-          </div>
-        )}
-
-        <button
-          type="submit"
-          className={styles.lobbyJoinSubmitBtn}
-          disabled={joinCodeLoading || !joinCodeGameId.trim()}
-        >
-          {joining ? <Spinner size={15} /> : <KeyRound size={15} />}
-          <span>
-            {joining
-              ? 'Verifying & Joining...'
-              : user
-                ? `Unlock & Claim ${getPowerMeta(joinCodePower).shortName}`
-                : 'Sign In to Join Campaign'}
-          </span>
-        </button>
-        <Button
-          variant="ghost"
-          data-testid="join-code-watch"
-          disabled={joinCodeLoading || !joinCodeGameId.trim()}
-          onClick={handleWatchClick}
-        >
-          {watching ? <Spinner size={15} /> : <Eye size={15} />}
-          <span>{watching ? 'Opening...' : 'Watch without a seat'}</span>
-        </Button>
-      </form>
+      {form}
     </Panel>
   );
 };
