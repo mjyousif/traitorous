@@ -2,18 +2,15 @@
   .card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 20px 24px;
-    border-radius: var(--radius-xl);
-    background: var(--surface-panel);
-    border: 1px solid var(--border-slate);
+    gap: 16px;
   }
 
   .title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.05rem;
-    color: var(--text-ivory);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-parchment);
   }
 
   .row {
@@ -40,14 +37,14 @@
   }
 
   .name {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 600;
-    color: var(--text-soft);
+    color: var(--text-primary);
   }
 
   .description {
-    font-size: 0.82rem;
-    line-height: 1.4;
+    font-size: 0.88rem;
+    line-height: 1.5;
     color: var(--text-muted);
     max-width: 560px;
   }
@@ -55,15 +52,16 @@
   .timezoneField {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-top: 4px;
-    padding-left: 26px;
+    gap: 10px;
+    margin: 4px 0 0 8px;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--surface-active);
   }
 
   .timezoneLabel {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--text-soft);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-ivory);
   }
 
   .timezoneControls {
@@ -73,33 +71,17 @@
     gap: 8px;
   }
 
-  .timezoneSelect {
-    min-width: 220px;
-    max-width: 100%;
-    padding: 6px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-input, var(--surface-panel));
-    color: var(--text-ivory);
-    font-size: 0.85rem;
-  }
-
-  .timezoneSelect:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+  .timezoneSelectWrap {
+    width: min(260px, 100%);
   }
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .card {
-    padding: 16px;
-  }
-
   :global([data-layout="compact"]) .timezoneField {
     padding-left: 0;
   }
 
-  :global([data-layout="compact"]) .timezoneSelect {
+  :global([data-layout="compact"]) .timezoneSelectWrap {
     width: 100%;
   }
 }

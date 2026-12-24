@@ -433,3 +433,65 @@ export async function updateAccountDisplayName(
 
   return { user: updatedUser, error: null };
 }
+
+export async function loadOwnFullName(): Promise<string | null> {
+  try {
+    const res = await authedFetch(apiUrl('/account/name'));
+    if (!res.ok) return null;
+    const body = (await res.json()) as { full_name?: string | null };
+    return body.full_name ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateAccountFullName(
+  user: AuthUser,
+  fullName: string,
+): Promise<{
+  user: AuthUser | null;
+  fullName: string | null;
+  error: string | null;
+}> {
+  const clean = fullName.trim().replace(/\s+/g, ' ');
+  if (clean.length > 80) {
+    return {
+      user: null,
+      fullName: null,
+      error: 'Name must be at most 80 characters.',
+    };
+  }
+  const nextName = clean || null;
+
+  try {
+    const res = await authedFetch(apiUrl('/account/name'), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: nextName }),
+    });
+    if (!res.ok) {
+      return {
+        user: null,
+        fullName: null,
+        error: await readErrorDetail(res, 'Unable to update name.'),
+      };
+    }
+  } catch (err) {
+    if (supabase) {
+      return {
+        user: null,
+        fullName: null,
+        error: err instanceof Error ? err.message : 'Account unavailable.',
+      };
+    }
+  }
+
+  const updatedUser: AuthUser = {
+    ...user,
+    fullName: nextName ?? undefined,
+  };
+  if (!supabase) {
+    setLocalStoredUser(updatedUser);
+  }
+  return { user: updatedUser, fullName: nextName, error: null };
+}

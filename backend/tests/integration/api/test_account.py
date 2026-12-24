@@ -311,6 +311,44 @@ def test_update_account_profile_skips_redundant_game_db_write_for_uuid(clean_pro
         GAME_SUMMARIES.pop(gid, None)
 
 
+def test_account_full_name_requires_auth(clean_profiles):
+    assert client.get("/api/account/name").status_code == 401
+    assert client.put("/api/account/name", json={"full_name": "Klemens"}).status_code == 401
+
+
+def test_account_full_name_save_get_clear_and_validate(clean_profiles, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from security.auth import AuthUser, get_current_user
+    from storage.profiles import PROFILE_META
+
+    uid = "66666666-6666-6666-6666-666666666666"
+    save_mock = AsyncMock(return_value=True)
+    monkeypatch.setattr("storage.supabase.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("storage.supabase.update_profile_full_name", save_mock)
+    app.dependency_overrides[get_current_user] = lambda: AuthUser(user_id=uid)
+    try:
+        too_long = client.put("/api/account/name", json={"full_name": "A" * 81})
+        assert too_long.status_code == 422
+
+        saved = client.put("/api/account/name", json={"full_name": "  Klemens   von Metternich  "})
+        assert saved.status_code == 200
+        assert saved.json() == {"status": "ok", "full_name": "Klemens von Metternich"}
+        save_mock.assert_awaited_with(uid, "Klemens von Metternich")
+
+        fetched = client.get("/api/account/name")
+        assert fetched.status_code == 200
+        assert fetched.json() == {"status": "ok", "full_name": "Klemens von Metternich"}
+
+        cleared = client.put("/api/account/name", json={"full_name": "   "})
+        assert cleared.status_code == 200
+        assert cleared.json() == {"status": "ok", "full_name": None}
+        save_mock.assert_awaited_with(uid, None)
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        PROFILE_META.pop(uid, None)
+
+
 def test_update_portrait_requires_auth(clean_profiles):
     res = client.put("/api/account/portrait", json={"portrait_id": "pershing"})
     assert res.status_code == 401

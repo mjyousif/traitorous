@@ -55,12 +55,79 @@
     color: var(--text-secondary);
   }
 
+  .display-settings-group[data-variant="page"] {
+    margin: 0;
+    gap: 14px;
+  }
+
+  .display-settings-group[data-variant="page"] legend {
+    margin-bottom: 14px;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    color: var(--text-parchment);
+  }
+
+  .display-settings-group[data-variant="page"] .native-control-list {
+    gap: 12px;
+  }
+
+  .display-settings-group[data-variant="page"] .display-option-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .display-settings-group[data-variant="page"] .display-option-description {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .sound-section-block {
+    padding-left: 24px;
+    margin-top: 8px;
+  }
+
   .sound-subgroup {
-    margin: 4px 0 0;
-    padding: 0 0 0 14px;
+    margin: 6px 0 0 8px;
+    padding: 4px 0 4px 16px;
     border: none;
     border-left: 2px solid var(--surface-active);
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sound-subgroup-heading {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .display-settings-group[data-variant="page"] .sound-subgroup-heading {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-ivory);
+    margin-bottom: 4px;
+  }
+
+  .display-settings-group[data-variant="page"]
+    .sound-subgroup
+    .display-option-name {
+    font-size: 0.84rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .sound-event-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
   }
 
   .sound-subgroup:disabled {
@@ -113,8 +180,9 @@
   }
 
   .display-option input:checked + .display-option-card {
-    border-color: var(--gold-warm);
-    background: var(--legacy-bg-2f2c24);
+    border-color: var(--gold-primary);
+    box-shadow: 0 0 0 1px var(--gold-primary);
+    background: var(--surface-raised);
   }
 
   .display-option input:focus-visible + .display-option-card {
@@ -182,6 +250,80 @@
     gap: 20px;
   }
 
+  .category-pane[data-variant="page"] {
+    gap: 28px;
+  }
+
+  .category-pane[data-variant="page"] .display-settings-group {
+    gap: 10px;
+  }
+
+  .category-pane[data-variant="page"] .display-settings-group legend {
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    color: var(--text-ivory);
+    padding: 0;
+    margin-bottom: 10px;
+  }
+
+  .category-pane[data-variant="page"] .page-subgroup {
+    margin: 4px 0 0 8px;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--surface-active);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .category-pane[data-variant="page"] .native-control-list {
+    gap: 12px;
+  }
+
+  .category-pane[data-variant="page"] .display-option-name {
+    font-size: 0.84rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .category-pane[data-variant="page"] .display-option-description {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .category-pane[data-variant="page"] .nested-options {
+    margin: 8px 0 0 8px;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--surface-active);
+    gap: 11px;
+  }
+
+  .category-pane[data-variant="page"] .nested-options .display-option-name {
+    font-size: 0.84rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+
+  .category-pane[data-variant="page"] .zoom-dropdown-wrap {
+    max-width: 190px;
+    margin: -4px 0 0;
+    padding: 0 0 0 24px;
+    border-left: none;
+  }
+
+  .category-pane[data-variant="page"] .nested-options-label {
+    font-size: 0.84rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .category-pane[data-variant="page"] .nested-options .nested-options-label {
+    margin-top: 0;
+  }
+
   .category-pane .display-settings-group {
     margin-bottom: 0;
   }
@@ -196,7 +338,7 @@
   }
 
   .zoom-dropdown-wrap {
-    max-width: 240px;
+    max-width: 190px;
     margin-top: 6px;
     padding-left: 24px;
   }
@@ -240,6 +382,41 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+
+  /* Theme tiles always carry their own theme's surface, border, text color, and font. */
+  .display-option-card[data-theme-tile="true"] {
+    background: var(--surface-card);
+    border-color: var(--border-slate);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+  }
+
+  .display-option-card[data-theme="aero"][data-theme-tile="true"] {
+    background: color-mix(in srgb, var(--surface-card) 82%, #7c9cc4);
+  }
+
+  .display-option:hover .display-option-card[data-theme-tile="true"] {
+    border-color: var(--gold-primary);
+  }
+
+  .display-option input:checked + .display-option-card[data-theme-tile="true"] {
+    background: var(--surface-card);
+    border-color: var(--gold-primary);
+    box-shadow: 0 0 0 1px var(--gold-primary);
+  }
+
+  .display-option
+    input:checked
+    + .display-option-card[data-theme="aero"][data-theme-tile="true"] {
+    background: color-mix(in srgb, var(--surface-card) 82%, #7c9cc4);
+  }
+
+  .theme-tile-name {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
   }
 
   /* An army and a fleet side by side, big enough to tell the marks apart (#521). */
@@ -290,15 +467,6 @@
     flex: none;
     accent-color: var(--gold-warm);
     cursor: pointer;
-  }
-
-  /* A theme option's sample buttons, drawn inside that theme's own data-theme scope. */
-  .theme-preview {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 7px;
-    pointer-events: none;
   }
 }
 

@@ -1,6 +1,6 @@
 import type { Point } from '../../types/mapPack';
 import { cx } from '../../utils/cx';
-import type { TerritoryNames } from '../../utils/displayPrefs';
+import type { TerritoryNames, Theme } from '../../utils/displayPrefs';
 import type { BoardPieceStyle, BoardUnitMark } from '../../utils/themePieces';
 import {
   getPieceStyleSpec,
@@ -11,18 +11,59 @@ import {
 } from '../MapPiece';
 import styles from './PiecePreviewCard.module.css';
 
-/** Two sample powers, coloured like Italy and Austria on the standard map. */
-const GREEN = { color: '#2f6e49', fill: '#6fae84' };
-const RED = { color: '#a8382c', fill: '#cf6a5e' };
-const LAND = '#f4d7b5';
-const SEA = '#9ec5d6';
-const BORDER = '#6b5a44';
-const FILL_OPACITY = 0.48;
-const LAND_LABEL = { fill: '#2b2118', stroke: 'rgba(255, 248, 235, 0.85)' };
-const SEA_LABEL = { fill: '#1f4a5c', stroke: 'rgba(222, 238, 245, 0.85)' };
+interface PreviewPalette {
+  land: string;
+  sea: string;
+  border: string;
+  fillOpacity: number;
+  green: { color: string; fill: string };
+  red: { color: string; fill: string };
+  landLabel: { fill: string; stroke: string };
+  seaLabel: { fill: string; stroke: string };
+  fontFamily?: string;
+  uppercase?: boolean;
+}
+
+/** Sample palettes matching `maps/europe_1901/manifest.json` skins (`classic`, `lamplit`, `pearl`). */
+const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
+  slate: {
+    land: '#f4d7b5',
+    sea: '#9ec5d6',
+    border: '#6b5a44',
+    fillOpacity: 0.48,
+    green: { color: '#2f6e49', fill: '#6fae84' },
+    red: { color: '#a8382c', fill: '#cf6a5e' },
+    landLabel: { fill: '#2b2118', stroke: 'rgba(255, 248, 235, 0.85)' },
+    seaLabel: { fill: '#1f4a5c', stroke: 'rgba(222, 238, 245, 0.85)' },
+  },
+  '1901': {
+    land: '#3a2a1c',
+    sea: '#1b1611',
+    border: '#6e5a3e',
+    fillOpacity: 0.36,
+    green: { color: '#2f6e49', fill: '#6fae84' },
+    red: { color: '#a8382c', fill: '#cf6a5e' },
+    landLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.75)' },
+    seaLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.65)' },
+    fontFamily: "'EB Garamond', Georgia, serif",
+    uppercase: true,
+  },
+  aero: {
+    land: '#eef2fb',
+    sea: '#0c3b8f',
+    border: '#6a82b5',
+    fillOpacity: 0.65,
+    green: { color: '#138a45', fill: '#1fd46a' },
+    red: { color: '#b51e34', fill: '#ff2f4b' },
+    landLabel: { fill: '#13234d', stroke: 'rgba(255, 255, 255, 0.92)' },
+    seaLabel: { fill: '#d8ecff', stroke: 'rgba(12, 59, 143, 0.75)' },
+  },
+};
 
 const WIDTH = 220;
 const HEIGHT = 120;
+
+type SampleOwnerKey = 'green' | 'red';
 
 interface SampleProvince {
   code: string;
@@ -32,9 +73,9 @@ interface SampleProvince {
   unit: Point;
   star?: Point;
   label: Point;
-  owner?: typeof GREEN;
+  owner?: SampleOwnerKey;
   shape?: string;
-  piece?: { type: PieceUnitType; power: typeof GREEN };
+  piece?: { type: PieceUnitType; power: SampleOwnerKey };
 }
 
 /** A small stretch of board: an army on its home centre, a neighbour's empty centre, a fleet at sea. */
@@ -43,17 +84,17 @@ const SAMPLE: SampleProvince[] = [
     code: 'VEN',
     name: 'Venice',
     shape: 'M0 0H112L120 30L108 62L84 82L44 92L0 96Z',
-    owner: GREEN,
+    owner: 'green',
     label: { x: 42, y: 18 },
     unit: { x: 62, y: 66 },
     star: { x: 94, y: 44 },
-    piece: { type: 'A', power: GREEN },
+    piece: { type: 'A', power: 'green' },
   },
   {
     code: 'TRI',
     name: 'Trieste',
     shape: 'M112 0H220V54L186 62L150 52L120 30Z',
-    owner: RED,
+    owner: 'red',
     label: { x: 176, y: 18 },
     unit: { x: 156, y: 32 },
     star: { x: 190, y: 40 },
@@ -64,27 +105,34 @@ const SAMPLE: SampleProvince[] = [
     sea: true,
     label: { x: 100, y: 112 },
     unit: { x: 168, y: 92 },
-    piece: { type: 'F', power: RED },
+    piece: { type: 'F', power: 'red' },
   },
 ];
 
 function SampleLabel({
   province,
   names,
+  palette,
 }: {
   province: SampleProvince;
   names: TerritoryNames;
+  palette: PreviewPalette;
 }) {
+  const raw = names === 'abbreviated' ? province.code : province.name;
+  const text = palette.uppercase ? raw.toUpperCase() : raw;
   return (
     <text
       x={province.label.x}
       y={province.label.y}
       className={styles.label}
       data-sea={province.sea ? 'true' : undefined}
-      {...(province.sea ? SEA_LABEL : LAND_LABEL)}
+      {...(province.sea ? palette.seaLabel : palette.landLabel)}
+      style={
+        palette.fontFamily ? { fontFamily: palette.fontFamily } : undefined
+      }
       textAnchor="middle"
     >
-      {names === 'abbreviated' ? province.code : province.name}
+      {text}
     </text>
   );
 }
@@ -94,11 +142,13 @@ function SamplePiece({
   style,
   mark,
   scale,
+  palette,
 }: {
   province: SampleProvince;
   style: BoardPieceStyle;
   mark: BoardUnitMark;
   scale: number;
+  palette: PreviewPalette;
 }) {
   const piece = province.piece;
   if (!piece) return null;
@@ -112,7 +162,7 @@ function SamplePiece({
         style={style}
         mark={mark}
         unitType={piece.type}
-        color={piece.power.color}
+        color={palette[piece.power].color}
       />
     </g>
   );
@@ -130,6 +180,7 @@ export function PiecePreviewCard({
   className,
   label,
   scale = 1,
+  theme = 'slate',
 }: {
   style: BoardPieceStyle;
   mark: BoardUnitMark;
@@ -140,8 +191,11 @@ export function PiecePreviewCard({
   label?: string;
   /** The player's unit size, so the preview shows pieces as big as the map will. */
   scale?: number;
+  /** The UI theme whose matching map skin palette should color the preview. */
+  theme?: Theme;
 }) {
   const spec = getPieceStyleSpec(style);
+  const palette = PREVIEW_PALETTES[theme];
   return (
     <figure
       className={cx(styles.card, className)}
@@ -156,18 +210,19 @@ export function PiecePreviewCard({
         }
         data-piece-style={style}
         data-unit-mark={mark}
+        data-preview-theme={theme}
       >
-        <rect width={WIDTH} height={HEIGHT} fill={SEA} />
+        <rect width={WIDTH} height={HEIGHT} fill={palette.sea} />
         {SAMPLE.map(
           (p) =>
             p.shape && (
               <g key={p.code}>
-                <path d={p.shape} fill={LAND} />
+                <path d={p.shape} fill={palette.land} />
                 <path
                   d={p.shape}
-                  fill={p.owner?.fill ?? LAND}
-                  fillOpacity={FILL_OPACITY}
-                  stroke={BORDER}
+                  fill={p.owner ? palette[p.owner].fill : palette.land}
+                  fillOpacity={palette.fillOpacity}
+                  stroke={palette.border}
                   strokeWidth="1.2"
                   strokeLinejoin="round"
                 />
@@ -175,14 +230,19 @@ export function PiecePreviewCard({
             ),
         )}
         {SAMPLE.map((p) => (
-          <SampleLabel key={p.code} province={p} names={names} />
+          <SampleLabel
+            key={p.code}
+            province={p}
+            names={names}
+            palette={palette}
+          />
         ))}
         {SAMPLE.map((p) => {
           if (!p.star) return null;
           return (
             <g key={p.code} transform={`translate(${p.star.x}, ${p.star.y})`}>
               <SupplyStar
-                ownerColor={p.owner?.color}
+                ownerColor={p.owner ? palette[p.owner].color : undefined}
                 scale={spec.baseSize * scale}
               />
             </g>
@@ -195,6 +255,7 @@ export function PiecePreviewCard({
             style={style}
             mark={mark}
             scale={scale}
+            palette={palette}
           />
         ))}
       </svg>

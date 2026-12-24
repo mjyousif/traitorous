@@ -1,4 +1,4 @@
-import { Fingerprint, KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -130,7 +130,7 @@ export const PasskeysSection: React.FC = () => {
       data-testid="account-passkeys"
     >
       <h3 id="account-passkeys-title" className={styles.passkeysTitle}>
-        <Fingerprint size={14} /> Passkeys
+        Passkeys
       </h3>
       <p className={styles.passkeysHint}>
         Sign in with your fingerprint, face or device PIN instead of a password.
@@ -234,23 +234,25 @@ export const PasskeysSection: React.FC = () => {
         </p>
       )}
 
-      <Button
-        onClick={handleAdd}
-        disabled={busy || loading}
-        fullWidth
-        data-testid="account-passkey-add"
-      >
-        {busyAction?.kind === 'add' ? (
-          <Spinner size={14} />
-        ) : (
-          <Plus size={14} />
-        )}
-        <span>
-          {busyAction?.kind === 'add'
-            ? 'Waiting for your device…'
-            : 'Add a passkey'}
-        </span>
-      </Button>
+      <div>
+        <Button
+          variant="secondary"
+          onClick={handleAdd}
+          disabled={busy || loading}
+          data-testid="account-passkey-add"
+        >
+          {busyAction?.kind === 'add' ? (
+            <Spinner size={15} />
+          ) : (
+            <Plus size={15} />
+          )}
+          <span>
+            {busyAction?.kind === 'add'
+              ? 'Waiting for your device…'
+              : 'Add a passkey'}
+          </span>
+        </Button>
+      </div>
 
       {confirmModal}
     </section>

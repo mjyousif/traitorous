@@ -12,6 +12,7 @@ export type GameRoute =
   | { kind: 'game'; gameId: string }
   | { kind: 'profile'; username: string | null }
   | { kind: 'settings' }
+  | { kind: 'display' }
   | { kind: 'notifications' }
   | { kind: 'stats' }
   | { kind: 'privacy' }
@@ -24,6 +25,7 @@ const GAME_PATH = /^\/game\/([A-Za-z0-9_]+)\/?$/;
 const SELF_PROFILE_PATH = /^\/profile\/?$/;
 const USER_PROFILE_PATH = /^\/users\/([^/]+)\/?$/;
 const SETTINGS_PATH = /^\/settings\/?$/;
+const DISPLAY_PATH = /^\/display\/?$/;
 const NOTIFICATIONS_PATH = /^\/notifications\/?$/;
 const STATS_PATH = /^\/stats\/?$/;
 const PRIVACY_PATH = /^\/privacy\/?$/;
@@ -57,6 +59,9 @@ export function parseGameRoute(loc: {
   }
   if (SETTINGS_PATH.test(loc.pathname)) {
     return { kind: 'settings' };
+  }
+  if (DISPLAY_PATH.test(loc.pathname)) {
+    return { kind: 'display' };
   }
   if (NOTIFICATIONS_PATH.test(loc.pathname)) {
     return { kind: 'notifications' };
@@ -115,6 +120,7 @@ export function initialViewMode(): ViewMode {
   const kind = currentGameRoute().kind;
   if (kind === 'profile') return 'profile';
   if (kind === 'settings') return 'settings';
+  if (kind === 'display') return 'display';
   if (kind === 'notifications') return 'notifications';
   if (kind === 'stats') return 'stats';
   if (kind === 'privacy') return 'privacy';
@@ -185,6 +191,9 @@ export function urlFor(
   }
   if (viewMode === 'settings') {
     return '/settings';
+  }
+  if (viewMode === 'display') {
+    return '/display';
   }
   if (viewMode === 'notifications') {
     return '/notifications';

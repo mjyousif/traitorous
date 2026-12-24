@@ -53,7 +53,9 @@ describe('EmailNotificationsSection', () => {
     const toggle = screen.getByTestId('email-on-adjudication-toggle');
     expect(toggle).toBeChecked();
     expect(screen.queryByTestId('email-delivery-off')).not.toBeInTheDocument();
-    expect(screen.getByTestId('email-timezone-select')).toHaveValue('UTC');
+    expect(screen.getByTestId('email-timezone-select')).toHaveTextContent(
+      'UTC (default)',
+    );
     expect(screen.getByTestId('email-timezone-select')).not.toBeDisabled();
 
     await userEvent.click(toggle);
@@ -86,22 +88,30 @@ describe('EmailNotificationsSection', () => {
     render(<EmailNotificationsSection userId="u1" />);
 
     const select = await screen.findByTestId('email-timezone-select');
-    await userEvent.selectOptions(select, 'America/Los_Angeles');
+    await userEvent.click(select);
+    await userEvent.click(
+      screen.getByRole('option', { name: 'America/Los_Angeles' }),
+    );
 
     expect(saveTz).toHaveBeenCalledWith('America/Los_Angeles');
-    await waitFor(() => expect(select).toHaveValue('America/Los_Angeles'));
+    await waitFor(() =>
+      expect(select).toHaveTextContent('America/Los_Angeles'),
+    );
 
     saveTz.mockResolvedValueOnce({
       settings: null,
       error: 'Could not save your notification settings.',
     });
-    await userEvent.selectOptions(select, 'UTC');
+    await userEvent.click(select);
+    await userEvent.click(
+      screen.getByRole('option', { name: 'UTC (default)' }),
+    );
 
     expect(saveTz).toHaveBeenLastCalledWith(null);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not save your notification settings.',
     );
-    expect(select).toHaveValue('America/Los_Angeles');
+    expect(select).toHaveTextContent('America/Los_Angeles');
   });
 
   it('puts the switch back and says why when saving fails', async () => {

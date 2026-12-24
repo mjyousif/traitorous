@@ -1,10 +1,4 @@
-import {
-  Bell,
-  LayoutGrid,
-  Map as MapIcon,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import { cx } from '../../utils/cx';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
@@ -12,6 +6,7 @@ import { Modal, ModalCloseButton, ModalFooter } from '../modal/Modal';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
 import {
+  DISPLAY_SETTINGS_CATEGORIES,
   type DisplaySettingsCategory,
   DisplaySettingsOptions,
 } from './DisplaySettingsMenu';
@@ -20,16 +15,6 @@ import styles from './DisplaySettingsModal.module.css';
 /** Display settings are kept in this browser only (#724). */
 const SAVED_MESSAGE =
   'Saved in this browser. Other devices keep their own settings.';
-
-const CATEGORIES: Array<{
-  id: DisplaySettingsCategory;
-  label: string;
-  icon: typeof LayoutGrid;
-}> = [
-  { id: 'interface', label: 'Interface', icon: LayoutGrid },
-  { id: 'board', label: 'Board Appearance', icon: MapIcon },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-];
 
 export interface DisplaySettingsModalProps {
   isOpen: boolean;
@@ -42,7 +27,7 @@ export interface DisplaySettingsModalProps {
 
 /**
  * Two-pane modal window for personal display preferences: category list on the
- * left ("Interface", "Board Appearance" and "Notifications") and live-applied settings on the right.
+ * left ("Interface" and "Board Appearance") and live-applied settings on the right.
  */
 export function DisplaySettingsModal({
   isOpen,
@@ -94,7 +79,7 @@ export function DisplaySettingsModal({
           role="tablist"
           aria-label="Display settings categories"
         >
-          {CATEGORIES.map(({ id, label, icon: Icon }) => (
+          {DISPLAY_SETTINGS_CATEGORIES.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"

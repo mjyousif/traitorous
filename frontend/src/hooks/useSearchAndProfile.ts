@@ -95,6 +95,24 @@ export function useSearchAndProfile({
     return true;
   };
 
+  const [displayReturnView, setDisplayReturnView] = useState<
+    'sandbox' | 'multiplayer' | null
+  >(null);
+
+  const openDisplay = async (): Promise<boolean> => {
+    if (!(await confirmIfDirty('open display settings'))) return false;
+    closeAdminTools();
+    setDisplayReturnView(isBoardView(viewMode) ? viewMode : null);
+    setViewMode('display');
+    return true;
+  };
+
+  const returnFromDisplay = () => {
+    if (!displayReturnView) return;
+    setViewMode(displayReturnView);
+    setDisplayReturnView(null);
+  };
+
   const openNotifications = async (): Promise<boolean> => {
     if (!(await confirmIfDirty('open your notifications'))) return false;
     closeAdminTools();
@@ -199,6 +217,9 @@ export function useSearchAndProfile({
     newGameMapId,
     openProfile,
     openSettings,
+    openDisplay,
+    displayReturnView,
+    returnFromDisplay,
     openNotifications,
     openStats,
     openPrivacy,
@@ -208,6 +229,7 @@ export function useSearchAndProfile({
     routeOpeners: {
       openProfile,
       openSettings,
+      openDisplay,
       openNotifications,
       openStats,
       openPrivacy,

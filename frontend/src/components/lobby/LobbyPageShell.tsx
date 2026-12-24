@@ -4,7 +4,7 @@ import styles from './LobbyPageShell.module.css';
 
 export interface LobbyPageShellProps {
   title: string;
-  subtitle: React.ReactNode;
+  subtitle?: React.ReactNode;
   headerActions?: React.ReactNode;
   fillHeight?: boolean;
   testId?: string;
@@ -37,7 +37,7 @@ export const LobbyPageShell: React.FC<LobbyPageShellProps> = ({
         <h1 className={styles.title} data-testid={titleTestId}>
           {title}
         </h1>
-        <p className={styles.lead}>{subtitle}</p>
+        {subtitle && <p className={styles.lead}>{subtitle}</p>}
       </div>
       {headerActions && <div className={styles.actions}>{headerActions}</div>}
     </header>

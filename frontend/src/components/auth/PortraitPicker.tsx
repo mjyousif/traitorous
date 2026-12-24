@@ -20,12 +20,15 @@ interface PortraitPickerProps {
   onChanged: (message: string, avatarUrl: string | null) => void;
   /** Hide the gallery behind a "Change portrait" toggle (closed by default). */
   collapsible?: boolean;
+  /** Hide the section heading when rendered inside a modal that already has a title. */
+  hideTitle?: boolean;
 }
 
 export const PortraitPicker: React.FC<PortraitPickerProps> = ({
   selectedId: controlledId,
   onChanged,
   collapsible = false,
+  hideTitle = false,
 }) => {
   const [expanded, setExpanded] = useState(!collapsible);
   const isControlled = controlledId !== undefined;
@@ -80,7 +83,7 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
     >
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title}>Profile Portrait</h2>
+          {!hideTitle && <h2 className={styles.title}>Profile Portrait</h2>}
           <p className={styles.subtitle}>
             Choose a public-domain WWI leader or commander shown on your profile
             and in search.

@@ -32,6 +32,11 @@ const AccountSettingsPage = lazy(() =>
     default: m.AccountSettingsPage,
   })),
 );
+const DisplaySettingsPage = lazy(() =>
+  import('./header/DisplaySettingsPage').then((m) => ({
+    default: m.DisplaySettingsPage,
+  })),
+);
 
 const GameWorkspace = lazy(() =>
   import('./GameWorkspace').then((m) => ({
@@ -104,6 +109,8 @@ export interface AppContentProps {
   activePower: Power;
   lockedPower: Power | null;
   displayPrefs: DisplayPrefs;
+  aeroThemeEnabled?: boolean;
+  onChangeDisplayPrefs?: (change: Partial<DisplayPrefs>) => void;
   /** The map's options and their saver, for the map and the panel beside its zoom controls. */
   mapOptions: MapOptions;
   onToggleUiSpacing: () => void;
@@ -160,6 +167,8 @@ export function AppContent({
   activePower,
   lockedPower,
   displayPrefs,
+  aeroThemeEnabled = false,
+  onChangeDisplayPrefs,
   mapOptions,
   onToggleUiSpacing,
   selectedUnitId,
@@ -317,11 +326,36 @@ export function AppContent({
       </Suspense>
     );
   }
+  if (viewMode === 'display') {
+    const returnView = searchProfile.displayReturnView as
+      | 'sandbox'
+      | 'multiplayer'
+      | null;
+    const returnLabel =
+      returnView === 'sandbox'
+        ? 'Return to Sandbox'
+        : returnView === 'multiplayer'
+          ? 'Return to Game'
+          : undefined;
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <DisplaySettingsPage
+          prefs={displayPrefs}
+          aeroThemeEnabled={aeroThemeEnabled}
+          onChange={(change) => onChangeDisplayPrefs?.(change)}
+          returnLabel={returnLabel}
+          onReturn={returnView ? searchProfile.returnFromDisplay : undefined}
+        />
+      </Suspense>
+    );
+  }
   if (viewMode === 'settings') {
     return (
       <Suspense fallback={<LoadingScreen />}>
         <AccountSettingsPage
           user={authUser}
+          displayPrefs={displayPrefs}
+          onChangeDisplayPrefs={onChangeDisplayPrefs}
           onBackToLobby={exits.handleBackToLobby}
           onOpenProfile={() => void searchProfile.openProfile(null)}
           onOpenAuth={(reason) => openAuthPrompt(reason, 'signin')}

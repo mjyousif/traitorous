@@ -35,6 +35,8 @@ export type StandingsSectionProps = Pick<
 > & {
   /** Phone drawer only: clicking a country envelope ensures it is selected and opens Press. */
   onPressPick?: () => void;
+  /** Omit the `CollapsibleSection` wrapper and header (used by Display Settings preview). */
+  bare?: boolean;
 };
 
 export const StandingsSection: React.FC<StandingsSectionProps> = ({
@@ -53,6 +55,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   pressPower,
   standingsSort = 'score',
   onPressPick,
+  bare = false,
 }) => {
   const { displayedPowers } = useStandingsSort(ownership, units, standingsSort);
 
@@ -73,131 +76,135 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
     return counts;
   }, [pressOn, pressPower, press.messages, press.lastRead]);
 
-  return (
-    <CollapsibleSection title="Diplomatic Standing" collapsible={false}>
-      <div className={styles.powersStandingList}>
-        {displayedPowers.map(
-          ({ power: pwr, rank, scCount: scs, unitCount: un }) => {
-            const meta = getPowerMeta(pwr);
-            const isSelected = pwr === activePower;
-            const isFinal = finalizedPowers.includes(pwr);
-            const isReady = readyPowers.includes(pwr);
-            const isSurr = surrenderedPowers.includes(pwr);
-            const canSeePowerIssues =
-              isSelected || sandboxMode || adminOverrideActive;
-            const pwrIssues = canSeePowerIssues
-              ? issues.filter((i) => i.power === pwr && i.severity !== 'info')
-              : [];
-            const occupant = participants?.[pwr];
-            const playerName =
-              occupant?.display_name ||
-              (isMultiplayer && !occupant ? 'Open' : undefined);
+  const list = (
+    <div className={styles.powersStandingList}>
+      {displayedPowers.map(
+        ({ power: pwr, rank, scCount: scs, unitCount: un }) => {
+          const meta = getPowerMeta(pwr);
+          const isSelected = pwr === activePower;
+          const isFinal = finalizedPowers.includes(pwr);
+          const isReady = readyPowers.includes(pwr);
+          const isSurr = surrenderedPowers.includes(pwr);
+          const canSeePowerIssues =
+            isSelected || sandboxMode || adminOverrideActive;
+          const pwrIssues = canSeePowerIssues
+            ? issues.filter((i) => i.power === pwr && i.severity !== 'info')
+            : [];
+          const occupant = participants?.[pwr];
+          const playerName =
+            occupant?.display_name ||
+            (isMultiplayer && !occupant ? 'Open' : undefined);
 
-            return (
-              <div
-                key={pwr}
-                data-testid="power-standing-card"
-                data-power={pwr}
-                data-selected={isSelected ? 'true' : undefined}
-                className={styles.powerStandingCard}
-                title={
-                  viewingHistory || !isMultiplayer
-                    ? `${meta.name}${playerName ? ` (${playerName})` : ''}`
-                    : `${meta.name}${playerName ? ` (${playerName})` : ''}: ${isFinal ? 'Orders Finalized' : 'Drafting'}`
-                }
-                style={{
-                  borderLeftColor: meta.color,
-                  background: isSelected ? meta.lightBg : undefined,
-                }}
-              >
-                <div className={styles.powerCardLeft}>
-                  {rank !== null && (
-                    <span
-                      className={styles.powerCardRank}
-                      data-testid="power-rank"
-                      title={`Rank ${rank}`}
-                    >
-                      {rank}
-                    </span>
-                  )}
-                  <span className={styles.powerCardCrest}>
-                    <PowerFlag power={pwr} width={20} height={14} />
+          return (
+            <div
+              key={pwr}
+              data-testid="power-standing-card"
+              data-power={pwr}
+              data-selected={isSelected ? 'true' : undefined}
+              className={styles.powerStandingCard}
+              title={
+                viewingHistory || !isMultiplayer
+                  ? `${meta.name}${playerName ? ` (${playerName})` : ''}`
+                  : `${meta.name}${playerName ? ` (${playerName})` : ''}: ${isFinal ? 'Orders Finalized' : 'Drafting'}`
+              }
+              style={{
+                borderLeftColor: meta.color,
+                background: isSelected ? meta.lightBg : undefined,
+              }}
+            >
+              <div className={styles.powerCardLeft}>
+                {rank !== null && (
+                  <span
+                    className={styles.powerCardRank}
+                    data-testid="power-rank"
+                    title={`Rank ${rank}`}
+                  >
+                    {rank}
                   </span>
-                  <div className={styles.powerCardInfo}>
-                    <div className={styles.powerCardName}>
-                      <strong>{meta.shortName}</strong>
-                      {playerName && (
-                        <span
-                          className={styles.powerCardPlayer}
-                          title={`Player: ${playerName}`}
-                        >
-                          ({playerName})
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className={styles.powerCardMetrics}
-                      data-testid="power-card-metrics"
-                    >
-                      <span>{scs} SC</span>
-                      <span className={styles.metricDot}>•</span>
-                      <span>{un} Units</span>
-                    </div>
+                )}
+                <span className={styles.powerCardCrest}>
+                  <PowerFlag power={pwr} width={20} height={14} />
+                </span>
+                <div className={styles.powerCardInfo}>
+                  <div className={styles.powerCardName}>
+                    <strong>{meta.shortName}</strong>
+                    {playerName && (
+                      <span
+                        className={styles.powerCardPlayer}
+                        title={`Player: ${playerName}`}
+                      >
+                        ({playerName})
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={styles.powerCardMetrics}
+                    data-testid="power-card-metrics"
+                  >
+                    <span>{scs} SC</span>
+                    <span className={styles.metricDot}>•</span>
+                    <span>{un} Units</span>
                   </div>
                 </div>
-
-                <div className={styles.powerCardStatus}>
-                  {isSurr ? (
-                    <span
-                      className={styles.miniStatusTag}
-                      data-status="surrendered"
-                      title="Civil Disorder"
-                    >
-                      <Flag size={10} /> CD
-                    </span>
-                  ) : isFinal || isReady ? (
-                    <span
-                      className={styles.miniStatusTag}
-                      data-status={isFinal ? 'finalized' : 'ready'}
-                      data-testid={
-                        isReady ? 'standings-ready-check' : undefined
-                      }
-                      title={
-                        isFinal && isReady
-                          ? 'Finalized & Ready'
-                          : isReady
-                            ? 'Ready to resume'
-                            : 'Finalized'
-                      }
-                    >
-                      <CheckCircle2 size={11} />
-                    </span>
-                  ) : pwrIssues.length > 0 ? (
-                    <span
-                      className={styles.miniStatusTag}
-                      data-status="warning"
-                      title={`${pwrIssues.length} order ${pwrIssues.length === 1 ? 'problem' : 'problems'}`}
-                    >
-                      {pwrIssues.length}
-                      <AlertTriangle size={10} />
-                    </span>
-                  ) : null}
-                  {pressOn && pressPower && pwr !== pressPower && (
-                    <PressPickButton
-                      power={pwr}
-                      name={meta.shortName}
-                      picked={press.recipients.includes(pwr)}
-                      vacant={participants !== undefined && !occupant}
-                      unread={unreadByThread[threadKey([pressPower, pwr])] ?? 0}
-                      onPressPick={onPressPick}
-                    />
-                  )}
-                </div>
               </div>
-            );
-          },
-        )}
-      </div>
+
+              <div className={styles.powerCardStatus}>
+                {isSurr ? (
+                  <span
+                    className={styles.miniStatusTag}
+                    data-status="surrendered"
+                    title="Civil Disorder"
+                  >
+                    <Flag size={10} /> CD
+                  </span>
+                ) : isFinal || isReady ? (
+                  <span
+                    className={styles.miniStatusTag}
+                    data-status={isFinal ? 'finalized' : 'ready'}
+                    data-testid={isReady ? 'standings-ready-check' : undefined}
+                    title={
+                      isFinal && isReady
+                        ? 'Finalized & Ready'
+                        : isReady
+                          ? 'Ready to resume'
+                          : 'Finalized'
+                    }
+                  >
+                    <CheckCircle2 size={11} />
+                  </span>
+                ) : pwrIssues.length > 0 ? (
+                  <span
+                    className={styles.miniStatusTag}
+                    data-status="warning"
+                    title={`${pwrIssues.length} order ${pwrIssues.length === 1 ? 'problem' : 'problems'}`}
+                  >
+                    {pwrIssues.length}
+                    <AlertTriangle size={10} />
+                  </span>
+                ) : null}
+                {pressOn && pressPower && pwr !== pressPower && (
+                  <PressPickButton
+                    power={pwr}
+                    name={meta.shortName}
+                    picked={press.recipients.includes(pwr)}
+                    vacant={participants !== undefined && !occupant}
+                    unread={unreadByThread[threadKey([pressPower, pwr])] ?? 0}
+                    onPressPick={onPressPick}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        },
+      )}
+    </div>
+  );
+
+  if (bare) return list;
+
+  return (
+    <CollapsibleSection title="Diplomatic Standing" collapsible={false}>
+      {list}
     </CollapsibleSection>
   );
 };

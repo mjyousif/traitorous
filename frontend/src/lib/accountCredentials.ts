@@ -65,6 +65,8 @@ export async function requestPasswordReset(
 export async function updateAccountPassword(
   newPassword: string,
   confirmPassword: string,
+  currentPassword?: string,
+  currentEmail?: string | null,
 ): Promise<{ error: string | null }> {
   const validationError = validateNewPassword(newPassword, confirmPassword);
   if (validationError) {
@@ -74,6 +76,23 @@ export async function updateAccountPassword(
     return { error: null };
   }
   try {
+    if (currentPassword !== undefined) {
+      if (!currentPassword) {
+        return { error: 'Please enter your current password.' };
+      }
+      if (!currentEmail) {
+        return {
+          error: 'Current email address is required to verify password.',
+        };
+      }
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: currentEmail,
+        password: currentPassword,
+      });
+      if (verifyError) {
+        return { error: 'Current password is incorrect.' };
+      }
+    }
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
     });
