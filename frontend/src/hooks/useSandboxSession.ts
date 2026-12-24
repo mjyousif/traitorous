@@ -1,4 +1,10 @@
-import { type Dispatch, type SetStateAction, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import type {
   AuthUser,
@@ -70,6 +76,10 @@ export function useSandboxSession({
     useState<boolean>(false);
   const [saveSandboxModalOpen, setSaveSandboxModalOpen] =
     useState<boolean>(false);
+  // Close the Save / New Sandbox page whenever navigation moves to another view.
+  useEffect(() => {
+    setSaveSandboxModalOpen(false);
+  }, [viewMode]);
   const [saveSandboxFromLobby, setSaveSandboxFromLobby] =
     useState<boolean>(false);
   const [lastHypotheticalBranch, setLastHypotheticalBranch] = useState<{

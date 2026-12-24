@@ -251,6 +251,7 @@ export function App() {
     searchProfile,
     studioNav,
     exits,
+    () => sandbox.setSaveSandboxModalOpen(false),
   );
 
   // When signed out on a non-legal route, keep the URL at `/` (the GuestLanding page).
