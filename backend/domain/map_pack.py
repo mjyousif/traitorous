@@ -218,6 +218,14 @@ class ArrowStyleDef(_CamelModel):
     support_dasharray: str | None = Field(default=None, max_length=40, pattern=r"^[0-9. ,]+$")
 
 
+class TerritoryWashDef(_CamelModel):
+    """An old atlas's hand-tinted borders: a power's colour, strongest along its frontier."""
+
+    # How far the colour reaches in, in map units.
+    width: float = Field(default=14.0, gt=0, le=64)
+    opacity: float = Field(default=0.8, gt=0, le=1)
+
+
 class HatchPatternDef(_CamelModel):
     """Lines laid over a power's territory fill ("hatching and tint")."""
 
@@ -256,6 +264,8 @@ class MapThemeDef(_CamelModel):
     impassable_fill: str | None = None
     # How order arrows are drawn; None keeps the standard arrows.
     arrows: ArrowStyleDef | None = None
+    # Colour washed inward from each power's frontier; None keeps the plain tint.
+    territory_wash: TerritoryWashDef | None = None
 
 
 class NameTypographyDef(_CamelModel):
@@ -289,6 +299,8 @@ class PowerStyleDef(_CamelModel):
     pattern: HatchPatternDef | None = None
     # Colour of the power's move arrows; defaults to `color`.
     arrow_color: str | None = None
+    # Colour of the power's `territoryWash` along its frontier; defaults to `fill_color`.
+    wash_color: str | None = None
 
 
 class MapNameWrapDef(_CamelModel):

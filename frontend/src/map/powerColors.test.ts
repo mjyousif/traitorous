@@ -54,20 +54,23 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
     ),
   ];
 
-  it(`keeps every pair of piece colours at least ΔE00 ${PIECE_MIN} apart`, () => {
-    const colours = Object.fromEntries(
-      Object.entries(style.powers).map(([p, s]) => [p, s.color]),
-    );
-    const known = KNOWN_CLOSE[mapId] ?? [];
-    const close = tooClose(colours, PIECE_MIN);
-    expect(close.filter((pair) => !known.includes(pair.split(' ')[0]))).toEqual(
-      [],
-    );
-    // A known pair that has been fixed comes off the list.
-    expect(
-      known.filter((pair) => !close.some((c) => c.startsWith(`${pair} `))),
-    ).toEqual([]);
-  });
+  it.each(looks)(
+    `keeps every pair of piece colours at least ΔE00 ${PIECE_MIN} apart in the %s look`,
+    (_look, look) => {
+      const colours = Object.fromEntries(
+        Object.entries(look.powers).map(([p, s]) => [p, s.color]),
+      );
+      const known = KNOWN_CLOSE[mapId] ?? [];
+      const close = tooClose(colours, PIECE_MIN);
+      expect(
+        close.filter((pair) => !known.includes(pair.split(' ')[0])),
+      ).toEqual([]);
+      // A known pair that has been fixed comes off the list.
+      expect(
+        known.filter((pair) => !close.some((c) => c.startsWith(`${pair} `))),
+      ).toEqual([]);
+    },
+  );
 
   it.each(looks)(
     `keeps territory fills apart, and off the land and sea, in the %s look`,

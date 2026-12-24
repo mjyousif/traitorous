@@ -100,14 +100,30 @@ describe('winter build markers', () => {
       <UNIT_MARKERS.inkBrass.BuildBanner kind="empty" label="+ BUILD HERE" />,
     );
     expect(slip.querySelectorAll('path').length).toBeGreaterThanOrEqual(2);
-    const active = draw(
-      <UNIT_MARKERS.inkBrass.BuildRing
-        frame={getPieceFrame('kriegsspiel')}
-        unitType="A"
-        empty={false}
-        highlighted={false}
-      />,
-    );
-    expect(active.querySelectorAll('polygon')).toHaveLength(2);
+  });
+
+  it('marks an open 1901 slot with a walnut block and never a dashed frame', () => {
+    const { BuildRing } = UNIT_MARKERS.inkBrass;
+    const ring = (state: { empty: boolean; waived: boolean }) =>
+      draw(
+        <BuildRing
+          frame={getPieceFrame('kriegsspiel')}
+          unitType={state.empty ? undefined : 'A'}
+          highlighted={false}
+          {...state}
+        />,
+      );
+    const slot = '[data-piece-body="walnut-slot"]';
+    const plus = 'path[d="M-5 0H5M0 -5V5"]';
+    const open = ring({ empty: true, waived: false });
+    expect(open.querySelector(slot)).not.toBeNull();
+    expect(open.querySelector(plus)).not.toBeNull();
+    expect(open.querySelector('[stroke-dasharray]')).toBeNull();
+    const waived = ring({ empty: true, waived: true });
+    expect(waived.querySelector(slot)).not.toBeNull();
+    expect(waived.querySelector(plus)).toBeNull();
+    const chosen = ring({ empty: false, waived: false });
+    expect(chosen.querySelector(slot)).toBeNull();
+    expect(chosen.querySelector('[stroke-dasharray]')).toBeNull();
   });
 });

@@ -155,6 +155,15 @@ export interface MapTheme {
   impassableFill?: string;
   /** How order arrows are drawn; absent keeps the standard arrows. */
   arrows?: ArrowStyleDef | null;
+  /** Colour washed inward from each power's frontier; absent keeps the plain tint. */
+  territoryWash?: TerritoryWashDef | null;
+}
+
+/** An old atlas's hand-tinted borders: a power's colour, strongest along its frontier. */
+export interface TerritoryWashDef {
+  /** How far the colour reaches in, in map units. */
+  width: number;
+  opacity: number;
 }
 
 /** A look's order arrows. Gameplay colours (errors, warnings, outcomes) never change. */
@@ -209,6 +218,8 @@ export interface PowerStyle {
   pattern?: HatchPatternDef | null;
   /** Colour of the power's move arrows; defaults to `color`. */
   arrowColor?: string | null;
+  /** Colour of the power's `territoryWash`; defaults to `fillColor`. */
+  washColor?: string | null;
 }
 
 export interface MapNameWrap {

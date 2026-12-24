@@ -75,15 +75,23 @@ def test_europe_look_art_is_in_the_pack():
                 assert skin.art.foreground.kind == "svg"
 
 
-def test_europe_looks_recolour_territory_only(europe):
-    """A look mutes the fills; pieces, flags and standings keep each power's game colour."""
+def test_europe_looks_never_change_a_flag(europe):
+    """A look may recolour a power's land and pieces, but its flag is the same in every look."""
     manifest, style = europe
     for skin in manifest.skins:
         merged = apply_skin_style(style, skin.style)
         for power, base in style.powers.items():
-            assert merged.powers[power].color == base.color
-            assert merged.powers[power].light_bg == base.light_bg
             assert merged.powers[power].flag == base.flag
+
+
+def test_a_europe_look_that_recolours_a_piece_recolours_its_accents(europe):
+    """Borders, tints and panel accents follow the piece, or they would show the old colour."""
+    manifest, _ = europe
+    for skin in manifest.skins:
+        for power, patch in skin.style.powers.items() if skin.style else ():
+            if "color" in patch:
+                missing = {"borderColor", "lightBg", "uiColor", "arrowColor"} - patch.keys()
+                assert not missing, f"{skin.id} {power}: {missing}"
 
 
 def test_patch_overrides_only_the_keys_it_names(europe):

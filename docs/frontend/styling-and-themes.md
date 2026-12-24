@@ -185,7 +185,7 @@ Each Great Power's colours come from the map pack's `style.json` (`powers.<POWER
 | **Russia** | Russian | `#74356f` | `#83507e` | `#4c1f48` | `rgba(116, 53, 111, 0.16)` |
 | **Turkey** | Ottoman | `#b88328` | `#d9aa55` | `#825a14` | `rgba(184, 131, 40, 0.16)` |
 
-Power colours must stay apart: `frontend/src/map/powerColors.test.ts` fails when two powers' piece colours are closer than ΔE00 20, two territory fills (in every map look) closer than 12, or a fill closer than 8 to the map's neutral land or sea (#550).
+Power colours must stay apart: `frontend/src/map/powerColors.test.ts` fails when, in any map look, two powers' piece colours are closer than ΔE00 20, two territory fills closer than 12, or a fill closer than 8 to the map's neutral land or sea (#550).
 
 ---
 

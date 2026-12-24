@@ -21,6 +21,8 @@ export interface BuildRingProps {
   unitType?: PieceUnitType;
   /** True when the slot is not currently building a unit (undecided or declined). */
   empty: boolean;
+  /** True when the player chose to leave the slot empty. */
+  waived: boolean;
   /** True when selected or hovered on the map. */
   highlighted: boolean;
 }
@@ -52,6 +54,11 @@ export interface UnitMarkerSet {
   BuildRing: ComponentType<BuildRingProps>;
   /** Pill or slip under a winter build slot. */
   BuildBanner: ComponentType<BuildBannerProps>;
+  /**
+   * True when an undecided slot's mark says enough by itself, so its label shows only while
+   * the slot is selected or hovered.
+   */
+  quietEmptySlots?: boolean;
   /**
    * A short tag on an order (Bounced, Cut) in this set's look. Null keeps the order layers'
    * own red tags.

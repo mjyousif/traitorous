@@ -108,6 +108,7 @@ Drawn bottom to top inside the camera group (`<svg viewBox=manifest.viewBox>`), 
 flowchart BT
     L1["1 · StaticDefsLayer (StaticLayers.tsx)<br/>shadows, glow filters, arrow markers"]
     L2["2 · StaticBackgroundLayer<br/>background art, or a plain seaFill with native borders"]
+    L2b["2B · TerritoryWashLayer<br/>each owner's colour along its frontier, if the look has a wash"]
     L3["3 · ProvincesLayer · ProvincePolygon · targetHighlight<br/>owner tints and hatching · green move targets · dashed convoy targets · amber hover / warnings / winter homes"]
     L3b["3B · overlay texture, then foreground art<br/>(StaticForegroundLayer, never hit by the pointer)"]
     L4["4 · MapNamesLayer<br/>province names (full or codes) · coast tags"]
@@ -117,11 +118,12 @@ flowchart BT
     L8["8 · UnitsLayer · BuildTokensLayer<br/>MapPiece per unit · lift on select/hover · OWN_RIM · rings for state"]
     L8b["8B · OrderOutcomeLabelsLayer (past turns only)<br/>✕ 1 vs 2 · CUT · a failed move's +N, placed clear of pieces and each other"]
     L9["9 · map/hud (HTML over the SVG)<br/>unit menu · build menu · coast picker · zoom controls · map-top-overlays (SuggestionPill)"]
-    L1 --> L2 --> L3 --> L3b --> L4 --> L5 --> L6 --> L7 --> L8 --> L8b --> L9
+    L1 --> L2 --> L2b --> L3 --> L3b --> L4 --> L5 --> L6 --> L7 --> L8 --> L8b --> L9
 ```
 
 Details per layer:
 
+- **Territory wash (2B)**: only in a look with `theme.territoryWash`. It sits under the province fills, so move targets, highlights and past-turn stripes cover it, and it never takes the pointer. Borders between one power's own provinces get no wash.
 - **Province fills (3)**: semi-transparent fills by owner, with a power's hatching (`pattern`, `PowerHatchPatternDefs.tsx`) over its plain tint only. Solid green for direct moves, active convoy chains and legal support targets: the lit province is the whole target, nothing is drawn on top of it, and clicking anywhere in it picks it. Dashed ocean-blue for potential convoy destinations; a convoy that needs another power's fleet (not in `own_fleet_convoys`) gets a dashed outline only. No convoy destination is lit while Hold is the unit's chosen order. Amber/gold for sidebar hover, validation warnings and vacant Winter home centers.
 - **Names (4)**: land, coast and sea names from the province table (codes when the player chose abbreviations; see [Territory Names](../features/territory-names.md)) and the shared `coastTags`, with a parchment halo.
 - **Supply centers (5)**: position and size follow the active `PieceStyleSpec` and the player's Unit size slider (`baseSize * pieceScale`) in the canonical `star` slot.
@@ -140,6 +142,7 @@ A pack's art and `style.json` can ask for a period look without any code of its 
 | :--- | :--- | :--- |
 | Overlay texture | `manifest.layers.art.overlay` | Drawn over the province fills and under `foreground` (`StaticForegroundLayer`), with `pointer-events: none`. A full-board RGBA `overlay` forces per-frame software compositing in Firefox without a GPU (−30% to −35% FPS), so `europe_1901`'s Lamplit bakes grain into `background.webp` instead and `map_validator.py` warns (`OVERLAY_ART_PERF`) when `overlay` is set. |
 | Hatching | `powers.<P>.pattern` (`{ angle, spacing, width, color?, opacity }`, map units) | One `<pattern>` per power (`PowerHatchPatternDefs`), laid by `ProvincePolygon` over the power's plain tint. Highlights, target lighting and past-turn stripes replace it. `color` defaults to the power's `borderColor`. Note: rotated SVG `<pattern>` fills add CPU rasterization cost in Chrome without a GPU. |
+| Territory wash | `theme.territoryWash` (`{ width, opacity }`, map units) and `powers.<P>.washColor` | `TerritoryWashLayer` paints each power's colour strongest along the edge of its land and fading inward over `width`. `territoryWash.ts` bakes it into one canvas image (a canvas shadow cast inward, so no live SVG filter) and repaints only when land changes hands, so panning and zooming just move an image. `washColor` defaults to the power's `fillColor`. The lobby's mini maps draw the plain tint only. |
 | Name font | `typography.<TYPE>.fontFamily` | `MapNamesLayer` sets that type's names in it (a CSS font-family list). The `COAST` font also sets the coast tags ("NC", "SC"). |
 | Name ink | `typography.<TYPE>.color`, `haloColor` | The names' fill and, where the type has a halo, the halo behind them, set inline over the module's black ink and paper halo, so a dark look can have pale names. The `COAST` colour also inks the coast tags, whose own SVG sets its ink inline: the tags' group carries `data-ink` / `data-font` and custom properties, and only then does the module override them. |
 | Arrow style | `theme.arrows` (`widthScale`, `wobble`, `halo`, `opacity`, `supportDasharray`) and `powers.<P>.arrowColor` | Read by `useArrowStyle` (`layers/orders/arrowStyle.ts`) in every move, support and convoy line. `wobble` is baked into the path (`utils/handDrawn.ts`: the curve is sampled and nudged sideways by noise seeded with the unit id, ends pinned), so it costs nothing at draw time and an order wobbles the same way every render. Without `halo` the pale outline goes, but the yellow one marking a focused past-turn order stays. Error, warning, retreat and outcome colours never change. |
@@ -278,7 +281,7 @@ The map supports direct board-level order entry across all phases:
 - Clicking an eligible destination province immediately dispatches a `RETREAT` order; clicking the unit's action card disbands it. **Retreat** in the unit menu lights when pressed and asks for a green province; **Disband** looks like any other button until it is chosen.
 
 ### 3. Winter Adjustments Phase
-- Vacant home supply centers pulse with gold recruitment rings when builds are available.
+- Vacant home supply centers show a build slot when builds are available. In `1901` it is a bare walnut block with an ivory plus (`WalnutSlot`), the shape of the army block that may replace it; its `+ BUILD HERE` slip shows only while it is hovered or selected (`quietEmptySlots`), drawn above every slot. The other themes ring the slot and always label it.
 - Clicking a home center opens a unit recruitment badge (`BUILD A` or `BUILD F`, with coast pickers for `STP`).
-- A centre waived on purpose loses its green fill and reads `WAIVED` instead of `+ BUILD HERE`; it can still be clicked to build after all.
+- A centre waived on purpose loses its green fill and reads `WAIVED` instead of `+ BUILD HERE`; it can still be clicked to build after all. In `1901` its walnut block fades and loses the plus.
 - If in a deficit, clicking existing units marks them for `DISBAND`.
