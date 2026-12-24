@@ -30,6 +30,7 @@ import {
   useKeepSelectionInView,
   useMapCamera,
 } from './useMapCamera';
+import { REHOME_SETTLE_MS } from './useRehomeOnResize';
 
 const PARIS = { x: 560, y: 760 };
 const MOSCOW = { x: 1210, y: 330 };
@@ -78,7 +79,7 @@ describe('useMapCamera', () => {
     const { result, group, onZoomChange, onCameraSync } = setup();
     onZoomChange.mockClear();
 
-    act(() => result.current.stepZoom(0.2));
+    act(() => result.current.scaleZoom(1.2));
     const expected = zoomAtPoint(
       DEFAULT_CAMERA,
       { x: MAP_CENTER_X, y: MAP_CENTER_Y },
@@ -89,17 +90,17 @@ describe('useMapCamera', () => {
     // The floating menu is placed in screen space, so it follows every camera write.
     expect(onCameraSync).toHaveBeenCalledTimes(1);
 
-    act(() => result.current.stepZoom(0.001));
+    act(() => result.current.scaleZoom(1.002));
     expect(onZoomChange).toHaveBeenCalledTimes(1);
   });
 
   it('caps the zoom, higher on a phone', () => {
     const wide = setup();
-    act(() => wide.result.current.stepZoom(20));
+    act(() => wide.result.current.scaleZoom(20));
     expect(wide.result.current.cameraRef.current.zoom).toBe(MAX_ZOOM);
 
     const phone = setup({ compact: true }, makeMapSvg(PHONE_BOX));
-    act(() => phone.result.current.stepZoom(20));
+    act(() => phone.result.current.scaleZoom(20));
     expect(phone.result.current.cameraRef.current.zoom).toBe(COMPACT_MAX_ZOOM);
   });
 
@@ -206,7 +207,7 @@ describe('useMapCamera', () => {
 
   it('cancels an in-progress smooth zoom tween on wheel or Safari gesture', () => {
     const { result, svg } = setup({ smoothZoom: true });
-    act(() => result.current.stepZoom(1));
+    act(() => result.current.scaleZoom(2));
     // First frame moves partway toward 2.0 while the tween is active.
     act(nextFrame);
     const partway = result.current.cameraRef.current.zoom;
@@ -256,7 +257,7 @@ describe('useMapCamera', () => {
 
   it('goes home to the default camera on a wide screen', () => {
     const { result } = setup();
-    act(() => result.current.stepZoom(0.6));
+    act(() => result.current.scaleZoom(1.6));
     act(() => result.current.resetCamera());
     expect(result.current.cameraRef.current).toEqual(DEFAULT_CAMERA);
   });
@@ -273,6 +274,67 @@ describe('useMapCamera', () => {
     box.svg.style.setProperty('--map-inset-left', '44px');
     rerender({ ...initialProps });
     expect(result.current.cameraRef.current).toEqual(home);
+  });
+
+  const resizeTo = (svg: SVGSVGElement, width: number, height: number) => {
+    svg.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, x: 0, y: 0, width, height }) as DOMRect;
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+      vi.advanceTimersByTime(REHOME_SETTLE_MS);
+    });
+  };
+
+  it('frames the board again when the window is resized or the phone rotated (#975)', () => {
+    const box = makeMapSvg();
+    box.svg.style.setProperty('--map-inset-right', '300px');
+    const wide = setup({}, box);
+    resizeTo(box.svg, 700, 640);
+    expect(wide.result.current.cameraRef.current).toEqual(
+      getWideHomeCamera(700, 640, 0, 300, WIDE_CAMERA_OPTIONS),
+    );
+
+    const phone = makeMapSvg({ left: 0, top: 48, width: 844, height: 300 });
+    const { result } = setup({ compact: true }, phone);
+    resizeTo(phone.svg, PHONE_BOX.width, PHONE_BOX.height);
+    expect(result.current.cameraRef.current).toEqual(
+      getPhoneDefaultCamera(PHONE_BOX.width, PHONE_BOX.height, PARIS, {
+        maxZoom: COMPACT_MAX_ZOOM,
+      }),
+    );
+  });
+
+  it('leaves the phone board alone when only its height changes, as when the sheet is raised', () => {
+    const { result, svg } = setup({ compact: true }, makeMapSvg(PHONE_BOX));
+    const home = result.current.cameraRef.current;
+    resizeTo(svg, PHONE_BOX.width, PHONE_BOX.height - 120);
+    expect(result.current.cameraRef.current).toBe(home);
+  });
+
+  it('keeps a view the player chose through a resize, until Fit Map', () => {
+    const { result, svg } = setup();
+    act(() => result.current.scaleZoom(1.5));
+    const chosen = result.current.cameraRef.current;
+    resizeTo(svg, 700, 640);
+    expect(result.current.cameraRef.current).toBe(chosen);
+
+    svg.style.setProperty('--map-inset-right', '300px');
+    act(() => result.current.resetCamera());
+    resizeTo(svg, 800, 640);
+    expect(result.current.cameraRef.current).toEqual(
+      getWideHomeCamera(800, 640, 0, 300, WIDE_CAMERA_OPTIONS),
+    );
+  });
+
+  it('says when the zoom is at either end of its range (#981)', () => {
+    const { result } = setup();
+    expect(result.current.zoomLimit).toBeNull();
+    act(() => result.current.scaleZoom(20));
+    expect(result.current.zoomLimit).toBe('max');
+    act(() => result.current.scaleZoom(1 / 1.5));
+    expect(result.current.zoomLimit).toBeNull();
+    act(() => result.current.scaleZoom(1 / 20));
+    expect(result.current.zoomLimit).toBe('min');
   });
 
   it("starts a phone around the player's own units, and follows a change of power", () => {
@@ -304,7 +366,7 @@ describe('useMapCamera', () => {
   it('fits the whole board on a phone when Fit is tapped, not just the height (#731)', () => {
     const { result, rerender, initialProps } = setup({}, makeMapSvg(PHONE_BOX));
     rerender({ ...initialProps, compact: true });
-    act(() => result.current.stepZoom(0.5));
+    act(() => result.current.scaleZoom(1.5));
     act(() => result.current.resetCamera());
     const cam = result.current.cameraRef.current;
     const { scale, offsetX, offsetY } = getViewportFit(
@@ -334,7 +396,7 @@ describe('useMapCamera', () => {
       { compact: true },
       makeMapSvg(PHONE_BOX),
     );
-    act(() => result.current.stepZoom(0.5));
+    act(() => result.current.scaleZoom(1.5));
     const zoomed = result.current.cameraRef.current;
     rerender({ ...initialProps, compact: true, startPoint: MOSCOW });
     expect(result.current.cameraRef.current).toBe(zoomed);
@@ -347,7 +409,7 @@ describe('useMapCamera', () => {
     const settled = result.current.touchPxPerUnit;
     expect(settled).toBeCloseTo(scale * result.current.cameraRef.current.zoom);
 
-    act(() => result.current.stepZoom(1));
+    act(() => result.current.scaleZoom(2));
     act(() => vi.advanceTimersByTime(149));
     expect(result.current.touchPxPerUnit).toBe(settled);
     act(() => vi.advanceTimersByTime(1));
@@ -358,7 +420,7 @@ describe('useMapCamera', () => {
 
   it('leaves tap targets alone on a wide screen', () => {
     const { result } = setup();
-    act(() => result.current.stepZoom(1));
+    act(() => result.current.scaleZoom(2));
     act(() => vi.advanceTimersByTime(1000));
     expect(result.current.touchPxPerUnit).toBe(0);
   });

@@ -21,7 +21,9 @@ import {
   getPhoneFitCamera,
   getViewportFit,
   getWideHomeCamera,
+  getZoomLimit,
   WIDE_CAMERA_OPTIONS,
+  type ZoomLimit,
   zoomAtPoint,
 } from '../../../utils/mapCameraHelpers';
 import type { ScrollAction } from '../../../utils/wheelIntent';
@@ -31,6 +33,7 @@ import { readMapInsets } from './mapInsets';
 import { useCameraStage } from './useCameraStage';
 import { useCameraTween } from './useCameraTween';
 import { useMapWheel } from './useMapWheel';
+import { useRehomeOnResize } from './useRehomeOnResize';
 
 /** How long the zoom must stay still before a phone's tap targets are resized for it. */
 const TOUCH_TARGET_SETTLE_MS = 150;
@@ -76,9 +79,10 @@ export interface MapCamera {
   reportZoom: () => void;
   clientToViewBox: (pt: Point) => Point;
   zoomAboutCentre: (newZoom: number) => void;
-  /** Multiplies the zoom about the middle of the view (a phone's buttons). */
+  /** Multiplies the zoom about the middle of the view, so every press feels the same size. */
   scaleZoom: (factor: number) => void;
-  stepZoom: (delta: number) => void;
+  /** The end of the zoom range the camera is at, where a zoom button has nothing left to do. */
+  zoomLimit: ZoomLimit;
   resetCamera: () => void;
 }
 
@@ -193,7 +197,12 @@ export function useMapCamera({
   // doesn't re-render the whole app on every frame. When `cameraStageRef` is mounted, piece
   // zoom-damping (`ZoomPieceScaleProvider`) waits for `bakeCamera` so active zooming causes zero
   // React re-renders.
+  const [zoomLimit, setZoomLimit] = useState<ZoomLimit>(null);
   const reportZoom = useCallback(() => {
+    // Set only when it flips, so zooming between the limits renders nothing.
+    setZoomLimit(
+      getZoomLimit(cameraRef.current.zoom, cameraOptionsRef.current),
+    );
     const percent = Math.round(cameraRef.current.zoom * 100);
     if (percent === reportedZoomRef.current) return;
     reportedZoomRef.current = percent;
@@ -337,14 +346,7 @@ export function useMapCamera({
     [svgRef, clientToViewBox, moveCamera, headingCamera, centerX, centerY],
   );
 
-  // Both read the zoom a smooth zoom is headed for, so quick clicks add up.
-  const stepZoom = useCallback(
-    (delta: number) => {
-      zoomAboutCentre(Number((headingCamera().zoom + delta).toFixed(2)));
-    },
-    [zoomAboutCentre, headingCamera],
-  );
-
+  // Reads the zoom a smooth zoom is headed for, so quick clicks add up.
   const scaleZoom = useCallback(
     (factor: number) => zoomAboutCentre(headingCamera().zoom * factor),
     [zoomAboutCentre, headingCamera],
@@ -353,6 +355,8 @@ export function useMapCamera({
   const startPointRef = useRef(startPoint);
   startPointRef.current = startPoint;
 
+  // The home camera last applied, so a resize can tell whether the player has moved it since.
+  const homeCameraRef = useRef<CameraState | null>(null);
   const getHomeCamera = useCallback(() => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!compact) {
@@ -378,14 +382,18 @@ export function useMapCamera({
    * board, since its home fills the height and crops the sides (#731).
    */
   const resetCamera = useCallback(() => {
-    moveCamera(
-      compact ? getPhoneFitCamera(cameraOptionsRef.current) : getHomeCamera(),
-    );
+    if (compact) {
+      moveCamera(getPhoneFitCamera(cameraOptionsRef.current));
+      return;
+    }
+    homeCameraRef.current = getHomeCamera();
+    moveCamera(homeCameraRef.current);
   }, [compact, getHomeCamera, moveCamera]);
 
   const jumpHome = useCallback(() => {
     cancelTween();
-    cameraRef.current = getHomeCamera();
+    homeCameraRef.current = getHomeCamera();
+    cameraRef.current = homeCameraRef.current;
     bakeCamera();
     reportZoom();
   }, [getHomeCamera, cancelTween, bakeCamera, reportZoom]);
@@ -400,6 +408,7 @@ export function useMapCamera({
     cameraHomeKeyRef.current = key;
     // A camera already at home (the first render draws DEFAULT_CAMERA) is left untouched.
     const home = getHomeCamera();
+    homeCameraRef.current = home;
     const current = cameraRef.current;
     if (
       home.x === current.x &&
@@ -409,6 +418,8 @@ export function useMapCamera({
       return;
     jumpHome();
   }, [compact, activePower, getHomeCamera, jumpHome]);
+
+  useRehomeOnResize({ svgRef, cameraRef, homeCameraRef, jumpHome, compact });
 
   useEffect(() => {
     // Tell App the starting zoom. Later reports read onZoomChange through its ref, so a new
@@ -433,7 +444,7 @@ export function useMapCamera({
     clientToViewBox,
     zoomAboutCentre,
     scaleZoom,
-    stepZoom,
+    zoomLimit,
     resetCamera,
   };
 }

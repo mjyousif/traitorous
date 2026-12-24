@@ -12,9 +12,10 @@
     z-index: var(--z-header-bar);
   }
 
+  /* Fills its column, so the wordmark can tell how much room the turn readout leaves it. */
   .brand-and-nav {
     grid-column: 1;
-    justify-self: start;
+    container-type: inline-size;
   }
 
   .header-right-actions {
@@ -46,6 +47,19 @@
     color: var(--topbar-title);
     line-height: 1.1;
     white-space: nowrap;
+  }
+
+  /* On a narrow window (an upright tablet) the emblem stands alone, so the word never runs under
+     the turn buttons (#957). It stays in the page as the heading and the link's name. The width is
+     the emblem, the gap and the word. */
+  @container (max-width: 184px) {
+    .brand-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 
   .header-right-actions {

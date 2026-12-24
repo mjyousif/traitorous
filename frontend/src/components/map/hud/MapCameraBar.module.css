@@ -102,15 +102,20 @@
     transition: var(--transition-fast);
   }
 
-  .camera-btn:hover,
+  .camera-btn:hover:not([aria-disabled="true"]),
   .camera-btn[data-open="true"] {
     background: var(--hud-control-hover-bg);
     color: var(--hud-control-hover-ink);
     border-color: var(--hud-control-hover-border);
   }
 
-  .camera-btn:active {
+  .camera-btn:active:not([aria-disabled="true"]) {
     background: var(--hud-control-active-bg);
+  }
+
+  .camera-btn[aria-disabled="true"] {
+    opacity: var(--button-disabled-opacity);
+    cursor: default;
   }
 
   .camera-btn:focus-visible {

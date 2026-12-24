@@ -58,7 +58,7 @@ describe('useMapCamera smooth zoom', () => {
     const { result, group, onZoomChange } = setup();
     const target = zoomAtPoint(DEFAULT_CAMERA, centre, 1.4);
 
-    act(() => result.current.stepZoom(0.4));
+    act(() => result.current.scaleZoom(1.4));
     // Nothing jumps on the click itself.
     expect(result.current.cameraRef.current).toEqual(DEFAULT_CAMERA);
 
@@ -75,16 +75,16 @@ describe('useMapCamera smooth zoom', () => {
 
   it('adds quick clicks up from where the zoom is headed', () => {
     const { result } = setup();
-    act(() => result.current.stepZoom(0.4));
+    act(() => result.current.scaleZoom(1.4));
     frames(2);
-    act(() => result.current.stepZoom(0.4));
+    act(() => result.current.scaleZoom(1.4));
     finish();
-    expect(result.current.cameraRef.current.zoom).toBe(1.8);
+    expect(result.current.cameraRef.current.zoom).toBeCloseTo(1.96);
   });
 
   it('eases Fit Map home too', () => {
     const { result } = setup();
-    act(() => result.current.stepZoom(0.4));
+    act(() => result.current.scaleZoom(1.4));
     finish();
     act(() => result.current.resetCamera());
     frames(2);
@@ -95,7 +95,7 @@ describe('useMapCamera smooth zoom', () => {
 
   it("stops where it is when the player's own gesture moves the camera", () => {
     const { result } = setup();
-    act(() => result.current.stepZoom(0.8));
+    act(() => result.current.scaleZoom(1.8));
     frames(2);
     const dragged = { ...result.current.cameraRef.current, x: 42 };
     result.current.cameraRef.current = dragged;
@@ -105,7 +105,7 @@ describe('useMapCamera smooth zoom', () => {
 
   it('jumps when smooth zoom is off', () => {
     const { result, onZoomChange } = setup(false);
-    act(() => result.current.stepZoom(0.4));
+    act(() => result.current.scaleZoom(1.4));
     expect(result.current.cameraRef.current).toEqual(
       zoomAtPoint(DEFAULT_CAMERA, centre, 1.4),
     );

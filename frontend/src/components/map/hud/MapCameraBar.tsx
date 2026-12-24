@@ -12,6 +12,7 @@ import type React from 'react';
 import { useRef, useState } from 'react';
 import { useDismissableLayer } from '../../../hooks/useDismissableLayer';
 import type { CameraPosition } from '../../../utils/displayPrefs';
+import type { ZoomLimit } from '../../../utils/mapCameraHelpers';
 import { useMapOptions } from '../mapOptions';
 import styles from './MapCameraBar.module.css';
 import { MapOptionsPanel } from './MapOptionsPanel';
@@ -20,6 +21,8 @@ export interface MapCameraBarProps {
   position?: CameraPosition;
   collapsed?: boolean;
   onToggleSidebar?: () => void;
+  /** The button for this end of the range is dimmed, but keeps its focus. */
+  zoomLimit?: ZoomLimit;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetCamera: () => void;
@@ -44,6 +47,7 @@ export function MapCameraBar({
   position = 'top-left',
   collapsed = false,
   onToggleSidebar,
+  zoomLimit = null,
   onZoomIn,
   onZoomOut,
   onResetCamera,
@@ -134,11 +138,21 @@ export function MapCameraBar({
         </>
       )}
 
-      <CameraButton onClick={onZoomIn} title="Zoom In" aria-label="Zoom In">
+      <CameraButton
+        onClick={onZoomIn}
+        title="Zoom In"
+        aria-label="Zoom In"
+        aria-disabled={zoomLimit === 'max'}
+      >
         <Plus size={14} />
       </CameraButton>
 
-      <CameraButton onClick={onZoomOut} title="Zoom Out" aria-label="Zoom Out">
+      <CameraButton
+        onClick={onZoomOut}
+        title="Zoom Out"
+        aria-label="Zoom Out"
+        aria-disabled={zoomLimit === 'min'}
+      >
         <Minus size={14} />
       </CameraButton>
 

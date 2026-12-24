@@ -133,7 +133,7 @@ export function useGameMap(
     touchPxPerUnit,
     scheduleCameraSync,
     scaleZoom,
-    stepZoom,
+    zoomLimit,
     resetCamera,
   } = camera;
   const gestures = useMapGestures(svgRef, camera);
@@ -220,6 +220,7 @@ export function useGameMap(
     getUnitPoint,
     getProvincePoint,
     touchPxPerUnit,
+    pickingTarget: selectedUnit !== null && !isAdjustmentPhase,
   });
 
   const interaction = useMapInteraction({
@@ -251,11 +252,11 @@ export function useGameMap(
   useImperativeHandle(
     ref,
     () => ({
-      stepZoom,
+      scaleZoom,
       resetCamera,
       getZoom: () => cameraRef.current.zoom,
     }),
-    [stepZoom, resetCamera],
+    [scaleZoom, resetCamera],
   );
 
   const {
@@ -431,7 +432,7 @@ export function useGameMap(
     cameraRef,
     bakedCameraRef,
     scaleZoom,
-    stepZoom,
+    zoomLimit,
     resetCamera,
     gestures,
     dragMovedRef,

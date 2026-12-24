@@ -286,11 +286,13 @@ export function useUnitMenuPlacement({
       selectedUnitId &&
       (compact || floatingPos),
   );
-  // A phone shows the coast picker in the bar's place while it is open.
+  // The coast picker takes the menu's place while it is open: a phone has one bar, and on a wide
+  // screen the two boxes would overlap (#989).
   const showUnitMenu = Boolean(
     !inspectedProvince &&
       selectedUnit &&
-      (compact ? !pendingCoastChoice : floatingPos && !suppressUnitMenu),
+      !pendingCoastChoice &&
+      (compact || (floatingPos && !suppressUnitMenu)),
   );
   const dockedBarVisible =
     compact &&

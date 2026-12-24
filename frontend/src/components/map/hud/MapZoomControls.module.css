@@ -19,4 +19,8 @@
   :global([data-layout="compact"]) .map-zoom-btn {
     touch-action: manipulation;
   }
+
+  :global([data-layout="compact"]) .map-zoom-btn[aria-disabled="true"] {
+    opacity: var(--button-disabled-opacity);
+  }
 }
