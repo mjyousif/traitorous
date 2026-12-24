@@ -1,62 +1,7 @@
 @layer components {
-  /* The dialogs of private campaigns and saved sandboxes (Modal supplies the shell). */
-  .card {
-    max-width: 480px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--gold-primary);
-    border-radius: calc(var(--modal-radius) - 2px);
-    padding: 24px;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
-  }
-
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-  }
-
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--gold-text);
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-  }
-
-  .title h3 {
-    margin: 0;
-    font-size: 1.1rem;
-  }
-
-  .description {
-    font-size: 0.84rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    margin-bottom: 18px;
-  }
-
   .form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-  }
-
-  .actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 16px;
-  }
-
-  button.enter-button {
-    flex: 1;
-  }
-
-  .checkbox-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
   }
 
   .checkbox-row {
@@ -72,21 +17,7 @@
   .checkbox-row input {
     width: 15px;
     height: 15px;
-    accent-color: var(--success-primary);
+    accent-color: var(--gold-primary);
     cursor: pointer;
-  }
-
-  .checkbox-hint {
-    margin: 0;
-    padding-left: 23px;
-    font-size: 0.76rem;
-    line-height: 1.4;
-    color: var(--text-secondary);
-  }
-}
-
-@layer compact {
-  :global([data-layout="compact"]) .card {
-    padding: 18px 16px;
   }
 }

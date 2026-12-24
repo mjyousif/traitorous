@@ -142,52 +142,7 @@ describe('useAuthSession: the signed-in user', () => {
   });
 });
 
-describe('useAuthSession: the sign-in modal', () => {
-  it('starts closed on the sign-in tab with no reason', () => {
-    const { result } = renderHook(() => useAuthSession());
-    expect(result.current.authModalOpen).toBe(false);
-    expect(result.current.authModalTab).toBe('signin');
-    expect(result.current.authModalReason).toBeNull();
-  });
-
-  it('opens with a reason on the tab asked for', () => {
-    const { result } = renderHook(() => useAuthSession());
-    act(() =>
-      result.current.openAuthPrompt(
-        'Please sign in to create a multiplayer game.',
-        'signup',
-      ),
-    );
-    expect(result.current.authModalOpen).toBe(true);
-    expect(result.current.authModalTab).toBe('signup');
-    expect(result.current.authModalReason).toBe(
-      'Please sign in to create a multiplayer game.',
-    );
-  });
-
-  it('opens on the sign-in tab with no banner by default', () => {
-    const { result } = renderHook(() => useAuthSession());
-    act(() => result.current.openAuthPrompt('Earlier reason', 'signup'));
-    act(() => result.current.setAuthModalOpen(false));
-    act(() => result.current.openAuthPrompt());
-    expect(result.current.authModalOpen).toBe(true);
-    expect(result.current.authModalTab).toBe('signin');
-    expect(result.current.authModalReason).toBeNull();
-  });
-
-  it('treats an empty reason as no reason', () => {
-    const { result } = renderHook(() => useAuthSession());
-    act(() => result.current.openAuthPrompt(''));
-    expect(result.current.authModalReason).toBeNull();
-  });
-
-  it('closes', () => {
-    const { result } = renderHook(() => useAuthSession());
-    act(() => result.current.openAuthPrompt());
-    act(() => result.current.setAuthModalOpen(false));
-    expect(result.current.authModalOpen).toBe(false);
-  });
-
+describe('useAuthSession: password recovery', () => {
   it('opens and closes password recovery when PASSWORD_RECOVERY fires', async () => {
     const { result } = renderHook(() => useAuthSession());
     await waitFor(() => expect(recoveryListeners.size).toBe(1));

@@ -1,9 +1,9 @@
-import { AlertTriangle, X } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import styles from './ConfirmModal.module.css';
-import { Modal, ModalCloseButton, ModalFooter } from './Modal';
+import { Modal, ModalFooter } from './Modal';
+import { ModalBody, ModalHeader } from './ModalPrimitives';
 
 /**
  * In-app confirmation for destructive actions.
@@ -42,9 +42,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <Modal
       scrim="blocking"
+      size="sm"
       onBackdropClick={onCancel}
       onEscape={onCancel}
-      cardClassName={styles.confirmModalCard}
       cardProps={{
         role: 'alertdialog',
         'aria-modal': true,
@@ -52,34 +52,29 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         'aria-describedby': 'confirm-modal-message',
       }}
     >
-      <div className={styles.confirmModalHeader}>
-        <div className={styles.confirmModalTitleGroup}>
-          <AlertTriangle size={20} className={styles.confirmModalIcon} />
-          <h3 id="confirm-modal-title">{title}</h3>
-        </div>
-        <ModalCloseButton onClick={onCancel} aria-label="Cancel">
-          <X size={16} />
-        </ModalCloseButton>
-      </div>
-      <p id="confirm-modal-message" className={styles.confirmModalMessage}>
-        {message}
-      </p>
-      <p className={styles.confirmModalTip}>
-        Tip: hold <kbd>Shift</kbd> while clicking to skip this confirmation.
-      </p>
-      <ModalFooter className={styles.confirmModalFooter}>
-        <Button
-          variant="secondary"
-          className={styles.confirmModalCancel}
-          onClick={onCancel}
-        >
+      <ModalHeader
+        title={title}
+        titleId="confirm-modal-title"
+        headingAs="h3"
+        onClose={onCancel}
+        closeLabel="Cancel"
+      />
+      <ModalBody>
+        <p id="confirm-modal-message" className={styles.message}>
+          {message}
+        </p>
+        <p className={styles.tip}>
+          Hold <kbd>Shift</kbd> while clicking to skip.
+        </p>
+      </ModalBody>
+      <ModalFooter bordered={false}>
+        <Button variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button
           ref={confirmRef}
-          variant="danger"
+          variant="danger-soft"
           data-testid="btn-confirm-modal-confirm"
-          className={styles.confirmModalConfirm}
           onClick={onConfirm}
         >
           {confirmLabel}

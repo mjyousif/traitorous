@@ -40,7 +40,6 @@ export function gameOverCopy({
   drawPowers,
   viewerPower,
   multiplayer,
-  displayName,
   seasonYear,
   winnerCenters,
 }: GameOverCopyInput): GameOverCopy {
@@ -50,10 +49,7 @@ export function gameOverCopy({
     multiplayer && viewerPower !== null && victors.includes(viewerPower);
   const isParticipantDefeat =
     multiplayer && viewerPower !== null && !victors.includes(viewerPower);
-  const inspectLabel = isParticipantDefeat
-    ? 'Review Final Map & History'
-    : 'Inspect Final Board';
-  const when = seasonYear.toUpperCase();
+  const inspectLabel = isParticipantDefeat ? 'Review Map' : 'Inspect Board';
 
   if (isDraw) {
     const shared = names(drawPowers);
@@ -61,30 +57,20 @@ export function gameOverCopy({
       isVictory,
       isParticipantDefeat,
       inspectLabel,
-      badgeText: isVictory
-        ? `DRAW AGREED · ${when}`
-        : `CAMPAIGN CONCLUDED · ${when}`,
-      title: isVictory ? 'A Shared Peace Is Signed' : `Draw: ${shared}`,
+      badgeText: `Draw · ${seasonYear}`,
+      title: isVictory ? 'Draw' : `Draw: ${shared}`,
       body: isVictory ? (
         <>
-          Envoy <strong>{displayName}</strong>, the powers of{' '}
-          <strong>{shared}</strong> have agreed to end the{' '}
-          <strong>{seasonYear}</strong> campaign as a shared draw. Together you
-          held the majority of Europe&apos;s supply centers.
+          Shared draw between <strong>{shared}</strong> in {seasonYear}.
         </>
       ) : isParticipantDefeat && viewerPower ? (
         <>
-          Envoy <strong>{displayName}</strong>: <strong>{shared}</strong> have
-          agreed to share a draw, bringing the <strong>{seasonYear}</strong>{' '}
-          campaign to a close.{' '}
-          <strong>{getPowerMeta(viewerPower).shortName}</strong> was not party
-          to the truce.
+          <strong>{shared}</strong> agreed to a draw in {seasonYear}.{' '}
+          {getPowerMeta(viewerPower).shortName} was not included.
         </>
       ) : (
         <>
-          The campaign concluded in <strong>{seasonYear}</strong> with a draw
-          agreed between <strong>{shared}</strong>, who together held most of
-          the supply centers.
+          Draw agreed between <strong>{shared}</strong> in {seasonYear}.
         </>
       ),
     };
@@ -95,38 +81,21 @@ export function gameOverCopy({
     isVictory,
     isParticipantDefeat,
     inspectLabel,
-    badgeText: isVictory
-      ? `HEGEMONY ACHIEVED · ${when}`
-      : `CAMPAIGN CONCLUDED · ${when}`,
+    badgeText: `${winnerName} · ${seasonYear}`,
     title: isVictory
-      ? 'Continental Hegemony Secured'
+      ? 'Victory!'
       : isParticipantDefeat
-        ? `The Chancellery Recognizes ${winnerName}`
-        : `${winnerName} Claims Continental Hegemony`,
+        ? 'Defeat!'
+        : `${winnerName} wins`,
     body: isVictory ? (
       <>
-        Congratulations, Envoy <strong>{displayName}</strong>. Under the banner
-        of <strong>{winnerName}</strong>, your General Staff has secured{' '}
-        <strong>{winnerCenters} supply centers</strong> and established
-        undisputed dominion across the European theatre. The Chancellery records
-        this campaign in your honor.
-      </>
-    ) : isParticipantDefeat && viewerPower ? (
-      <>
-        Envoy <strong>{displayName}</strong>, the instruments of peace have been
-        signed. <strong>{winnerName}</strong> has secured{' '}
-        <strong>{winnerCenters} supply centers</strong>, bringing the{' '}
-        <strong>{seasonYear}</strong> campaign to a close. Though{' '}
-        <strong>{getPowerMeta(viewerPower).shortName}</strong> did not claim
-        continental hegemony, your dispatches and maneuvers are preserved in the
-        Chancellery archives.
+        You finished with <strong>{winnerCenters} supply centers</strong> in{' '}
+        {seasonYear}.
       </>
     ) : (
       <>
-        The campaign has concluded in <strong>{seasonYear}</strong>.{' '}
-        <strong>{winnerName}</strong> has secured{' '}
-        <strong>{winnerCenters} supply centers</strong>, achieving the majority
-        threshold required for victory.
+        <strong>{winnerName}</strong> reached{' '}
+        <strong>{winnerCenters} supply centers</strong> in {seasonYear}.
       </>
     ),
   };

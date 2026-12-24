@@ -7,9 +7,13 @@ board on screen) end here, so a saved sandbox is always made the same way.
 import uuid
 from datetime import UTC, datetime
 
+from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
+from domain.ids import DEFAULT_MAP_ID
+from engine.topology.registry import get_topology
 from scenarios.presets import build_scenario
 from security.secrecy import sanitize_summary_for_viewer
+from services.game_setup import leave_out_inactive_powers
 from storage.phases import replace_all_phases
 from storage.store import GAME_SUMMARIES, GAMES, SANDBOX_CHECKPOINTS, persist_game
 from ws.connection_manager import broadcast_lobby_update
@@ -22,9 +26,28 @@ def new_saved_sandbox_id() -> str:
     return f"saved_{uuid.uuid4().hex[:8]}"
 
 
-def fresh_sandbox_board(game_id: str) -> GameState:
-    """A standard board at Spring 1901, built anew: never a copy of the shared default board."""
-    return build_scenario("standard_1901", NEW_SANDBOX_POWER, game_id)
+def fresh_sandbox_board(
+    game_id: str,
+    *,
+    map_id: str | None = None,
+    inactive_powers: list[PowerId] | None = None,
+) -> GameState:
+    """A fresh starting board, built anew: never a copy of the shared default board."""
+    resolved_map_id = map_id or DEFAULT_MAP_ID
+    topo = get_topology(resolved_map_id)
+    valid_inactive = [p for p in (inactive_powers or []) if p in topo.power_set]
+    active = [p for p in topo.powers if p not in valid_inactive]
+    if len(active) < 2:
+        raise ValueError("At least two countries must be in play.")
+    active_power = NEW_SANDBOX_POWER if NEW_SANDBOX_POWER in active else active[0]
+    scenario_id = (
+        "standard_1901" if resolved_map_id == DEFAULT_MAP_ID else f"{resolved_map_id}_start"
+    )
+    state = build_scenario(scenario_id, active_power, game_id, map_id=resolved_map_id)
+    if valid_inactive:
+        state.rules.inactive_powers = list(dict.fromkeys(valid_inactive))
+        leave_out_inactive_powers(state)
+    return state
 
 
 async def file_saved_sandbox(

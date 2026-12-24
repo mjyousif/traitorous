@@ -43,10 +43,7 @@ describe('PasswordRecoveryModal', () => {
     );
 
     await user.type(screen.getByLabelText(/^New Password$/i), 'newsecret1');
-    await user.type(
-      screen.getByLabelText(/^Confirm New Password$/i),
-      'mismatch',
-    );
+    await user.type(screen.getByLabelText(/^Confirm Password$/i), 'mismatch');
     await user.click(screen.getByTestId('password-recovery-submit-btn'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -54,11 +51,8 @@ describe('PasswordRecoveryModal', () => {
     );
     expect(onClose).not.toHaveBeenCalled();
 
-    await user.clear(screen.getByLabelText(/^Confirm New Password$/i));
-    await user.type(
-      screen.getByLabelText(/^Confirm New Password$/i),
-      'newsecret1',
-    );
+    await user.clear(screen.getByLabelText(/^Confirm Password$/i));
+    await user.type(screen.getByLabelText(/^Confirm Password$/i), 'newsecret1');
     await user.click(screen.getByTestId('password-recovery-submit-btn'));
 
     expect(updateAccountPassword).toHaveBeenLastCalledWith(

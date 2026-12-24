@@ -11,7 +11,7 @@ import { useActiveMapSync } from './hooks/useActiveMapSync';
 import { useAdminActions } from './hooks/useAdminActions';
 import { useAdminMode } from './hooks/useAdminMode';
 import { useAppSync } from './hooks/useAppSync';
-import { useAuthSession } from './hooks/useAuthSession';
+import { useAuthSession, useOpenAuthPrompt } from './hooks/useAuthSession';
 import { useBoardExits } from './hooks/useBoardExits';
 import { useCompactLayout } from './hooks/useCompactLayout';
 import { useDisplayPrefs } from './hooks/useDisplayPrefs';
@@ -46,7 +46,7 @@ export function App() {
   useActiveMapSync(viewMode, session.gameState?.map_id);
   const { activeGameId, matchPasscodes, gamesList, gameState } = session;
   const auth = useAuthSession();
-  const { authUser, authReady, setAuthUser, openAuthPrompt } = auth;
+  const { authUser, authReady, setAuthUser } = auth;
   const { flags: featureFlags, ready: featuresReady } = useFeatureFlags();
   const { prefs: displayPrefs, updatePrefs: updateDisplayPrefs } =
     useDisplayPrefs(featureFlags.aeroTheme);
@@ -64,6 +64,7 @@ export function App() {
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
   const { toastBanner, triggerToast, dismissToast } = useToast();
+  const openAuthPrompt = useOpenAuthPrompt(setViewMode, triggerToast);
   const { confirm, confirmModal } = useConfirm();
   const goLiveRef = useRef<() => void>(() => {});
   // Hypothetical Mode, the scenario reset and saving a sandbox.
@@ -250,6 +251,7 @@ export function App() {
     searchProfile,
     studioNav,
     exits,
+    () => sandbox.setSaveSandboxModalOpen(false),
   );
 
   // When signed out on a non-legal route, keep the URL at `/` (the GuestLanding page).
@@ -459,10 +461,11 @@ export function App() {
           handleDeleteSavedSandbox={seats.handleDeleteSavedSandbox}
           saveSandboxModalOpen={sandbox.saveSandboxModalOpen}
           setSaveSandboxModalOpen={sandbox.setSaveSandboxModalOpen}
+          saveSandboxFromLobby={sandbox.saveSandboxFromLobby}
+          mapStudioEnabled={mapStudioEnabled}
           savingSandbox={sandbox.savingSandbox}
           canIncludeHypotheticalMoves={sandbox.canIncludeHypotheticalMoves}
           handleSaveSandboxToAccount={sandbox.handleSaveSandboxToAccount}
-          fetchGamesList={session.fetchGamesList}
           triggerToast={triggerToast}
           unacknowledgedAdminEntries={directEdit.unacknowledgedAdminEntries}
           onAcknowledgeAdminEntries={directEdit.handleAcknowledgeAdminEntries}
@@ -487,9 +490,6 @@ export function App() {
             void searchProfile.handleSelectSearchGame(hit)
           }
           onSelectSearchUser={searchProfile.handleSelectSearchUser}
-          displayPrefs={displayPrefs}
-          onChangeDisplayPrefs={updateDisplayPrefs}
-          aeroThemeEnabled={featureFlags.aeroTheme}
         />
       </div>
     </MatchRulesContext.Provider>

@@ -19,15 +19,16 @@ const PAD_TOP = 18;
 const PAD_BOTTOM = 32;
 
 // Widest x-axis labels in viewBox units, measured with the app's Inter font at 10 units:
-// "W'04" is 25.6 wide and "End '04" 36.6. Labels are centred on their checkpoint (text-anchor middle).
-const STEP_LABEL_WIDTH = 26;
-const END_LABEL_WIDTH = 37;
-const LABEL_CLEARANCE = 4;
+// "Spring 1904" is ~56 wide and "End 1904" ~46. The last label is right-aligned (`textAnchor="end"`),
+// so a preceding label must clear the full `END_LABEL_WIDTH` plus half of `STEP_LABEL_WIDTH`.
+const STEP_LABEL_WIDTH = 56;
+const END_LABEL_WIDTH = 46;
+const LABEL_CLEARANCE = 10;
 
 /**
  * Indices of the checkpoints whose x-axis labels are drawn. Every labelStep-th checkpoint is
  * drawn, plus the last one, and a stepped label is dropped when it would sit closer to the last
- * label than the two labels' half-widths plus a clearance.
+ * label than their widths plus a clearance.
  */
 export function pickTimelineLabelIndices(
   count: number,
@@ -37,7 +38,7 @@ export function pickTimelineLabelIndices(
   const last = count - 1;
   const labelStep = Math.max(1, Math.ceil(count / 8));
   const spacing = count > 1 ? plotWidth / last : 0;
-  const minGap = STEP_LABEL_WIDTH / 2 + END_LABEL_WIDTH / 2 + LABEL_CLEARANCE;
+  const minGap = STEP_LABEL_WIDTH / 2 + END_LABEL_WIDTH + LABEL_CLEARANCE;
   const indices: number[] = [];
   for (let idx = 0; idx < last; idx += labelStep) {
     if ((last - idx) * spacing >= minGap) indices.push(idx);
@@ -47,9 +48,9 @@ export function pickTimelineLabelIndices(
 }
 
 function shortLabel(pt: SCTimelinePoint): string {
-  const s = pt.season[0] || '';
-  const yr = String(pt.year).slice(-2);
-  return pt.label.startsWith('Final') ? `End '${yr}` : `${s}'${yr}`;
+  return pt.label.startsWith('Final')
+    ? `End ${pt.year}`
+    : `${pt.season} ${pt.year}`;
 }
 
 export const SupplyCenterTimelineChart: React.FC<
@@ -106,16 +107,6 @@ export const SupplyCenterTimelineChart: React.FC<
 
   return (
     <div className={styles.sectionCard} data-testid="sc-timeline-chart">
-      <div className={styles.chartHeader}>
-        <span className={styles.sectionHeading}>
-          Supply Center Trajectory ({timeline.length}{' '}
-          {timeline.length === 1 ? 'Checkpoint' : 'Checkpoints'})
-        </span>
-        <span className={styles.chartNote}>
-          Click a power below to isolate its trajectory
-        </span>
-      </div>
-
       <svg
         viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
         className={styles.timelineSvg}
@@ -172,7 +163,13 @@ export const SupplyCenterTimelineChart: React.FC<
               key={pt.label}
               x={xForIndex(idx)}
               y={SVG_HEIGHT - 8}
-              textAnchor="middle"
+              textAnchor={
+                idx === 0
+                  ? 'start'
+                  : idx === timeline.length - 1
+                    ? 'end'
+                    : 'middle'
+              }
               fontSize={10}
               fill="var(--chart-label)"
             >
@@ -225,10 +222,13 @@ export const SupplyCenterTimelineChart: React.FC<
         })}
       </svg>
 
+      <span className={styles.chartNote}>
+        Click a power below to isolate its trajectory
+      </span>
+
       <div className={styles.chartLegend}>
         {orderedPowers.map((power) => {
           const meta = getPowerMeta(power);
-          const currentCount = latestPoint?.counts[power] ?? 0;
           const isSelected = focusedPower === power;
           const isMuted = focusedPower !== null && !isSelected;
           return (
@@ -248,7 +248,6 @@ export const SupplyCenterTimelineChart: React.FC<
               />
               <PowerFlag power={power} width={14} height={9} />
               <span>{meta.shortName}</span>
-              <span>({currentCount})</span>
             </button>
           );
         })}

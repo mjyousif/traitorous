@@ -1,50 +1,53 @@
 @layer components {
   .awards-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
   }
 
   .award-card {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-panel);
-    overflow: hidden;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 45%, transparent);
     min-width: 0;
   }
 
-  .award-header {
+  .award-card:last-child {
+    border-bottom: none;
+  }
+
+  .award-lead {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 14px;
     min-width: 0;
+  }
+
+  .award-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    align-self: stretch;
+    flex-shrink: 0;
+    color: var(--text-muted);
   }
 
   .award-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--gold-text);
-    line-height: 1.25;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-bright);
+    line-height: 1.3;
   }
 
   .award-value {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text-bright);
-    background: var(--surface-elevated);
-    border: 1px solid var(--border-slate);
-    border-radius: var(--radius-pill);
-    padding: 2px 7px;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-secondary);
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -52,12 +55,13 @@
   .award-power {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: flex-end;
+    gap: 14px;
     font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--text-soft);
+    font-weight: 500;
+    color: var(--text-secondary);
     min-width: 0;
+    margin-left: auto;
   }
 
   .award-power-identity {
@@ -68,19 +72,16 @@
   }
 
   .award-subtitle {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: var(--text-muted);
     line-height: 1.3;
   }
 
   .section-card {
-    background: var(--surface-panel);
-    border: 1px solid var(--border-slate);
-    border-radius: var(--radius-lg);
-    padding: 12px 14px;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 20px;
   }
 
   .ledger-table {
@@ -93,10 +94,8 @@
   .ledger-table th {
     padding: 6px 5px;
     text-align: right;
-    font-size: 0.66rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.72rem;
+    font-weight: 600;
     color: var(--text-muted);
     border-bottom: 1px solid var(--border-slate);
     white-space: nowrap;
@@ -239,11 +238,9 @@
   }
 
   .section-heading {
-    font-size: 0.72rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
   }
 
   .chart-note {
@@ -261,32 +258,37 @@
   .chart-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px 12px;
   }
 
   .legend-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-card);
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: transparent;
     color: var(--text-secondary);
-    font-size: 0.73rem;
-    font-weight: 600;
+    font-size: 0.88rem;
+    font-weight: 500;
     cursor: pointer;
     transition: var(--transition-fast);
   }
 
-  .legend-chip[data-selected="true"] {
-    border-color: var(--gold-primary);
-    background: var(--gold-tint);
+  .legend-chip:hover {
     color: var(--text-bright);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .legend-chip[data-selected="true"] {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-bright);
+    font-weight: 600;
   }
 
   .legend-chip[data-muted="true"] {
-    opacity: 0.45;
+    opacity: 0.4;
   }
 
   .legend-swatch {
@@ -299,22 +301,27 @@
   .matrix-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.74rem;
-    min-width: 480px;
+    font-size: 0.86rem;
+    min-width: 520px;
   }
 
   .matrix-table th,
   .matrix-table td {
-    padding: 6px 6px;
+    padding: 13px 10px;
     text-align: center;
-    border: 1px solid color-mix(in srgb, var(--border-slate) 45%, transparent);
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 45%, transparent);
   }
 
   .matrix-table th {
-    background: var(--surface-card);
-    color: var(--text-secondary);
+    color: var(--text-muted);
     font-weight: 700;
-    font-size: 0.7rem;
+    font-size: 0.76rem;
+    border-bottom: 1px solid var(--border-slate);
+  }
+
+  .matrix-table tr:last-child td {
+    border-bottom: none;
   }
 
   .matrix-table th:first-child,
@@ -322,10 +329,15 @@
     position: sticky;
     left: 0;
     z-index: 1;
+    background: var(--surface-panel);
   }
 
-  .matrix-table td:first-child {
-    background: var(--surface-panel);
+  .matrix-col-header {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
   }
 
   .matrix-row-label {
@@ -363,6 +375,25 @@
     min-width: 0;
   }
 
+  .ledger-table[data-expanded="true"] {
+    font-size: 0.9rem;
+  }
+
+  .ledger-table[data-expanded="true"] th {
+    padding: 10px 8px;
+    font-size: 0.74rem;
+  }
+
+  .ledger-table[data-expanded="true"] td {
+    padding: 12px 8px;
+    font-size: 0.88rem;
+  }
+
+  .ledger-table[data-expanded="true"] .sub-metric {
+    font-size: 0.76rem;
+    margin-top: 2px;
+  }
+
   .ledger-table td[data-wrap="true"] {
     white-space: normal;
     text-align: left;
@@ -381,48 +412,57 @@
     color: var(--text-muted);
   }
 
+  .logistics-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--border-slate) 45%, transparent);
+  }
+
   .logistics-strip {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
-    gap: 6px;
-    padding-top: 2px;
+    gap: 12px;
   }
 
   .logistics-stat {
-    background: var(--surface-card);
-    border: 1px solid var(--border-slate);
-    border-radius: var(--radius-md);
-    padding: 7px 9px;
+    padding: 4px 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
 
   .logistics-label {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-weight: 700;
+    font-weight: 500;
   }
 
   .logistics-value {
-    font-family: var(--font-mono);
-    font-size: 0.86rem;
-    font-weight: 800;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 600;
     color: var(--text-bright);
   }
 }
 
 @layer compact {
-  :global([data-layout="compact"]) .awards-row {
-    grid-template-columns: 1fr 1fr;
+  :global([data-layout="compact"]) .award-card {
+    flex-direction: column;
+    align-items: flex-start;
     gap: 6px;
+  }
+
+  :global([data-layout="compact"]) .award-power {
+    margin-left: 0;
+    justify-content: flex-start;
   }
 
   :global([data-layout="compact"]) .split-panels {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 16px;
   }
 
   :global([data-layout="compact"]) .section-card {

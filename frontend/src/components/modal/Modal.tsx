@@ -27,6 +27,9 @@ type DivProps = Omit<
  */
 type ModalScrim = 'standard' | 'raised' | 'emphatic' | 'blocking';
 
+/** Standard card widths so dialogs share a consistent, balanced proportion. */
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'wide';
+
 /**
  * What the card does on a phone: `scroll` fits the visible height and scrolls when taller,
  * `fit` only limits its height (a card whose body scrolls on its own), `none` leaves the card
@@ -36,6 +39,8 @@ type ModalPhoneFit = 'scroll' | 'fit' | 'none';
 
 interface ModalProps {
   scrim?: ModalScrim;
+  /** Optional preset max-width for the dialog card. */
+  size?: ModalSize;
   /** Phone only; see `ModalPhoneFit`. */
   phone?: ModalPhoneFit;
   /** A click on the dimmed area outside the card. */
@@ -53,14 +58,15 @@ interface ModalProps {
 }
 
 /**
- * The shell the app's dialogs share: a dimmed backdrop and a card in its middle. It owns what
- * they have in common, the dimming, the card's width and the phone rules (the card fits the
- * visible height); each dialog's own module styles what is inside. The card is a `letter`
- * surface, so a theme can give a dialog a palette of its own (ink on paper, say). Keyboard focus
- * moves into the card, stays there and goes back afterwards (`useModalFocus`).
+ * The shell the app's dialogs share: a dimmed backdrop and a card in its middle. It owns the
+ * dimming, the base minimalist surface, optional preset widths, and the phone rules (the card
+ * fits the visible height); each dialog composes primitives from `ModalPrimitives` inside. The
+ * card is a `letter` surface, so a theme can give a dialog a palette of its own (ink on paper,
+ * say). Keyboard focus moves into the card, stays there and goes back afterwards (`useModalFocus`).
  */
 export const Modal: React.FC<ModalProps> = ({
   scrim = 'standard',
+  size,
   phone = 'scroll',
   onBackdropClick,
   onEscape,
@@ -113,6 +119,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal
         tabIndex={-1}
         className={cx(styles.card, cardClassName)}
+        data-size={size}
         data-phone={phone}
         data-surface="letter"
         onClick={isolateClicks ? (e) => e.stopPropagation() : undefined}
@@ -131,8 +138,22 @@ export const ModalCloseButton: React.FC<
   <button type="button" className={cx(styles.close, className)} {...props} />
 );
 
+export interface ModalFooterProps extends React.HTMLAttributes<HTMLDivElement> {
+  align?: 'end' | 'between';
+  bordered?: boolean;
+}
+
 /** A dialog's row of buttons: stacked full-width on a phone, the main action on top. */
-export const ModalFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
+export const ModalFooter: React.FC<ModalFooterProps> = ({
+  align = 'end',
+  bordered = true,
   className,
   ...props
-}) => <div className={cx(styles.footer, className)} {...props} />;
+}) => (
+  <div
+    className={cx(styles.footer, className)}
+    data-align={align}
+    data-bordered={bordered ? 'true' : undefined}
+    {...props}
+  />
+);

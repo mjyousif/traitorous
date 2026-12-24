@@ -17,6 +17,7 @@ export function useTopNav(
   },
   studioNav: { openStudio: (mapId: string | null) => Promise<unknown> },
   exits: { handleBackToLobby: () => Promise<unknown> },
+  onNavigate?: () => void,
 ) {
   const [lobbyTab, setLobbyTab] = useState<LobbyHomeTab>(initialLobbyTab);
   const [joinMode, setJoinMode] = useState<JoinMode>('public');
@@ -35,6 +36,7 @@ export function useTopNav(
               : null;
 
   const selectTopNavTab = (tab: TopNavTab) => {
+    onNavigate?.();
     if (tab === 'host') {
       void searchProfile.openNewGame?.();
       return;
@@ -58,6 +60,7 @@ export function useTopNav(
   };
 
   const resetToGames = () => {
+    onNavigate?.();
     setLobbyTab('games');
     void exits.handleBackToLobby();
   };

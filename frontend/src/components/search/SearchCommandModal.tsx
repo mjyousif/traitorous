@@ -214,14 +214,14 @@ export const SearchCommandModal: React.FC<SearchCommandModalProps> = ({
             }}
             ariaLabel="Search scope"
             semantics="tabs"
-            tone="gold"
+            tone="neutral"
             size="sm"
             options={scopeOptions}
           />
           <span className={styles.shortcutHint}>
-            <span>↑↓ navigate</span>
-            <span>↵ open</span>
-            <span>ESC close</span>
+            <span>↑↓</span>
+            <span>↵</span>
+            <span>ESC</span>
           </span>
         </div>
       </div>

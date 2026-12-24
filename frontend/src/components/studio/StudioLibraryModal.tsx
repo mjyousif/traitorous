@@ -1,9 +1,12 @@
-import { Copy, FolderOpen, PlusCircle, X } from 'lucide-react';
-import { cx } from '../../utils/cx';
+import { Copy, FolderOpen, PlusCircle } from 'lucide-react';
 import type { StudioMapListResponse } from '../../utils/studio/studioTypes';
-import { Modal, ModalCloseButton } from '../modal/Modal';
+import { Modal } from '../modal/Modal';
+import {
+  ModalBody,
+  ModalHeader,
+  ModalSectionLabel,
+} from '../modal/ModalPrimitives';
 import { Button } from '../ui/Button';
-import scrollbarStyles from '../ui/Scrollbars.module.css';
 import styles from './StudioLibraryModal.module.css';
 
 export interface StudioLibraryModalProps {
@@ -27,6 +30,8 @@ export function StudioLibraryModal({
   return (
     <Modal
       scrim="standard"
+      size="xl"
+      phone="fit"
       onBackdropClick={onClose}
       onEscape={onClose}
       cardProps={{
@@ -36,18 +41,20 @@ export function StudioLibraryModal({
         'data-testid': 'studio-library-modal',
       }}
     >
-      <ModalCloseButton onClick={onClose} aria-label="Close map library">
-        <X size={16} />
-      </ModalCloseButton>
-      <div className={cx(styles.libraryBody, scrollbarStyles.thin)}>
-        <div>
-          <h3 className={styles.sectionTitle}>Start from Starter Template</h3>
+      <ModalHeader
+        title="Map library"
+        onClose={onClose}
+        closeLabel="Close map library"
+        bordered
+      />
+
+      <ModalBody scrollable className={styles.body}>
+        <section className={styles.section}>
+          <ModalSectionLabel>Starter templates</ModalSectionLabel>
           <div className={styles.grid}>
-            <div className={styles.card}>
-              <div className={styles.cardTitle}>Aegean 431 BC (3 Powers)</div>
-              <div className={styles.cardMeta}>
-                14 provinces · coasts, seas &amp; impassable peak
-              </div>
+            <div className={styles.item}>
+              <div className={styles.itemTitle}>Aegean 431 BC</div>
+              <div className={styles.itemMeta}>3 powers · 14 provinces</div>
               <Button
                 size="sm"
                 variant="primary"
@@ -55,14 +62,12 @@ export function StudioLibraryModal({
                 onClick={(e) => onStartTemplate('aegean', e)}
               >
                 <PlusCircle size={13} />
-                <span>Use Aegean Starter</span>
+                <span>Use Aegean</span>
               </Button>
             </div>
-            <div className={styles.card}>
-              <div className={styles.cardTitle}>Blank Theater (2 Powers)</div>
-              <div className={styles.cardMeta}>
-                6 provinces · minimal valid DATC canvas
-              </div>
+            <div className={styles.item}>
+              <div className={styles.itemTitle}>Blank Theater</div>
+              <div className={styles.itemMeta}>2 powers · 6 provinces</div>
               <Button
                 size="sm"
                 variant="secondary"
@@ -70,28 +75,22 @@ export function StudioLibraryModal({
                 onClick={(e) => onStartTemplate('blank', e)}
               >
                 <PlusCircle size={13} />
-                <span>Use Blank Starter</span>
+                <span>Use Blank</span>
               </Button>
             </div>
           </div>
-        </div>
+        </section>
 
         {library.myMaps.length > 0 && (
-          <div>
-            <h3 className={styles.sectionTitle}>My Custom Maps</h3>
+          <section className={styles.section}>
+            <ModalSectionLabel>My maps</ModalSectionLabel>
             <div className={styles.grid}>
               {library.myMaps.map((m) => (
-                <div key={m.id} className={styles.card}>
-                  <span
-                    className={styles.badge}
-                    data-public={String(m.isPublic)}
-                  >
-                    {m.isPublic ? 'Published' : 'Draft'}
-                  </span>
-                  <div className={styles.cardTitle}>{m.name}</div>
-                  <div className={styles.cardMeta}>
-                    {m.powerCount} powers · {m.provinceCount} provinces ·{' '}
-                    {m.scCount} SCs
+                <div key={m.id} className={styles.item}>
+                  <div className={styles.itemTitle}>{m.name}</div>
+                  <div className={styles.itemMeta}>
+                    {m.isPublic ? 'Published' : 'Draft'} · {m.powerCount} powers
+                    · {m.provinceCount} provinces
                   </div>
                   <Button
                     size="sm"
@@ -99,26 +98,23 @@ export function StudioLibraryModal({
                     onClick={(e) => onLoadMap(m.id, false, e)}
                   >
                     <FolderOpen size={13} />
-                    <span>Open Draft</span>
+                    <span>Open</span>
                   </Button>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        <div>
-          <h3 className={styles.sectionTitle}>Clone Public Map Pack</h3>
+        <section className={styles.section}>
+          <ModalSectionLabel>Clone public map</ModalSectionLabel>
           <div className={styles.grid}>
             {library.templates.map((m) => (
-              <div key={m.id} className={styles.card}>
-                <span className={styles.badge}>
-                  {m.isBundled ? 'Official' : 'Community'}
-                </span>
-                <div className={styles.cardTitle}>{m.name}</div>
-                <div className={styles.cardMeta}>
-                  {m.powerCount} powers · {m.provinceCount} provinces ·{' '}
-                  {m.scCount} SCs
+              <div key={m.id} className={styles.item}>
+                <div className={styles.itemTitle}>{m.name}</div>
+                <div className={styles.itemMeta}>
+                  {m.isBundled ? 'Official' : 'Community'} · {m.powerCount}{' '}
+                  powers · {m.provinceCount} provinces
                 </div>
                 <Button
                   size="sm"
@@ -126,13 +122,13 @@ export function StudioLibraryModal({
                   onClick={(e) => onLoadMap(m.id, true, e)}
                 >
                   <Copy size={13} />
-                  <span>Clone as New Draft</span>
+                  <span>Clone</span>
                 </Button>
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </section>
+      </ModalBody>
     </Modal>
   );
 }

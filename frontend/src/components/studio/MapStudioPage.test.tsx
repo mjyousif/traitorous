@@ -250,12 +250,7 @@ describe('MapStudioPage', () => {
     // The new starter is unsaved, so all four actions ask, and Cancel keeps everything.
     await openLibrary();
     await screen.findByText('My Map');
-    for (const name of [
-      'Use Aegean Starter',
-      'Use Blank Starter',
-      'Open Draft',
-      'Clone as New Draft',
-    ]) {
+    for (const name of ['Use Aegean', 'Use Blank', 'Open', 'Clone']) {
       await user.click(screen.getByRole('button', { name }));
       const ask = screen.getByRole('alertdialog');
       await user.click(
@@ -266,7 +261,7 @@ describe('MapStudioPage', () => {
     }
 
     // Escape closes only the confirmation.
-    await user.click(screen.getByRole('button', { name: 'Open Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(library()).toBeInTheDocument();
@@ -276,7 +271,7 @@ describe('MapStudioPage', () => {
       ),
     ).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Open Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
     await user.click(screen.getByTestId('btn-confirm-modal-confirm'));
     expect(library()).not.toBeInTheDocument();
     await waitFor(() => expect(root).toHaveAttribute('data-map-id', 'mine'));

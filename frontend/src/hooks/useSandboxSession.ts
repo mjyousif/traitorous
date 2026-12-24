@@ -1,4 +1,10 @@
-import { type Dispatch, type SetStateAction, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import type {
   AuthUser,
@@ -70,6 +76,10 @@ export function useSandboxSession({
     useState<boolean>(false);
   const [saveSandboxModalOpen, setSaveSandboxModalOpen] =
     useState<boolean>(false);
+  // Close the Save / New Sandbox page whenever navigation moves to another view.
+  useEffect(() => {
+    setSaveSandboxModalOpen(false);
+  }, [viewMode]);
   const [saveSandboxFromLobby, setSaveSandboxFromLobby] =
     useState<boolean>(false);
   const [lastHypotheticalBranch, setLastHypotheticalBranch] = useState<{
@@ -135,6 +145,7 @@ export function useSandboxSession({
   const handleSaveSandboxToAccount = async (
     customName: string,
     includeHypothetical = true,
+    options?: { mapId?: string; inactivePowers?: Power[] },
   ) => {
     if (!authUser) return;
     try {
@@ -143,7 +154,14 @@ export function useSandboxSession({
       const res = saveSandboxFromLobby
         ? await apiFetch('/games/new-sandbox', {
             method: 'POST',
-            json: { name: customName, display_name: authUser.displayName },
+            json: {
+              name: customName,
+              display_name: authUser.displayName,
+              ...(options?.mapId ? { map_id: options.mapId } : {}),
+              ...(options?.inactivePowers?.length
+                ? { inactive_powers: options.inactivePowers }
+                : {}),
+            },
           })
         : await apiFetch('/games/save-sandbox', {
             method: 'POST',
@@ -413,6 +431,7 @@ export function useSandboxSession({
     clearSandbox,
     saveSandboxModalOpen,
     setSaveSandboxModalOpen,
+    saveSandboxFromLobby,
     savingSandbox,
     canIncludeHypotheticalMoves,
     clearLastHypotheticalBranch,

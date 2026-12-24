@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   AuthUser,
@@ -23,13 +23,12 @@ vi.mock('./game/SanityCheckModal', () => ({
 vi.mock('./game/SurrenderModal', () => ({
   SurrenderModal: stub('surrender'),
 }));
-vi.mock('./tools/SaveSandboxModal', () => ({
-  SaveSandboxModal: stub('save'),
+vi.mock('./tools/SaveSandboxPage', () => ({
+  SaveSandboxPage: stub('save'),
 }));
 vi.mock('./admin/AdminActionWarningModal', () => ({
   AdminActionWarningModal: stub('admin-warning'),
 }));
-vi.mock('./auth/AuthModal', () => ({ AuthModal: stub('auth') }));
 
 const STATE = { season: 'Fall', year: 1903 } as GameState;
 const USER = { id: 'u1', displayName: 'Ada' } as AuthUser;
@@ -57,14 +56,8 @@ function props(over: Partial<AppModalsProps> = {}): AppModalsProps {
     setSaveSandboxModalOpen: vi.fn(),
     savingSandbox: true,
     handleSaveSandboxToAccount: vi.fn(),
-    fetchGamesList: vi.fn(async () => {}),
     triggerToast: vi.fn(),
     authUser: USER,
-    setAuthUser: vi.fn(),
-    authModalOpen: false,
-    setAuthModalOpen: vi.fn(),
-    authModalTab: 'signup',
-    authModalReason: 'Why',
     confirmModal: <p>confirm here</p>,
     ...over,
   };
@@ -77,21 +70,13 @@ beforeEach(() => {
 describe('AppModals', () => {
   it('renders only open modals in order, then the confirm prompt', async () => {
     const { container } = render(
-      <AppModals
-        {...props({ saveSandboxModalOpen: true, authModalOpen: true })}
-      />,
+      <AppModals {...props({ saveSandboxModalOpen: true })} />,
     );
     await waitFor(() => {
       const order = [...container.children].map(
         (el) => el.getAttribute('data-modal') ?? el.textContent,
       );
-      expect(order).toEqual([
-        'sanity',
-        'surrender',
-        'save',
-        'auth',
-        'confirm here',
-      ]);
+      expect(order).toEqual(['sanity', 'surrender', 'save', 'confirm here']);
     });
   });
 
@@ -173,25 +158,5 @@ describe('AppModals', () => {
       />,
     );
     expect(seen.save.defaultName).toBe("Ada's Spring 1901 Study (France)");
-  });
-
-  it('wires the sign-in modal', async () => {
-    const p = props({ authModalOpen: true });
-    render(<AppModals {...p} />);
-    await waitFor(() => expect(seen.auth).toBeDefined());
-    const a = seen.auth;
-    expect(a.isOpen).toBe(true);
-    expect(a.initialTab).toBe('signup');
-    expect(a.reasonBanner).toBe('Why');
-    a.onClose();
-    expect(p.setAuthModalOpen).toHaveBeenCalledWith(false);
-    a.onSuccess(USER, 'Welcome');
-    expect(p.setAuthUser).toHaveBeenCalledWith(USER);
-    expect(p.triggerToast).toHaveBeenCalledWith('Welcome');
-    expect(p.fetchGamesList).toHaveBeenCalledTimes(1);
-    a.onSuccess(USER);
-    expect(p.triggerToast).toHaveBeenCalledTimes(1);
-    expect(p.fetchGamesList).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('confirm here')).toBeInTheDocument();
   });
 });

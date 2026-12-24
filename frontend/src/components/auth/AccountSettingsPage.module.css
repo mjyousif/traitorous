@@ -143,13 +143,6 @@
   .portrait-modal-card {
     width: min(760px, calc(100vw - 32px));
     max-height: min(85vh, 820px);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background-color: var(--surface-panel);
-    border: 1px solid var(--border-slate-strong);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-popover);
   }
 
   .portrait-modal-header {
@@ -157,8 +150,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border-slate);
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
   }
 

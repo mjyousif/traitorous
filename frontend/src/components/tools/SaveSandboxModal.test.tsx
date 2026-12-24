@@ -2,12 +2,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { SaveSandboxModal } from './SaveSandboxModal';
+import { SaveSandboxPage } from './SaveSandboxPage';
 
-describe('SaveSandboxModal', () => {
+describe('SaveSandboxPage', () => {
   it('does not render when isOpen is false', () => {
     render(
-      <SaveSandboxModal
+      <SaveSandboxPage
         isOpen={false}
         defaultName="French Opening Study"
         saving={false}
@@ -24,7 +24,7 @@ describe('SaveSandboxModal', () => {
     const handleCancel = vi.fn();
 
     render(
-      <SaveSandboxModal
+      <SaveSandboxPage
         isOpen={true}
         defaultName="Initial Sandbox Study"
         saving={false}
@@ -45,12 +45,12 @@ describe('SaveSandboxModal', () => {
     expect(handleCancel).not.toHaveBeenCalled();
   });
 
-  it('calls onCancel when clicking Cancel, close icon, or pressing Escape', async () => {
+  it('calls onCancel when clicking Cancel or pressing Escape', async () => {
     const user = userEvent.setup();
     const handleCancel = vi.fn();
 
     const { rerender } = render(
-      <SaveSandboxModal
+      <SaveSandboxPage
         isOpen={true}
         defaultName="Study"
         saving={false}
@@ -62,15 +62,12 @@ describe('SaveSandboxModal', () => {
     await user.click(screen.getByTestId('btn-cancel-save-sandbox'));
     expect(handleCancel).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByTestId('btn-close-save-sandbox'));
-    expect(handleCancel).toHaveBeenCalledTimes(2);
-
     await user.keyboard('{Escape}');
-    expect(handleCancel).toHaveBeenCalledTimes(3);
+    expect(handleCancel).toHaveBeenCalledTimes(2);
 
     // When saving is in progress, escape is ignored
     rerender(
-      <SaveSandboxModal
+      <SaveSandboxPage
         isOpen={true}
         defaultName="Study"
         saving={true}
@@ -79,7 +76,7 @@ describe('SaveSandboxModal', () => {
       />,
     );
     await user.keyboard('{Escape}');
-    expect(handleCancel).toHaveBeenCalledTimes(3);
+    expect(handleCancel).toHaveBeenCalledTimes(2);
     const saveBtn = screen.getByTestId('btn-confirm-save-sandbox');
     expect(saveBtn).toBeDisabled();
     expect(saveBtn).toHaveTextContent('Saving...');
@@ -90,7 +87,7 @@ describe('SaveSandboxModal', () => {
     const user = userEvent.setup();
     const handleSave = vi.fn();
     render(
-      <SaveSandboxModal
+      <SaveSandboxPage
         isOpen={true}
         defaultName="Study"
         saving={false}

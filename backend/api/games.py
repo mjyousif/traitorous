@@ -439,8 +439,16 @@ async def create_new_sandbox(
     await ensure_profile_loaded(current_user.user_id)
     display_name = resolve_display_name(current_user.user_id, fallback=req.display_name)
     gid = new_saved_sandbox_id()
+    try:
+        board = fresh_sandbox_board(
+            gid,
+            map_id=req.map_id,
+            inactive_powers=req.inactive_powers,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await file_saved_sandbox(
-        fresh_sandbox_board(gid),
+        board,
         [],
         name=req.name,
         owner_id=current_user.user_id,

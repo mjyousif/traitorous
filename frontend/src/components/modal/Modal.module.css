@@ -5,26 +5,24 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 20px;
   }
 
   .backdrop[data-scrim="standard"] {
     z-index: var(--z-modal);
-    background: var(--legacy-bg-0a0d12-a78);
-    padding: 20px;
+    background: var(--scrim-dark);
   }
 
   /* The game-over notice sits above the standard scrim. */
   .backdrop[data-scrim="raised"] {
     z-index: var(--z-modal-raised);
-    background: var(--legacy-bg-0a0d12-a78);
-    padding: 20px;
+    background: var(--scrim-dark);
   }
 
   /* Surrender and leave sit above the standard scrim. */
   .backdrop[data-scrim="emphatic"] {
     z-index: var(--z-modal-emphatic);
-    background: var(--legacy-bg-0a0d12-a82);
-    padding: 20px;
+    background: var(--legacy-bg-0a0d12-a78);
   }
 
   /* In-app confirmation (ConfirmModal), shown above every other modal. */
@@ -36,6 +34,38 @@
 
   .card {
     width: 100%;
+    max-height: calc(100dvh - 40px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--modal-radius);
+    color: var(--text-primary);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+    /* @keyframes live in styles/base.css, so global() keeps their name. */
+    /* biome-ignore lint/correctness/noUnknownFunction: global() is CSS Modules syntax */
+    animation: 0.12s ease-out global(pop-in);
+  }
+
+  .card[data-size="sm"] {
+    max-width: 400px;
+  }
+
+  .card[data-size="md"] {
+    max-width: 460px;
+  }
+
+  .card[data-size="lg"] {
+    max-width: 560px;
+  }
+
+  .card[data-size="xl"] {
+    max-width: 720px;
+  }
+
+  .card[data-size="wide"] {
+    max-width: 900px;
   }
 
   /* The card takes focus only so that Tab starts inside it; the ring belongs on its controls. */
@@ -44,7 +74,7 @@
   }
 
   /* The paper a theme lays over a dialog's own colour (a letter's grain and foxing); none in the
-     default theme. Two classes outrank a dialog's \`background\` shorthand, which would reset it. */
+     default theme. Two classes outrank a dialog's `background` shorthand, which would reset it. */
   .backdrop > .card {
     background-image: var(--modal-paper);
   }
@@ -53,34 +83,52 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 5px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
     border-radius: var(--radius-sm);
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    flex-shrink: 0;
     transition:
       color 0.15s ease,
-      background 0.15s ease,
-      border-color 0.15s ease;
+      background 0.15s ease;
   }
 
   .close:hover:not(:disabled) {
     color: var(--text-bright);
     background: rgba(255, 255, 255, 0.06);
-    border-color: var(--border-slate);
   }
 
   .close:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 4px 22px 20px;
+    flex-shrink: 0;
+  }
+
+  .footer[data-align="between"] {
+    justify-content: space-between;
+  }
+
+  .footer[data-bordered="true"] {
+    padding: 14px 22px 16px;
+    border-top: 1px solid var(--border-subtle);
   }
 }
 
 /* Phones: cards fit the visible height and scroll, footers stack into full-width buttons, and
    close buttons get a finger-sized target. */
 @layer compact {
-  /* The game-over notice (`raised`) never had a phone rule: it keeps its 20px. */
   :global([data-layout="compact"]) .backdrop:not([data-scrim="raised"]) {
     padding: 12px;
   }
@@ -98,6 +146,7 @@
   :global([data-layout="compact"]) .footer {
     flex-direction: column-reverse;
     align-items: stretch;
+    padding: 12px 16px;
   }
 
   :global([data-layout="compact"]) .footer button {
