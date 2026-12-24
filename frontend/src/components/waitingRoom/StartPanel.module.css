@@ -1,10 +1,13 @@
 @layer components {
-  /* Like the new game page's preview column, but not sticky: the chat makes it taller than
-     the screen. */
+  /* Matches NewGamePreview's right-hand column with a vertical divider, not sticky because
+     the chat makes it taller than the viewport. */
   .aside {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 20px;
+    padding-left: 36px;
+    border-left: 1px solid var(--border-slate);
+    min-width: 0;
   }
 }
 
@@ -12,5 +15,7 @@
   /* One column: the board leads, the chat follows the seats, and Start waits at the foot. */
   :global([data-layout="compact"]) .aside {
     display: contents;
+    padding-left: 0;
+    border-left: none;
   }
 }

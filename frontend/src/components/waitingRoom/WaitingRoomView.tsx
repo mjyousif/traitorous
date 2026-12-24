@@ -11,7 +11,7 @@ import { cx } from '../../utils/cx';
 import { myPowerIn } from '../../utils/heroGame';
 import { drawPending, hostsGame } from '../../utils/waitingRoom';
 import { BannedPlayersList } from '../admin/BannedPlayersList';
-import page from '../newGame/NewGamePage.module.css';
+import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { NewGameSection } from '../newGame/sections/NewGameSection';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -20,6 +20,7 @@ import { PoolList } from './PoolList';
 import { SeatList } from './SeatList';
 import { StartPanel } from './StartPanel';
 import { WaitingRoomChat } from './WaitingRoomChat';
+import styles from './WaitingRoomView.module.css';
 
 export interface WaitingRoomViewProps {
   summary: MultiplayerGameSummary;
@@ -35,8 +36,7 @@ export interface WaitingRoomViewProps {
 
 /**
  * `/game/<id>` before the host presses Start: who holds which country, the link to invite more,
- * and the starting board. Laid out like the new game page. When the host starts the game, the
- * board replaces this page for everyone (the game socket brings the new status).
+ * and the starting board. Uses the same `LobbyPageShell` and unboxed two-column layout as `/new`.
  */
 export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   summary,
@@ -54,42 +54,38 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   const draws = drawPending(summary);
   const Seats = draws ? PoolList : SeatList;
 
+  const subtitle = isHost
+    ? draws
+      ? `${mySeat ? 'Invite' : 'Sign up, and invite'} your players. Once the pool is full, start the game to draw the countries.`
+      : mySeat
+        ? 'Invite your players, then start the game.'
+        : 'Pick your country, invite your players, then start the game.'
+    : draws
+      ? 'Countries are drawn at random when the host starts the game.'
+      : 'The game starts when the host is ready.';
+
   return (
     <main
-      className={cx(page.page, scrollbarStyles.thin)}
+      className={cx(styles.waitingPage, scrollbarStyles.thin)}
       data-testid="waiting-room"
     >
-      <div className={page.inner}>
-        <div className={page.topRow}>
+      <LobbyPageShell
+        title={summary.name}
+        titleTestId="waiting-room-title"
+        subtitle={subtitle}
+        headerActions={
           <Button
-            variant="ghost"
-            size="sm"
+            variant="secondary"
             onClick={onBackToLobby}
             data-testid="waiting-room-back"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={16} aria-hidden="true" />
             <span>Back to Lobby</span>
           </Button>
-        </div>
-        <header className={page.header}>
-          <h1 className={page.title} data-testid="waiting-room-title">
-            {summary.name}
-          </h1>
-          <p className={page.lead}>
-            {isHost
-              ? draws
-                ? `${mySeat ? 'Invite' : 'Sign up, and invite'} your players. Once the pool is full, start the game to draw the countries.`
-                : mySeat
-                  ? 'Invite your players, then start the game.'
-                  : 'Pick your country, invite your players, then start the game.'
-              : draws
-                ? 'Countries are drawn at random when the host starts the game.'
-                : 'The game starts when the host is ready.'}
-          </p>
-        </header>
-
-        <div className={page.columns}>
-          <div className={page.form}>
+        }
+      >
+        <div className={styles.columns}>
+          <div className={styles.sections}>
             <NewGameSection
               title={draws ? 'Pool' : 'Players'}
               testId="waiting-room-players"
@@ -145,7 +141,7 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
             )}
           </StartPanel>
         </div>
-      </div>
+      </LobbyPageShell>
     </main>
   );
 };
