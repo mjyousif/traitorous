@@ -2,8 +2,18 @@
   .page-container {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     min-width: 0;
+    min-height: 0;
+    max-height: calc(100vh - 210px);
+  }
+
+  .page-list-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
   }
 
   .page-header {
@@ -71,5 +81,16 @@
   .empty-icon {
     color: var(--text-dim);
     flex-shrink: 0;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .page-container {
+    max-height: none;
+  }
+
+  :global([data-layout="compact"]) .page-list-scroll {
+    overflow-y: visible;
+    padding-right: 0;
   }
 }

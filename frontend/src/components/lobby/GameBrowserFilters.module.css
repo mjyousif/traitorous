@@ -11,13 +11,55 @@
   }
 
   .filters[data-variant="page"] {
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 0;
-    padding: 0 0 16px;
+    padding: 0 0 14px;
     border-radius: 0;
     background: none;
     border: none;
     border-bottom: 1px solid var(--border-slate);
+  }
+
+  .page-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-search {
+    flex: 1 1 200px;
+    min-width: 160px;
+  }
+
+  .toolbar-search .toolbar-search-input {
+    height: 42px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-page);
+    border-color: var(--border-mid);
+    font-size: 0.9rem;
+  }
+
+  .toolbar-seats {
+    height: 42px;
+    box-sizing: border-box;
+    align-items: stretch;
+  }
+
+  .page-filter-toggle {
+    flex: 0 0 auto;
+    height: 42px;
+    box-sizing: border-box;
+  }
+
+  .toggle-chevron {
+    transition: transform 0.15s ease;
+  }
+
+  .toggle-chevron[data-open="true"] {
+    transform: rotate(180deg);
   }
 
   .page-filter-row {

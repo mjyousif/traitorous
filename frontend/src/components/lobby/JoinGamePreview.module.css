@@ -1,8 +1,20 @@
 @layer components {
+  .aside-inline {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
   .hint {
     margin: 0;
     color: var(--text-muted);
     font-size: 0.9rem;
+  }
+
+  .map-frame {
+    max-width: 460px;
+    width: 100%;
   }
 
   .actions {
@@ -10,6 +22,8 @@
     align-items: center;
     gap: 10px;
     padding-top: 4px;
+    max-width: 460px;
+    width: 100%;
   }
 
   .actions > button {
@@ -19,7 +33,7 @@
   .claim-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
   }
 
   .claim-grid .claim-btn {

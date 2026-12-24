@@ -1,6 +1,6 @@
 import { Globe, RefreshCw } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
@@ -8,6 +8,7 @@ import type {
   MultiplayerGameSummary,
   Power,
 } from '../../types/diplomacy';
+import { cx } from '../../utils/cx';
 import {
   DEFAULT_BROWSE_FILTERS,
   hasActiveFilters,
@@ -17,6 +18,7 @@ import {
 import historyStyles from '../profile/ProfileGameHistory.module.css';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
+import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { Spinner, spinIconClass } from '../ui/Spinner';
 import styles from './GameBrowser.module.css';
 import { GameBrowserFilters } from './GameBrowserFilters';
@@ -43,6 +45,7 @@ export interface GameBrowserProps {
   variant?: 'card' | 'page';
   selectedGameId?: string | null;
   onSelectRow?: (row: LobbyGameRow | null) => void;
+  onCountChange?: (count: number) => void;
 }
 
 /** The public games, paged and filtered: open seats first, then most recently played. */
@@ -59,6 +62,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   variant = 'card',
   selectedGameId = null,
   onSelectRow,
+  onCountChange,
 }) => {
   const [autoTick, setAutoTick] = useState(0);
   useEffect(() => {
@@ -78,6 +82,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   const [joiningKey, setJoiningKey] = useState<string | null>(null);
   const [watchingGameId, setWatchingGameId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const autoSelectedRef = useRef(false);
   const now = Date.now();
   const busy = loadingGames || loading;
 
@@ -131,6 +136,25 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
   );
   const pages = pageCount(result?.total ?? 0, result?.page_size);
   const filtered = hasActiveFilters(filters) || Boolean(trimmedSearch);
+
+  useEffect(() => {
+    if (!isPage || !onCountChange || !result) return;
+    onCountChange(rows.length);
+  }, [isPage, onCountChange, result, rows.length]);
+
+  useEffect(() => {
+    if (
+      !isPage ||
+      !onSelectRow ||
+      selectedGameId ||
+      autoSelectedRef.current ||
+      rows.length === 0
+    ) {
+      return;
+    }
+    autoSelectedRef.current = true;
+    onSelectRow(rows[0]);
+  }, [isPage, onSelectRow, selectedGameId, rows]);
 
   const header = isPage ? null : (
     <div className={sectionStyles.lobbySectionHeader}>
@@ -261,7 +285,11 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           </Panel>
         )
       ) : (
-        <>
+        <div
+          className={
+            isPage ? cx(styles.pageListScroll, scrollbarStyles.thin) : undefined
+          }
+        >
           <ul
             className={isPage ? historyStyles.gameList : styles.list}
             data-testid="browser-list"
@@ -296,7 +324,7 @@ export const GameBrowser: React.FC<GameBrowserProps> = ({
           {pages > 1 && (
             <GameBrowserPager page={page} pages={pages} onPage={setPage} />
           )}
-        </>
+        </div>
       )}
     </>
   );

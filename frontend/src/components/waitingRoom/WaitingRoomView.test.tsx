@@ -211,8 +211,12 @@ describe('WaitingRoomView', () => {
     expect(actions.leave).toHaveBeenCalledWith('FRANCE');
   });
 
-  it('gives the chat to seated players only', () => {
-    setup();
+  it('gives the chat to seated players only', async () => {
+    const { user } = setup();
+    const toggle = screen.getByTestId('waiting-room-chat-toggle');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('waiting-room-chat')).toHaveTextContent('FRANCE');
   });
 
@@ -222,6 +226,9 @@ describe('WaitingRoomView', () => {
         participants: { FRANCE: seat('FRANCE', '', 'Talleyrand') },
       }),
     });
+    expect(
+      screen.queryByTestId('waiting-room-chat-toggle'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId('waiting-room-chat')).not.toBeInTheDocument();
   });
 

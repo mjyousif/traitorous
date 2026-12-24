@@ -112,15 +112,17 @@ const openJoinTab = () => {
   fireEvent.click(screen.getByTestId('lobby-games-menu-join'));
 };
 
-/** Opens /join -> Private from the Games Join pane or top-bar Games menu. */
+/** Opens /join -> Join Game by ID (private mode). */
 export const openJoin = () => {
   openJoinTab();
-  fireEvent.click(screen.getByTestId('join-mode-private'));
+  const privateBtn = screen.queryByTestId('join-mode-private');
+  if (privateBtn) fireEvent.click(privateBtn);
 };
-/** Opens /join -> Public from the Games Join pane or top-bar Games menu. */
+/** Opens /join (public mode is default). */
 export const openJoinPublic = () => {
   openJoinTab();
-  fireEvent.click(screen.getByTestId('join-mode-public'));
+  const publicBtn = screen.queryByTestId('join-mode-public');
+  if (publicBtn) fireEvent.click(publicBtn);
 };
 export const joinPanel = () => screen.queryByTestId('join-tab-panel');
 

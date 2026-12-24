@@ -1,5 +1,7 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MessageSquare, X } from 'lucide-react';
 import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useOverlayFocusEscape } from '../../hooks/useOverlayFocusEscape';
 import type { WaitingRoomActions } from '../../hooks/useWaitingRoom';
 import type {
   AuthUser,
@@ -15,6 +17,8 @@ import { LobbyPageShell } from '../lobby/LobbyPageShell';
 import { NewGameSection } from '../newGame/sections/NewGameSection';
 import { Button } from '../ui/Button';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
+import { SidebarBody } from '../ui/SidebarBody';
+import chromeStyles from '../ui/SidebarChrome.module.css';
 import { InviteCard } from './InviteCard';
 import { PoolList } from './PoolList';
 import { SeatList } from './SeatList';
@@ -37,6 +41,7 @@ export interface WaitingRoomViewProps {
 /**
  * `/game/<id>` before the host presses Start: who holds which country, the link to invite more,
  * and the starting board. Uses the same `LobbyPageShell` and unboxed two-column layout as `/new`.
+ * Seated players can open the room's chat drawer from the header.
  */
 export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   summary,
@@ -47,12 +52,24 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   onClaim,
   onBackToLobby,
 }) => {
+  const [chatOpen, setChatOpen] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const mySeat = myPowerIn(summary, user);
   const isHost = hostsGame(summary, user);
   const pending = actions.pending;
   // In a draw, players sign up to a pool and Start deals the countries out (#318).
   const draws = drawPending(summary);
   const Seats = draws ? PoolList : SeatList;
+
+  useEffect(() => {
+    if (!mySeat) setChatOpen(false);
+  }, [mySeat]);
+
+  useOverlayFocusEscape({
+    open: Boolean(mySeat && chatOpen),
+    focusRef: closeButtonRef,
+    onClose: () => setChatOpen(false),
+  });
 
   return (
     <main
@@ -61,16 +78,32 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
     >
       <LobbyPageShell
         title={summary.name}
+        subtitle="Waiting room"
         titleTestId="waiting-room-title"
         headerActions={
-          <Button
-            variant="secondary"
-            onClick={onBackToLobby}
-            data-testid="waiting-room-back"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Back to Lobby</span>
-          </Button>
+          <div className={styles.headerActions}>
+            {mySeat && (
+              <Button
+                variant="secondary"
+                className={styles.headerBtn}
+                onClick={() => setChatOpen((open) => !open)}
+                aria-expanded={chatOpen}
+                data-testid="waiting-room-chat-toggle"
+              >
+                <MessageSquare size={16} aria-hidden="true" />
+                <span>Chat</span>
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              className={styles.headerBtn}
+              onClick={onBackToLobby}
+              data-testid="waiting-room-back"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Back to Lobby</span>
+            </Button>
+          </div>
         }
       >
         <div className={styles.columns}>
@@ -110,15 +143,6 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                 />
               </NewGameSection>
             )}
-            {mySeat && (
-              <WaitingRoomChat
-                gameId={summary.game_id}
-                power={mySeat}
-                participants={summary.participants}
-                noPress={summary.rules?.press === 'none'}
-                drawnSeats={summary.rules?.assignment === 'random'}
-              />
-            )}
           </div>
           <StartPanel
             summary={summary}
@@ -130,6 +154,61 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
           />
         </div>
       </LobbyPageShell>
+
+      {mySeat && (
+        <div
+          className={styles.drawerLayer}
+          data-open={chatOpen ? 'true' : 'false'}
+          aria-hidden={!chatOpen || undefined}
+          inert={!chatOpen || undefined}
+        >
+          <div
+            className={styles.drawerBackdrop}
+            role="presentation"
+            onClick={() => setChatOpen(false)}
+          />
+          <aside
+            className={cx(chromeStyles.sidebarShell, styles.chatDrawer)}
+            data-side="right"
+            data-expanded="true"
+            aria-label="Waiting room chat"
+          >
+            <SidebarBody>
+              <div className={cx(chromeStyles.panelHeader, styles.chatHeader)}>
+                <div className={chromeStyles.panelHeaderTitle}>
+                  <MessageSquare
+                    size={15}
+                    className={chromeStyles.panelHeaderIcon}
+                    aria-hidden="true"
+                  />
+                  <h3>CHAT</h3>
+                </div>
+                <Button
+                  ref={closeButtonRef}
+                  variant="ghost"
+                  className={chromeStyles.sidebarCollapseToggleBtn}
+                  aria-label="Close chat"
+                  title="Close chat"
+                  onClick={() => setChatOpen(false)}
+                  data-testid="waiting-room-chat-close"
+                >
+                  <X size={14} aria-hidden="true" />
+                </Button>
+              </div>
+              <div className={styles.drawerBody}>
+                <WaitingRoomChat
+                  gameId={summary.game_id}
+                  power={mySeat}
+                  participants={summary.participants}
+                  noPress={summary.rules?.press === 'none'}
+                  drawnSeats={summary.rules?.assignment === 'random'}
+                  hideTitle
+                />
+              </div>
+            </SidebarBody>
+          </aside>
+        </div>
+      )}
     </main>
   );
 };

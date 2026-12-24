@@ -49,12 +49,12 @@ describe('JoinWithCodeCard', () => {
     const { props } = setup({ joinCodeGameId: 'mp_9', joinCodePasscode: 'pw' });
     expect(screen.getByLabelText('Game ID')).toHaveValue('mp_9');
     expect(screen.getByLabelText('Game ID')).toBeRequired();
-    expect(screen.getByLabelText('Lobby Passcode')).toHaveValue('pw');
-    expect(screen.getByLabelText('Lobby Passcode')).not.toBeRequired();
+    expect(screen.getByLabelText('Passcode')).toHaveValue('pw');
+    expect(screen.getByLabelText('Passcode')).not.toBeRequired();
     fireEvent.change(screen.getByLabelText('Game ID'), {
       target: { value: 'mp_10' },
     });
-    fireEvent.change(screen.getByLabelText('Lobby Passcode'), {
+    fireEvent.change(screen.getByLabelText('Passcode'), {
       target: { value: 'x' },
     });
     expect(props.setJoinCodeGameId).toHaveBeenCalledWith('mp_10');
@@ -67,9 +67,9 @@ describe('JoinWithCodeCard', () => {
       'placeholder',
       'e.g. mp_3d8f2b',
     );
-    expect(screen.getByLabelText('Lobby Passcode')).toHaveAttribute(
+    expect(screen.getByLabelText('Passcode')).toHaveAttribute(
       'placeholder',
-      'Enter lobby passcode',
+      'Private games only',
     );
     const marked = screen
       .getByRole('group', { name: 'Country' })

@@ -144,7 +144,7 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
               : shortTurn(row.season, row.year, row.phase)}
           </span>
         )}
-        {spectateOnly ? null : pool ? (
+        {spectateOnly || isPage ? null : pool ? (
           <span
             className={styles.pool}
             title="Countries are drawn at random when the host starts the game"

@@ -239,10 +239,11 @@ describe('LobbyView game browser', () => {
     ]);
     const { props, user } = setup({ games: [OPEN] });
     openJoinPublic();
-    const row = await browserRow('mp_open');
-    await user.click(row);
+    await browserRow('mp_open');
     const preview = screen.getByTestId('join-game-preview');
-    expect(within(preview).getByTestId('preview-join-btn')).toBeDisabled();
+    expect(
+      await within(preview).findByTestId('preview-join-btn'),
+    ).toBeDisabled();
     await user.click(within(preview).getByTestId('browser-row-watch'));
     expect(props.onWatchGame).toHaveBeenCalledWith('mp_open');
     expect(props.onOpenAuth).not.toHaveBeenCalled();
@@ -256,8 +257,7 @@ describe('LobbyView game browser', () => {
     );
     const { user } = setup({ games: [OPEN], onJoinOrEnterGame });
     openJoinPublic();
-    const row = await browserRow('mp_open');
-    await user.click(row);
+    await browserRow('mp_open');
     const preview = screen.getByTestId('join-game-preview');
     await user.click(within(preview).getByTestId('preview-join-btn'));
     await user.click(within(preview).getByRole('button', { name: /Turkey/ }));
@@ -276,15 +276,14 @@ describe('LobbyView game browser', () => {
 
   it('offers Resume on a public game the player already holds a seat in', async () => {
     stubBrowse([browseRow({ game_id: 'mp_mine', name: 'My Table' })]);
-    const { props, user } = setup({ games: [MINE] });
+    const { props } = setup({ games: [MINE] });
     openJoinPublic();
-    const row = await browserRow('mp_mine');
-    expect(within(row).getByTestId('seat-AUSTRIA')).toHaveAttribute(
+    await browserRow('mp_mine');
+    const preview = screen.getByTestId('join-game-preview');
+    expect(within(preview).getByTestId('seat-AUSTRIA')).toHaveAttribute(
       'data-seat',
       'mine',
     );
-    await user.click(row);
-    const preview = screen.getByTestId('join-game-preview');
     expect(within(preview).queryByTestId('preview-join-btn')).toBeNull();
     fireEvent.click(within(preview).getByRole('button', { name: /Resume/ }));
     expect(props.onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(

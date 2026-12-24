@@ -19,7 +19,13 @@ import type {
   MultiplayerGameSummary,
   Power,
 } from '../../types/diplomacy';
-import { isRowJoinable, relativeTime } from '../../utils/lobbyBrowse';
+import { cx } from '../../utils/cx';
+import {
+  isRowJoinable,
+  relativeTime,
+  type SeatState,
+  seatState,
+} from '../../utils/lobbyBrowse';
 import { startingBoard } from '../../utils/startingBoard';
 import { turnMiddotLabel } from '../../utils/turnFormat';
 import type { JoinMode } from '../header/LobbyNavTabs';
@@ -27,8 +33,15 @@ import previewStyles from '../newGame/NewGamePreview.module.css';
 import { Button } from '../ui/Button';
 import { PowerFlag } from '../ui/PowerFlag';
 import { Spinner } from '../ui/Spinner';
+import rowStyles from './GameBrowserRow.module.css';
 import styles from './JoinGamePreview.module.css';
 import { MiniMap } from './MiniMap';
+
+const SEAT_WORD: Record<SeatState, string> = {
+  mine: 'yours',
+  free: 'free',
+  taken: 'taken',
+};
 
 export interface JoinGamePreviewProps {
   joinMode: JoinMode;
@@ -98,14 +111,14 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
     const claimedCount = Object.keys(unlockedSummary.participants ?? {}).length;
 
     return (
-      <aside className={previewStyles.aside} aria-label="Selected game">
+      <div className={styles.asideInline} aria-label="Selected game">
         <div
           className={previewStyles.summaryCard}
           data-testid="join-game-preview"
         >
           <h2 className={previewStyles.glanceTitle}>At a glance</h2>
           <div
-            className={previewStyles.mapFrame}
+            className={cx(previewStyles.mapFrame, styles.mapFrame)}
             style={
               pack
                 ? {
@@ -203,13 +216,13 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
             )}
           </div>
         </div>
-      </aside>
+      </div>
     );
   }
 
   if (!selectedRow) {
     return (
-      <aside className={previewStyles.aside} aria-label="Selected game">
+      <div className={styles.asideInline} aria-label="Selected game">
         <div
           className={previewStyles.summaryCard}
           data-testid="join-game-preview"
@@ -219,7 +232,7 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
             Select a game to preview its map and details.
           </p>
         </div>
-      </aside>
+      </div>
     );
   }
 
@@ -242,14 +255,14 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
   const showClaims = claimOpen && !myPower && joinable && !pool;
 
   return (
-    <aside className={previewStyles.aside} aria-label="Selected game">
+    <div className={styles.asideInline} aria-label="Selected game">
       <div
         className={previewStyles.summaryCard}
         data-testid="join-game-preview"
       >
         <h2 className={previewStyles.glanceTitle}>At a glance</h2>
         <div
-          className={previewStyles.mapFrame}
+          className={cx(previewStyles.mapFrame, styles.mapFrame)}
           style={
             pack
               ? {
@@ -296,6 +309,46 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
                 : `${selectedRow.claimed_powers.length} of ${totalSeats}`}
             </dd>
           </div>
+          {!pool && rowPowers.length > 0 && (
+            <div className={previewStyles.glanceRow}>
+              <dt>Nations</dt>
+              <dd>
+                <ul
+                  className={rowStyles.seats}
+                  style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}
+                  aria-label="Seats"
+                >
+                  {rowPowers.map((power) => {
+                    const state = seatState(selectedRow, power, myPower);
+                    const meta = getPowerMeta(power, selectedRow.map_id);
+                    const label = `${meta.shortName}: ${SEAT_WORD[state]}`;
+                    return (
+                      <li
+                        key={power}
+                        className={rowStyles.seat}
+                        data-seat={state}
+                        data-testid={`seat-${power}`}
+                        title={label}
+                        aria-label={label}
+                        style={
+                          {
+                            '--seat-color': meta.color,
+                          } as React.CSSProperties
+                        }
+                      >
+                        <PowerFlag
+                          power={power}
+                          mapId={selectedRow.map_id}
+                          width={18}
+                          height={12}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </dd>
+            </div>
+          )}
           <div className={previewStyles.glanceRow}>
             <dt>Last move</dt>
             <dd>{relativeTime(selectedRow.last_moved_at, now)}</dd>
@@ -365,7 +418,10 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
         </div>
 
         {showClaims && (
-          <div className={styles.claimGrid} data-testid="preview-row-claims">
+          <div
+            className={cx(styles.claimGrid, styles.mapFrame)}
+            data-testid="preview-row-claims"
+          >
             {rowPowers.map((power) => {
               const meta = getPowerMeta(power, selectedRow.map_id);
               const free = selectedRow.open_powers.includes(power);
@@ -404,6 +460,6 @@ export const JoinGamePreview: React.FC<JoinGamePreviewProps> = ({
           </div>
         )}
       </div>
-    </aside>
+    </div>
   );
 };

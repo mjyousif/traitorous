@@ -10,6 +10,7 @@ import type {
   Power,
   TimerSettings,
 } from '../../types/diplomacy';
+import { cx } from '../../utils/cx';
 import { describePace } from '../../utils/gamePace';
 import { powersInPlay } from '../../utils/powersInPlay';
 import { startingBoard } from '../../utils/startingBoard';
@@ -71,7 +72,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
       <div className={preview.summaryCard} data-testid="waiting-room-preview">
         <h2 className={preview.glanceTitle}>At a glance</h2>
         <div
-          className={preview.mapFrame}
+          className={cx(preview.mapFrame, styles.mapFrame)}
           style={
             pack
               ? {
@@ -141,7 +142,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
         </dl>
       </div>
 
-      <div className={preview.createBar}>
+      <div className={cx(preview.createBar, styles.createBar)}>
         {isHost ? (
           <>
             <Button

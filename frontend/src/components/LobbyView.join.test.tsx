@@ -51,7 +51,7 @@ describe('LobbyView joining with a code', () => {
     const { props, user } = setup();
     openJoin();
     await user.type(idField(), ' mp_77 ');
-    await user.type(screen.getByLabelText('Lobby Passcode'), ' pw ');
+    await user.type(screen.getByLabelText('Passcode'), ' pw ');
     await user.click(screen.getByTestId('join-code-unlock'));
     await screen.findByTestId('private-nation-claims');
     await user.click(
@@ -69,7 +69,7 @@ describe('LobbyView joining with a code', () => {
     expect(joinPanel()).not.toBeInTheDocument();
     openJoin();
     expect(idField()).toHaveValue('');
-    expect(screen.getByLabelText('Lobby Passcode')).toHaveValue('');
+    expect(screen.getByLabelText('Passcode')).toHaveValue('');
     expect(screen.getByTestId('join-code-unlock')).toBeDisabled();
   });
 

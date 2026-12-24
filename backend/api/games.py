@@ -23,7 +23,7 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
-from security.passcode import client_address
+from security.passcode import client_address, require_passcode
 from security.secrecy import (
     redact_private_summary,
     require_view_access,
@@ -194,17 +194,8 @@ async def refresh_lobby_summaries() -> None:
         sync_summary(gid)
 
 
-@router.get(
-    "/api/games/{game_id}",
-    response_model=MultiplayerGameSummary,
-    summary="Get Game Lobby Details",
-)
-async def get_game_details(
-    game_id: str,
-    request: Request,
-    x_passcode: str | None = Header(default=None),
-    current_user: AuthUser | None = Depends(get_current_user),
-):
+async def _load_game_summary(game_id: str) -> MultiplayerGameSummary:
+    """Load a game summary from Supabase if persistence is enabled, raising 404 if missing."""
     if supabase.is_persistence_enabled():
         known_at_read = game_id in GAME_SUMMARIES or game_id in GAMES
         unsaved_at_read = has_unsaved_work(game_id)
@@ -226,6 +217,21 @@ async def get_game_details(
     summary = GAME_SUMMARIES.get(game_id)
     if not summary:
         raise HTTPException(status_code=404, detail=f"Game lobby '{game_id}' not found.")
+    return summary
+
+
+@router.get(
+    "/api/games/{game_id}",
+    response_model=MultiplayerGameSummary,
+    summary="Get Game Lobby Details",
+)
+async def get_game_details(
+    game_id: str,
+    request: Request,
+    x_passcode: str | None = Header(default=None),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    summary = await _load_game_summary(game_id)
     try:
         require_view_access(game_id, current_user, x_passcode, client=client_address(request))
     except HTTPException as ex:
@@ -233,6 +239,23 @@ async def get_game_details(
             raise
         # A link to a private match still needs to know it asks for a passcode, but nothing more.
         return redact_private_summary(summary)
+    return sanitize_summary_for_viewer(summary)
+
+
+@router.post(
+    "/api/games/{game_id}/unlock",
+    response_model=MultiplayerGameSummary,
+    summary="Verify Passcode and Unlock Game Summary",
+)
+async def unlock_game(
+    game_id: str,
+    request: Request,
+    x_passcode: str | None = Header(default=None),
+):
+    """Verify the lobby passcode without bypassing for hosts or seated players."""
+    summary = await _load_game_summary(game_id)
+    if summary.has_passcode:
+        require_passcode(game_id, x_passcode, client_address(request))
     return sanitize_summary_for_viewer(summary)
 
 

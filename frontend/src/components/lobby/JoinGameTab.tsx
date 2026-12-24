@@ -1,4 +1,4 @@
-import { Globe, KeyRound, RefreshCw } from 'lucide-react';
+import { ArrowLeft, KeyRound, RefreshCw } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { apiFetch } from '../../lib/api';
@@ -12,7 +12,6 @@ import type {
 import { myPowerIn } from '../../utils/lobbyBrowse';
 import type { JoinMode } from '../header/LobbyNavTabs';
 import { Button } from '../ui/Button';
-import { SegmentedControl, type SegmentedOption } from '../ui/SegmentedControl';
 import { spinIconClass } from '../ui/Spinner';
 import { GameBrowser, type GameBrowserProps } from './GameBrowser';
 import { JoinGamePreview } from './JoinGamePreview';
@@ -29,21 +28,6 @@ function extractGameId(raw: string): string {
   return match ? decodeURIComponent(match[1]) : trimmed;
 }
 
-const JOIN_MODE_OPTIONS: readonly SegmentedOption<JoinMode>[] = [
-  {
-    value: 'public',
-    label: 'Public',
-    icon: <Globe size={14} aria-hidden="true" />,
-    testId: 'join-mode-public',
-  },
-  {
-    value: 'private',
-    label: 'Private',
-    icon: <KeyRound size={14} aria-hidden="true" />,
-    testId: 'join-mode-private',
-  },
-];
-
 export interface JoinGameTabProps extends JoinWithCodeCardProps {
   user: AuthUser | null;
   joinMode: JoinMode;
@@ -52,8 +36,11 @@ export interface JoinGameTabProps extends JoinWithCodeCardProps {
 }
 
 /**
- * Two-pane Join view (`/join`): Public / Private selector and icon-only Refresh
- * in the top right, list or join-by-code form on the left, "At a glance" preview on the right.
+ * Two-pane Join view (`/join`):
+ * - Public mode: public games browser on the left, "At a glance" on the right,
+ *   icon-only Refresh and "Join Game by ID" button in the top right.
+ * - Private mode ("Join Game by ID"): Game ID + passcode Unlock -> Nation to Claim
+ *   on the left, "At a glance" with Watch/Claim on the right once unlocked.
  */
 export const JoinGameTab: React.FC<JoinGameTabProps> = ({
   user,
@@ -63,6 +50,7 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
   ...cardProps
 }) => {
   const [selectedRow, setSelectedRow] = useState<LobbyGameRow | null>(null);
+  const [availableCount, setAvailableCount] = useState<number | null>(null);
   const [joiningKey, setJoiningKey] = useState<string | null>(null);
   const [watchingGameId, setWatchingGameId] = useState<string | null>(null);
   const [unlockedSummary, setUnlockedSummary] =
@@ -75,6 +63,12 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
     setUnlockedSummary(null);
     setUnlockError(null);
     onJoinModeChange(mode);
+  };
+
+  const handleSelectPublicRow = (row: LobbyGameRow | null) => {
+    setSelectedRow((current) =>
+      row && current?.game_id === row.game_id ? null : row,
+    );
   };
 
   const handleGameIdChange = (val: string) => {
@@ -99,7 +93,8 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
     setUnlockError(null);
     try {
       const pw = cardProps.joinCodePasscode.trim();
-      const res = await apiFetch(`/games/${encodeURIComponent(gid)}`, {
+      const res = await apiFetch(`/games/${encodeURIComponent(gid)}/unlock`, {
+        method: 'POST',
         passcode: pw || null,
       });
       if (!res.ok) {
@@ -107,16 +102,28 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
           detail?: string;
         } | null;
         setUnlockError(
-          body?.detail ??
-            (res.status === 404
-              ? 'Game not found. Check the Game ID.'
-              : 'Could not unlock this game.'),
+          res.status === 403
+            ? 'Incorrect passcode.'
+            : (body?.detail ??
+                (res.status === 404
+                  ? 'Game not found. Check the Game ID.'
+                  : 'Could not unlock this game.')),
         );
         return;
       }
       const summary = (await res.json()) as MultiplayerGameSummary;
-      if (summary.has_passcode && !summary.created_by) {
-        setUnlockError('Incorrect passcode.');
+      const existingPower = user
+        ? (myPowerIn(summary.game_id, gameBrowserProps.myGames, user.id) ??
+          (Object.entries(summary.participants ?? {}).find(
+            ([, part]) => part.user_id === user.id,
+          )?.[0] as Power | undefined) ??
+          null)
+        : null;
+      if (existingPower) {
+        await gameBrowserProps.onJoinOrEnterGame(
+          summary.game_id,
+          existingPower,
+        );
         return;
       }
       setUnlockedSummary(summary);
@@ -161,60 +168,77 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
   const selectedMyPower = selectedRow
     ? myPowerIn(selectedRow.game_id, gameBrowserProps.myGames, user?.id ?? null)
     : null;
-
-  const showPreview = joinMode === 'public' || Boolean(unlockedSummary);
+  const isPrivate = joinMode === 'private';
+  const showPreview = !isPrivate || Boolean(unlockedSummary);
+  const publicSubtitle =
+    availableCount === null
+      ? undefined
+      : availableCount === 0
+        ? 'No games available to join'
+        : availableCount === 1
+          ? '1 game available to join'
+          : `${availableCount} games available to join`;
 
   return (
     <LobbyPageShell
-      title={joinMode === 'public' ? 'Join Public Game' : 'Join Private Game'}
+      title={isPrivate ? 'Join Game by ID' : 'Browse Public Games'}
+      subtitle={
+        isPrivate ? 'Enter a game ID to join or watch.' : publicSubtitle
+      }
       testId="join-tab-panel"
       headerActions={
         <div className={styles.headerControls}>
-          {joinMode === 'public' && (
+          {isPrivate ? (
             <Button
               variant="secondary"
-              data-icon-only="true"
-              className={styles.refreshBtn}
-              onClick={gameBrowserProps.onRefreshGames}
-              disabled={gameBrowserProps.loadingGames}
-              aria-busy={gameBrowserProps.loadingGames || undefined}
-              aria-label="Refresh public games"
-              title="Refresh public games"
-              data-testid="game-browser-refresh"
+              className={styles.headerBtn}
+              onClick={() => handleModeChange('public')}
+              data-testid="join-mode-public"
             >
-              <RefreshCw
-                size={18}
-                className={
-                  gameBrowserProps.loadingGames ? spinIconClass : undefined
-                }
-                data-spinning={
-                  gameBrowserProps.loadingGames ? 'true' : undefined
-                }
-                aria-hidden="true"
-              />
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Browse Public Games</span>
             </Button>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                data-icon-only="true"
+                className={styles.refreshBtn}
+                onClick={gameBrowserProps.onRefreshGames}
+                disabled={gameBrowserProps.loadingGames}
+                aria-busy={gameBrowserProps.loadingGames || undefined}
+                aria-label="Refresh public games"
+                title="Refresh public games"
+                data-testid="game-browser-refresh"
+              >
+                <RefreshCw
+                  size={18}
+                  className={
+                    gameBrowserProps.loadingGames ? spinIconClass : undefined
+                  }
+                  data-spinning={
+                    gameBrowserProps.loadingGames ? 'true' : undefined
+                  }
+                  aria-hidden="true"
+                />
+              </Button>
+              <Button
+                variant="secondary"
+                className={styles.headerBtn}
+                onClick={() => handleModeChange('private')}
+                data-testid="join-mode-private"
+              >
+                <KeyRound size={15} aria-hidden="true" />
+                <span>Join Game by ID</span>
+              </Button>
+            </>
           )}
-          <SegmentedControl
-            value={joinMode}
-            onChange={handleModeChange}
-            options={JOIN_MODE_OPTIONS}
-            ariaLabel="Join game visibility"
-            testId="join-mode-control"
-            className={styles.modeControl}
-          />
         </div>
       }
     >
-      <div className={showPreview ? styles.columns : styles.panePanel}>
+      <div className={styles.columns}>
         <div className={styles.panePanel}>
-          {joinMode === 'public' ? (
-            <GameBrowser
-              variant="page"
-              selectedGameId={selectedRow?.game_id ?? null}
-              onSelectRow={setSelectedRow}
-              {...gameBrowserProps}
-            />
-          ) : (
+          {isPrivate ? (
             <div className={styles.privatePane}>
               <JoinWithCodeCard
                 user={user}
@@ -228,32 +252,42 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
                 onUnlock={() => void handleUnlock()}
               />
             </div>
+          ) : (
+            <GameBrowser
+              variant="page"
+              selectedGameId={selectedRow?.game_id ?? null}
+              onSelectRow={handleSelectPublicRow}
+              onCountChange={setAvailableCount}
+              {...gameBrowserProps}
+            />
           )}
         </div>
 
         {showPreview && (
-          <JoinGamePreview
-            joinMode={joinMode}
-            selectedRow={selectedRow}
-            unlockedSummary={unlockedSummary}
-            myPower={selectedMyPower}
-            joiningKey={joiningKey}
-            watching={Boolean(
-              selectedRow && watchingGameId === selectedRow.game_id,
-            )}
-            onClaim={(row, power) => void handleClaim(row, power)}
-            onWatch={(row) => void handleWatch(row)}
-            privatePower={cardProps.joinCodePower}
-            privateSignedIn={Boolean(user)}
-            privateLoading={cardProps.joinCodeLoading}
-            privateAction={cardProps.joinCodeAction}
-            onPrivateClaim={() =>
-              cardProps.handleJoinCodeSubmit({
-                preventDefault: () => {},
-              } as React.FormEvent)
-            }
-            onPrivateWatch={cardProps.handleWatchClick}
-          />
+          <div className={styles.rightPane}>
+            <JoinGamePreview
+              joinMode={joinMode}
+              selectedRow={selectedRow}
+              unlockedSummary={unlockedSummary}
+              myPower={selectedMyPower}
+              joiningKey={joiningKey}
+              watching={Boolean(
+                selectedRow && watchingGameId === selectedRow.game_id,
+              )}
+              onClaim={(row, power) => void handleClaim(row, power)}
+              onWatch={(row) => void handleWatch(row)}
+              privatePower={cardProps.joinCodePower}
+              privateSignedIn={Boolean(user)}
+              privateLoading={cardProps.joinCodeLoading}
+              privateAction={cardProps.joinCodeAction}
+              onPrivateClaim={() =>
+                cardProps.handleJoinCodeSubmit({
+                  preventDefault: () => {},
+                } as React.FormEvent)
+              }
+              onPrivateWatch={cardProps.handleWatchClick}
+            />
+          </div>
         )}
       </div>
     </LobbyPageShell>

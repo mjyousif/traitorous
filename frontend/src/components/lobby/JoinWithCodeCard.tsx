@@ -82,7 +82,10 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
   };
 
   const form = (
-    <form onSubmit={handleSubmit} className={styles.lobbyCreateForm}>
+    <form
+      onSubmit={handleSubmit}
+      className={isPage ? styles.pageForm : styles.lobbyCreateForm}
+    >
       <div className={fieldStyles.field}>
         <label htmlFor="join-code-id">Game ID</label>
         <input
@@ -95,16 +98,18 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
         />
       </div>
 
-      <div className={fieldStyles.field}>
-        <label htmlFor="join-code-passcode">Lobby Passcode</label>
-        <input
-          id="join-code-passcode"
-          type="text"
-          placeholder="Enter lobby passcode"
-          value={joinCodePasscode}
-          onChange={(e) => setJoinCodePasscode(e.target.value)}
-        />
-      </div>
+      {!(isPage && unlockedSummary && !unlockedSummary.has_passcode) && (
+        <div className={fieldStyles.field}>
+          <label htmlFor="join-code-passcode">Passcode</label>
+          <input
+            id="join-code-passcode"
+            type="password"
+            placeholder="Private games only"
+            value={joinCodePasscode}
+            onChange={(e) => setJoinCodePasscode(e.target.value)}
+          />
+        </div>
+      )}
 
       {!needsUnlock && (
         <div className={fieldStyles.field}>
@@ -165,6 +170,7 @@ export const JoinWithCodeCard: React.FC<JoinWithCodeCardProps> = ({
         <Button
           type="submit"
           variant="primary"
+          className={styles.unlockBtn}
           data-testid="join-code-unlock"
           disabled={unlocking || !joinCodeGameId.trim()}
         >
