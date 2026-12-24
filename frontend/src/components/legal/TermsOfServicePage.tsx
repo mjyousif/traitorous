@@ -1,4 +1,3 @@
-import { ScrollText } from 'lucide-react';
 import type React from 'react';
 import type { CopyrightAgent } from '../../lib/featureFlags';
 import { PRIVACY_PATH } from '../../utils/viewMode';
@@ -24,16 +23,12 @@ export interface TermsOfServicePageProps {
  * takedown process. See docs/features/terms-of-service.md.
  */
 export const TermsOfServicePage: React.FC<TermsOfServicePageProps> = ({
-  onBackToLobby,
   copyrightAgent,
 }) => (
   <LegalPage
     title="Terms of Service"
     updated={TERMS_UPDATED}
-    icon={<ScrollText size={26} />}
     pageTestId="terms-page"
-    backTestId="terms-back-lobby-btn"
-    onBackToLobby={onBackToLobby}
   >
     <h2>The short version</h2>
     <p>
