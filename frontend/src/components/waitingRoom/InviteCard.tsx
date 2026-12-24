@@ -28,16 +28,26 @@ export const InviteCard: React.FC<InviteCardProps> = ({
         {value}
       </code>
       <Button
-        size="sm"
         variant="ghost"
+        className={styles.copyBtn}
         onClick={() => void copy(value, id)}
-        title={`Copy ${label.toLowerCase()}`}
+        aria-label={
+          copied === id
+            ? `${label} copied`
+            : failed === id
+              ? `Failed to copy ${label.toLowerCase()}`
+              : `Copy ${label.toLowerCase()}`
+        }
+        title={
+          copied === id
+            ? 'Copied'
+            : failed === id
+              ? 'Copy failed'
+              : `Copy ${label.toLowerCase()}`
+        }
         data-testid={`waiting-room-copy-${id}`}
       >
-        {copied === id ? <Check size={14} /> : <Copy size={14} />}
-        <span>
-          {copied === id ? 'Copied' : failed === id ? 'Copy failed' : 'Copy'}
-        </span>
+        {copied === id ? <Check size={15} /> : <Copy size={15} />}
       </Button>
     </div>
   );

@@ -86,6 +86,13 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
       >
         <div className={styles.columns}>
           <div className={styles.sections}>
+            <NewGameSection title="Invite" testId="waiting-room-invite">
+              <InviteCard
+                gameId={summary.game_id}
+                passcode={passcode}
+                isPrivate={Boolean(summary.is_private)}
+              />
+            </NewGameSection>
             <NewGameSection
               title={draws ? 'Pool' : 'Players'}
               testId="waiting-room-players"
@@ -114,22 +121,6 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                 />
               </NewGameSection>
             )}
-            <NewGameSection title="Invite" testId="waiting-room-invite">
-              <InviteCard
-                gameId={summary.game_id}
-                passcode={passcode}
-                isPrivate={Boolean(summary.is_private)}
-              />
-            </NewGameSection>
-          </div>
-          <StartPanel
-            summary={summary}
-            timerSettings={timerSettings}
-            mySeat={mySeat}
-            isHost={isHost}
-            starting={pending === 'start'}
-            onStart={() => void actions.startGame()}
-          >
             {mySeat && (
               <WaitingRoomChat
                 gameId={summary.game_id}
@@ -139,7 +130,15 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
                 drawnSeats={summary.rules?.assignment === 'random'}
               />
             )}
-          </StartPanel>
+          </div>
+          <StartPanel
+            summary={summary}
+            timerSettings={timerSettings}
+            mySeat={mySeat}
+            isHost={isHost}
+            starting={pending === 'start'}
+            onStart={() => void actions.startGame()}
+          />
         </div>
       </LobbyPageShell>
     </main>

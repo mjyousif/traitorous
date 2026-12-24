@@ -147,6 +147,7 @@ export const StartPanel: React.FC<StartPanelProps> = ({
             <Button
               variant="primary"
               fullWidth
+              className={styles.startBtn}
               disabled={starting || Boolean(problem)}
               onClick={onStart}
               data-testid="waiting-room-start"

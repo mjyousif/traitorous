@@ -70,7 +70,6 @@ export const SeatList: React.FC<SeatListProps> = ({
               {seat ? (
                 <>
                   <span className={styles.playerName}>{seat.display_name}</span>
-                  {mine && <span className={styles.tag}>You</span>}
                   {host && (
                     <span className={styles.tag} data-variant="host">
                       <Crown size={11} aria-hidden="true" />

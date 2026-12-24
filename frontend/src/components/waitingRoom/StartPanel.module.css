@@ -9,6 +9,12 @@
     border-left: 1px solid var(--border-slate);
     min-width: 0;
   }
+
+  .start-btn {
+    min-height: 46px;
+    font-size: 0.94rem;
+    font-weight: 700;
+  }
 }
 
 @layer compact {

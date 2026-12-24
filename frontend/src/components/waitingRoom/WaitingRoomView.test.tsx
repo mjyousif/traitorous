@@ -70,6 +70,9 @@ describe('WaitingRoomView', () => {
     expect(
       screen.getByTestId('waiting-room-pace').querySelector('[title]'),
     ).toHaveAttribute('title', expect.stringContaining('Orders 2 days'));
+    expect(
+      screen.getByTestId('waiting-room-pace').querySelector('[title]'),
+    ).toHaveAttribute('title', expect.stringContaining('Orders 2 days'));
   });
 
   it('leaves the pace out until the board arrives', () => {

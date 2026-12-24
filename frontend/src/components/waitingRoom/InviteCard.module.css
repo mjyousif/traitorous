@@ -8,17 +8,21 @@
   .row {
     display: grid;
     grid-template-columns: 80px minmax(0, 1fr) auto;
-    align-items: center;
+    align-items: stretch;
     gap: 10px;
   }
 
   .label {
+    display: flex;
+    align-items: center;
     font-size: 0.8rem;
     font-weight: 700;
     color: var(--text-secondary);
   }
 
   .value {
+    display: flex;
+    align-items: center;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -29,6 +33,13 @@
     font-size: 0.82rem;
     color: var(--text-primary);
     user-select: all;
+  }
+
+  .copy-btn {
+    width: 36px;
+    min-width: 36px;
+    height: auto;
+    padding: 0;
   }
 }
 
