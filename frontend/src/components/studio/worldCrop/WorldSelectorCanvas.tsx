@@ -15,6 +15,7 @@ export type WorldInteractionMode = 'pan' | 'select-region';
 
 export interface WorldSelectorCanvasProps {
   landData: GeoJsonFeatureCollection | null;
+  lakesData?: GeoJsonFeatureCollection | null;
   resolution: NaturalEarthResolution;
   loading: boolean;
   error: string | null;
@@ -69,6 +70,7 @@ function round1(v: number): number {
 
 export function WorldSelectorCanvas({
   landData,
+  lakesData = null,
   resolution,
   loading,
   error,
@@ -87,6 +89,7 @@ export function WorldSelectorCanvas({
   const [dragAnchor, setDragAnchor] = useState<LonLat | null>(null);
 
   const worldPathD = useMemo(() => buildWorldLandPath(landData), [landData]);
+  const lakesPathD = useMemo(() => buildWorldLandPath(lakesData), [lakesData]);
 
   const viewW = WORLD_W / zoom;
   const viewH = WORLD_H / zoom;
@@ -242,6 +245,18 @@ export function WorldSelectorCanvas({
             fillRule="evenodd"
             stroke="#2a231b"
             strokeWidth={0.5 * strokeUnit}
+            strokeLinejoin="round"
+            pointerEvents="none"
+          />
+        )}
+
+        {/* Draw lakes on top as water so lakes already cut out of ne_50m_land don't invert under evenodd */}
+        {lakesPathD && (
+          <path
+            d={lakesPathD}
+            fill="#183244"
+            stroke="#2a231b"
+            strokeWidth={0.4 * strokeUnit}
             strokeLinejoin="round"
             pointerEvents="none"
           />

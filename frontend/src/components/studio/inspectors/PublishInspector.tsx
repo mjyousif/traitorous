@@ -12,6 +12,7 @@ import { cx } from '../../../utils/cx';
 import type {
   MapValidationReport,
   StudioDraft,
+  StudioStage,
 } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
@@ -36,6 +37,7 @@ export interface PublishInspectorProps {
   onHostMatch: () => void;
   onDelete: () => void;
   onSelectProvince: (provinceId: string) => void;
+  onNavigateStage?: (stage: StudioStage) => void;
 }
 
 export function PublishInspector({
@@ -55,8 +57,11 @@ export function PublishInspector({
   onHostMatch,
   onDelete,
   onSelectProvince,
+  onNavigateStage,
 }: PublishInspectorProps) {
   const activeReport = serverReport ?? clientReport;
+  const effectiveValid =
+    clientReport.valid && (serverReport ? serverReport.valid : true);
   const busy = publishing || loadingMap;
 
   const handleDownloadJson = () => {
@@ -111,7 +116,15 @@ export function PublishInspector({
                 className={styles.issueBtn}
                 data-severity="error"
                 onClick={() => {
-                  if (issue.provinceId) onSelectProvince(issue.provinceId);
+                  if (issue.provinceId) {
+                    onSelectProvince(issue.provinceId);
+                  } else if (
+                    issue.powerId ||
+                    issue.code === 'NO_STARTING_UNITS' ||
+                    issue.code === 'TOO_FEW_POWERS'
+                  ) {
+                    onNavigateStage?.('nations');
+                  }
                 }}
               >
                 <AlertCircle size={14} />
@@ -130,7 +143,11 @@ export function PublishInspector({
                 className={styles.issueBtn}
                 data-severity="warning"
                 onClick={() => {
-                  if (w.provinceId) onSelectProvince(w.provinceId);
+                  if (w.provinceId) {
+                    onSelectProvince(w.provinceId);
+                  } else if (w.powerId) {
+                    onNavigateStage?.('nations');
+                  }
                 }}
               >
                 <AlertTriangle size={14} />
@@ -159,7 +176,7 @@ export function PublishInspector({
         <Button
           variant="primary"
           fullWidth
-          disabled={!clientReport.valid || busy}
+          disabled={!effectiveValid || busy || Boolean(rulesChanged)}
           data-testid="studio-playtest-btn"
           onClick={onPlaytest}
         >
@@ -200,7 +217,7 @@ export function PublishInspector({
           <Button
             variant="secondary"
             fullWidth
-            disabled={!clientReport.valid || busy}
+            disabled={!effectiveValid || busy || Boolean(rulesChanged)}
             data-testid="studio-publish-btn"
             onClick={onPublish}
           >

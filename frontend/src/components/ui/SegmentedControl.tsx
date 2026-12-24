@@ -8,6 +8,7 @@ export interface SegmentedOption<T extends string = string> {
   icon?: ReactNode;
   title?: string;
   testId?: string;
+  disabled?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string = string> {
@@ -52,10 +53,12 @@ export function SegmentedControl<T extends string = string>({
       return;
     }
     const buttons = Array.from(
-      trackRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ??
-        [],
+      trackRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[role="tab"]:not(:disabled)',
+      ) ?? [],
     );
-    if (buttons.length === 0) return;
+    const enabledOptions = options.filter((o) => !o.disabled);
+    if (buttons.length === 0 || enabledOptions.length === 0) return;
 
     e.preventDefault();
     const activeEl = document.activeElement as HTMLButtonElement | null;
@@ -76,7 +79,7 @@ export function SegmentedControl<T extends string = string>({
     }
 
     buttons[nextIdx]?.focus();
-    const nextOption = options[nextIdx];
+    const nextOption = enabledOptions[nextIdx];
     if (nextOption) {
       onChange(nextOption.value);
     }
@@ -106,8 +109,11 @@ export function SegmentedControl<T extends string = string>({
             data-tone={tone}
             data-testid={opt.testId}
             title={opt.title}
+            disabled={opt.disabled}
             className={cx(styles.option, optionClassName)}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              if (!opt.disabled) onChange(opt.value);
+            }}
           >
             {opt.icon}
             {typeof opt.label === 'string' || typeof opt.label === 'number' ? (

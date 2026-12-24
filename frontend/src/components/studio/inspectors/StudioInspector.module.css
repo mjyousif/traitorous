@@ -216,6 +216,7 @@
   .issueBtn {
     display: flex;
     align-items: flex-start;
+    justify-content: flex-start;
     gap: 8px;
     text-align: left;
     padding: 8px;
@@ -223,8 +224,15 @@
     border: 1px solid var(--border-slate);
     background: var(--surface-elevated);
     color: var(--text-primary);
+    font-family: inherit;
     font-size: 12px;
+    font-weight: 400;
     cursor: pointer;
+  }
+
+  .issueBtn svg {
+    flex-shrink: 0;
+    margin-top: 2px;
   }
 
   .issueBtn[data-severity="error"] {
@@ -237,6 +245,19 @@
     border-color: var(--amber-primary);
     background: var(--amber-tint);
     color: var(--gold-text);
+  }
+
+  .issueBtn[data-severity="warning"]:hover:not(:disabled) {
+    border-color: var(--gold-primary);
+    background: var(--gold-tint);
+    color: var(--text-bright);
+  }
+
+  .issueBtn[data-active="true"] {
+    border-color: var(--gold-primary);
+    background: var(--gold-tint);
+    box-shadow: 0 0 0 1px var(--gold-primary);
+    color: var(--text-bright);
   }
 
   .validBanner {
@@ -302,24 +323,6 @@
     display: none;
   }
 
-  .pasteBox {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .pasteTextarea {
-    width: 100%;
-    padding: 8px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-deep);
-    color: var(--text-primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    resize: vertical;
-  }
-
   .importError {
     padding: 7px 9px;
     border-radius: var(--radius-sm);
@@ -337,22 +340,6 @@
     background: var(--surface-elevated);
     color: var(--text-primary);
     font-size: 12px;
-  }
-
-  .brushStatusPill {
-    padding: 2px 7px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border-slate);
-    background: var(--surface-elevated);
-    color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 700;
-  }
-
-  .brushStatusPill[data-ready="true"] {
-    border-color: var(--success-primary);
-    background: var(--success-tint);
-    color: var(--success-text);
   }
 
   .rulesLockBanner {
@@ -392,6 +379,10 @@
   }
 
   [data-layout="compact"] .row2 {
+    grid-template-columns: 1fr;
+  }
+
+  [data-layout="compact"] .row3 {
     grid-template-columns: 1fr;
   }
 }

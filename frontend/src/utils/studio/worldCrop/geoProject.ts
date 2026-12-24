@@ -10,56 +10,60 @@ import type {
 const DEG_TO_RAD = Math.PI / 180;
 
 export type LocalProjector = (coord: LonLat) => Point;
+export type InverseLocalProjector = (pt: Point) => LonLat;
 
 export interface NormalizedTransform {
   project: LocalProjector;
   toViewBox: (coord: LonLat) => Point;
+  fromViewBox: (pt: Point) => LonLat;
 }
 
 /**
- * Create a local, distortion-minimizing projector centered on `bbox`.
- * Uses Albers Equal-Area Conic with standard parallels at 1/6 and 5/6 of the
- * latitude span, falling back to cosine-corrected Equirectangular near the
- * equator where `sin(phi1) + sin(phi2)` approaches zero.
+ * Create a local cosine-corrected Equirectangular projector centered on `bbox`
+ * so parallels and meridians stay straight and maps fill rectangular bounds cleanly.
  */
 export function createLocalProjector(
   bbox: GeoBBox,
-  kind: GeoProjectionKind,
+  _kind: GeoProjectionKind = 'equirectangular',
 ): LocalProjector {
   const centerLon = (bbox.minLon + bbox.maxLon) * 0.5;
   const centerLat = (bbox.minLat + bbox.maxLat) * 0.5;
   const cosCenter = Math.max(0.1, Math.cos(centerLat * DEG_TO_RAD));
 
-  const equirect: LocalProjector = ([lon, lat]) => ({
+  return ([lon, lat]) => ({
     x: (lon - centerLon) * cosCenter,
     y: -(lat - centerLat),
   });
+}
 
-  if (kind === 'equirectangular') return equirect;
-
-  const latSpan = bbox.maxLat - bbox.minLat;
-  const phi1 = (bbox.minLat + latSpan / 6) * DEG_TO_RAD;
-  const phi2 = (bbox.maxLat - latSpan / 6) * DEG_TO_RAD;
-  const phi0 = centerLat * DEG_TO_RAD;
-  const n = 0.5 * (Math.sin(phi1) + Math.sin(phi2));
-
-  if (Math.abs(n) < 1e-4) {
-    return equirect;
-  }
-
-  const c = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
-  const rho0Sq = Math.max(0, c - 2 * n * Math.sin(phi0));
-  const rho0 = Math.sqrt(rho0Sq) / n;
-
-  return ([lon, lat]) => {
-    const phi = lat * DEG_TO_RAD;
-    const theta = n * (lon - centerLon) * DEG_TO_RAD;
-    const rhoSq = Math.max(0, c - 2 * n * Math.sin(phi));
-    const rho = Math.sqrt(rhoSq) / n;
+/**
+ * Compute a `viewBox` matching the cropped region's true projected aspect ratio
+ * (longer side = `maxDim`) so there are zero empty letterbox bars on any side.
+ */
+export function fitViewBoxToBBox(
+  bbox: GeoBBox,
+  kind: GeoProjectionKind = 'equirectangular',
+  maxDim = 1200,
+): MapViewBox {
+  const project = createLocalProjector(bbox, kind);
+  const p0 = project([bbox.minLon, bbox.minLat]);
+  const p1 = project([bbox.maxLon, bbox.maxLat]);
+  const rawW = Math.max(1e-6, Math.abs(p1.x - p0.x));
+  const rawH = Math.max(1e-6, Math.abs(p1.y - p0.y));
+  const aspect = rawW / rawH;
+  if (aspect >= 1) {
     return {
-      x: rho * Math.sin(theta),
-      y: -(rho0 - rho * Math.cos(theta)),
+      x: 0,
+      y: 0,
+      width: maxDim,
+      height: Math.max(200, Math.round(maxDim / aspect)),
     };
+  }
+  return {
+    x: 0,
+    y: 0,
+    width: Math.max(200, Math.round(maxDim * aspect)),
+    height: maxDim,
   };
 }
 
@@ -71,7 +75,7 @@ export function normalizeProjectedCoords(
   bbox: GeoBBox,
   kind: GeoProjectionKind,
   viewBox: MapViewBox,
-  padding = 24,
+  padding = 0,
 ): NormalizedTransform {
   const project = createLocalProjector(bbox, kind);
   const samples: LonLat[] = [];
@@ -112,7 +116,26 @@ export function normalizeProjectedCoords(
     };
   };
 
-  return { project, toViewBox };
+  const inverse = createInverseLocalProjector(bbox, kind);
+  const fromViewBox: InverseLocalProjector = (pt) =>
+    inverse({
+      x: (pt.x - offsetX) / scale + minX,
+      y: (pt.y - offsetY) / scale + minY,
+    });
+
+  return { project, toViewBox, fromViewBox };
+}
+
+/** Exact closed-form inverse of `createLocalProjector` for lossless reprojection. */
+export function createInverseLocalProjector(
+  bbox: GeoBBox,
+  _kind: GeoProjectionKind = 'equirectangular',
+): InverseLocalProjector {
+  const centerLon = (bbox.minLon + bbox.maxLon) * 0.5;
+  const centerLat = (bbox.minLat + bbox.maxLat) * 0.5;
+  const cosCenter = Math.max(0.1, Math.cos(centerLat * DEG_TO_RAD));
+
+  return (p) => [p.x / cosCenter + centerLon, -p.y + centerLat];
 }
 
 function perpDist(p: Point, a: Point, b: Point): number {

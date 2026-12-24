@@ -16,9 +16,9 @@ const renderCard = (uploadsEnabled?: boolean) =>
   );
 
 describe('FlagDesignerCard', () => {
-  it('offers upload and the designed flag when the server takes art', () => {
+  it('offers the designed flag without file upload when enabled', () => {
     renderCard(true);
-    expect(screen.getByText('Upload Flag')).toBeInTheDocument();
+    expect(screen.queryByText('Upload Flag')).toBeNull();
     expect(
       screen.getByRole('button', { name: /Apply Designed Flag/ }),
     ).toBeInTheDocument();

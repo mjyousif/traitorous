@@ -3,31 +3,29 @@ import {
   ArrowRight,
   Copy,
   Download,
-  Globe,
-  Link2,
   MousePointer2,
   PlusCircle,
+  Redo2,
   Sparkles,
   Trash2,
+  Undo2,
 } from 'lucide-react';
-import {
-  type CroppedSilhouette,
-  type GeoBBox,
-  type GeoProjectionKind,
-  type NaturalEarthResolution,
-  REGION_PRESETS,
-  type SilhouetteEdge,
-  type SilhouetteNode,
-  type SilhouetteNodeType,
+import { useEffect, useState } from 'react';
+import type {
+  CroppedSilhouette,
+  GeoBBox,
+  NaturalEarthResolution,
+  SilhouetteNode,
+  SilhouetteNodeType,
 } from '../../../utils/studio/worldCrop/types';
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
-import { SegmentedControl } from '../../ui/SegmentedControl';
 import type {
   ReferenceUnderlays,
   SilhouetteAuthorTool,
 } from './SilhouetteAuthorCanvas';
 import styles from './WorldCropWorkspace.module.css';
+import { WorldSelectInspector } from './WorldSelectInspector';
 import type { WorldInteractionMode } from './WorldSelectorCanvas';
 
 export interface WorldCropInspectorProps {
@@ -37,16 +35,21 @@ export interface WorldCropInspectorProps {
   onChangeInteractionMode: (mode: WorldInteractionMode) => void;
   resolution: NaturalEarthResolution;
   onChangeResolution: (res: NaturalEarthResolution) => void;
-  projection: GeoProjectionKind;
-  onChangeProjection: (proj: GeoProjectionKind) => void;
   bbox: GeoBBox;
   onChangeBBox: (bbox: GeoBBox) => void;
   maxVertices: number;
   onChangeMaxVertices: (maxVertices: number) => void;
   canGenerate: boolean;
   loading: boolean;
+  authorLoading?: boolean;
   onGenerateSilhouette: () => void;
+  canReturnToSilhouette?: boolean;
+  onReturnToSilhouette?: () => void;
   // Phase: author
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
   silhouette: CroppedSilhouette | null;
   tool: SilhouetteAuthorTool;
   onChangeTool: (tool: SilhouetteAuthorTool) => void;
@@ -54,7 +57,6 @@ export interface WorldCropInspectorProps {
   onToggleUnderlay: (key: keyof ReferenceUnderlays) => void;
   onAcceptImpassableHints: () => void;
   nodes: SilhouetteNode[];
-  edges: SilhouetteEdge[];
   selectedNode: SilhouetteNode | null;
   onUpdateNodeType: (id: string, type: SilhouetteNodeType) => void;
   onToggleSupplyCenter: (id: string) => void;
@@ -75,7 +77,6 @@ const TOOL_OPTIONS: {
 }[] = [
   { id: 'select', label: 'Select', icon: MousePointer2 },
   { id: 'place-node', label: 'Add Node', icon: PlusCircle },
-  { id: 'draw-edge', label: 'Draw Edge', icon: Link2 },
   { id: 'delete', label: 'Delete', icon: Trash2 },
 ];
 
@@ -85,15 +86,20 @@ export function WorldCropInspector({
   onChangeInteractionMode,
   resolution,
   onChangeResolution,
-  projection,
-  onChangeProjection,
   bbox,
   onChangeBBox,
   maxVertices,
   onChangeMaxVertices,
   canGenerate,
   loading,
+  authorLoading = false,
   onGenerateSilhouette,
+  canReturnToSilhouette,
+  onReturnToSilhouette,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   silhouette,
   tool,
   onChangeTool,
@@ -101,7 +107,6 @@ export function WorldCropInspector({
   onToggleUnderlay,
   onAcceptImpassableHints,
   nodes,
-  edges,
   selectedNode,
   onUpdateNodeType,
   onToggleSupplyCenter,
@@ -114,172 +119,24 @@ export function WorldCropInspector({
   onSendToStudio,
   canSendToStudio = false,
 }: WorldCropInspectorProps) {
-  const updateBBoxField = (key: keyof GeoBBox, raw: string) => {
-    const val = Number(raw);
-    if (!Number.isFinite(val)) return;
-    onChangeBBox({ ...bbox, [key]: val });
-  };
+  const [draftNodeId, setDraftNodeId] = useState(selectedNode?.id ?? '');
+  useEffect(() => {
+    setDraftNodeId(selectedNode?.id ?? '');
+  }, [selectedNode?.id]);
 
   if (phase === 'select') {
     return (
-      <div
-        className={`${styles.inspectorBody} ${scrollbarStyles.thin}`}
-        data-testid="world-crop-select-inspector"
-      >
-        <section className={styles.card}>
-          <h3 className={styles.cardTitle}>World Interaction</h3>
-          <SegmentedControl
-            semantics="toggle"
-            tone="gold"
-            ariaLabel="World map interaction mode"
-            value={interactionMode}
-            onChange={onChangeInteractionMode}
-            options={[
-              { value: 'pan', label: 'Pan Map' },
-              { value: 'select-region', label: 'Select Map Region' },
-            ]}
-          />
-          <p className={styles.hintText}>
-            Toggle <strong>Select Map Region</strong> to lock panning and drag a
-            bounding box anywhere on the Natural Earth vector world map.
-          </p>
-        </section>
-
-        <section className={styles.card}>
-          <h3 className={styles.cardTitle}>Region Presets</h3>
-          <div className={styles.presetGrid}>
-            {REGION_PRESETS.map((preset) => {
-              const active =
-                preset.bbox.minLon === bbox.minLon &&
-                preset.bbox.minLat === bbox.minLat &&
-                preset.bbox.maxLon === bbox.maxLon &&
-                preset.bbox.maxLat === bbox.maxLat;
-              return (
-                <Button
-                  key={preset.id}
-                  size="sm"
-                  variant={active ? 'secondary' : 'ghost'}
-                  aria-pressed={active}
-                  data-testid={`world-preset-${preset.id}`}
-                  onClick={() => onChangeBBox({ ...preset.bbox })}
-                >
-                  {preset.label}
-                </Button>
-              );
-            })}
-          </div>
-          <div className={styles.grid2}>
-            <label className={styles.field}>
-              <span>Min Lon</span>
-              <input
-                type="number"
-                className={styles.input}
-                min={-180}
-                max={180}
-                step={0.5}
-                value={bbox.minLon}
-                onChange={(e) => updateBBoxField('minLon', e.target.value)}
-              />
-            </label>
-            <label className={styles.field}>
-              <span>Max Lon</span>
-              <input
-                type="number"
-                className={styles.input}
-                min={-180}
-                max={180}
-                step={0.5}
-                value={bbox.maxLon}
-                onChange={(e) => updateBBoxField('maxLon', e.target.value)}
-              />
-            </label>
-            <label className={styles.field}>
-              <span>Min Lat</span>
-              <input
-                type="number"
-                className={styles.input}
-                min={-85}
-                max={85}
-                step={0.5}
-                value={bbox.minLat}
-                onChange={(e) => updateBBoxField('minLat', e.target.value)}
-              />
-            </label>
-            <label className={styles.field}>
-              <span>Max Lat</span>
-              <input
-                type="number"
-                className={styles.input}
-                min={-85}
-                max={85}
-                step={0.5}
-                value={bbox.maxLat}
-                onChange={(e) => updateBBoxField('maxLat', e.target.value)}
-              />
-            </label>
-          </div>
-        </section>
-
-        <section className={styles.card}>
-          <h3 className={styles.cardTitle}>Silhouette Pipeline</h3>
-          <label className={styles.field}>
-            <span>Natural Earth Detail</span>
-            <select
-              className={styles.select}
-              data-testid="world-resolution-select"
-              value={resolution}
-              onChange={(e) =>
-                onChangeResolution(e.target.value as NaturalEarthResolution)
-              }
-            >
-              <option value="110m">1:110m (Fast preview)</option>
-              <option value="50m">1:50m (Higher detail)</option>
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Local Projection</span>
-            <select
-              className={styles.select}
-              data-testid="world-projection-select"
-              value={projection}
-              onChange={(e) =>
-                onChangeProjection(e.target.value as GeoProjectionKind)
-              }
-            >
-              <option value="albers">Albers Equal Area (recommended)</option>
-              <option value="equirectangular">
-                Equirectangular (cos-corrected)
-              </option>
-            </select>
-          </label>
-          <div className={styles.rangeRow}>
-            <div className={styles.rangeHeader}>
-              <span>Vertex Budget</span>
-              <strong>{maxVertices.toLocaleString()}</strong>
-            </div>
-            <input
-              type="range"
-              min={600}
-              max={10000}
-              step={200}
-              value={maxVertices}
-              onChange={(e) => onChangeMaxVertices(Number(e.target.value))}
-            />
-          </div>
-          <Button
-            variant="primary"
-            fullWidth
-            disabled={!canGenerate || loading}
-            data-testid="world-generate-silhouette-btn"
-            onClick={onGenerateSilhouette}
-          >
-            <Globe size={14} />
-            <span>
-              {loading ? 'Loading vector data…' : 'Generate Silhouette'}
-            </span>
-          </Button>
-        </section>
-      </div>
+      <WorldSelectInspector
+        interactionMode={interactionMode}
+        onChangeInteractionMode={onChangeInteractionMode}
+        bbox={bbox}
+        onChangeBBox={onChangeBBox}
+        canGenerate={canGenerate}
+        loading={loading}
+        onGenerateSilhouette={onGenerateSilhouette}
+        canReturnToSilhouette={canReturnToSilhouette}
+        onReturnToSilhouette={onReturnToSilhouette}
+      />
     );
   }
 
@@ -311,9 +168,9 @@ export function WorldCropInspector({
           ))}
         </div>
         <p className={styles.hintText}>
-          Clicking in <strong>Add Node</strong> auto-classifies points as{' '}
-          <code>land</code> or <code>sea</code> against the clipped land mask.
-          Crossing edges are blocked automatically.
+          Click in <strong>Add Node</strong> to place <code>land</code> or{' '}
+          <code>sea</code> nodes. Borders and initial adjacency edges are
+          generated automatically when you continue to Studio.
         </p>
         <div className={styles.statsRow}>
           <div className={styles.statBox}>
@@ -324,10 +181,72 @@ export function WorldCropInspector({
             <span className={styles.statValue}>{scCount}</span>
             <span className={styles.statLabel}>SCs</span>
           </div>
-          <div className={styles.statBox}>
-            <span className={styles.statValue}>{edges.length}</span>
-            <span className={styles.statLabel}>Edges</span>
+        </div>
+        <div className={styles.grid2}>
+          <Button
+            size="sm"
+            variant="ghost"
+            fullWidth
+            disabled={!canUndo}
+            data-testid="silhouette-undo-btn"
+            onClick={onUndo}
+          >
+            <Undo2 size={12} />
+            <span>Undo</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            fullWidth
+            disabled={!canRedo}
+            data-testid="silhouette-redo-btn"
+            onClick={onRedo}
+          >
+            <Redo2 size={12} />
+            <span>Redo</span>
+          </Button>
+        </div>
+      </section>
+
+      <section className={styles.card}>
+        <h3 className={styles.cardTitle}>Coastline Detail</h3>
+        <label className={styles.field}>
+          <span>Natural Earth Detail</span>
+          <select
+            className={styles.select}
+            data-testid="world-resolution-select"
+            value={resolution}
+            disabled={authorLoading}
+            onChange={(e) =>
+              onChangeResolution(e.target.value as NaturalEarthResolution)
+            }
+          >
+            <option value="110m">1:110m (Simple)</option>
+            <option value="50m">1:50m (Balanced)</option>
+            <option value="10m">1:10m (Highest detail)</option>
+          </select>
+        </label>
+        {authorLoading && (
+          <p className={styles.hintText}>Loading 1:{resolution} vector data…</p>
+        )}
+        <div className={styles.rangeRow}>
+          <div className={styles.rangeHeader}>
+            <span>Vertex Budget</span>
+            <strong>
+              {silhouette
+                ? `${silhouette.vertexCount.toLocaleString()} / `
+                : ''}
+              {maxVertices.toLocaleString()}
+            </strong>
           </div>
+          <input
+            type="range"
+            min={600}
+            max={20000}
+            step={200}
+            value={maxVertices}
+            onChange={(e) => onChangeMaxVertices(Number(e.target.value))}
+          />
         </div>
       </section>
 
@@ -337,6 +256,7 @@ export function WorldCropInspector({
           [
             ['rivers', 'Rivers (Natural Earth)'],
             ['borders', 'Country Borders (admin_0)'],
+            ['admin1', 'State / Province Borders (admin_1)'],
             ['glaciated', `Impassable Hints (Mtns/Ice/Deserts: ${hintCount})`],
             ['voronoi', 'Voronoi Province Preview'],
           ] as [keyof ReferenceUnderlays, string][]
@@ -379,12 +299,25 @@ export function WorldCropInspector({
               <input
                 type="text"
                 className={styles.input}
-                value={selectedNode.id}
+                value={draftNodeId}
                 maxLength={12}
                 data-testid="silhouette-node-id-input"
-                onChange={(e) =>
-                  onRenameNode(selectedNode.id, e.target.value.toUpperCase())
-                }
+                onChange={(e) => setDraftNodeId(e.target.value.toUpperCase())}
+                onBlur={() => {
+                  const trimmed = draftNodeId.trim().toUpperCase();
+                  if (!trimmed) {
+                    setDraftNodeId(selectedNode.id);
+                    return;
+                  }
+                  if (trimmed !== selectedNode.id) {
+                    onRenameNode(selectedNode.id, trimmed);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  }
+                }}
               />
             </label>
             <label className={styles.field}>
@@ -440,40 +373,10 @@ export function WorldCropInspector({
             data-testid="silhouette-send-to-studio-btn"
             onClick={onSendToStudio}
           >
-            <span>Send to Studio Draft</span>
+            <span>Continue to Studio</span>
             <ArrowRight size={13} />
           </Button>
         )}
-        <div className={styles.grid2}>
-          <Button
-            size="sm"
-            variant="secondary"
-            data-testid="silhouette-export-json-btn"
-            onClick={onDownloadJson}
-          >
-            <Download size={13} />
-            <span>JSON</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            data-testid="silhouette-export-svg-btn"
-            onClick={onDownloadSvg}
-          >
-            <Download size={13} />
-            <span>SVG</span>
-          </Button>
-        </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          fullWidth
-          data-testid="silhouette-copy-json-btn"
-          onClick={onCopyJson}
-        >
-          <Copy size={13} />
-          <span>Copy JSON Contract</span>
-        </Button>
         <Button
           size="sm"
           variant="ghost"
@@ -484,6 +387,39 @@ export function WorldCropInspector({
           <ArrowLeft size={13} />
           <span>Back to World Map</span>
         </Button>
+        <details data-testid="silhouette-dev-export-details">
+          <summary className={styles.hintText}>Developer Export</summary>
+          <div className={styles.grid2}>
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="silhouette-export-json-btn"
+              onClick={onDownloadJson}
+            >
+              <Download size={13} />
+              <span>JSON</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="silhouette-export-svg-btn"
+              onClick={onDownloadSvg}
+            >
+              <Download size={13} />
+              <span>SVG</span>
+            </Button>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            fullWidth
+            data-testid="silhouette-copy-json-btn"
+            onClick={onCopyJson}
+          >
+            <Copy size={13} />
+            <span>Copy JSON Contract</span>
+          </Button>
+        </details>
       </section>
     </div>
   );

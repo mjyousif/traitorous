@@ -82,14 +82,78 @@ export function NodeEdgesSection({
 
       {connectedEdges.map((edge) => {
         const peer = edge.from === provinceId ? edge.to : edge.from;
-        const peerImpassable =
-          draft.nodes.provinces[peer]?.type === 'IMPASSABLE';
+        const peerProv = draft.nodes.provinces[peer];
+        const peerImpassable = peerProv?.type === 'IMPASSABLE';
         const lockedBorderOnly = isImpassable || peerImpassable;
+        const isFromSelf = edge.from === provinceId;
+        const selfCoastField = isFromSelf ? 'fromCoast' : 'toCoast';
+        const peerCoastField = isFromSelf ? 'toCoast' : 'fromCoast';
+        const selfCoastVal = isFromSelf ? edge.fromCoast : edge.toCoast;
+        const peerCoastVal = isFromSelf ? edge.toCoast : edge.fromCoast;
+        const showCoastPickers =
+          !lockedBorderOnly &&
+          (edge.mode === 'fleet' || edge.mode === 'both') &&
+          ((prov?.coasts.length ?? 0) > 0 ||
+            (peerProv?.coasts.length ?? 0) > 0);
         return (
           <div key={edge.id} className={styles.edgeRow}>
             <span className={styles.edgeLabel}>
               {provinceId} ↔ {peer}
             </span>
+            {showCoastPickers && (prov?.coasts.length ?? 0) > 0 && (
+              <select
+                aria-label={`${provinceId} coast for ${edge.id}`}
+                className={styles.edgeSelect}
+                value={selfCoastVal ?? prov.coasts[0] ?? ''}
+                onChange={(e) => {
+                  const coast = e.target.value || undefined;
+                  onCommitDraft(
+                    (prev) => ({
+                      ...prev,
+                      edges: prev.edges.map((item) =>
+                        item.id === edge.id
+                          ? { ...item, [selfCoastField]: coast }
+                          : item,
+                      ),
+                    }),
+                    { syncEdges: true },
+                  );
+                }}
+              >
+                {prov.coasts.map((c) => (
+                  <option key={c} value={c}>
+                    {provinceId}/{c}
+                  </option>
+                ))}
+              </select>
+            )}
+            {showCoastPickers && (peerProv?.coasts.length ?? 0) > 0 && (
+              <select
+                aria-label={`${peer} coast for ${edge.id}`}
+                className={styles.edgeSelect}
+                value={peerCoastVal ?? peerProv?.coasts[0] ?? ''}
+                onChange={(e) => {
+                  const coast = e.target.value || undefined;
+                  onCommitDraft(
+                    (prev) => ({
+                      ...prev,
+                      edges: prev.edges.map((item) =>
+                        item.id === edge.id
+                          ? { ...item, [peerCoastField]: coast }
+                          : item,
+                      ),
+                    }),
+                    { syncEdges: true },
+                  );
+                }}
+              >
+                {peerProv?.coasts.map((c) => (
+                  <option key={c} value={c}>
+                    {peer}/{c}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               aria-label={`Edge mode ${edge.id}`}
               className={styles.edgeSelect}

@@ -133,9 +133,20 @@ def _validate_starting_units(
     nodes: NodeLayer,
     power_ids: set[str],
     errors: list[MapValidationIssue],
+    warnings: list[MapValidationIssue],
 ) -> None:
+    if len(nodes.starting_units) == 0:
+        _add_issue(
+            errors,
+            "error",
+            "NO_STARTING_UNITS",
+            "Map must place at least 1 starting unit before playtesting or publishing.",
+        )
     occupied: dict[str, str] = {}
+    units_by_power: dict[str, int] = {pid: 0 for pid in power_ids}
     for unit in nodes.starting_units:
+        if unit.power in units_by_power:
+            units_by_power[unit.power] += 1
         if unit.power not in power_ids:
             _add_issue(
                 errors,
@@ -212,6 +223,27 @@ def _validate_starting_units(
                 power_id=unit.power,
             )
         occupied[unit.province] = unit.id
+
+    for pwr in nodes.powers:
+        if units_by_power.get(pwr.id, 0) == 0:
+            _add_issue(
+                warnings,
+                "warning",
+                "POWER_WITHOUT_UNITS",
+                f"Power '{pwr.name}' ({pwr.id}) has no starting units.",
+                power_id=pwr.id,
+            )
+        has_home_sc = any(
+            p.is_supply_center and p.home_power == pwr.id for p in nodes.provinces.values()
+        )
+        if not has_home_sc:
+            _add_issue(
+                warnings,
+                "warning",
+                "POWER_WITHOUT_HOME_SC",
+                f"Power '{pwr.name}' ({pwr.id}) has no home supply center.",
+                power_id=pwr.id,
+            )
 
 
 def _validate_geometry_and_style(
@@ -368,8 +400,18 @@ def validate_map_pack(
     warnings: list[MapValidationIssue] = []
 
     power_ids = _validate_manifest_and_powers(manifest, nodes, style, errors, warnings)
-    _validate_starting_units(nodes, power_ids, errors)
+    _validate_starting_units(nodes, power_ids, errors, warnings)
     validate_topology_and_edges(nodes, errors, warnings)
+    navigable = [p for p in nodes.provinces.values() if p.type != ProvinceType.IMPASSABLE]
+    if len(navigable) >= 2 and not any(
+        p.army_adj or any(targets for targets in p.fleet_adj.values()) for p in navigable
+    ):
+        _add_issue(
+            errors,
+            "error",
+            "NO_MOVEMENT_EDGES",
+            "Map has no movement edges connecting any provinces.",
+        )
     _validate_geometry_and_style(nodes, geometry, style, errors, warnings)
     _validate_art_layers(manifest, art_svgs, errors, warnings)
     if not errors:

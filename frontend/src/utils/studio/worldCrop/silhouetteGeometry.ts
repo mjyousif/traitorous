@@ -1,5 +1,6 @@
 import { Delaunay } from 'd3-delaunay';
 import type { MapViewBox, Point } from '../../../types/mapPack';
+import { RESERVED_DATC_KEYWORDS } from '../datcKeywords';
 import {
   type ClippedLonLatPolygon,
   clipGeoJsonLines,
@@ -9,35 +10,39 @@ import {
   buildStandaloneCoastlineSvg,
   countPolygonVertices,
   enforceVertexBudget,
+  fitViewBoxToBBox,
   linesToSvgPath,
   normalizeProjectedCoords,
   polygonsToSvgPath,
   simplifyLine,
 } from './geoProject';
-import {
-  type CroppedSilhouette,
-  DEFAULT_VIEWBOX,
-  type GeoBBox,
-  type GeoJsonFeatureCollection,
-  type GeoProjectionKind,
-  type LandMaskGeoJson,
-  type LandMaskGeoJsonFeature,
-  type NaturalEarthResolution,
-  type ProjectedLine,
-  type ProjectedPolygon,
-  type SilhouetteEdge,
-  type SilhouetteMapExport,
-  type SilhouetteNode,
-  type SilhouetteNodeType,
+import type {
+  CroppedSilhouette,
+  GeoBBox,
+  GeoJsonFeatureCollection,
+  GeoProjectionKind,
+  LandMaskGeoJson,
+  LandMaskGeoJsonFeature,
+  NaturalEarthResolution,
+  ProjectedLine,
+  ProjectedPolygon,
+  SilhouetteEdge,
+  SilhouetteMapExport,
+  SilhouetteNode,
+  SilhouetteNodeType,
 } from './types';
+
+export { generateVoronoiEdges } from './silhouetteEdges';
 
 export interface BuildSilhouetteParams {
   bbox: GeoBBox;
   projection: GeoProjectionKind;
   resolution: NaturalEarthResolution;
   landData: GeoJsonFeatureCollection;
+  lakesData?: GeoJsonFeatureCollection | null;
   riversData?: GeoJsonFeatureCollection | null;
   bordersData?: GeoJsonFeatureCollection | null;
+  admin1Data?: GeoJsonFeatureCollection | null;
   glaciatedData?: GeoJsonFeatureCollection | null;
   viewBox?: MapViewBox;
   maxVertices?: number;
@@ -94,19 +99,53 @@ export function buildCroppedSilhouette({
   projection,
   resolution,
   landData,
+  lakesData = null,
   riversData = null,
   bordersData = null,
+  admin1Data = null,
   glaciatedData = null,
-  viewBox = DEFAULT_VIEWBOX,
+  viewBox,
   maxVertices = 4000,
 }: BuildSilhouetteParams): CroppedSilhouette {
-  const { toViewBox } = normalizeProjectedCoords(bbox, projection, viewBox);
+  const resolvedViewBox = viewBox ?? fitViewBoxToBBox(bbox, projection);
+  const { toViewBox } = normalizeProjectedCoords(
+    bbox,
+    projection,
+    resolvedViewBox,
+  );
 
   const rawLand = projectPolygons(
     clipGeoJsonPolygons(landData, bbox),
     toViewBox,
   );
   const landPolygons = enforceVertexBudget(rawLand, maxVertices);
+
+  // Carve Natural Earth lakes out of containing land polygons as holes so
+  // rendering, ray-cast classification, edge filtering, and Voronoi export
+  // all treat major lakes (Great Lakes, Victoria, etc.) as water.
+  if (lakesData && landPolygons.length > 0) {
+    const rawLakes = projectPolygons(
+      clipGeoJsonPolygons(lakesData, bbox),
+      toViewBox,
+    );
+    const lakes = enforceVertexBudget(
+      rawLakes,
+      Math.max(800, Math.round(maxVertices * 0.25)),
+    );
+    for (const lake of lakes) {
+      const sample = polygonCentroid(lake.outer);
+      for (const land of landPolygons) {
+        if (pointInRing(sample, land.outer)) {
+          // Skip lakes already punched as holes in ne_50m_land so evenodd
+          // doesn't flip them back into tan land.
+          if (!land.holes.some((h) => pointInRing(sample, h))) {
+            land.holes.push(lake.outer);
+          }
+          break;
+        }
+      }
+    }
+  }
 
   const riverLines: ProjectedLine[] = riversData
     ? clipGeoJsonLines(riversData, bbox)
@@ -120,6 +159,12 @@ export function buildCroppedSilhouette({
         .filter((line) => line.length >= 2)
     : [];
 
+  const admin1Lines: ProjectedLine[] = admin1Data
+    ? clipGeoJsonLines(admin1Data, bbox)
+        .map((line) => simplifyLine(line.map(toViewBox), 0.75))
+        .filter((line) => line.length >= 2)
+    : [];
+
   const rawGlaciated = glaciatedData
     ? projectPolygons(clipGeoJsonPolygons(glaciatedData, bbox), toViewBox)
     : [];
@@ -128,22 +173,25 @@ export function buildCroppedSilhouette({
   const landPathD = polygonsToSvgPath(landPolygons);
   const riverPathD = linesToSvgPath(riverLines);
   const borderPathD = linesToSvgPath(borderLines);
+  const admin1PathD = linesToSvgPath(admin1Lines);
   const impassablePathD = polygonsToSvgPath(impassableHints);
 
   return {
-    viewBox,
+    viewBox: resolvedViewBox,
     bbox,
     projection,
     resolution,
     landPolygons,
     riverLines,
     borderLines,
+    admin1Lines,
     impassableHints,
     landPathD,
     riverPathD,
     borderPathD,
+    admin1PathD,
     impassablePathD,
-    svgCoastline: buildStandaloneCoastlineSvg(viewBox, landPathD),
+    svgCoastline: buildStandaloneCoastlineSvg(resolvedViewBox, landPathD),
     landMaskGeoJson: buildLandMaskGeoJson(landPolygons),
     vertexCount: countPolygonVertices(landPolygons),
   };
@@ -216,40 +264,34 @@ export interface VoronoiPreviewCell {
   pathD: string;
 }
 
-/** Compute Voronoi preview cells clipped to the viewBox bounds using `d3-delaunay`. */
-export function buildVoronoiCells(
-  nodes: SilhouetteNode[],
+function buildDomainVoronoiCells(
+  group: SilhouetteNode[],
   viewBox: MapViewBox,
 ): VoronoiPreviewCell[] {
-  if (nodes.length === 0) return [];
-  if (nodes.length === 1) {
-    const { x, y, width, height } = viewBox;
+  if (group.length === 0) return [];
+  const { x, y, width, height } = viewBox;
+  if (group.length === 1) {
     return [
       {
-        nodeId: nodes[0].id,
-        type: nodes[0].type,
+        nodeId: group[0].id,
+        type: group[0].type,
         pathD: `M${x} ${y}H${x + width}V${y + height}H${x}Z`,
       },
     ];
   }
   const delaunay = Delaunay.from(
-    nodes,
+    group,
     (n) => n.x,
     (n) => n.y,
   );
-  const voronoi = delaunay.voronoi([
-    viewBox.x,
-    viewBox.y,
-    viewBox.x + viewBox.width,
-    viewBox.y + viewBox.height,
-  ]);
+  const voronoi = delaunay.voronoi([x, y, x + width, y + height]);
   const cells: VoronoiPreviewCell[] = [];
-  for (let i = 0; i < nodes.length; i++) {
+  for (let i = 0; i < group.length; i++) {
     const pathD = voronoi.renderCell(i);
     if (pathD) {
       cells.push({
-        nodeId: nodes[i].id,
-        type: nodes[i].type,
+        nodeId: group[i].id,
+        type: group[i].type,
         pathD,
       });
     }
@@ -257,14 +299,41 @@ export function buildVoronoiCells(
   return cells;
 }
 
-/** Generate the next sequential unique node ID (e.g. `N01`, `N02`). */
+/**
+ * Compute separate land/impassable and sea Voronoi preview cells clipped to
+ * `viewBox` so land clips cleanly to coastlines and sea fills every channel
+ * with no un-tinted ocean gaps around islands.
+ */
+export function buildVoronoiCells(
+  nodes: SilhouetteNode[],
+  viewBox: MapViewBox,
+): VoronoiPreviewCell[] {
+  if (nodes.length === 0) return [];
+  const landNodes = nodes.filter((n) => n.type !== 'sea');
+  const seaNodes = nodes.filter((n) => n.type === 'sea');
+  return [
+    ...buildDomainVoronoiCells(landNodes, viewBox),
+    ...buildDomainVoronoiCells(seaNodes, viewBox),
+  ];
+}
+
+/**
+ * Generate the next sequential DATC-safe 3-letter node ID (e.g. `NAA`, `NAB`).
+ * Avoids digit-only suffixes like `N01` because Python's `'N01'.istitle()` is
+ * `True`, which makes `python-diplomacy` misparse the province as fleet-only.
+ */
 export function nextSilhouetteNodeId(nodes: SilhouetteNode[]): string {
   const existing = new Set(nodes.map((n) => n.id));
-  for (let i = 1; i <= 999; i++) {
-    const candidate = `N${String(i).padStart(2, '0')}`;
-    if (!existing.has(candidate)) return candidate;
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let i = 0; i < 26 * 26; i++) {
+    const a = letters[Math.floor(i / 26)];
+    const b = letters[i % 26];
+    const candidate = `N${a}${b}`;
+    if (!RESERVED_DATC_KEYWORDS.has(candidate) && !existing.has(candidate)) {
+      return candidate;
+    }
   }
-  return `N${Date.now()}`;
+  return `N${Date.now().toString(36).slice(-2).toUpperCase()}`;
 }
 
 /** Emit the clean serializable output contract for downstream map authoring. */

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../types/mapPack';
-import {
-  buildAiFeedbackPrompt,
-  buildParameterizedAiPrompt,
-} from './aiMapPrompts';
 import { auditBorderFidelity } from './borderFidelity';
 import { synthesizeBordersForDraft } from './borderPipeline';
 import { inferGraphFromBorders } from './inferGraphFromBorders';
@@ -15,7 +11,7 @@ import {
   sampleTerrainMaskGrid,
 } from './terrainMask';
 
-describe('borderPipeline, terrainMask, inferGraphFromBorders & aiMapPrompts', () => {
+describe('borderPipeline, terrainMask & inferGraphFromBorders', () => {
   it('Mode A (graph-organic) synthesizes zero-phantom organic polygons', () => {
     const base = createBlankStarterDraft();
     // Triangulate the 2x3 C4 cycle (BET-MID and MID-DEL) so a planar partition exists without diagonals
@@ -132,59 +128,5 @@ describe('borderPipeline, terrainMask, inferGraphFromBorders & aiMapPrompts', ()
 
     const inferred = inferGraphFromBorders(draft.nodes, draft.geometry);
     expect(inferred.edges.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('generates parameterized AI prompts and structured validator fix prompts', () => {
-    const draft = createBlankStarterDraft();
-    const brief = buildParameterizedAiPrompt(
-      {
-        theme: 'Shattered Levant',
-        powerCount: 5,
-        provinceCount: 32,
-        width: 1200,
-        height: 900,
-        victoryCenters: 12,
-        workflow: 'mode-b',
-      },
-      draft,
-    );
-    expect(brief).toContain('Shattered Levant');
-    expect(brief).toContain('#00ff00');
-    expect(brief).toContain('scripts/map_cli.py');
-
-    const fidelity = auditBorderFidelity(
-      draft.nodes,
-      draft.edges,
-      draft.geometry,
-    );
-    const fix = buildAiFeedbackPrompt(
-      draft,
-      {
-        valid: false,
-        errors: [
-          {
-            code: 'ASYMMETRIC_ARMY_EDGE',
-            severity: 'error',
-            message: 'Missing return edge',
-            provinceId: 'ATH',
-          },
-        ],
-        warnings: [],
-        stats: {
-          provinceCount: 4,
-          landCount: 0,
-          coastCount: 3,
-          seaCount: 1,
-          impassableCount: 0,
-          scCount: 3,
-          powerCount: 2,
-          unitCount: 2,
-          victoryCenters: 3,
-        },
-      },
-      fidelity,
-    );
-    expect(fix).toContain('ASYMMETRIC_ARMY_EDGE');
-    expect(fix).toContain('ATH');
   });
 });

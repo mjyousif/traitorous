@@ -12,6 +12,7 @@ import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { DraftFlagPreview } from './DraftFlagPreview';
 import { FlagDesignerCard } from './FlagDesignerCard';
+import { HomeSupplyCentersCard } from './HomeSupplyCentersCard';
 import { RulesLockBanner } from './RulesLockBanner';
 import { StartingUnitsCard } from './StartingUnitsCard';
 import styles from './StudioInspector.module.css';
@@ -20,6 +21,7 @@ export interface NationsInspectorProps {
   draft: StudioDraft;
   liveMapPack: LoadedMapPack;
   clientReport?: MapValidationReport;
+  selectedProvinceId?: string | null;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
     options?: { recordUndo?: boolean; syncEdges?: boolean },
@@ -48,6 +50,7 @@ export function NationsInspector({
   draft,
   liveMapPack,
   clientReport,
+  selectedProvinceId,
   onCommitDraft,
   onUploadArtFile,
   uploadsEnabled = false,
@@ -406,6 +409,7 @@ export function NationsInspector({
           </div>
 
           <FlagDesignerCard
+            key={activePower.id}
             powerId={activePower.id}
             primaryColor={activeStyle.color}
             onUploadFlagFile={onUploadArtFile}
@@ -425,6 +429,13 @@ export function NationsInspector({
                 },
               }))
             }
+          />
+
+          <HomeSupplyCentersCard
+            draft={draft}
+            activePower={activePower}
+            selectedProvinceId={selectedProvinceId}
+            onCommitDraft={onCommitDraft}
           />
 
           <StartingUnitsCard

@@ -22,6 +22,7 @@ import {
   sampleTerrainMaskGrid,
   type TerrainMaskGrid,
 } from './terrainMask';
+import { buildLockedSilhouetteBorders } from './worldCrop/lockedSilhouetteBorders';
 
 export interface SynthesizeBordersResult {
   geometry: GeometryLayer;
@@ -134,6 +135,45 @@ export function synthesizeBordersForDraft(
 ): SynthesizeBordersResult {
   const mode = options.workflowMode ?? 'graph-organic';
   const count = Object.keys(draft.nodes.provinces).length;
+
+  // When a draft carries a locked vector silhouette from World Crop, never
+  // destroy its exact coastlines with rasterized micro-meshes — only generate
+  // internal borders (gently snapping to IRL admin_0 / admin_1 / river lines).
+  if (
+    draft.lockedSilhouette &&
+    draft.lockedSilhouette.landPolygons.length > 0
+  ) {
+    const lockedNodes = Object.values(draft.nodes.provinces)
+      .filter((p) => Boolean(draft.nodePositions[p.id]))
+      .map((p) => ({
+        id: p.id,
+        x: draft.nodePositions[p.id].x,
+        y: draft.nodePositions[p.id].y,
+        type:
+          p.type === 'SEA'
+            ? ('sea' as const)
+            : p.type === 'IMPASSABLE'
+              ? ('impassable' as const)
+              : ('land' as const),
+        isSupplyCenter: p.isSupplyCenter,
+        coasts: p.coasts,
+        fleetAdj: p.fleetAdj,
+      }));
+    const built = buildLockedSilhouetteBorders(
+      draft.manifest.viewBox,
+      draft.lockedSilhouette,
+      lockedNodes,
+      draft.style.provinces,
+      options,
+      draft.edges,
+      draft.nodePositions,
+    );
+    return {
+      ...built,
+      summary: `Locked Silhouette: Generated internal borders for ${Object.keys(built.geometry.provinces).length} provinces (exact coastline preserved).`,
+      unclaimedCells: 0,
+    };
+  }
 
   if (mode === 'graph-organic') {
     const preset = options.style ?? 'organic';

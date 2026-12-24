@@ -104,12 +104,24 @@ function sharedBorderLength(ringsA: Point[][], ringsB: Point[][]): number {
   return total;
 }
 
+export interface BorderFidelityOptions {
+  /** Skip SEA↔LAND / SEA↔COAST pairs (used on locked-silhouette maps where convex sea cells render behind land). */
+  ignoreSeaLandMismatches?: boolean;
+}
+
 /** Audit whether rendered borders match canonical graph edges (missing vs. phantom borders). */
 export function auditBorderFidelity(
   nodes: NodeLayer,
   edges: StudioEdge[],
   geometry: GeometryLayer,
+  options: BorderFidelityOptions = {},
 ): BorderFidelityReport {
+  const ignoreSeaLand = Boolean(options.ignoreSeaLandMismatches);
+  const isSeaLandPair = (a: string, b: string) => {
+    const ta = nodes.provinces[a]?.type;
+    const tb = nodes.provinces[b]?.type;
+    return (ta === 'SEA' && tb !== 'SEA') || (tb === 'SEA' && ta !== 'SEA');
+  };
   const navIds = Object.keys(nodes.provinces)
     .filter((id) => nodes.provinces[id].type !== 'IMPASSABLE')
     .sort();
@@ -132,6 +144,9 @@ export function auditBorderFidelity(
     if (!pa || !pb || pa.type === 'IMPASSABLE' || pb.type === 'IMPASSABLE') {
       continue;
     }
+    if (ignoreSeaLand && isSeaLandPair(e.from, e.to)) {
+      continue;
+    }
     canonicalSet.add(pairKey(e.from, e.to));
   }
 
@@ -147,6 +162,7 @@ export function auditBorderFidelity(
       const polyB = polys.get(b);
       const boxB = boxes.get(b);
       if (!polyB || !boxB || !boxesOverlap(boxA, boxB)) continue;
+      if (ignoreSeaLand && isSeaLandPair(a, b)) continue;
       if (sharedBorderLength(polyA, polyB) >= 6) {
         const k = pairKey(a, b);
         touchingSet.add(k);

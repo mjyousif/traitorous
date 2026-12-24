@@ -27,27 +27,11 @@ describe('geoProject', () => {
     expect(dx / dy).toBeCloseTo(1.25, 2);
   });
 
-  it('supports Albers Equal Area and safely falls back near the equator', () => {
-    const med: GeoBBox = { minLon: -10, minLat: 30, maxLon: 40, maxLat: 48 };
-    const albers = createLocalProjector(med, 'albers');
-    const center = albers([15, 39]);
-    expect(Number.isFinite(center.x)).toBe(true);
-    expect(Number.isFinite(center.y)).toBe(true);
-    expect(center.x).toBeCloseTo(0, 5);
-    expect(center.y).toBeCloseTo(0, 5);
-
-    const eq: GeoBBox = { minLon: -10, minLat: -5, maxLon: 10, maxLat: 5 };
-    const eqProj = createLocalProjector(eq, 'albers');
-    const p = eqProj([5, 2]);
-    expect(Number.isFinite(p.x)).toBe(true);
-    expect(Number.isFinite(p.y)).toBe(true);
-  });
-
   it('normalizes bbox corners cleanly inside 0 0 1200 900 viewBox', () => {
     const bbox: GeoBBox = { minLon: -10, minLat: 30, maxLon: 40, maxLat: 48 };
     const { toViewBox } = normalizeProjectedCoords(
       bbox,
-      'albers',
+      'equirectangular',
       DEFAULT_VIEWBOX,
     );
     const corners: [number, number][] = [

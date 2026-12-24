@@ -1,4 +1,4 @@
-import { Sparkles, Upload } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { ArtLayerRef } from '../../../types/mapPack';
 import { buildProceduralFlagSvg } from '../../../utils/studio/flagSvg';
@@ -62,25 +62,6 @@ export function FlagDesignerCard({
     }
   };
 
-  const handleFileUpload = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true);
-    try {
-      const ext = file.name.toLowerCase().endsWith('.png')
-        ? '.png'
-        : file.name.toLowerCase().endsWith('.webp')
-          ? '.webp'
-          : '.svg';
-      const ref = await onUploadFlagFile(
-        `flags/${powerId.toLowerCase()}${ext}`,
-        file,
-      );
-      if (ref) onFlagAssigned(ref);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   if (!uploadsEnabled) {
     return (
       <div className={styles.sectionCard}>
@@ -109,19 +90,6 @@ export function FlagDesignerCard({
             <InlineSvg markup={previewSvg} />
           </svg>
         </div>
-        <label className={styles.fileDropLabel}>
-          <Upload size={13} />
-          <span>Upload Flag</span>
-          <input
-            type="file"
-            accept=".svg,.png,.webp,image/svg+xml,image/png,image/webp"
-            className={styles.hiddenFileInput}
-            onChange={(e) => {
-              void handleFileUpload(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
       </div>
 
       <div className={styles.row2}>
@@ -204,7 +172,7 @@ export function FlagDesignerCard({
         onClick={() => void applyProceduralFlag()}
       >
         <Sparkles size={13} />
-        <span>{busy ? 'Uploading Flag...' : 'Apply Designed Flag'}</span>
+        <span>{busy ? 'Saving Flag...' : 'Apply Designed Flag'}</span>
       </Button>
     </div>
   );

@@ -100,7 +100,7 @@ export async function uploadStudioArt(
   };
   invalidateMapPack(mapId);
   return {
-    ref: { kind: uploaded.kind, asset: uploaded.url },
+    ref: { kind: uploaded.kind, asset: uploaded.assetPath },
     inlineSvgText,
     rawPath: uploaded.assetPath,
   };

@@ -390,7 +390,7 @@ export function generateBordersFromGraph(
   };
 }
 
-/** Move all polygon vertices within `tolerance` of `oldPt` to `newPt` across all provinces. */
+/** Move all polygon vertices within `tolerance` of `oldPt` to `newPt` across all provinces, preserving multi-polygon rings and holes. */
 export function moveSharedPolygonVertex(
   geometry: GeometryLayer,
   oldPt: Point,
@@ -405,17 +405,19 @@ export function moveSharedPolygonVertex(
   const ry = Number(newPt.y.toFixed(1));
 
   for (const [pid, geom] of Object.entries(geometry.provinces)) {
-    const pts = parsePolygonPath(geom.path);
+    const rings = parseMultiPolygonPath(geom.path);
     let changed = false;
-    const nextPts = pts.map((pt) => {
-      if (Math.hypot(pt.x - oldPt.x, pt.y - oldPt.y) <= tolerance) {
-        changed = true;
-        return { x: rx, y: ry };
-      }
-      return pt;
-    });
+    const nextRings = rings.map((ring) =>
+      ring.map((pt) => {
+        if (Math.hypot(pt.x - oldPt.x, pt.y - oldPt.y) <= tolerance) {
+          changed = true;
+          return { x: rx, y: ry };
+        }
+        return pt;
+      }),
+    );
     if (changed) {
-      const nextPath = serializePolygonPath(nextPts);
+      const nextPath = serializeMultiPolygonPath(nextRings);
       nextProvinces[pid] = { ...geom, path: nextPath };
       const imp = updatedImpassable.find((s) => s.id === `impassable_${pid}`);
       if (imp) imp.geometry = nextPath;

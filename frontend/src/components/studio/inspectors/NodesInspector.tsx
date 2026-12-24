@@ -1,15 +1,11 @@
-import {
-  GitBranch,
-  MapPin,
-  Mountain,
-  MousePointer,
-  Trash2,
-  Waves,
-} from 'lucide-react';
 import { useState } from 'react';
 import type { ProvinceType } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
-import { isReservedProvinceId } from '../../../utils/studio/datcKeywords';
+import {
+  isDatcCaseSafeProvinceId,
+  isReservedProvinceId,
+} from '../../../utils/studio/datcKeywords';
+import { generateStudioEdgesForDraft } from '../../../utils/studio/studioAutoEdges';
 import {
   renameProvinceInDraft,
   updateProvinceInDraft,
@@ -22,6 +18,7 @@ import type {
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { GraphToolsCard } from './GraphToolsCard';
 import { NodeEdgesSection } from './NodeEdgesSection';
 import { RulesLockBanner } from './RulesLockBanner';
 import styles from './StudioInspector.module.css';
@@ -41,6 +38,7 @@ export interface NodesInspectorProps {
   clientReport: MapValidationReport;
   rulesChanged?: boolean;
   onForkVersion?: () => void;
+  triggerToast?: (msg: string) => void;
 }
 
 export function NodesInspector({
@@ -55,6 +53,7 @@ export function NodesInspector({
   clientReport,
   rulesChanged,
   onForkVersion,
+  triggerToast,
 }: NodesInspectorProps) {
   const [newCoast, setNewCoast] = useState('');
   const [renameCode, setRenameCode] = useState('');
@@ -64,6 +63,23 @@ export function NodesInspector({
   const provErrors = selectedProvinceId
     ? clientReport.errors.filter((e) => e.provinceId === selectedProvinceId)
     : [];
+  const globalErrors = clientReport.errors.filter((e) => !e.provinceId);
+  const canBeCoast = selectedProvinceId
+    ? Boolean(
+        prov &&
+          (prov.type === 'COAST' ||
+            prov.coasts.length > 0 ||
+            draft.edges.some((e) => {
+              if (e.from !== selectedProvinceId && e.to !== selectedProvinceId)
+                return false;
+              const peerId = e.from === selectedProvinceId ? e.to : e.from;
+              const peer = draft.nodes.provinces[peerId];
+              return (
+                peer?.type === 'SEA' || e.mode === 'fleet' || e.mode === 'both'
+              );
+            })),
+      )
+    : false;
   const cleanRenameCode = renameCode
     .trim()
     .toUpperCase()
@@ -71,7 +87,10 @@ export function NodesInspector({
   const renameReservedError =
     cleanRenameCode.length === 3 && isReservedProvinceId(cleanRenameCode)
       ? `Province ID '${cleanRenameCode}' is a reserved order keyword (e.g. THE, CUT, TSR, VIA).`
-      : null;
+      : cleanRenameCode.length === 3 &&
+          !isDatcCaseSafeProvinceId(cleanRenameCode)
+        ? `Province ID '${cleanRenameCode}' must contain at least two consecutive letters (e.g. 'NAA', 'PAR') for DATC compatibility.`
+        : null;
 
   const handleRenameProvince = () => {
     if (!selectedProvinceId || !prov) return;
@@ -80,7 +99,11 @@ export function NodesInspector({
       cleanRenameCode === selectedProvinceId
     )
       return;
-    if (isReservedProvinceId(cleanRenameCode)) return;
+    if (
+      isReservedProvinceId(cleanRenameCode) ||
+      !isDatcCaseSafeProvinceId(cleanRenameCode)
+    )
+      return;
     if (draft.nodes.provinces[cleanRenameCode]) return;
     onCommitDraft(
       (prev) =>
@@ -103,76 +126,41 @@ export function NodesInspector({
         rulesChanged={rulesChanged}
         onForkVersion={onForkVersion}
       />
-      <div className={styles.sectionCard}>
-        <h3 className={styles.sectionTitle}>Graph Tools</h3>
-        <div className={styles.toolGrid}>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            data-active={tool === 'select'}
-            data-testid="studio-tool-select"
-            onClick={() => onChangeTool('select')}
-          >
-            <MousePointer size={13} />
-            <span>Select</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            data-active={tool === 'add-land'}
-            data-testid="studio-tool-add-land"
-            onClick={() => onChangeTool('add-land')}
-          >
-            <MapPin size={13} />
-            <span>+ Land</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            data-active={tool === 'add-sea'}
-            data-testid="studio-tool-add-sea"
-            onClick={() => onChangeTool('add-sea')}
-          >
-            <Waves size={13} />
-            <span>+ Sea</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            data-active={tool === 'add-impassable'}
-            data-testid="studio-tool-add-impassable"
-            onClick={() => onChangeTool('add-impassable')}
-          >
-            <Mountain size={13} />
-            <span>+ Peak</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            data-active={tool === 'draw-edge'}
-            data-testid="studio-tool-draw-edge"
-            onClick={() => onChangeTool('draw-edge')}
-          >
-            <GitBranch size={13} />
-            <span>Connect</span>
-          </button>
-          <button
-            type="button"
-            className={styles.toolBtn}
-            data-active={tool === 'delete'}
-            data-danger="true"
-            data-testid="studio-tool-delete"
-            onClick={() => onChangeTool('delete')}
-          >
-            <Trash2 size={13} />
-            <span>Delete</span>
-          </button>
+      {globalErrors.length > 0 && (
+        <div
+          className={styles.importError}
+          data-testid="studio-nodes-global-errors"
+          role="alert"
+        >
+          {globalErrors[0].message}
+          {globalErrors.length > 1 ? ` (+${globalErrors.length - 1} more)` : ''}
         </div>
-        <p className={styles.mutedHint}>
-          Drag nodes to reposition. The planar guard blocks intersecting edges
-          automatically.
-        </p>
-      </div>
+      )}
+      <GraphToolsCard
+        tool={tool}
+        onChangeTool={onChangeTool}
+        provinceCount={Object.keys(draft.nodes.provinces).length}
+        edgeCount={draft.edges.length}
+        onGenerateEdges={() => {
+          let summary = '';
+          onCommitDraft(
+            (prev) => {
+              const res = generateStudioEdgesForDraft(prev);
+              summary = res.summary;
+              return { ...prev, edges: res.edges };
+            },
+            { recordUndo: true, syncEdges: true },
+          );
+          if (summary) triggerToast?.(summary);
+        }}
+        onClearEdges={() => {
+          onCommitDraft((prev) => ({ ...prev, edges: [] }), {
+            recordUndo: true,
+            syncEdges: true,
+          });
+          triggerToast?.('Cleared all edges.');
+        }}
+      />
 
       {prov && selectedProvinceId ? (
         <>
@@ -229,7 +217,9 @@ export function NodesInspector({
                   }}
                 >
                   <option value="LAND">Land</option>
-                  <option value="COAST">Coast</option>
+                  <option value="COAST" disabled={!canBeCoast}>
+                    Coast{!canBeCoast ? ' (connect a Sea edge first)' : ''}
+                  </option>
                   <option value="SEA">Sea</option>
                   <option value="IMPASSABLE">Impassable</option>
                 </select>

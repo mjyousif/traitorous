@@ -1,30 +1,41 @@
 import type { ProvinceType } from '../../../types/diplomacy';
 import type { NodeLayer, Point, ProvinceNodeDef } from '../../../types/mapPack';
-import { synthesizeBordersForDraft } from '../borderPipeline';
-import { RESERVED_DATC_KEYWORDS } from '../datcKeywords';
-import { defaultEdgeModeFor } from '../planarGraph';
-import type { StudioDraft, StudioEdge } from '../studioTypes';
+import {
+  isDatcCaseSafeProvinceId,
+  RESERVED_DATC_KEYWORDS,
+} from '../datcKeywords';
+import { defaultEdgeModeFor, syncNodeLayerFromEdges } from '../planarGraph';
+import { generateStudioEdgesForDraft } from '../studioAutoEdges';
+import {
+  DEFAULT_STUDIO_THEME,
+  DEFAULT_STUDIO_TYPOGRAPHY,
+  type StudioDraft,
+  type StudioEdge,
+} from '../studioTypes';
 import {
   createTerrainMask,
   paintTerrainStroke,
   type TerrainMaskGrid,
 } from '../terrainMask';
+import { buildLockedSilhouetteBorders } from './lockedSilhouetteBorders';
 import { classifyPointInLandMask } from './silhouetteGeometry';
-import type {
-  CroppedSilhouette,
-  SilhouetteEdge,
-  SilhouetteNode,
+import {
+  type CroppedSilhouette,
+  REGION_PRESETS,
+  type SilhouetteEdge,
+  type SilhouetteNode,
 } from './types';
 
 const DATC_PREFIXES = 'PQRSTUVWXYZABCDEFGHIJKLMNO';
 
 function isValidDatcCode(code: string): boolean {
-  return /^[A-Z0-9]{3}$/.test(code) && !RESERVED_DATC_KEYWORDS.has(code);
+  return isDatcCaseSafeProvinceId(code) && !RESERVED_DATC_KEYWORDS.has(code);
 }
 
 /**
  * Normalize an arbitrary prototype node ID into a unique 3-character DATC-safe
- * province code (`^[A-Z0-9]{3}$`), avoiding `RESERVED_DATC_KEYWORDS` and collisions.
+ * province code (`^[A-Z0-9]{3}$` with at least two consecutive letters),
+ * avoiding `RESERVED_DATC_KEYWORDS`, `str.istitle()` traps, and collisions.
  */
 export function toDatcProvinceId(rawId: string, used: Set<string>): string {
   const cleaned = rawId.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -33,9 +44,10 @@ export function toDatcProvinceId(rawId: string, used: Set<string>): string {
     return cleaned;
   }
 
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   for (const prefix of DATC_PREFIXES) {
-    for (let i = 1; i <= 99; i++) {
-      const candidate = `${prefix}${String(i).padStart(2, '0')}`;
+    for (let i = 0; i < 26 * 26; i++) {
+      const candidate = `${prefix}${letters[Math.floor(i / 26)]}${letters[i % 26]}`;
       if (!RESERVED_DATC_KEYWORDS.has(candidate) && !used.has(candidate)) {
         used.add(candidate);
         return candidate;
@@ -43,14 +55,6 @@ export function toDatcProvinceId(rawId: string, used: Set<string>): string {
     }
   }
 
-  // Exhaustive fallback across 36^3 unlikely to ever trigger for playable maps.
-  for (let i = 100; i <= 999; i++) {
-    const candidate = String(i);
-    if (!used.has(candidate)) {
-      used.add(candidate);
-      return candidate;
-    }
-  }
   throw new Error('Exhausted DATC province code space.');
 }
 
@@ -105,14 +109,47 @@ function addUnique(list: string[], value: string) {
 
 /**
  * Convert a World Crop silhouette, nodes, and edges into a valid `StudioDraft`
- * with DATC-safe 3-letter IDs, auto-promoted `COAST` provinces, symmetric
- * adjacencies, and Mode C (`mask-edge-locked`) coastline-hugging organic borders.
+ * with a fresh unique ID, DATC-safe 3-letter codes, auto-promoted `COAST`
+ * provinces, symmetric adjacencies, and locked-silhouette Weighted Fast
+ * Marching (Eikonal) borders respecting Natural Earth coastlines and geography.
  */
+function makeDraftId(presetSlug: string): string {
+  const safeSlug = presetSlug
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const suffix =
+    typeof globalThis.crypto?.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+  return `${safeSlug || 'world_crop'}_${suffix}`.replace(/[^a-z0-9_]/g, '');
+}
+
+const NEUTRAL_STARTER_POWERS = [
+  { id: 'ALPHA', name: 'Alpha', shortName: 'Alpha', adjective: 'Alphan' },
+  { id: 'OMEGA', name: 'Omega', shortName: 'Omega', adjective: 'Omegan' },
+];
+
+const NEUTRAL_POWER_STYLES = {
+  ALPHA: {
+    color: '#2563eb',
+    fillColor: '#60a5fa',
+    borderColor: '#1d4ed8',
+    lightBg: 'rgba(37, 99, 235, 0.16)',
+  },
+  OMEGA: {
+    color: '#dc2626',
+    fillColor: '#f87171',
+    borderColor: '#b91c1c',
+    lightBg: 'rgba(220, 38, 38, 0.16)',
+  },
+};
+
 export function buildStudioHandoffDraft(
   prev: StudioDraft,
   silhouette: CroppedSilhouette,
   nodes: SilhouetteNode[],
-  edges: SilhouetteEdge[],
+  edges: SilhouetteEdge[] = [],
 ): StudioHandoffResult {
   const usedIds = new Set<string>();
   const idMap = new Map<string, string>();
@@ -198,55 +235,148 @@ export function buildStudioHandoffDraft(
     }
   }
 
+  const replaceAegeanPowers = prev.manifest.id.startsWith('aegean');
   const nextNodes: NodeLayer = {
-    powers: prev.nodes.powers,
+    powers: replaceAegeanPowers ? NEUTRAL_STARTER_POWERS : prev.nodes.powers,
     provinces,
     startingUnits: [],
   };
+  const nextPowerStyles = replaceAegeanPowers
+    ? NEUTRAL_POWER_STYLES
+    : Object.fromEntries(
+        Object.entries(prev.style.powers).map(([pid, pStyle]) => {
+          const { flag: _removedFlag, ...rest } = pStyle;
+          return [pid, rest];
+        }),
+      );
+
+  const referenceLines = [
+    ...silhouette.borderLines,
+    ...silhouette.admin1Lines,
+    ...silhouette.riverLines,
+  ];
+  const lockedSilhouette = {
+    landPolygons: silhouette.landPolygons,
+    referenceLines,
+    borderLines: silhouette.borderLines,
+    admin1Lines: silhouette.admin1Lines,
+    riverLines: silhouette.riverLines,
+    impassableHints: silhouette.impassableHints,
+  };
+
+  const matchedPreset = REGION_PRESETS.find(
+    (p) =>
+      p.bbox.minLon === silhouette.bbox.minLon &&
+      p.bbox.minLat === silhouette.bbox.minLat &&
+      p.bbox.maxLon === silhouette.bbox.maxLon &&
+      p.bbox.maxLat === silhouette.bbox.maxLat,
+  );
+  const draftName = matchedPreset
+    ? `${matchedPreset.label} (World Crop)`
+    : 'Custom Region (World Crop)';
+  const scCount = Object.values(provinces).filter(
+    (p) => p.isSupplyCenter,
+  ).length;
 
   const baseDraft: StudioDraft = {
-    ...prev,
     manifest: {
-      ...prev.manifest,
+      schemaVersion: 1,
+      id: makeDraftId(matchedPreset?.id ?? 'world_crop'),
+      version: '1.0.0',
+      name: draftName,
       viewBox: silhouette.viewBox,
+      victoryCenters: Math.max(2, Math.floor(scCount / 2) + 1),
+      startSeason: 'Spring',
+      startYear: 1901,
+      layers: {
+        nodes: 'nodes.json',
+        geometry: 'geometry.json',
+        style: 'style.json',
+        art: {},
+      },
     },
     nodes: nextNodes,
     geometry: { provinces: {}, impassableShapes: [] },
     style: {
-      ...prev.style,
+      theme: { ...DEFAULT_STUDIO_THEME },
+      typography: { ...DEFAULT_STUDIO_TYPOGRAPHY },
+      powers: nextPowerStyles,
       provinces: {},
+      coastTags: [],
     },
     openings: { openings: [] },
     nodePositions,
     edges: studioEdges,
+    lockedSilhouette,
+    meta: {
+      authorId: prev.meta.authorId,
+      isPublic: false,
+      isBundled: false,
+      updatedAt: null,
+      rulesLocked: false,
+    },
+    isNewUnsaved: true,
   };
 
   const terrainMask = rasterizeLandMaskToTerrainGrid(silhouette, nodes);
-  const synthesized = synthesizeBordersForDraft(
-    baseDraft,
+  const lockedNodes = nodes.map((n) => ({
+    id: idMap.get(n.id)!,
+    x: Math.round(n.x),
+    y: Math.round(n.y),
+    type: n.type,
+    isSupplyCenter: n.type === 'land' && Boolean(n.is_supply_center),
+  }));
+  const vectorGeom = buildLockedSilhouetteBorders(
+    silhouette.viewBox,
+    lockedSilhouette,
+    lockedNodes,
+    baseDraft.style.provinces,
     {
       workflowMode: 'mask-edge-locked',
       style: 'organic',
-      smoothing: 0.45,
-      organicJitter: 0.35,
+      smoothing: 0,
+      inlandMeander: 0,
+      organicJitter: 0,
       seed: 42,
       autoPlaceAnchors: true,
+      borderRespect: 0.75,
+      terrainFriction: 0.75,
+      edgePull: 0.55,
+      borderSmoothing: 3,
     },
-    terrainMask,
+    studioEdges,
+    nodePositions,
   );
 
-  const nextDraft: StudioDraft = {
+  let nextDraft: StudioDraft = {
     ...baseDraft,
-    geometry: synthesized.geometry,
+    geometry: vectorGeom.geometry,
     style: {
       ...baseDraft.style,
-      provinces: synthesized.provinceStyles,
+      provinces: vectorGeom.provinceStyles,
     },
   };
 
+  if (edges.length === 0) {
+    const auto = generateStudioEdgesForDraft(nextDraft);
+    const syncedProvinces = syncNodeLayerFromEdges(
+      nextDraft.nodes.provinces,
+      auto.edges,
+    );
+    nextDraft = {
+      ...nextDraft,
+      edges: auto.edges,
+      nodes: {
+        ...nextDraft.nodes,
+        provinces: syncedProvinces,
+      },
+    };
+  }
+
+  const polyCount = Object.keys(vectorGeom.geometry.provinces).length;
   return {
     draft: nextDraft,
     terrainMask,
-    summary: `Imported ${nodes.length} nodes & ${studioEdges.length} edges. ${synthesized.summary}`,
+    summary: `Imported ${nodes.length} nodes, ${polyCount} exact vector silhouette provinces, and ${nextDraft.edges.length} border-derived edges.`,
   };
 }

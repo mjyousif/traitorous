@@ -203,6 +203,7 @@ export function AppContent({
           onOpenAuth={openAuthPrompt}
           onPlaytestMap={studioNav.handlePlaytestStudioMap}
           onHostWithMap={studioNav.handleHostCustomMap}
+          onMapIdChange={studioNav.setStudioMapId}
           artUploadsEnabled={mapArtUploads}
           triggerToast={triggerToast}
         />

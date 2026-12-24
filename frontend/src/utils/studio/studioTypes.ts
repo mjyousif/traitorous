@@ -38,15 +38,14 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
   impassableStripeOpacity: 0.14,
 };
 
-export type StudioWorkspaceMode = 'manual' | 'ai-file' | 'world-crop';
+export type StudioWorkspaceMode = 'manual' | 'world-crop';
 
 export type BorderWorkflowMode =
   'graph-organic' | 'mask-auto-graph' | 'mask-edge-locked';
 
 export type TerrainBrushMode = 'none' | 'land' | 'sea' | 'impassable';
 
-export type StudioStage =
-  'nodes' | 'borders' | 'art' | 'style' | 'nations' | 'publish';
+export type StudioStage = 'nodes' | 'borders' | 'style' | 'nations' | 'publish';
 
 export type StudioTool =
   'select' | 'add-land' | 'add-sea' | 'add-impassable' | 'draw-edge' | 'delete';
@@ -131,6 +130,15 @@ export interface MapValidationReport {
   stats: MapValidationStats;
 }
 
+export interface LockedSilhouetteDraftData {
+  landPolygons: { outer: Point[]; holes: Point[][] }[];
+  referenceLines: Point[][];
+  borderLines?: Point[][];
+  admin1Lines?: Point[][];
+  riverLines?: Point[][];
+  impassableHints?: { outer: Point[]; holes: Point[][] }[];
+}
+
 export interface StudioDraft {
   manifest: MapManifest;
   nodes: NodeLayer;
@@ -138,6 +146,8 @@ export interface StudioDraft {
   style: StyleLayer;
   openings: OpeningsLayer;
   nodePositions: Record<string, Point>;
+  /** Exact vector silhouette imported from World Crop; locks outer coastlines when regenerating internal borders. */
+  lockedSilhouette?: LockedSilhouetteDraftData;
   edges: StudioEdge[];
   meta: StudioMeta;
   isNewUnsaved: boolean;
@@ -157,6 +167,11 @@ export interface BorderGenOptions {
   inlandMeander?: number;
   curveSmoothing?: number;
   straightSeaLanes?: boolean;
+  /** Locked-silhouette Eikonal tuning (`0..1`). */
+  borderRespect?: number;
+  terrainFriction?: number;
+  edgePull?: number;
+  borderSmoothing?: number;
 }
 
 export type FlagPattern =

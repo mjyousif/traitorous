@@ -117,4 +117,66 @@ describe('planarGraph', () => {
     expect(makeSafePowerId('USA', new Set())).toBe('USA_POWER');
     expect(makeSafePowerId('MAP', new Set())).toBe('MAP_POWER');
   });
+
+  it('rejects 0 starting units, illegal unit terrain, and 0 movement edges, while warning on crossings', () => {
+    const draft = createAegeanStarterDraft();
+    const emptyUnitsDraft = {
+      ...draft,
+      edges: [],
+      nodes: {
+        ...draft.nodes,
+        startingUnits: [],
+      },
+    };
+    const emptyReport = analyzeDraftClient(emptyUnitsDraft);
+    expect(emptyReport.valid).toBe(false);
+    const emptyCodes = new Set(emptyReport.errors.map((e) => e.code));
+    expect(emptyCodes.has('NO_STARTING_UNITS')).toBe(true);
+    expect(emptyCodes.has('NO_MOVEMENT_EDGES')).toBe(true);
+
+    const badUnitDraft = {
+      ...draft,
+      nodes: {
+        ...draft.nodes,
+        startingUnits: [
+          {
+            id: 'BAD_A',
+            power: 'ATHENS',
+            unitType: 'A' as const,
+            province: 'AEG',
+            coast: null,
+          },
+          {
+            id: 'BAD_F',
+            power: 'SPARTA',
+            unitType: 'F' as const,
+            province: 'MAC',
+            coast: null,
+          },
+        ],
+      },
+    };
+    const unitReport = analyzeDraftClient(badUnitDraft);
+    expect(unitReport.valid).toBe(false);
+    const unitCodes = new Set(unitReport.errors.map((e) => e.code));
+    expect(unitCodes.has('ARMY_ON_SEA')).toBe(true);
+    expect(unitCodes.has('FLEET_ON_LAND')).toBe(true);
+
+    // Straight-line crossing edges are allowed with no error or PLANAR_CROSSING warning
+    const crossingDraft = {
+      ...draft,
+      edges: [
+        { id: 'e_1', from: 'MAC', to: 'NAE', mode: 'army' as const },
+        { id: 'e_2', from: 'THR', to: 'THS', mode: 'army' as const },
+      ],
+    };
+    const crossReport = analyzeDraftClient(crossingDraft);
+    expect(crossReport.valid).toBe(true);
+    expect(crossReport.warnings.some((w) => w.code === 'PLANAR_CROSSING')).toBe(
+      false,
+    );
+    expect(crossReport.errors.some((e) => e.code === 'PLANAR_CROSSING')).toBe(
+      false,
+    );
+  });
 });

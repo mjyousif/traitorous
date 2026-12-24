@@ -4,13 +4,17 @@ import { consumePreloadedStudioLibrary } from '../../../lib/studioPreload';
 import { invalidateMapPack } from '../../../map/mapPackStore';
 import type { ArtLayerRef } from '../../../types/mapPack';
 import {
+  clearCachedLockedSilhouette,
+  readCachedLockedSilhouette,
+  writeCachedLockedSilhouette,
+} from '../../../utils/studio/lockedSilhouetteCache';
+import {
   analyzeDraftClient,
   syncNodeLayerFromEdges,
 } from '../../../utils/studio/planarGraph';
 import {
   buildDraftFromBundle,
   createAegeanStarterDraft,
-  createBlankStarterDraft,
 } from '../../../utils/studio/studioTemplates';
 import type {
   MapValidationReport,
@@ -24,24 +28,23 @@ import {
   validateStudioDraft,
 } from './studioApi';
 import { buildStudioPreviewPack } from './studioPreviewPack';
+import { useStudioHistory } from './useStudioHistory';
 import { useStudioRulesLock } from './useStudioRulesLock';
-
-const MAX_HISTORY = 40;
 
 export interface UseStudioDocumentOptions {
   initialMapId?: string | null;
+  onMapIdChange?: (mapId: string | null) => void;
   triggerToast?: (msg: string) => void;
 }
 
 export function useStudioDocument({
   initialMapId,
+  onMapIdChange,
   triggerToast,
 }: UseStudioDocumentOptions) {
   const [draft, setDraft] = useState<StudioDraft>(() =>
     createAegeanStarterDraft(),
   );
-  const [undoStack, setUndoStack] = useState<StudioDraft[]>([]);
-  const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);
   const [inlineSvgs, setInlineSvgs] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
   // A studio opened on an existing map (e.g. "Return to Studio" after a
@@ -72,6 +75,13 @@ export function useStudioDocument({
   const [loadingLibrary, setLoadingLibrary] = useState(false);
   const loadedInitialRef = useRef<string | null>(null);
 
+  const markMutated = useCallback(() => {
+    setDirty(true);
+    setServerReport(null);
+  }, []);
+  const { canUndo, canRedo, pushUndoSnapshot, clearHistory, undo, redo } =
+    useStudioHistory(setDraft, markMutated);
+
   const {
     rulesChanged,
     syncBaselineFromDraft,
@@ -83,16 +93,21 @@ export function useStudioDocument({
     library,
     useCallback(
       (forked: StudioDraft) => {
+        if (forked.lockedSilhouette) {
+          writeCachedLockedSilhouette(
+            forked.manifest.id,
+            forked.lockedSilhouette,
+          );
+        }
         setDraft(forked);
-        setUndoStack([]);
-        setRedoStack([]);
+        clearHistory();
         setDirty(true);
         setServerReport(null);
         triggerToast?.(
           `Forked as '${forked.manifest.name}' (${forked.manifest.id}).`,
         );
       },
-      [triggerToast],
+      [clearHistory, triggerToast],
     ),
   );
 
@@ -104,8 +119,7 @@ export function useStudioDocument({
       const { recordUndo = true, syncEdges = false } = options;
       setDraft((prev) => {
         if (recordUndo) {
-          setUndoStack((stack) => [...stack.slice(-(MAX_HISTORY - 1)), prev]);
-          setRedoStack([]);
+          pushUndoSnapshot(prev);
         }
         const next = updater(prev);
         if (syncEdges) {
@@ -125,36 +139,8 @@ export function useStudioDocument({
       setDirty(true);
       setServerReport(null);
     },
-    [],
+    [pushUndoSnapshot],
   );
-
-  const undo = useCallback(() => {
-    setUndoStack((stack) => {
-      if (stack.length === 0) return stack;
-      const previous = stack[stack.length - 1];
-      setDraft((current) => {
-        setRedoStack((r) => [current, ...r.slice(0, MAX_HISTORY - 1)]);
-        return previous;
-      });
-      setDirty(true);
-      setServerReport(null);
-      return stack.slice(0, -1);
-    });
-  }, []);
-
-  const redo = useCallback(() => {
-    setRedoStack((stack) => {
-      if (stack.length === 0) return stack;
-      const [next, ...rest] = stack;
-      setDraft((current) => {
-        setUndoStack((u) => [...u.slice(-(MAX_HISTORY - 1)), current]);
-        return next;
-      });
-      setDirty(true);
-      setServerReport(null);
-      return rest;
-    });
-  }, []);
 
   const fetchLibrary = useCallback(async () => {
     setLoadingLibrary(true);
@@ -196,10 +182,17 @@ export function useStudioDocument({
           detail,
           cloneId ? { cloneAsId: cloneId } : {},
         );
+        if (!cloneAsNew) {
+          const cachedSil = readCachedLockedSilhouette(mapId);
+          if (cachedSil) {
+            loaded.lockedSilhouette = cachedSil;
+          }
+          loadedInitialRef.current = mapId;
+          onMapIdChange?.(mapId);
+        }
         setDraft(loaded);
         syncBaselineFromDraft(loaded);
-        setUndoStack([]);
-        setRedoStack([]);
+        clearHistory();
         setDirty(cloneAsNew);
         setServerReport(null);
         setInlineSvgs({});
@@ -216,7 +209,13 @@ export function useStudioDocument({
         setLoadingMap(false);
       }
     },
-    [setLoadingMap, syncBaselineFromDraft, triggerToast],
+    [
+      clearHistory,
+      onMapIdChange,
+      setLoadingMap,
+      syncBaselineFromDraft,
+      triggerToast,
+    ],
   );
 
   useEffect(() => {
@@ -228,28 +227,6 @@ export function useStudioDocument({
     loadedInitialRef.current = initialMapId;
     void loadMapIntoStudio(initialMapId, false);
   }, [initialMapId, loadMapIntoStudio]);
-
-  const startTemplate = useCallback(
-    (kind: 'blank' | 'aegean') => {
-      setDraft(
-        kind === 'blank'
-          ? createBlankStarterDraft()
-          : createAegeanStarterDraft(),
-      );
-      clearBaseline();
-      setUndoStack([]);
-      setRedoStack([]);
-      setInlineSvgs({});
-      setDirty(true);
-      setServerReport(null);
-      triggerToast?.(
-        kind === 'blank'
-          ? 'Started a blank 2-power map.'
-          : 'Loaded the Aegean 3-power starter.',
-      );
-    },
-    [clearBaseline, triggerToast],
-  );
 
   const saveDraft = useCallback(
     async (overrideDraft?: StudioDraft): Promise<StudioDraft | null> => {
@@ -263,7 +240,18 @@ export function useStudioDocument({
       }
       setSaving(true);
       try {
-        const updatedDraft = await persistStudioDraft(target);
+        const savedDraft = await persistStudioDraft(target);
+        const updatedDraft: StudioDraft = target.lockedSilhouette
+          ? { ...savedDraft, lockedSilhouette: target.lockedSilhouette }
+          : savedDraft;
+        if (updatedDraft.lockedSilhouette) {
+          writeCachedLockedSilhouette(
+            updatedDraft.manifest.id,
+            updatedDraft.lockedSilhouette,
+          );
+        }
+        loadedInitialRef.current = updatedDraft.manifest.id;
+        onMapIdChange?.(updatedDraft.manifest.id);
         setDraft(updatedDraft);
         syncBaselineFromDraft(updatedDraft);
         setDirty(false);
@@ -283,6 +271,7 @@ export function useStudioDocument({
       draft,
       fetchLibrary,
       isBlockedByLock,
+      onMapIdChange,
       refuseWhileLoading,
       syncBaselineFromDraft,
       triggerToast,
@@ -373,11 +362,20 @@ export function useStudioDocument({
     triggerToast,
   ]);
 
-  const deleteCurrentMap = useCallback(async () => {
-    if (refuseWhileLoading()) return;
+  const deleteCurrentMap = useCallback(async (): Promise<boolean> => {
+    if (refuseWhileLoading()) return false;
+    const clearDocument = () => {
+      loadedInitialRef.current = null;
+      onMapIdChange?.(null);
+      clearBaseline();
+      clearHistory();
+      setInlineSvgs({});
+      setDirty(false);
+      setServerReport(null);
+    };
     if (draft.isNewUnsaved) {
-      startTemplate('aegean');
-      return;
+      clearDocument();
+      return true;
     }
     const res = await apiFetch(
       `/studio/maps/${encodeURIComponent(draft.manifest.id)}`,
@@ -385,18 +383,22 @@ export function useStudioDocument({
     );
     if (!res.ok) {
       triggerToast?.(await readErrorDetail(res, 'Failed to delete map.'));
-      return;
+      return false;
     }
+    clearCachedLockedSilhouette(draft.manifest.id);
     invalidateMapPack(draft.manifest.id);
     void fetchLibrary();
-    startTemplate('aegean');
+    clearDocument();
     triggerToast?.('Deleted custom map.');
+    return true;
   }, [
+    clearBaseline,
+    clearHistory,
     draft.isNewUnsaved,
     draft.manifest.id,
     fetchLibrary,
+    onMapIdChange,
     refuseWhileLoading,
-    startTemplate,
     triggerToast,
   ]);
 
@@ -441,10 +443,11 @@ export function useStudioDocument({
   return {
     draft,
     commitDraft,
+    pushUndoSnapshot,
     undo,
     redo,
-    canUndo: undoStack.length > 0,
-    canRedo: redoStack.length > 0,
+    canUndo,
+    canRedo,
     dirty,
     rulesChanged,
     loadingMap,
@@ -458,7 +461,6 @@ export function useStudioDocument({
     liveMapPack,
     fetchLibrary,
     loadMapIntoStudio,
-    startTemplate,
     saveDraft,
     forkAsNewVersion,
     runServerValidation,

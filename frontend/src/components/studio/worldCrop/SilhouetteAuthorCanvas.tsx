@@ -5,25 +5,18 @@ import type { Point } from '../../../types/mapPack';
 import { buildVoronoiCells } from '../../../utils/studio/worldCrop/silhouetteGeometry';
 import type {
   CroppedSilhouette,
-  SilhouetteEdge,
   SilhouetteNode,
 } from '../../../utils/studio/worldCrop/types';
 import { IconButton } from '../../ui/IconButton';
-import {
-  edgePairKey,
-  NODE_COLORS,
-  SilhouetteGraphLayer,
-} from './SilhouetteGraphLayer';
+import { NODE_COLORS, SilhouetteGraphLayer } from './SilhouetteGraphLayer';
 import styles from './WorldCropWorkspace.module.css';
 
-export { edgePairKey };
-
-export type SilhouetteAuthorTool =
-  'select' | 'place-node' | 'draw-edge' | 'delete';
+export type SilhouetteAuthorTool = 'select' | 'place-node' | 'delete';
 
 export interface ReferenceUnderlays {
   rivers: boolean;
   borders: boolean;
+  admin1: boolean;
   glaciated: boolean;
   voronoi: boolean;
 }
@@ -31,44 +24,39 @@ export interface ReferenceUnderlays {
 export interface SilhouetteAuthorCanvasProps {
   silhouette: CroppedSilhouette;
   nodes: SilhouetteNode[];
-  edges: SilhouetteEdge[];
   tool: SilhouetteAuthorTool;
   selectedNodeId: string | null;
-  edgeSourceId: string | null;
-  crossingFlashEdgeKeys: string[];
   underlays: ReferenceUnderlays;
   onSelectNode: (id: string | null) => void;
   onPlaceNode: (pt: Point) => void;
-  onMoveNode: (id: string, pt: Point, finalize: boolean) => void;
-  onEdgeNodeClick: (id: string) => void;
+  onMoveNode: (
+    id: string,
+    pt: Point,
+    finalize: boolean,
+    origin?: Point,
+  ) => void;
   onDeleteNode: (id: string) => void;
-  onDeleteEdge: (index: number) => void;
 }
 
 export function SilhouetteAuthorCanvas({
   silhouette,
   nodes,
-  edges,
   tool,
   selectedNodeId,
-  edgeSourceId,
-  crossingFlashEdgeKeys,
   underlays,
   onSelectNode,
   onPlaceNode,
   onMoveNode,
-  onEdgeNodeClick,
   onDeleteNode,
-  onDeleteEdge,
 }: SilhouetteAuthorCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragOriginRef = useRef<Point | null>(null);
   const landClipId = useId();
   const seaMaskId = useId();
   const hatchId = useId();
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
-  const [pointerSvg, setPointerSvg] = useState<Point | null>(null);
   const [dragPan, setDragPan] = useState<{
     startClientX: number;
     startClientY: number;
@@ -82,11 +70,6 @@ export function SilhouetteAuthorCanvas({
   const viewX = vb.x + (vb.width - viewW) * 0.5 + pan.x;
   const viewY = vb.y + (vb.height - viewH) * 0.5 + pan.y;
 
-  const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  const crossingSet = useMemo(
-    () => new Set(crossingFlashEdgeKeys),
-    [crossingFlashEdgeKeys],
-  );
   const voronoiCells = useMemo(
     () => (underlays.voronoi ? buildVoronoiCells(nodes, vb) : []),
     [underlays.voronoi, nodes, vb],
@@ -152,12 +135,9 @@ export function SilhouetteAuthorCanvas({
       onDeleteNode(node.id);
       return;
     }
-    if (tool === 'draw-edge') {
-      onEdgeNodeClick(node.id);
-      return;
-    }
     if (tool === 'select') {
       onSelectNode(node.id);
+      dragOriginRef.current = { x: node.x, y: node.y };
       setDragNodeId(node.id);
       svgRef.current?.setPointerCapture?.(e.pointerId);
     }
@@ -165,7 +145,6 @@ export function SilhouetteAuthorCanvas({
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const pt = clientToSvg(e.clientX, e.clientY);
-    setPointerSvg(pt);
     if (dragNodeId) {
       onMoveNode(dragNodeId, pt, false);
       return;
@@ -182,7 +161,13 @@ export function SilhouetteAuthorCanvas({
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragNodeId) {
-      onMoveNode(dragNodeId, clientToSvg(e.clientX, e.clientY), true);
+      onMoveNode(
+        dragNodeId,
+        clientToSvg(e.clientX, e.clientY),
+        true,
+        dragOriginRef.current ?? undefined,
+      );
+      dragOriginRef.current = null;
       setDragNodeId(null);
     }
     setDragPan(null);
@@ -199,11 +184,7 @@ export function SilhouetteAuthorCanvas({
         <span className={styles.hudBadge}>
           {silhouette.vertexCount} coast vertices
         </span>
-        <span className={styles.hudBadge}>
-          {silhouette.projection === 'albers'
-            ? 'Albers Equal Area'
-            : 'Equirectangular'}
-        </span>
+        <span className={styles.hudBadge}>Equirectangular</span>
       </div>
 
       <svg
@@ -217,6 +198,7 @@ export function SilhouetteAuthorCanvas({
         onPointerDown={handleSvgPointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onWheel={(e) => {
           e.preventDefault();
           setZoom((prev) =>
@@ -333,6 +315,19 @@ export function SilhouetteAuthorCanvas({
           />
         )}
 
+        {underlays.admin1 && silhouette.admin1PathD && (
+          <path
+            d={silhouette.admin1PathD}
+            fill="none"
+            stroke="#78716c"
+            strokeOpacity={0.4}
+            strokeWidth={0.85 * strokeUnit}
+            strokeDasharray={`${2.5 * strokeUnit} ${3.5 * strokeUnit}`}
+            pointerEvents="none"
+            data-testid="silhouette-admin1-layer"
+          />
+        )}
+
         {underlays.borders && silhouette.borderPathD && (
           <path
             d={silhouette.borderPathD}
@@ -348,16 +343,10 @@ export function SilhouetteAuthorCanvas({
 
         <SilhouetteGraphLayer
           nodes={nodes}
-          nodeMap={nodeMap}
-          edges={edges}
           tool={tool}
           selectedNodeId={selectedNodeId}
-          edgeSourceId={edgeSourceId}
-          pointerSvg={pointerSvg}
-          crossingSet={crossingSet}
           strokeUnit={strokeUnit}
           onNodePointerDown={handleNodePointerDown}
-          onDeleteEdge={onDeleteEdge}
         />
       </svg>
 

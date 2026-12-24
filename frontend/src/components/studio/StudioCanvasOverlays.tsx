@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { Point } from '../../types/mapPack';
-import { parsePolygonPath } from '../../utils/studio/polygonGenerator';
+import { parseMultiPolygonPath } from '../../utils/studio/polygonGenerator';
 import type {
   StudioDraft,
   StudioLayerVisibility,
@@ -16,6 +16,7 @@ export interface StudioCanvasOverlaysProps {
   tool: StudioTool;
   vertexEditMode: boolean;
   selectedProvinceId: string | null;
+  highlightedProvinceIds?: string[];
   layers: StudioLayerVisibility;
   edgeSourceId: string | null;
   pointerSvg: Point | null;
@@ -30,6 +31,7 @@ export function StudioCanvasOverlays({
   tool,
   vertexEditMode,
   selectedProvinceId,
+  highlightedProvinceIds = [],
   layers,
   edgeSourceId,
   pointerSvg,
@@ -38,14 +40,24 @@ export function StudioCanvasOverlays({
   onNodePointerDown,
 }: StudioCanvasOverlaysProps) {
   const vertexHandles: Point[] = [];
-  if (stage === 'borders' && vertexEditMode && layers.borders) {
+  const hasLockedSilhouette = Boolean(
+    draft.lockedSilhouette && draft.lockedSilhouette.landPolygons.length > 0,
+  );
+  if (
+    stage === 'borders' &&
+    vertexEditMode &&
+    layers.borders &&
+    !hasLockedSilhouette
+  ) {
     const seen = new Set<string>();
     for (const geom of Object.values(draft.geometry.provinces)) {
-      for (const pt of parsePolygonPath(geom.path)) {
-        const key = `${Math.round(pt.x / 2)}_${Math.round(pt.y / 2)}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          vertexHandles.push(pt);
+      for (const ring of parseMultiPolygonPath(geom.path)) {
+        for (const pt of ring) {
+          const key = `${Math.round(pt.x / 2)}_${Math.round(pt.y / 2)}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            vertexHandles.push(pt);
+          }
         }
       }
     }
@@ -116,7 +128,8 @@ export function StudioCanvasOverlays({
         Object.entries(draft.nodes.provinces).map(([pid, prov]) => {
           const pt = draft.nodePositions[pid];
           if (!pt) return null;
-          const selected = selectedProvinceId === pid;
+          const isHighlighted =
+            selectedProvinceId === pid || highlightedProvinceIds.includes(pid);
           const nodeFill =
             prov.type === 'SEA'
               ? '#0284c7'
@@ -133,24 +146,27 @@ export function StudioCanvasOverlays({
               style={{ cursor: stage === 'nodes' ? 'pointer' : 'default' }}
               onPointerDown={(e) => onNodePointerDown(pid, e)}
             >
+              <circle r={16} fill="transparent" />
               <circle
-                r={selected ? 12 : 9}
+                r={isHighlighted ? 12 : 9}
                 fill={nodeFill}
-                stroke={selected ? '#facc15' : '#ffffff'}
-                strokeWidth={selected ? 2.8 : 1.5}
+                stroke={isHighlighted ? '#facc15' : '#ffffff'}
+                strokeWidth={isHighlighted ? 2.8 : 1.5}
               />
-              <text
-                y={-14}
-                textAnchor="middle"
-                fontSize={9}
-                fontWeight={700}
-                fill="#f8fafc"
-                stroke="#0f172a"
-                strokeWidth={2.2}
-                paintOrder="stroke"
-              >
-                {pid}
-              </text>
+              {stage === 'nodes' && (
+                <text
+                  y={-14}
+                  textAnchor="middle"
+                  fontSize={9}
+                  fontWeight={700}
+                  fill="#f8fafc"
+                  stroke="#0f172a"
+                  strokeWidth={2.2}
+                  paintOrder="stroke"
+                >
+                  {pid}
+                </text>
+              )}
             </g>
           );
         })}

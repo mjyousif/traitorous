@@ -449,3 +449,76 @@ def test_studio_rules_lock_and_safe_published_updates(
         client.delete("/api/studio/maps/studio_lock_test", headers=alice_headers()).status_code
         == 503
     )
+
+
+def test_studio_art_upload_round_trip_preserves_canonical_refs(isolated_map_store):
+    """Studio keeps canonical art/ paths across PUT/GET/PUT and resolves them on public /api/maps."""
+    bundle = _sample_studio_bundle("studio_art_rt")
+    assert client.post("/api/studio/maps", json=bundle, headers=alice_headers()).status_code == 201
+
+    png_b64 = base64.b64encode(
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc`\x00\x00\x00\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82"
+    ).decode("ascii")
+    bg_up = client.post(
+        "/api/studio/maps/studio_art_rt/assets",
+        json={"assetPath": "background.png", "contentType": "image/png", "contentBase64": png_b64},
+        headers=alice_headers(),
+    )
+    assert bg_up.status_code == 200
+    assert bg_up.json()["assetPath"] == "art/background.png"
+
+    svg_b64 = base64.b64encode(
+        b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#dc2626"/></svg>'
+    ).decode("ascii")
+    flag_up = client.post(
+        "/api/studio/maps/studio_art_rt/assets",
+        json={
+            "assetPath": "flags/athens.svg",
+            "contentType": "image/svg+xml",
+            "contentBase64": svg_b64,
+        },
+        headers=alice_headers(),
+    )
+    assert flag_up.status_code == 200
+    assert flag_up.json()["assetPath"] == "art/flags/athens.svg"
+
+    bundle["manifest"]["layers"]["art"]["background"] = {
+        "kind": "image",
+        "asset": bg_up.json()["assetPath"],
+    }
+    bundle["style"]["powers"]["ATHENS"]["flag"] = {
+        "kind": "svg",
+        "asset": flag_up.json()["assetPath"],
+    }
+    put1 = client.put("/api/studio/maps/studio_art_rt", json=bundle, headers=alice_headers())
+    assert put1.status_code == 200
+    assert put1.json()["manifest"]["layers"]["art"]["background"]["asset"] == "art/background.png"
+    assert put1.json()["style"]["powers"]["ATHENS"]["flag"]["asset"] == "art/flags/athens.svg"
+
+    fetched = client.get("/api/studio/maps/studio_art_rt", headers=alice_headers())
+    assert fetched.status_code == 200
+    assert (
+        fetched.json()["manifest"]["layers"]["art"]["background"]["asset"] == "art/background.png"
+    )
+    assert fetched.json()["style"]["powers"]["ATHENS"]["flag"]["asset"] == "art/flags/athens.svg"
+
+    # Re-saving the fetched Studio bundle succeeds with 200 (even with legacy /api/maps/<id>/art/ URLs)
+    resave_payload = {
+        k: fetched.json()[k] for k in ("manifest", "nodes", "geometry", "style", "openings")
+    }
+    put2 = client.put(
+        "/api/studio/maps/studio_art_rt", json=resave_payload, headers=alice_headers()
+    )
+    assert put2.status_code == 200
+
+    # Public /api/maps/{id} still resolves both to versioned /api/maps/{id}/art/* URLs
+    pub_manifest = client.get("/api/maps/studio_art_rt", headers=alice_headers())
+    assert pub_manifest.status_code == 200
+    assert (
+        "/api/maps/studio_art_rt/art/background.png"
+        in pub_manifest.json()["layers"]["art"]["background"]["asset"]
+    )
+    assert (
+        "/api/maps/studio_art_rt/art/flags/athens.svg"
+        in pub_manifest.json()["layers"]["flags"]["ATHENS"]["asset"]
+    )

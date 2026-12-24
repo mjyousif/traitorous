@@ -61,7 +61,7 @@ describe('WorldCropWorkspace', () => {
     });
   });
 
-  it('crops region, classifies land/sea nodes, toggles SC & impassable, blocks crossing edges, and exports', async () => {
+  it('crops region, classifies land/sea nodes, toggles SC & impassable, supports undo/redo, and hands off nodes', async () => {
     const user = userEvent.setup();
     const triggerToast = vi.fn();
 
@@ -89,14 +89,12 @@ describe('WorldCropWorkspace', () => {
 
     // Generate normalized silhouette
     await user.click(screen.getByTestId('world-generate-silhouette-btn'));
-    expect(screen.getByTestId('silhouette-author-svg')).toBeInTheDocument();
-
-    const authorSvg = screen.getByTestId('silhouette-author-svg');
+    const authorSvg = await screen.findByTestId('silhouette-author-svg');
     mockSvgRect(authorSvg);
 
     // Place land node (center of mock polygon inside default med bbox)
     fireEvent.pointerDown(authorSvg, { clientX: 480, clientY: 420, button: 0 });
-    const n1 = screen.getByTestId('silhouette-node-N01');
+    const n1 = screen.getByTestId('silhouette-node-NAA');
     expect(n1.getAttribute('data-node-type')).toBe('land');
 
     // Toggle supply center on land node
@@ -105,14 +103,13 @@ describe('WorldCropWorkspace', () => {
 
     // Place sea node (top-left corner outside mock polygon)
     fireEvent.pointerDown(authorSvg, { clientX: 60, clientY: 60, button: 0 });
-    const n2 = screen.getByTestId('silhouette-node-N02');
+    const n2 = screen.getByTestId('silhouette-node-NAB');
     expect(n2.getAttribute('data-node-type')).toBe('sea');
 
-    // Place two more nodes to form a crossing pair test
+    // Place two more nodes
     fireEvent.pointerDown(authorSvg, { clientX: 60, clientY: 420, button: 0 });
     fireEvent.pointerDown(authorSvg, { clientX: 480, clientY: 60, button: 0 });
-    const n3 = screen.getByTestId('silhouette-node-N03');
-    const n4 = screen.getByTestId('silhouette-node-N04');
+    const n4 = screen.getByTestId('silhouette-node-NAD');
 
     // Override N04 manually to impassable
     await user.selectOptions(
@@ -125,21 +122,16 @@ describe('WorldCropWorkspace', () => {
     await user.click(screen.getByTestId('silhouette-underlay-voronoi'));
     expect(screen.getByTestId('silhouette-voronoi-layer')).toBeInTheDocument();
 
-    // Draw non-crossing diagonal N01-N02, then attempt crossing diagonal N03-N04
-    await user.click(screen.getByTestId('silhouette-tool-draw-edge'));
-    fireEvent.pointerDown(n1, { button: 0 });
-    fireEvent.pointerDown(n2, { button: 0 });
-    expect(authorSvg.querySelectorAll('[data-edge-pair]').length).toBe(1);
+    // No pre-border edge tools in World Crop
+    expect(
+      screen.queryByTestId('silhouette-tool-draw-edge'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('silhouette-generate-edges-btn'),
+    ).not.toBeInTheDocument();
 
-    fireEvent.pointerDown(n3, { button: 0 });
-    fireEvent.pointerDown(n4, { button: 0 });
-    // Crossing edge blocked -> still 1 edge
-    expect(authorSvg.querySelectorAll('[data-edge-pair]').length).toBe(1);
-    expect(triggerToast).toHaveBeenCalledWith(
-      expect.stringContaining('Blocked crossing edge'),
-    );
-
-    // Export JSON & SVG triggers cleanly
+    // Export JSON & SVG triggers cleanly inside Developer Export disclosure
+    await user.click(screen.getByText('Developer Export'));
     const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
@@ -148,20 +140,48 @@ describe('WorldCropWorkspace', () => {
     await user.click(screen.getByTestId('silhouette-copy-json-btn'));
     expect(writeText).toHaveBeenCalledTimes(1);
     const copied = JSON.parse(writeText.mock.calls[0][0]);
-    expect(copied.viewBox).toEqual({ x: 0, y: 0, width: 1200, height: 900 });
+    expect(copied.viewBox).toEqual({ x: 0, y: 0, width: 1200, height: 556 });
     expect(copied.nodes).toHaveLength(4);
-    expect(copied.edges).toEqual([['N01', 'N02']]);
+    expect(copied.edges).toEqual([]);
+
+    // Undo reverts N04 back from impassable to sea, Redo restores it
+    await user.click(screen.getByTestId('silhouette-undo-btn'));
+    expect(
+      screen.getByTestId('silhouette-node-NAD').getAttribute('data-node-type'),
+    ).toBe('sea');
+    await user.click(screen.getByTestId('silhouette-redo-btn'));
+    expect(
+      screen.getByTestId('silhouette-node-NAD').getAttribute('data-node-type'),
+    ).toBe('impassable');
+
+    // Live resolution switching in author stage keeps placed nodes intact
+    await user.selectOptions(
+      screen.getByTestId('world-resolution-select'),
+      '10m',
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('world-resolution-select')).toHaveValue('10m'),
+    );
+    expect(screen.getByTestId('silhouette-node-NAD')).toBeInTheDocument();
+
+    // Back to World Map offers Return to Current Silhouette without losing nodes
+    await user.click(screen.getByTestId('silhouette-back-btn'));
+    expect(
+      screen.getByTestId('world-return-silhouette-btn'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByTestId('world-return-silhouette-btn'));
+    expect(screen.getByTestId('silhouette-node-NAD')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('silhouette-send-to-studio-btn'));
     expect(onHandoffToStudio).toHaveBeenCalledTimes(1);
     const payload = onHandoffToStudio.mock.calls[0][0];
     expect(payload.nodes).toHaveLength(4);
-    expect(payload.edges).toEqual([['N01', 'N02']]);
+    expect(payload.edges).toEqual([]);
     expect(payload.silhouette.viewBox).toEqual({
       x: 0,
       y: 0,
       width: 1200,
-      height: 900,
+      height: 556,
     });
   });
 });

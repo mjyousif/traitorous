@@ -88,4 +88,23 @@ describe('polygonGenerator', () => {
     expect(moved.provinces.AAA.path).toContain('60,55');
     expect(moved.provinces.BBB.path).toContain('60,55');
   });
+
+  it('preserves multi-polygon rings and holes when moving a shared vertex', () => {
+    const moved = moveSharedPolygonVertex(
+      {
+        provinces: {
+          ISL: {
+            path: 'M0,0 L50,0 L50,50 L0,50 Z M100,0 L150,0 L150,50 L100,50 Z',
+          },
+        },
+        impassableShapes: [],
+      },
+      { x: 50, y: 50 },
+      { x: 60, y: 55 },
+    );
+    const subpathCount = (moved.provinces.ISL.path.match(/M/g) ?? []).length;
+    expect(subpathCount).toBe(2);
+    expect(moved.provinces.ISL.path).toContain('60,55');
+    expect(moved.provinces.ISL.path).toContain('150,50');
+  });
 });

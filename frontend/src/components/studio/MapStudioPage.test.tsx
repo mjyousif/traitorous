@@ -8,27 +8,119 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAegeanStarterDraft } from '../../utils/studio/studioTemplates';
+import {
+  createAegeanStarterDraft,
+  createEmptyScratchDraft,
+} from '../../utils/studio/studioTemplates';
 import { MapStudioPage } from './MapStudioPage';
 
 describe('MapStudioPage', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ myMaps: [], templates: [] }), {
-            status: 200,
-          }),
-      ),
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/studio-geo/')) {
+          return new Response(
+            JSON.stringify({ type: 'FeatureCollection', features: [] }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ myMaps: [], templates: [] }), {
+          status: 200,
+        });
+      }),
     );
+  });
+
+  it('opens directly into World Crop when no initialMapId is given and removes synthetic starters from Maps modal', async () => {
+    const user = userEvent.setup();
+    render(
+      <MapStudioPage
+        authUser={{
+          id: 'u_alice',
+          user_id: 'u_alice',
+          displayName: 'Alice',
+          email: null,
+        }}
+        onOpenAuth={vi.fn()}
+        onPlaytestMap={vi.fn(async () => {})}
+        onHostWithMap={vi.fn()}
+        triggerToast={vi.fn()}
+      />,
+    );
+
+    const tablist = await screen.findByRole('tablist', {
+      name: 'Map Studio stages',
+    });
+    expect(screen.getByTestId('studio-step-world-crop')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByTestId('studio-step-silhouette')).toBeDisabled();
+    expect(within(tablist).getByRole('tab', { name: 'Nodes' })).toBeDisabled();
+    expect(
+      within(tablist).getByRole('tab', { name: 'Borders' }),
+    ).toBeDisabled();
+    expect(
+      within(tablist).getByRole('tab', { name: 'Publish' }),
+    ).toBeDisabled();
+    expect(screen.queryByTestId('studio-canvas-svg')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('studio-save-btn')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('studio-library-btn'));
+    expect(
+      screen.getByTestId('studio-template-world-crop'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-template-aegean'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-template-empty'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-template-blank'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Clone Public Map Pack/i),
+    ).not.toBeInTheDocument();
   });
 
   it('renders the 6-stage Studio shell, selects nodes, generates borders, and navigates stages', async () => {
     const user = userEvent.setup();
     const triggerToast = vi.fn();
+    const base = createAegeanStarterDraft('aegean_test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/studio-geo/')) {
+          return new Response(
+            JSON.stringify({ type: 'FeatureCollection', features: [] }),
+            { status: 200 },
+          );
+        }
+        if (url.endsWith('/studio/maps/aegean_test')) {
+          return new Response(
+            JSON.stringify({
+              manifest: base.manifest,
+              nodes: base.nodes,
+              geometry: base.geometry,
+              style: base.style,
+              openings: base.openings,
+              meta: base.meta,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ myMaps: [], templates: [] }), {
+          status: 200,
+        });
+      }),
+    );
     render(
       <MapStudioPage
+        initialMapId="aegean_test"
         authUser={{
           id: 'u_alice',
           user_id: 'u_alice',
@@ -42,7 +134,11 @@ describe('MapStudioPage', () => {
       />,
     );
 
-    expect(screen.getByTestId('map-studio-page')).toBeInTheDocument();
+    const studioRoot = screen.getByTestId('map-studio-page');
+    await waitFor(() =>
+      expect(studioRoot).toHaveAttribute('data-loading', 'false'),
+    );
+    expect(studioRoot).toBeInTheDocument();
     const svg = screen.getByTestId('studio-canvas-svg');
     expect(svg).toBeInTheDocument();
     expect(
@@ -55,15 +151,35 @@ describe('MapStudioPage', () => {
     ).toBe('#ffffff');
     expect(screen.getByTestId('studio-nodes-inspector')).toBeInTheDocument();
 
+    // Generate Edges & Clear Edges in Manual -> Nodes are undoable
+    await user.click(screen.getByTestId('studio-clear-edges-btn'));
+    expect(
+      screen.queryByTestId('studio-clear-edges-btn'),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('studio-generate-edges-btn'));
+    expect(screen.getByTestId('studio-clear-edges-btn')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(
+      screen.queryByTestId('studio-clear-edges-btn'),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(screen.getByTestId('studio-clear-edges-btn')).toBeInTheDocument();
+
     // Switch through Borders, Art, Style, Nations, and Publish stages
     const tablist = screen.getByRole('tablist', { name: 'Map Studio stages' });
     await user.click(within(tablist).getByRole('tab', { name: 'Borders' }));
     expect(screen.getByTestId('studio-borders-inspector')).toBeInTheDocument();
-    await user.click(screen.getByTestId('studio-generate-borders-btn'));
-    expect(triggerToast).toHaveBeenCalled();
+    expect(screen.getByTestId('studio-border-fidelity')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-border-style-select'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-generate-borders-btn'),
+    ).not.toBeInTheDocument();
 
-    await user.click(within(tablist).getByRole('tab', { name: 'Art' }));
-    expect(screen.getByTestId('studio-art-inspector')).toBeInTheDocument();
+    expect(
+      within(tablist).queryByRole('tab', { name: 'Art' }),
+    ).not.toBeInTheDocument();
 
     await user.click(within(tablist).getByRole('tab', { name: 'Style' }));
     expect(screen.getByTestId('studio-style-inspector')).toBeInTheDocument();
@@ -75,56 +191,55 @@ describe('MapStudioPage', () => {
     expect(screen.getByTestId('studio-publish-inspector')).toBeInTheDocument();
     expect(screen.getByTestId('studio-validation-ok')).toBeInTheDocument();
 
-    // Borders workflow selector switches to Mode B and exposes Terrain Brush
+    // Borders inspector keeps only fidelity and geometry summary on non-locked maps
     await user.click(within(tablist).getByRole('tab', { name: 'Borders' }));
-    await user.selectOptions(
-      screen.getByTestId('studio-border-mode-select'),
-      'mask-auto-graph',
-    );
-    expect(screen.getByTestId('studio-terrain-brush-card')).toBeInTheDocument();
-    await user.click(screen.getByTestId('studio-brush-land'));
     expect(
-      screen.getByTestId('studio-canvas-svg').getAttribute('data-tool'),
-    ).toBe('brush');
-    await user.click(screen.getByTestId('studio-generate-borders-btn'));
-
-    // Switch top-level workspace to File / AI for blueprint import & parameterized prompts
-    const wsTabs = screen.getByRole('tablist', {
-      name: 'Studio workspace mode',
-    });
-    await user.click(within(wsTabs).getByRole('tab', { name: 'File / AI' }));
-    expect(screen.getByTestId('studio-ai-file-inspector')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-ai-feedback-card')).toBeInTheDocument();
-    await user.click(screen.getByTestId('studio-ai-copy-brief-btn'));
-    expect(triggerToast).toHaveBeenCalled();
-
-    // Select Nations stage in File / AI import card and paste JSON
-    await user.selectOptions(
-      screen.getByTestId('studio-ai-import-stage-select'),
-      'nations',
-    );
+      screen.queryByTestId('studio-border-mode-select'),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByTestId('studio-import-card-nations'),
+      screen.queryByTestId('studio-terrain-brush-card'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-border-style-select'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('studio-border-fidelity')).toBeInTheDocument();
+
+    // World Map step lives right in the unified workflow tab bar
+    await user.click(screen.getByTestId('studio-step-world-crop'));
+    expect(screen.getByTestId('studio-step-world-crop')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.queryByTestId('studio-save-btn')).not.toBeInTheDocument();
+    await user.click(within(tablist).getByRole('tab', { name: 'Nodes' }));
+    expect(screen.getByTestId('studio-save-btn')).toBeInTheDocument();
+
+    // Also reachable from Maps modal ("New from World Map")
+    await user.click(screen.getByTestId('studio-library-btn'));
+    expect(
+      screen.getByTestId('studio-template-world-crop'),
     ).toBeInTheDocument();
-    await user.click(screen.getByTestId('studio-toggle-paste-nations'));
-    await user.type(
-      screen.getByTestId('studio-paste-textarea-nations'),
-      '{"name":"Imported AI Theater"}'.replace(/\{/g, '{{'),
-    );
-    await user.click(screen.getByTestId('studio-import-paste-nations'));
+    await user.click(screen.getByLabelText('Close map library'));
 
-    // Return to Manual workspace -> Nations & Nodes checks
-    await user.click(within(wsTabs).getByRole('tab', { name: 'Manual' }));
+    // Navigate to Nations stage
     const manualTabs = screen.getByRole('tablist', {
       name: 'Map Studio stages',
     });
     await user.click(within(manualTabs).getByRole('tab', { name: 'Nations' }));
-    expect(screen.getByText('Imported AI Theater')).toBeInTheDocument();
 
     // Adding a 3-letter nation like USA generates a DATC-safe power ID automatically
     await user.type(screen.getByLabelText('New nation name'), 'USA');
     await user.click(screen.getByRole('button', { name: /Add Nation/i }));
     expect(screen.getByText(/Nation Details: USA_POWER/i)).toBeInTheDocument();
+
+    // Assign a Home SC directly inside Nations stage
+    const homeScCard = screen.getByTestId('studio-home-sc-card');
+    await user.selectOptions(
+      screen.getByTestId('studio-home-sc-select'),
+      'ATH',
+    );
+    await user.click(screen.getByTestId('studio-add-home-sc-btn'));
+    expect(within(homeScCard).getByText(/ATH — Attica/i)).toBeInTheDocument();
 
     // Selecting a province shows live inline errors for reserved DATC IDs & names
     await user.click(within(manualTabs).getByRole('tab', { name: 'Nodes' }));
@@ -202,5 +317,63 @@ describe('MapStudioPage', () => {
     expect(studioRoot).toHaveAttribute('data-loading', 'false');
     expect(screen.getByTestId('studio-publish-btn')).toBeEnabled();
     expect(screen.getByTestId('studio-save-btn')).toBeEnabled();
+  });
+
+  it('redirects invalid Playtest clicks on an empty map to Publish with a toast', async () => {
+    const user = userEvent.setup();
+    const triggerToast = vi.fn();
+    const empty = createEmptyScratchDraft('empty_test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/studio/maps/empty_test')) {
+          return new Response(
+            JSON.stringify({
+              manifest: empty.manifest,
+              nodes: empty.nodes,
+              geometry: empty.geometry,
+              style: empty.style,
+              openings: empty.openings,
+              meta: empty.meta,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ myMaps: [], templates: [] }), {
+          status: 200,
+        });
+      }),
+    );
+    render(
+      <MapStudioPage
+        initialMapId="empty_test"
+        authUser={{
+          id: 'u_alice',
+          user_id: 'u_alice',
+          displayName: 'Alice',
+          email: null,
+        }}
+        onOpenAuth={vi.fn()}
+        onPlaytestMap={vi.fn(async () => {})}
+        onHostWithMap={vi.fn()}
+        triggerToast={triggerToast}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('map-studio-page')).toHaveAttribute(
+        'data-loading',
+        'false',
+      ),
+    );
+    expect(
+      screen.getByTestId('studio-nodes-global-errors'),
+    ).toBeInTheDocument();
+
+    // Toolbar Playtest stays clickable and explains why the empty draft cannot playtest
+    await user.click(screen.getByTestId('studio-toolbar-playtest-btn'));
+    expect(screen.getByTestId('studio-publish-inspector')).toBeInTheDocument();
+    expect(triggerToast).toHaveBeenCalled();
   });
 });

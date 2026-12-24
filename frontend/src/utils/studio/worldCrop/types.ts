@@ -7,9 +7,9 @@ export interface GeoBBox {
   maxLat: number;
 }
 
-export type GeoProjectionKind = 'albers' | 'equirectangular';
+export type GeoProjectionKind = 'equirectangular';
 
-export type NaturalEarthResolution = '110m' | '50m';
+export type NaturalEarthResolution = '110m' | '50m' | '10m';
 
 export type LonLat = [number, number];
 
@@ -74,10 +74,12 @@ export interface CroppedSilhouette {
   landPolygons: ProjectedPolygon[];
   riverLines: ProjectedLine[];
   borderLines: ProjectedLine[];
+  admin1Lines: ProjectedLine[];
   impassableHints: ProjectedPolygon[];
   landPathD: string;
   riverPathD: string;
   borderPathD: string;
+  admin1PathD: string;
   impassablePathD: string;
   svgCoastline: string;
   landMaskGeoJson: LandMaskGeoJson;
@@ -124,6 +126,11 @@ export interface RegionPreset {
 }
 
 export const REGION_PRESETS: RegionPreset[] = [
+  {
+    id: 'europe',
+    label: 'Europe (1901)',
+    bbox: { minLon: -12, minLat: 34, maxLon: 44, maxLat: 63 },
+  },
   {
     id: 'mediterranean',
     label: 'Mediterranean',
