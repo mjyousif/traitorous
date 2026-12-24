@@ -10,6 +10,12 @@ import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
 import { InlineSvg } from '../../ui/InlineSvg';
 import type { CloseUp } from '../hooks/useCloseUps';
 import type { LandPaintState } from '../hooks/useLandPaint';
+import { FadingPicture } from './FadingPicture';
+
+/** A turn's new land and snow coming up over the last turn's (also in `ProvincesLayer`'s CSS). */
+const TURN_FADE_MS = 500;
+/** A close-up is only sharper than what it covers. */
+const CLOSE_UP_FADE_MS = 200;
 
 function renderArtContent(
   asset: LoadedArtAsset | undefined,
@@ -73,8 +79,8 @@ function renderArtContent(
 
 /**
  * The look's background art, or the board's painted picture in its place (`useLandPaint`). A new
- * picture is drawn over the one it replaces until it is on screen, so the map never blinks.
- * Close-ups of the squares on screen (`useCloseUps`) lie over it.
+ * picture fades in over the one it replaces, so a turn changes the whole board softly, at once.
+ * Close-ups of the squares on screen (`useCloseUps`) lie over the picture they belong to.
  */
 export const StaticBackgroundLayer = memo(
   ({
@@ -100,37 +106,42 @@ export const StaticBackgroundLayer = memo(
         </g>
       );
     }
-    const pictures = [painted?.shown, painted?.next].flatMap(
-      (picture) => picture ?? [],
-    );
+    const { shown = null, coming = [], onCovered } = painted ?? {};
     return (
       <g className="authentic-background-layer" pointerEvents="none">
-        {!painted?.shown && renderArtContent(art.background, viewBox)}
-        {pictures.map((picture) => (
-          <image
-            key={picture.url}
-            href={picture.url}
-            x={viewBox.x}
-            y={viewBox.y}
-            width={viewBox.width}
-            height={viewBox.height}
-            preserveAspectRatio="none"
-            onLoad={picture === painted?.next ? painted.onNextShown : undefined}
-            data-testid="painted-map"
-          />
-        ))}
-        {closeUps.map(({ url, box }) => (
-          <image
-            key={url}
-            href={url}
-            x={box.x}
-            y={box.y}
-            width={box.width}
-            height={box.height}
-            preserveAspectRatio="none"
-            data-testid="painted-close-up"
-          />
-        ))}
+        {!shown && renderArtContent(art.background, viewBox)}
+        {/* One keyed list, so a picture that has faded in stays the same element under the next. */}
+        {[
+          shown && (
+            <FadingPicture
+              key={shown.id}
+              url={shown.url}
+              box={viewBox}
+              duration={TURN_FADE_MS}
+              instant
+              testId="painted-map"
+            />
+          ),
+          ...closeUps.map(({ url, box }) => (
+            <FadingPicture
+              key={url}
+              url={url}
+              box={box}
+              duration={CLOSE_UP_FADE_MS}
+              testId="painted-close-up"
+            />
+          )),
+          ...coming.map(({ id, url }) => (
+            <FadingPicture
+              key={id}
+              url={url}
+              box={viewBox}
+              duration={TURN_FADE_MS}
+              onUp={() => onCovered?.(id)}
+              testId="painted-map"
+            />
+          )),
+        ]}
       </g>
     );
   },

@@ -76,6 +76,16 @@ function snowIn(
     : null;
 }
 
+const SEASON_AFTER: Record<string, string> = {
+  Spring: 'Fall',
+  Fall: 'Winter',
+  Winter: 'Spring',
+};
+
+/** The snow the board will need next. */
+export const snowAfter = (season: string, pack: LoadedMapPack) =>
+  snowIn(SEASON_AFTER[season], pack);
+
 /**
  * What to paint for a look with painted land (`theme.landPaint`) and the owners on the board, or
  * null for any other look. Only a look with snow art paints one season unlike another.

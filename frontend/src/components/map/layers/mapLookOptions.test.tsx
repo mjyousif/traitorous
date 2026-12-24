@@ -188,6 +188,15 @@ describe('map look renderer options', () => {
       expect(province(stale, 'PIC').getAttribute('fill-opacity')).not.toBe('0');
     });
 
+    it('leaves land that changed hands alone until its new picture comes up', () => {
+      paintedLook();
+      const root = drawProvinces({ PIC: 'FRANCE' }, null, {
+        paintedOwners: { PIC: 'GERMANY' },
+        awaitsPicture: true,
+      });
+      expect(province(root, 'PIC')).toHaveAttribute('fill-opacity', '0');
+    });
+
     it("lights land under the pointer in its owner's stronger colour", () => {
       paintedLook();
       const owners = { PAR: 'FRANCE' } as const;

@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { loadMapPackFromDisk } from '../../../test/loadMapPackFromDisk';
 import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Power } from '../../../types/diplomacy';
-import { describePainting } from './landPainting';
+import { describePainting, snowAfter } from './landPainting';
 
 const table = loadMapPackFromDisk('europe_1901', '1901');
 const pathOf = (id: string) =>
   table.allProvinceGeometries.find((geom) => geom.id === id)!.path;
+const lamplit = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
 const describeTable = (owners: Record<string, Power>, season = 'Spring') =>
   describePainting(table, FRANCE_PROVINCES, owners, season);
 
@@ -19,7 +20,6 @@ const HELD: Record<string, Power> = {
 
 describe('describePainting', () => {
   it('leaves every other look, and a board nobody holds land on, alone', () => {
-    const lamplit = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
     expect(
       describePainting(lamplit, FRANCE_PROVINCES, HELD, 'Winter'),
     ).toBeNull();
@@ -60,5 +60,12 @@ describe('describePainting', () => {
     expect(snowIn('Fall')).toMatch(/table\/snow-fall\.webp$/);
     expect(snowIn('Winter')).toMatch(/table\/snow-winter\.webp$/);
     expect(snowIn('Monsoon')).toBeNull();
+  });
+
+  it('knows which snow the next turn needs, in a look that has any', () => {
+    expect(snowAfter('Spring', table)).toMatch(/table\/snow-fall\.webp$/);
+    expect(snowAfter('Fall', table)).toMatch(/table\/snow-winter\.webp$/);
+    expect(snowAfter('Winter', table)).toMatch(/table\/snow-spring\.webp$/);
+    expect(snowAfter('Fall', lamplit)).toBeNull();
   });
 });

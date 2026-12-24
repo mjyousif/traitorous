@@ -22,6 +22,10 @@ interface ProvincesLayerProps {
   ownership: Record<string, Power>;
   /** The owners the board's picture shows (`useLandPaint`); null when it paints none. */
   paintedOwners?: LandOwners | null;
+  /** The land keeps the look it has until its new picture is up (`useLandPaint`). */
+  awaitsPicture?: boolean;
+  /** Plain tints that stood in for a late picture fade out as it comes in. */
+  tintsLeave?: boolean;
   isAdjustmentPhase: boolean;
   directEditActive?: boolean;
   relocatingUnit?: Unit | null;
@@ -50,6 +54,8 @@ export function ProvincesLayer({
   provinces,
   ownership,
   paintedOwners = null,
+  awaitsPicture = false,
+  tintsLeave = false,
   isAdjustmentPhase,
   directEditActive = false,
   relocatingUnit = null,
@@ -108,7 +114,10 @@ export function ProvincesLayer({
   const { inactive } = useMatchRules();
 
   return (
-    <g className={styles.interactiveProvincesLayer}>
+    <g
+      className={styles.interactiveProvincesLayer}
+      data-tints={tintsLeave ? 'leaving' : undefined}
+    >
       <PowerHatchPatternDefs />
       {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
@@ -179,7 +188,9 @@ export function ProvincesLayer({
             owner={owner}
             isPainted={
               landIsPainted &&
-              (isSea || (paintedOwners?.[geom.id] ?? null) === owner)
+              (isSea ||
+                awaitsPicture ||
+                (paintedOwners?.[geom.id] ?? null) === owner)
             }
             isReachable={isReachable}
             reachableColor={reachableColor}

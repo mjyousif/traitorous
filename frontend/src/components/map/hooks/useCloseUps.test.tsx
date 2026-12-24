@@ -22,11 +22,20 @@ const square = (column: number, row: number): MapSquare => ({
 const A = square(1, 1);
 const B = square(2, 1);
 
-const PICTURE = { url: 'blob:board', background: 'b.webp', owners: {} };
+const picture = (key: string) => ({
+  id: 1,
+  key,
+  url: `blob:board-${key}`,
+  background: 'b.webp',
+  owners: {},
+});
 const painted = (key: string, change: Partial<LandPaintState> = {}) => ({
-  shown: PICTURE,
-  next: null,
-  onNextShown: () => {},
+  shown: picture(key),
+  coming: [],
+  onCovered: () => {},
+  waiting: false,
+  tintsLeave: false,
+  owners: {},
   painting: { background: key } as LandPainting,
   paintingKey: key,
   ...change,
@@ -83,10 +92,10 @@ describe('useCloseUps', () => {
   it('waits for the board itself to be painted', async () => {
     const land = painted('one', { shown: null });
     const { result, rerender } = draw(land, [A]);
-    rerender({ land: { ...land, next: PICTURE }, squares: [A] });
+    rerender({ land: { ...land, coming: [picture('one')] }, squares: [A] });
     await act(async () => {});
     expect(open).not.toHaveBeenCalled();
-    rerender({ land: { ...land, shown: PICTURE }, squares: [A] });
+    rerender({ land: painted('one'), squares: [A] });
     await waitFor(() => expect(result.current).toHaveLength(1));
   });
 
@@ -103,16 +112,24 @@ describe('useCloseUps', () => {
     expect(paintSquare).toHaveBeenCalledTimes(2);
   });
 
-  it('throws every square away when land changes hands', async () => {
+  it('keeps the old squares until the new land covers them, then paints them again', async () => {
     const { result, rerender, unmount } = draw(painted('one'), [A]);
     await waitFor(() => expect(result.current).toHaveLength(1));
-    const old = result.current[0].url;
+    const [old] = result.current;
+    const shown = picture('one');
+    rerender({ land: painted('two', { shown }), squares: [A] });
+    const coming = [picture('two')];
+    rerender({ land: painted('two', { shown, coming }), squares: [A] });
+    await act(async () => {});
+    expect(result.current).toEqual([old]);
+    expect(open).toHaveBeenCalledTimes(1);
+
     rerender({ land: painted('two'), squares: [A] });
     expect(result.current).toEqual([]);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith(old);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(old.url);
     await waitFor(() => expect(result.current).toHaveLength(1));
-    expect(result.current[0].url).not.toBe(old);
     const last = result.current[0].url;
+    expect(last).not.toBe(old.url);
     unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(last);
   });

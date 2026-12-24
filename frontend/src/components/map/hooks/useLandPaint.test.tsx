@@ -6,7 +6,7 @@ import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Power } from '../../../types/diplomacy';
 import type { LoadedMapPack } from '../../../types/mapPack';
 import { openLandPainter } from '../layers/landPaint';
-import { useLandPaint } from './useLandPaint';
+import { type LandPaintState, useLandPaint } from './useLandPaint';
 
 vi.mock('../layers/landPaint', () => ({ openLandPainter: vi.fn() }));
 
@@ -49,6 +49,13 @@ const inSeason = (season: string) =>
     { initialProps: { season } },
   );
 
+type Result = { current: LandPaintState };
+const newest = ({ current }: Result) => current.coming.at(-1);
+const pause = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** The newest picture has faded in. */
+const cover = (result: Result) =>
+  act(() => result.current.onCovered(newest(result)!.id));
+
 const HELD: Record<string, Power> = {
   PAR: 'FRANCE',
   BUR: 'FRANCE',
@@ -80,11 +87,11 @@ describe('useLandPaint', () => {
     expect(result.current.shown).toBeNull();
   });
 
-  it("paints each power's land in its colours and offers the picture until it is on screen", async () => {
+  it("paints each power's land in its colours and brings the picture in over the board", async () => {
     usePaintedLook();
     const { result } = draw(HELD);
-    expect(result.current).toMatchObject({ shown: null, next: null });
-    await waitFor(() => expect(result.current.next).not.toBeNull());
+    expect(result.current).toMatchObject({ shown: null, coming: [] });
+    await waitFor(() => expect(result.current.coming).toHaveLength(1));
     const [{ lands, fronts, background }] = open.mock.calls[0];
     expect(background).toBe(`background-${looks}.webp`);
     const france = lands.find((land) => land.name === 'FRANCE')!;
@@ -96,65 +103,135 @@ describe('useLandPaint', () => {
     // Its canvas and pictures are let go once the board is painted
     expect(close).toHaveBeenCalledTimes(1);
 
-    expect(result.current.shown).toBeNull();
-    act(() => result.current.onNextShown());
-    expect(result.current.next).toBeNull();
+    expect(result.current).toMatchObject({ shown: null, waiting: true });
+    cover(result);
+    expect(result.current).toMatchObject({ coming: [], waiting: false });
     expect(result.current.shown?.owners).toMatchObject(HELD);
   });
 
-  it('paints again only when land changes hands, and keeps past pictures', async () => {
+  it('keeps the old land and its owners up until the new picture is ready', async () => {
+    vi.useFakeTimers();
     usePaintedLook();
     const { result, rerender } = draw(HELD);
-    await waitFor(() => expect(result.current.next).not.toBeNull());
-    act(() => result.current.onNextShown());
+    await pause(200);
+    cover(result);
     const first = result.current.shown;
 
+    // A board update that moves no land paints nothing
     rerender({ ...HELD });
-    expect(result.current).toMatchObject({ shown: first, next: null });
+    expect(result.current).toMatchObject({ coming: [], waiting: false });
 
     rerender({ ...HELD, PIC: 'FRANCE' });
-    // The old picture stays up while the new one is painted
+    expect(result.current).toMatchObject({ coming: [], waiting: true });
     expect(result.current.shown).toBe(first);
-    await waitFor(() => expect(result.current.next).not.toBeNull());
-    expect(paint).toHaveBeenCalledTimes(2);
-    act(() => result.current.onNextShown());
+    expect(result.current.owners.PIC).toBe('GERMANY');
 
-    rerender(HELD);
-    await waitFor(() => expect(result.current.next).toBe(first));
+    await pause(200);
+    // Its borders move as it starts to come up, over the old picture
+    expect(result.current.shown).toBe(first);
+    expect(result.current.owners.PIC).toBe('FRANCE');
+    cover(result);
+    expect(result.current.shown?.owners.PIC).toBe('FRANCE');
     expect(paint).toHaveBeenCalledTimes(2);
   });
 
-  it('paints each season as a picture of its own, and has the last one ready to go back to', async () => {
+  it('gives up waiting when a picture takes too long, but not for good', async () => {
+    vi.useFakeTimers();
+    usePaintedLook();
+    const { result, rerender } = draw(HELD);
+    await pause(200);
+    cover(result);
+
+    const taken: Record<string, Power> = { ...HELD, PIC: 'FRANCE' };
+    let finish = (_: Blob) => {};
+    paint.mockReturnValueOnce(
+      new Promise<Blob>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    rerender(taken);
+    await pause(2000);
+    expect(result.current.waiting).toBe(true);
+    await pause(1000);
+    expect(result.current.waiting).toBe(false);
+    expect(result.current.owners.PIC).toBe('FRANCE');
+
+    finish(new Blob(['map']));
+    await pause(0);
+    // The plain tints make way for the picture as it comes in
+    expect(result.current).toMatchObject({ waiting: true, tintsLeave: true });
+    cover(result);
+    expect(result.current).toMatchObject({ waiting: false, tintsLeave: false });
+    rerender(HELD);
+    cover(result);
+    rerender(taken);
+    expect(result.current.waiting).toBe(true);
+  });
+
+  it('has past turns ready, however quickly a player pages back and forth', async () => {
+    vi.useFakeTimers();
+    usePaintedLook();
+    const taken: Record<string, Power> = { ...HELD, PIC: 'FRANCE' };
+    const { result, rerender } = draw(HELD);
+    await pause(200);
+    cover(result);
+    const first = result.current.shown!;
+    rerender(taken);
+    await pause(200);
+
+    // Back before the new one is fully up: the old picture comes in over it again
+    rerender(HELD);
+    expect(result.current.coming.map(({ url }) => url)).toEqual([
+      expect.not.stringContaining(first.url),
+      first.url,
+    ]);
+    for (const turn of [taken, HELD, taken, HELD]) rerender(turn);
+    expect(result.current.coming).toHaveLength(3);
+    const ids = result.current.coming.map(({ id }) => id);
+    expect(new Set([first.id, ...ids]).size).toBe(4);
+    cover(result);
+    expect(result.current).toMatchObject({ coming: [], waiting: false });
+    expect(result.current.shown?.url).toBe(first.url);
+    expect(paint).toHaveBeenCalledTimes(2);
+  });
+
+  it("paints each season as a picture of its own, and fetches the next one's snow ahead", async () => {
+    const fetched = vi.spyOn(window, 'fetch').mockResolvedValue(new Response());
     usePaintedLook((pack) => {
       pack.art.snowFall = { kind: 'image', url: 'fall.webp' };
       pack.art.snowWinter = { kind: 'image', url: 'winter.webp' };
       pack.style.theme.landPaint = { washWidth: 12, snowInk: '#ffffff' };
     });
     const { result, rerender } = inSeason('Fall');
-    await waitFor(() => expect(result.current.next).not.toBeNull());
-    act(() => result.current.onNextShown());
-    const fall = result.current.shown;
+    await waitFor(() => expect(result.current.coming).toHaveLength(1));
+    // Not while the board itself still needs its pictures
+    expect(fetched).not.toHaveBeenCalled();
+    cover(result);
+    expect(fetched.mock.calls).toEqual([['winter.webp']]);
+    const fall = result.current.shown!;
     expect(open.mock.calls[0][0].snow).toBe('fall.webp');
 
     rerender({ season: 'Winter' });
-    await waitFor(() => expect(result.current.next).not.toBeNull());
+    await waitFor(() => expect(result.current.coming).toHaveLength(1));
     expect(open.mock.calls[1][0].snow).toBe('winter.webp');
-    act(() => result.current.onNextShown());
+    cover(result);
 
     rerender({ season: 'Fall' });
-    await waitFor(() => expect(result.current.next).toBe(fall));
+    expect(newest(result)?.url).toBe(fall.url);
     expect(open).toHaveBeenCalledTimes(2);
+    fetched.mockRestore();
   });
 
   it('does not paint again for a new season in a look without snow', async () => {
+    vi.useFakeTimers();
     usePaintedLook();
     const { result, rerender } = inSeason('Fall');
-    await waitFor(() => expect(result.current.next).not.toBeNull());
-    act(() => result.current.onNextShown());
+    await pause(200);
+    cover(result);
     const { shown } = result.current;
     rerender({ season: 'Winter' });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-    expect(result.current).toMatchObject({ shown, next: null });
+    await pause(200);
+    expect(result.current).toMatchObject({ shown, coming: [] });
     expect(open).toHaveBeenCalledTimes(1);
   });
 
@@ -163,11 +240,11 @@ describe('useLandPaint', () => {
     usePaintedLook();
     open.mockRejectedValueOnce(new Error('light.webp: HTTP 502'));
     const { result } = draw(HELD);
-    await act(() => vi.advanceTimersByTimeAsync(500));
-    expect(result.current).toMatchObject({ shown: null, next: null });
-    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await pause(500);
+    expect(result.current).toMatchObject({ shown: null, coming: [] });
+    await pause(1000);
     expect(open).toHaveBeenCalledTimes(2);
-    expect(result.current.next).not.toBeNull();
+    expect(result.current.coming).toHaveLength(1);
   });
 
   it('leaves the plain tints when the browser cannot paint', async () => {
@@ -176,10 +253,14 @@ describe('useLandPaint', () => {
     usePaintedLook();
     open.mockRejectedValue(new Error('No 2D canvas'));
     const { result } = draw(HELD);
-    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    await pause(20_000);
     expect(open).toHaveBeenCalledTimes(3);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(result.current).toMatchObject({ shown: null, next: null });
+    expect(result.current).toMatchObject({
+      shown: null,
+      coming: [],
+      waiting: false,
+    });
     warn.mockRestore();
   });
 });

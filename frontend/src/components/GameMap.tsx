@@ -258,6 +258,8 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                   provinces={provinces}
                   ownership={displayOwnership}
                   paintedOwners={painted.shown?.owners}
+                  awaitsPicture={painted.waiting && !directEditActive}
+                  tintsLeave={painted.tintsLeave}
                   isAdjustmentPhase={isAdjustmentPhase}
                   directEditActive={directEditActive}
                   relocatingUnit={relocatingUnit}
@@ -290,10 +292,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 />
 
                 {/* 3. AUTHENTIC FOREGROUND BORDERS, COASTLINES, ISLANDS, SWITZERLAND & COMPASS ROSE */}
-                <LandBordersLayer
-                  provinces={provinces}
-                  ownership={displayOwnership}
-                />
+                <LandBordersLayer owners={painted.owners} />
                 <StaticForegroundLayer />
                 <NativeImpassableLayer />
 

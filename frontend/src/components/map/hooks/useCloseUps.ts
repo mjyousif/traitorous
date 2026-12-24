@@ -20,11 +20,11 @@ const name = ({ column, row }: MapSquare) => `${column}-${row}`;
 
 /**
  * Sharper pictures of the squares on screen, painted one after another from the look's close-up
- * art, which is loaded only now. They belong to one painting: when land changes hands they go,
- * and are painted again once the board's own picture is up.
+ * art, which is loaded only now. They belong to one painting: when land changes hands they stay
+ * until the board's new picture covers them, and are painted again after it.
  */
 export function useCloseUps(
-  { painting, paintingKey, shown, next }: LandPaintState,
+  { painting, paintingKey, shown, coming }: LandPaintState,
   squares: MapSquare[],
 ): CloseUp[] {
   const { art } = useMapPack();
@@ -34,7 +34,8 @@ export function useCloseUps(
   );
   /** What is painted already, `null` for a square that is all sea. */
   const madeRef = useRef(new Map<string, CloseUp | null>());
-  const ready = shown !== null && next === null;
+  const shownKey = shown?.key ?? null;
+  const ready = shownKey === paintingKey && coming.length === 0;
 
   // Everything made for one painting goes with it.
   useEffect(() => {
@@ -44,7 +45,7 @@ export function useCloseUps(
       setUps(NOTHING);
       for (const up of made.values()) if (up) URL.revokeObjectURL(up.url);
     };
-  }, [paintingKey]);
+  }, [shownKey]);
 
   useEffect(() => {
     if (!painting || !light || !ready || squares.length === 0) return;
@@ -83,8 +84,8 @@ export function useCloseUps(
 
   // Squares off screen are left out, which frees their memory; coming back they are ready.
   return useMemo(() => {
-    if (ups.key !== paintingKey) return [];
+    if (ups.key !== shownKey) return [];
     const onScreen = new Set(squares.map(name));
     return ups.done.filter((up) => onScreen.has(name(up)));
-  }, [ups, paintingKey, squares]);
+  }, [ups, shownKey, squares]);
 }

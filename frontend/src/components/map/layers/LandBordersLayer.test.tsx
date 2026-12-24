@@ -2,7 +2,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getLoadedMapPack, setLoadedMapPack } from '../../../map/mapPackStore';
-import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Power } from '../../../types/diplomacy';
 import { LandBordersLayer } from './LandBordersLayer';
 import { parseLandBorders } from './landBorders';
@@ -30,11 +29,11 @@ function useBorders() {
   setLoadedMapPack(pack);
 }
 
-function draw(ownership: Record<string, Power>) {
+function draw(owners: Record<string, Power>) {
   const { container } = render(
     <svg>
       <title>map</title>
-      <LandBordersLayer provinces={FRANCE_PROVINCES} ownership={ownership} />
+      <LandBordersLayer owners={owners} />
     </svg>,
   );
   return (color: string) =>
