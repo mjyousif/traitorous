@@ -1,7 +1,6 @@
 import type { Power, PowerMeta } from '../types/diplomacy';
 import type {
   GeometryLayer,
-  LoadedArtAsset,
   LoadedFlagAsset,
   LoadedMapPack,
   MapLayout,
@@ -20,12 +19,7 @@ export interface BuildMapPackInput {
   nodes: NodeLayer;
   geometry: GeometryLayer;
   style: StyleLayer;
-  art: {
-    defs?: LoadedArtAsset;
-    background?: LoadedArtAsset;
-    overlay?: LoadedArtAsset;
-    foreground?: LoadedArtAsset;
-  };
+  art: LoadedMapPack['art'];
   flags: Record<Power, LoadedFlagAsset>;
   openings?: OpeningsLayer;
 }

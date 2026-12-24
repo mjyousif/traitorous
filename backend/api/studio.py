@@ -13,6 +13,7 @@ from api.studio_guards import (
     with_lock_state,
 )
 from domain.map_pack import (
+    ART_SLOTS,
     ArtLayerRef,
     GeometryLayer,
     MapManifest,
@@ -137,10 +138,7 @@ def _normalize_bundle_art_refs(bundle: StudioMapBundle) -> StudioMapBundle:
     mid = bundle.manifest.id
     art = bundle.manifest.layers.art
     norm_art = art.model_copy(
-        update={
-            slot: _normalize_art_ref(getattr(art, slot), mid)
-            for slot in ("defs", "background", "overlay", "foreground")
-        }
+        update={slot: _normalize_art_ref(getattr(art, slot), mid) for slot in ART_SLOTS}
     )
     norm_flags = {
         pid: norm
@@ -185,12 +183,12 @@ def _validate_art_ref(ref: ArtLayerRef | None, where: str) -> None:
 
 def _validate_bundle_art_refs(bundle: StudioMapBundle) -> None:
     art = bundle.manifest.layers.art
-    for slot in ("defs", "background", "overlay", "foreground"):
+    for slot in ART_SLOTS:
         _validate_art_ref(getattr(art, slot), f"manifest.layers.art.{slot}")
     for power_id, ref in bundle.manifest.layers.flags.items():
         _validate_art_ref(ref, f"manifest.layers.flags.{power_id}")
     for skin in bundle.manifest.skins:
-        for slot in ("defs", "background", "overlay", "foreground"):
+        for slot in ART_SLOTS:
             _validate_art_ref(getattr(skin.art, slot), f"manifest.skins.{skin.id}.art.{slot}")
     for power_id, power_style in bundle.style.powers.items():
         _validate_art_ref(power_style.flag, f"style.powers.{power_id}.flag")

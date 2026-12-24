@@ -11,6 +11,7 @@ import { useDisplayPrefs } from './useDisplayPrefs';
 const STORAGE_KEY = 'traitorous_display_prefs';
 const VEHICLES: DisplayPrefs = {
   theme: 'slate',
+  mapLook: null,
   pieceStyle: 'compact',
   unitMark: 'vehicles',
   themeUnitMark: 'theme',

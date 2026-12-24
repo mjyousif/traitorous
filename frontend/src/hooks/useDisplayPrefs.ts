@@ -49,11 +49,11 @@ export function useDisplayPrefs(aeroTheme = false): UseDisplayPrefsResult {
   }, [savedPrefs, aeroTheme]);
 
   // The theme sits on <html> so portalled modals, toasts and the loading screen follow it,
-  // and the map store draws each map in the look the theme asks for.
+  // and the map store draws each map in the look the theme and the player's pick ask for.
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
-    setMapTheme(prefs.theme);
-  }, [prefs.theme]);
+    setMapTheme(prefs.theme, prefs.mapLook);
+  }, [prefs.theme, prefs.mapLook]);
 
   const updatePrefs = useCallback((change: Partial<DisplayPrefs>) => {
     const next = { ...prefsRef.current, ...change };

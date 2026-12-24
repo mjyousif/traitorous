@@ -30,8 +30,10 @@ beforeAll(async () => {
 });
 const getLoadedMapPack = () => store.getLoadedMapPack();
 const setLoadedMapPack = (pack: LoadedMapPack) => store.setLoadedMapPack(pack);
-const setMapTheme = (theme: '1901' | 'slate' | 'aero') =>
-  store.setMapTheme(theme);
+const setMapTheme = (
+  theme: '1901' | 'slate' | 'aero',
+  look: string | null = null,
+) => store.setMapTheme(theme, look);
 
 const base = loadMapPackFromDisk('europe_1901', 'slate');
 const manifest: MapManifest = {
@@ -39,6 +41,7 @@ const manifest: MapManifest = {
   skins: [
     { id: 'classic', name: 'Classic' },
     { id: 'lamplit', name: 'Lamplit', themes: ['1901'] },
+    { id: 'ink', name: 'Ink', themes: ['1901'] },
   ],
   defaultSkin: 'classic',
 };
@@ -81,11 +84,24 @@ describe('setMapTheme', () => {
     fetchMock.mockResolvedValue(lamplit);
     setMapTheme('1901');
     expect(store.getMapTheme()).toBe('1901');
-    expect(fetchMock).toHaveBeenCalledWith('europe_1901', '1901');
+    expect(fetchMock).toHaveBeenCalledWith('europe_1901', '1901', null);
     // The old look stays on screen until the new one has loaded
     expect(getLoadedMapPack().activeSkin).toBe('classic');
     await flush();
     expect(getLoadedMapPack()).toBe(lamplit);
+  });
+
+  it("loads the player's own pick among the theme's looks", async () => {
+    fetchMock.mockResolvedValue(asLook('ink'));
+    setMapTheme('1901', 'ink');
+    expect(fetchMock).toHaveBeenCalledWith('europe_1901', '1901', 'ink');
+    await flush();
+    expect(getLoadedMapPack().activeSkin).toBe('ink');
+    // A pick the theme does not offer draws its own look
+    fetchMock.mockResolvedValue(asLook('lamplit'));
+    setMapTheme('1901', 'gone');
+    await flush();
+    expect(getLoadedMapPack().activeSkin).toBe('lamplit');
   });
 
   it('does nothing for a theme drawn in the same look', () => {

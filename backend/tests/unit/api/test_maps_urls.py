@@ -1,7 +1,7 @@
 """`_resolve_manifest_urls` turns a pack's relative layer and art paths into `/api/maps/*` URLs."""
 
 from api.maps import _resolve_manifest_urls
-from domain.map_pack import MapManifest
+from domain.map_pack import ART_SLOTS, MapManifest
 
 
 def test_look_art_is_served_from_the_maps_art_route():
@@ -33,7 +33,7 @@ def test_look_art_is_served_from_the_maps_art_route():
     )
     resolved = _resolve_manifest_urls(manifest).model_dump(by_alias=True)
     classic, survey = resolved["skins"]
-    assert classic["art"] == {"defs": None, "background": None, "overlay": None, "foreground": None}
+    assert classic["art"] == dict.fromkeys(ART_SLOTS)
     assert survey["art"]["background"]["asset"] == "/api/maps/mini/art/skins/survey/background.svg"
     assert survey["art"]["foreground"]["asset"] == "https://cdn.example/fg.webp"
     assert survey["art"]["overlay"]["asset"] == "/api/maps/mini/art/skins/survey/grain.webp"

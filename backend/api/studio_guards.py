@@ -1,6 +1,6 @@
 """Ownership, rules-lock, and update validation guards for Map Creator Studio routes."""
 
-from domain.map_pack import MapManifest
+from domain.map_pack import ART_SLOTS, MapManifest
 from domain.map_rules_hash import compute_map_rules_hash
 from domain.studio import MapPackMeta, StudioMapBundle
 from fastapi import HTTPException, status
@@ -38,7 +38,7 @@ def with_lock_state(meta: MapPackMeta, map_id: str, current_user: AuthUser | Non
 
 def collect_studio_live_svgs(store: MapStore, map_id: str, manifest: MapManifest) -> dict[str, str]:
     art_svgs: dict[str, str] = {}
-    for slot in ("defs", "background", "overlay", "foreground"):
+    for slot in ART_SLOTS:
         ref = getattr(manifest.layers.art, slot)
         if ref is None or ref.kind != "svg":
             continue

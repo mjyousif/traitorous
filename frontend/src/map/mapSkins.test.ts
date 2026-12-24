@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadMapPackFromDisk } from '../test/loadMapPackFromDisk';
 import type { MapManifest, MapSkin } from '../types/mapPack';
-import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
+import {
+  applySkinArt,
+  applySkinStyle,
+  resolveSkin,
+  skinsForTheme,
+} from './mapSkins';
 
 const europe = loadMapPackFromDisk('europe_1901', 'default');
 
@@ -38,6 +43,33 @@ describe('resolveSkin', () => {
     expect(
       resolveSkin({ ...europe.manifest, skins: undefined }, 'x'),
     ).toBeNull();
+  });
+});
+
+describe('a theme with several looks', () => {
+  const manifest = withLooks({
+    skins: [
+      { id: 'classic', name: 'Classic' },
+      SEPIA,
+      { id: 'ink', name: 'Ink', themes: ['1901', 'slate'] },
+    ],
+  });
+
+  it("draws the player's pick, else its first look", () => {
+    expect(resolveSkin(manifest, '1901')?.id).toBe('sepia');
+    expect(resolveSkin(manifest, '1901', 'ink')?.id).toBe('ink');
+    // A pick the theme does not offer is ignored
+    expect(resolveSkin(manifest, '1901', 'classic')?.id).toBe('sepia');
+    expect(resolveSkin(manifest, 'slate', 'sepia')?.id).toBe('ink');
+    expect(resolveSkin(manifest, 'aero', 'ink')?.id).toBe('classic');
+  });
+
+  it('lists the looks the theme offers, its own first', () => {
+    const ids = (theme: string | null) =>
+      skinsForTheme(manifest, theme).map((skin) => skin.id);
+    expect(ids('1901')).toEqual(['sepia', 'ink']);
+    expect(ids('slate')).toEqual(['ink']);
+    expect(ids(null)).toEqual([]);
   });
 });
 

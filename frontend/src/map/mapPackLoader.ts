@@ -20,12 +20,16 @@ import { markPreSplitAsset, splitLongStrokes } from './splitLongStrokes';
 
 export const DEFAULT_MAP_ID = 'europe_1901';
 
-// Keyed by map id and the theme it was drawn for (`packKey`), so switching back is instant.
+// Keyed by map id and what it was drawn for (`packKey`), so switching back is instant.
 const packCache = new Map<string, LoadedMapPack>();
 const inFlight = new Map<string, Promise<LoadedMapPack>>();
 
-function packKey(mapId: string, theme: string | null | undefined): string {
-  return `${mapId}:${theme ?? ''}`;
+function packKey(
+  mapId: string,
+  theme: string | null | undefined,
+  look: string | null | undefined,
+): string {
+  return `${mapId}:${theme ?? ''}:${look ?? ''}`;
 }
 
 function deleteMapEntries<T>(cache: Map<string, T>, mapId: string): void {
@@ -160,13 +164,14 @@ async function loadFlagAsset(
 
 /**
  * Load and cache a 4-layer Map Pack from `/api/maps/<mapId>`, in the look the interface
- * `theme` draws it in (else the map's default look; see `resolveSkin`).
+ * `theme` and the player's pick (`look`) draw it in (see `resolveSkin`).
  */
 export async function fetchMapPack(
   mapId: string = DEFAULT_MAP_ID,
   theme: string | null = null,
+  look: string | null = null,
 ): Promise<LoadedMapPack> {
-  const key = packKey(mapId, theme);
+  const key = packKey(mapId, theme, look);
   const cached = packCache.get(key);
   if (cached) return cached;
   const pending = inFlight.get(key);
@@ -179,7 +184,7 @@ export async function fetchMapPack(
     );
 
     const version = packVersion(manifest);
-    const skin = resolveSkin(manifest, theme);
+    const skin = resolveSkin(manifest, theme, look);
     const art = applySkinArt(manifest.layers.art, skin);
     const manifestFlags = manifest.layers.flags;
     const hasManifestFlags =
@@ -194,6 +199,8 @@ export async function fetchMapPack(
       bgArt,
       overlayArt,
       fgArt,
+      lightArt,
+      bordersArt,
       preloadedFlagEntries,
     ] = await Promise.all([
       fetchJson<NodeLayer>(resolveResourceUrl(manifest.layers.nodes), mapId),
@@ -212,6 +219,8 @@ export async function fetchMapPack(
       loadArtAsset(mapId, art.background, version, true),
       loadArtAsset(mapId, art.overlay, version, true),
       loadArtAsset(mapId, art.foreground, version, true),
+      loadArtAsset(mapId, art.light, version),
+      loadArtAsset(mapId, art.borders, version),
       hasManifestFlags
         ? Promise.all(
             Object.entries(manifestFlags).map(async ([pwr, ref]) => {
@@ -257,6 +266,8 @@ export async function fetchMapPack(
           background: bgArt,
           overlay: overlayArt,
           foreground: fgArt,
+          light: lightArt,
+          borders: bordersArt,
         },
         flags,
         openings,
@@ -278,16 +289,18 @@ export async function fetchMapPack(
 export function getCachedMapPack(
   mapId: string,
   theme: string | null = null,
+  look: string | null = null,
 ): LoadedMapPack | undefined {
-  return packCache.get(packKey(mapId, theme));
+  return packCache.get(packKey(mapId, theme, look));
 }
 
 /** Caches a pack built elsewhere (tests, the Studio preview) as the one drawn for `theme`. */
 export function setCachedMapPack(
   pack: LoadedMapPack,
   theme: string | null = null,
+  look: string | null = null,
 ): void {
-  packCache.set(packKey(pack.manifest.id, theme), pack);
+  packCache.set(packKey(pack.manifest.id, theme, look), pack);
 }
 
 /** Fetch summaries for all publicly available Map Packs from `/api/maps`. */

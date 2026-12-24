@@ -31,6 +31,10 @@ export interface MapArtLayers {
   /** Over the province fills, under `foreground`: paper grain and other textures. */
   overlay?: ArtLayerRef;
   foreground?: ArtLayerRef;
+  /** The light on the land, laid over the painted owners' colours (`theme.landPaint`). */
+  light?: ArtLayerRef;
+  /** Borders between land provinces, inked by who holds each side (`theme.landBorders`). */
+  borders?: ArtLayerRef;
 }
 
 export interface MapLayerRefs {
@@ -56,7 +60,8 @@ export interface MapSkinStylePatch {
 export interface MapSkin {
   id: string;
   name: string;
-  /** Interface themes (`DisplayPrefs.theme`) that draw the map in this look. */
+  /** Interface themes (`DisplayPrefs.theme`) that draw the map in this look. The first look that
+   * names a theme is that theme's own; the player can pick another (`DisplayPrefs.mapLook`). */
   themes?: string[];
   art?: MapArtLayers;
   style?: MapSkinStylePatch;
@@ -178,6 +183,51 @@ export interface MapTheme {
   arrows?: ArrowStyleDef | null;
   /** Colour washed inward from each power's frontier; absent keeps the plain tint. */
   territoryWash?: TerritoryWashDef | null;
+  /** Paints the land as one picture; absent tints the background art through the provinces. */
+  landPaint?: LandPaintDef | null;
+  /** Inks for the `borders` art; a look with that art sets them. */
+  landBorders?: LandBordersDef | null;
+  /** Where the selected unit can go; absent keeps the standard green and blue. */
+  highlights?: HighlightsDef | null;
+}
+
+/**
+ * The land as one painted picture, redrawn only when it changes hands: each power's `fillColor`
+ * deepens to its `washColor` along the edge of its land, then the `light` art shades it.
+ */
+export interface LandPaintDef {
+  /** How far the colour at the edge reaches in, in map units. */
+  washWidth?: number;
+  washOpacity?: number;
+  /** Ink of each country's name, laid across its land; absent leaves the names out. */
+  nameInk?: string | null;
+  nameOpacity?: number;
+}
+
+export interface BorderInk {
+  color: string;
+  width: number;
+}
+
+export interface LandBordersDef {
+  /** Between two provinces of one power. */
+  inside: BorderInk;
+  /** Where either side is land nobody holds. */
+  unowned: BorderInk;
+  /** Between two powers: strokes laid over each other, widest first. */
+  front: BorderInk[];
+}
+
+/** Where the selected unit can go, and the sea under the pointer. */
+export interface HighlightsDef {
+  moveColor?: string;
+  moveOpacity?: number;
+  moveLine?: string;
+  convoyColor?: string;
+  convoyOpacity?: number;
+  convoyLine?: string;
+  seaHoverColor?: string;
+  seaHoverOpacity?: number;
 }
 
 /** An old atlas's hand-tinted borders: a power's colour, strongest along its frontier. */
@@ -396,6 +446,8 @@ export interface LoadedMapPack {
     background?: LoadedArtAsset;
     overlay?: LoadedArtAsset;
     foreground?: LoadedArtAsset;
+    light?: LoadedArtAsset;
+    borders?: LoadedArtAsset;
   };
   flags: Record<Power, LoadedFlagAsset>;
   openings: Opening[];

@@ -46,7 +46,7 @@ def _art_url(map_id: str, ref: ArtLayerRef | None, version: str | None) -> ArtLa
 
 
 def _resolve_art_layers(map_id: str, art: MapArtLayers, version: str | None) -> MapArtLayers:
-    # Every slot (defs, background, overlay, foreground), so a new slot is never served raw.
+    # Every slot, so a new one is never served raw.
     return MapArtLayers(
         **{
             slot: _art_url(map_id, getattr(art, slot), version)

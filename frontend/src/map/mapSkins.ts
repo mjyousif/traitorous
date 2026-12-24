@@ -5,21 +5,31 @@ import type {
   StyleLayer,
 } from '../types/mapPack';
 
+/** The looks a theme can draw a map in, the theme's own first. */
+export function skinsForTheme(
+  manifest: MapManifest,
+  theme: string | null | undefined,
+): MapSkin[] {
+  if (!theme) return [];
+  return (manifest.skins ?? []).filter((skin) => skin.themes?.includes(theme));
+}
+
 /**
- * The look a map is drawn in for an interface theme: the look that names the theme, else the
- * map's default look, else null (the pack's own art and style). The backend's `find_skin`
- * agrees.
+ * The look a map is drawn in for an interface theme: the player's pick (`look`) when the theme
+ * has it, else the theme's first look, else the map's default look, else null (the pack's own art
+ * and style). The backend's `find_skin` agrees.
  */
 export function resolveSkin(
   manifest: MapManifest,
   theme: string | null | undefined,
+  look?: string | null,
 ): MapSkin | null {
-  const skins = manifest.skins ?? [];
-  const forTheme = theme
-    ? skins.find((skin) => skin.themes?.includes(theme))
-    : undefined;
+  const forTheme = skinsForTheme(manifest, theme);
   return (
-    forTheme ?? skins.find((skin) => skin.id === manifest.defaultSkin) ?? null
+    forTheme.find((skin) => skin.id === look) ??
+    forTheme[0] ??
+    manifest.skins?.find((skin) => skin.id === manifest.defaultSkin) ??
+    null
   );
 }
 
@@ -34,6 +44,8 @@ export function applySkinArt(
     background: skin.art.background ?? base.background,
     overlay: skin.art.overlay ?? base.overlay,
     foreground: skin.art.foreground ?? base.foreground,
+    light: skin.art.light ?? base.light,
+    borders: skin.art.borders ?? base.borders,
   };
 }
 

@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from domain.map_pack import MapManifest, MapSkinStylePatch, StyleLayer
+from domain.map_pack import ART_SLOTS, MapManifest, MapSkinStylePatch, StyleLayer
 from domain.map_skins import apply_skin_style, check_skins, find_skin
 from domain.studio import StudioMapBundle
 from pydantic import ValidationError
@@ -60,7 +60,7 @@ def test_europe_look_art_is_in_the_pack():
         assert manifest.layers.art.foreground.kind == "svg"
         assert (pack / manifest.layers.art.foreground.asset).is_file()
         for skin in manifest.skins:
-            for slot in ("defs", "background", "overlay", "foreground"):
+            for slot in ART_SLOTS:
                 ref = getattr(skin.art, slot)
                 if ref is not None:
                     assert (pack / ref.asset).is_file(), f"{skin.id} {slot}: {ref.asset}"
@@ -153,15 +153,6 @@ def test_check_skins_names_the_broken_look(europe):
         ({"skins": [{"id": "a", "name": ""}]}, "at least 1 character"),
         ({"skins": [{"id": f"s{i}", "name": "S"} for i in range(9)]}, "at most 8 looks"),
         ({"skins": [{"id": "a", "name": "A", "themes": ["Not A Theme"]}]}, "invalid theme"),
-        (
-            {
-                "skins": [
-                    {"id": "a", "name": "A", "themes": ["1901"]},
-                    {"id": "b", "name": "B", "themes": ["1901"]},
-                ]
-            },
-            "only one of a map's looks",
-        ),
     ],
 )
 def test_manifest_rejects_bad_looks(extra, message):
@@ -179,6 +170,19 @@ def test_find_skin_picks_the_themes_look_then_the_default_then_none():
     assert find_skin(with_default, None).id == "b"
     assert find_skin(_manifest(skins=[{"id": "a", "name": "A"}]), "default") is None
     assert find_skin(_manifest(), None) is None
+
+
+def test_find_skin_draws_the_players_pick_when_the_theme_has_it():
+    manifest = _manifest(
+        skins=[
+            {"id": "a", "name": "A", "themes": ["1901"]},
+            {"id": "b", "name": "B", "themes": ["1901", "aero"]},
+        ]
+    )
+    assert find_skin(manifest, "1901").id == "a"
+    assert find_skin(manifest, "1901", "b").id == "b"
+    assert find_skin(manifest, "1901", "gone").id == "a"
+    assert find_skin(manifest, "aero", "a").id == "b"
 
 
 def test_studio_bundles_carry_no_looks(europe):

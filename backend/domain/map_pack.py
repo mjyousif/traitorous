@@ -38,6 +38,15 @@ class MapArtLayers(_CamelModel):
     # wear and other textures that should tint the owners' colours too.
     overlay: ArtLayerRef | None = None
     foreground: ArtLayerRef | None = None
+    # The light on the land for a look with `theme.landPaint`: an image laid over the painted
+    # owners' colours in hard light, so mid grey changes nothing.
+    light: ArtLayerRef | None = None
+    # The borders between land provinces, one `<path data-between="BUR MAR">` for each run, inked
+    # by who holds the two sides (`theme.landBorders`).
+    borders: ArtLayerRef | None = None
+
+
+ART_SLOTS = tuple(MapArtLayers.model_fields)
 
 
 class MapLayerRefs(_CamelModel):
@@ -72,7 +81,8 @@ class MapSkinDef(_CamelModel):
     """One look of a map: art slots that replace the pack's, plus a style patch.
 
     An art slot the look leaves out keeps the pack's own art for that slot. The map is drawn in
-    a look when the player's interface theme is one of its `themes`.
+    a look when the player's interface theme is one of its `themes`. When several looks name one
+    theme, the first is that theme's own and the player can pick another in Display Settings.
     """
 
     id: str
@@ -116,9 +126,6 @@ class MapManifest(_CamelModel):
             raise ValueError("Map look ids must be unique.")
         if self.default_skin is not None and self.default_skin not in ids:
             raise ValueError(f"Default look '{self.default_skin}' is not one of the map's looks.")
-        themes = [theme for skin in self.skins for theme in skin.themes]
-        if len(set(themes)) != len(themes):
-            raise ValueError("Each theme may name only one of a map's looks.")
         return self
 
 
@@ -258,6 +265,51 @@ class TerritoryWashDef(_CamelModel):
     opacity: float = Field(default=0.8, gt=0, le=1)
 
 
+class LandPaintDef(_CamelModel):
+    """The land as one painted picture, redrawn only when it changes hands.
+
+    Each power's `fillColor` deepens to its `washColor` along the edge of its land, then the
+    look's `light` art shades it. Nothing see-through is left over the board, so the picture can
+    be rich and the map still zooms quickly.
+    """
+
+    # How far the colour at the edge reaches in, in map units.
+    wash_width: float = Field(default=26.0, gt=0, le=64)
+    wash_opacity: float = Field(default=1.0, gt=0, le=1)
+    # Each country's name, laid across its land under the light. None leaves the names out.
+    name_ink: str | None = None
+    name_opacity: float = Field(default=0.16, gt=0, le=1)
+
+
+class BorderInkDef(_CamelModel):
+    color: str
+    width: float = Field(gt=0, le=8)
+
+
+class LandBordersDef(_CamelModel):
+    """The inks of the look's `borders` art, by who holds the land on each side."""
+
+    # Between two provinces of one power.
+    inside: BorderInkDef
+    # Where either side is land nobody holds.
+    unowned: BorderInkDef
+    # Between two powers: strokes laid over each other, widest first.
+    front: list[BorderInkDef] = Field(min_length=1, max_length=3)
+
+
+class HighlightsDef(_CamelModel):
+    """Where the selected unit can go, and the sea under the pointer."""
+
+    move_color: str = "#4ade80"
+    move_opacity: float = Field(default=0.32, gt=0, le=1)
+    move_line: str = "#15803d"
+    convoy_color: str = "#38bdf8"
+    convoy_opacity: float = Field(default=0.34, gt=0, le=1)
+    convoy_line: str = "#0284c7"
+    sea_hover_color: str = "#ffffff"
+    sea_hover_opacity: float = Field(default=0.22, gt=0, le=1)
+
+
 class HatchPatternDef(_CamelModel):
     """Lines laid over a power's territory fill ("hatching and tint")."""
 
@@ -298,6 +350,12 @@ class MapThemeDef(_CamelModel):
     arrows: ArrowStyleDef | None = None
     # Colour washed inward from each power's frontier; None keeps the plain tint.
     territory_wash: TerritoryWashDef | None = None
+    # Paints the land as one picture; None tints the background art through the province shapes.
+    land_paint: LandPaintDef | None = None
+    # Inks for the `borders` art; a look with that art sets them.
+    land_borders: LandBordersDef | None = None
+    # None keeps the standard green and blue.
+    highlights: HighlightsDef | None = None
 
 
 class NameTypographyDef(_CamelModel):

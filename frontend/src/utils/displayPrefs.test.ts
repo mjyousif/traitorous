@@ -23,6 +23,7 @@ import {
 
 const COMPACT_AND_TANKS: DisplayPrefs = {
   theme: 'aero',
+  mapLook: 'pearl',
   pieceStyle: 'compact',
   unitMark: 'vehicles',
   themeUnitMark: 'letters',
@@ -40,6 +41,7 @@ const COMPACT_AND_TANKS: DisplayPrefs = {
 };
 const COMPACT_LETTERS: DisplayPrefs = {
   theme: '1901',
+  mapLook: null,
   pieceStyle: 'compact',
   unitMark: 'letters',
   themeUnitMark: 'theme',
@@ -84,6 +86,7 @@ describe('sanitizeDisplayPrefs', () => {
             }),
           ).toEqual({
             theme: '1901',
+            mapLook: null,
             pieceStyle,
             unitMark,
             themeUnitMark: 'theme',
@@ -195,6 +198,15 @@ describe('sanitizeDisplayPrefs', () => {
     expect(sanitizeDisplayPrefs({ theme: 'default' }).theme).toBe('1901');
     expect(sanitizeDisplayPrefs({ theme: 'vaporwave' }).theme).toBe('1901');
     expect(sanitizeDisplayPrefs({ theme: 7 }).theme).toBe('1901');
+  });
+
+  it('keeps any map look id, since looks belong to maps, and drops what cannot be one', () => {
+    expect(sanitizeDisplayPrefs({ mapLook: 'lamplit' }).mapLook).toBe(
+      'lamplit',
+    );
+    for (const bad of ['', 'Not An Id', 'x'.repeat(40), 7, null, undefined]) {
+      expect(sanitizeDisplayPrefs({ mapLook: bad }).mapLook).toBeNull();
+    }
   });
 
   it('repairs corrupted sound settings one switch at a time (#552)', () => {

@@ -22,14 +22,13 @@ let activeMapId: string = DEFAULT_MAP_ID;
 const listeners = new Set<() => void>();
 const pendingMapRequests = new Map<string, Promise<LoadedMapPack>>();
 
-// The player's interface theme, which picks the look every map is drawn in (a look names the
-// themes it serves). Read from the device at start so the first load is already in the right
-// look; `setMapTheme` keeps it current. The server's flags are not known yet, so a saved Frutiger
-// Aero starts as the default theme.
-let mapTheme: Theme = shownTheme(
-  readStoredDisplayPrefs()?.theme ?? DEFAULT_DISPLAY_PREFS.theme,
-  false,
-);
+// The player's interface theme and their pick among its looks (`DisplayPrefs.mapLook`), which
+// decide the look every map is drawn in. Read from the device at start so the first load is
+// already in the right look; `setMapTheme` keeps them current. The server's flags are not known
+// yet, so a saved Frutiger Aero starts as the default theme.
+const startPrefs = readStoredDisplayPrefs() ?? DEFAULT_DISPLAY_PREFS;
+let mapTheme: Theme = shownTheme(startPrefs.theme, false);
+let mapLook: string | null = startPrefs.mapLook;
 
 function emitChange(): void {
   for (const listener of listeners) {
@@ -141,7 +140,7 @@ export function getLoadedMapPack(mapId?: string): LoadedMapPack {
 
 export function setLoadedMapPack(pack: LoadedMapPack): void {
   packsById.set(pack.manifest.id, pack);
-  setCachedMapPack(pack, mapTheme);
+  setCachedMapPack(pack, mapTheme, mapLook);
   activeMapId = pack.manifest.id;
   emitChange();
 }
@@ -151,25 +150,28 @@ export function getMapTheme(): Theme {
 }
 
 /**
- * Draws every map in the look the theme `next` asks for. A loaded map whose look changes is
- * fetched in the new look and swapped in once ready, so the board never goes blank; if that
- * fetch fails the map stays in the look it had.
+ * Draws every map in the look the theme `next` and the player's pick `nextLook` ask for. A loaded
+ * map whose look changes is fetched in the new look and swapped in once ready, so the board never
+ * goes blank; if that fetch fails the map stays in the look it had.
  */
-export function setMapTheme(next: Theme): void {
+export function setMapTheme(next: Theme, nextLook: string | null = null): void {
   const previous = mapTheme;
+  const previousLook = mapLook;
   mapTheme = next;
+  mapLook = nextLook;
   for (const [mapId, pack] of packsById) {
     if (pack.manifest.id !== mapId) continue;
-    const before = resolveSkin(pack.manifest, previous)?.id ?? null;
-    const after = resolveSkin(pack.manifest, next)?.id ?? null;
+    const before =
+      resolveSkin(pack.manifest, previous, previousLook)?.id ?? null;
+    const after = resolveSkin(pack.manifest, next, nextLook)?.id ?? null;
     if (before === after) continue;
     pendingMapRequests.delete(mapId);
-    fetchMapPack(mapId, next)
+    fetchMapPack(mapId, next, nextLook)
       .then((loaded) => {
-        // Only the latest theme lands, if the player clicked through several
+        // Only the latest choice lands, if the player clicked through several
         if (
           (loaded.activeSkin ?? null) !==
-          (resolveSkin(loaded.manifest, mapTheme)?.id ?? null)
+          (resolveSkin(loaded.manifest, mapTheme, mapLook)?.id ?? null)
         )
           return;
         packsById.set(mapId, loaded);
@@ -177,7 +179,7 @@ export function setMapTheme(next: Theme): void {
       })
       .catch((err: unknown) => {
         console.warn(
-          `Could not load the ${next} theme's look for ${mapId}`,
+          `Could not load the ${nextLook ?? next} look for ${mapId}`,
           err,
         );
       });
@@ -207,7 +209,8 @@ export function subscribeMapPack(listener: () => void): () => void {
 export async function ensureMapPackLoaded(
   mapId: string = DEFAULT_MAP_ID,
 ): Promise<LoadedMapPack> {
-  const existing = packsById.get(mapId) ?? getCachedMapPack(mapId, mapTheme);
+  const existing =
+    packsById.get(mapId) ?? getCachedMapPack(mapId, mapTheme, mapLook);
   if (existing) {
     if (!packsById.has(mapId)) {
       packsById.set(mapId, existing);
@@ -219,7 +222,7 @@ export async function ensureMapPackLoaded(
   const inflight = pendingMapRequests.get(mapId);
   if (inflight) return inflight;
 
-  const task = fetchMapPack(mapId, mapTheme)
+  const task = fetchMapPack(mapId, mapTheme, mapLook)
     .then((loaded) => {
       packsById.set(loaded.manifest.id, loaded);
       if (loaded.manifest.id !== mapId) {
@@ -276,9 +279,13 @@ export function useMapPackById(mapId?: string): LoadedMapPack | null {
   const cached = useSyncExternalStore(
     subscribeMapPack,
     () =>
-      packsById.get(targetId) ?? getCachedMapPack(targetId, mapTheme) ?? null,
+      packsById.get(targetId) ??
+      getCachedMapPack(targetId, mapTheme, mapLook) ??
+      null,
     () =>
-      packsById.get(targetId) ?? getCachedMapPack(targetId, mapTheme) ?? null,
+      packsById.get(targetId) ??
+      getCachedMapPack(targetId, mapTheme, mapLook) ??
+      null,
   );
 
   useEffect(() => {
