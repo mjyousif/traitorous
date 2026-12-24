@@ -230,13 +230,13 @@
             "washColor": "#85898b"
           },
           "ITALY": {
-            "arrowColor": "#c6cf96",
-            "color": "#6a7421",
+            "arrowColor": "#dfe7ab",
+            "color": "#94a445",
             "uiColor": "#a3b562",
             "borderColor": "#3b4719",
             "lightBg": "rgba(163, 181, 98, 0.16)",
-            "fillColor": "#4a4d2a",
-            "washColor": "#6a7a28"
+            "fillColor": "#717b47",
+            "washColor": "#a9b661"
           },
           "AUSTRIA": {
             "color": "#cf6480",
