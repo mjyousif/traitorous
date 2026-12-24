@@ -197,6 +197,8 @@ test.describe('Scenario: Themes and map looks', () => {
   test('each theme restyles the app, its pieces and the map look, on desktop and phone', async ({
     browser,
   }) => {
+    // Every theme and map look, on desktop and then on a phone.
+    test.setTimeout(90_000);
     const rec = new ScenarioRecorder('themes');
     try {
       const board = await createSandbox('standard_1901', 'FRANCE');

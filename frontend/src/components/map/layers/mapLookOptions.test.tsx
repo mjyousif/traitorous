@@ -6,7 +6,7 @@ import { getLoadedMapPack, setLoadedMapPack } from '../../../map/mapPackStore';
 import { FRANCE_PROVINCES, orderFor, unitAt } from '../../../test/mapFixtures';
 import type { Order, Unit } from '../../../types/diplomacy';
 import type { LoadedMapPack, Point } from '../../../types/mapPack';
-import { getPieceFrame, MapPiece } from '../../MapPiece';
+import { getPieceFrame } from '../../MapPiece';
 import { MapNamesLayer } from './MapNamesLayer';
 import { OrderArrowsLayer } from './OrderArrowsLayer';
 import type { OrderLayerContext } from './orders/orderLayerContext';
