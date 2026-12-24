@@ -259,7 +259,7 @@ describe('LobbyView game browser', () => {
     openJoinPublic();
     await browserRow('mp_open');
     const preview = screen.getByTestId('join-game-preview');
-    await user.click(within(preview).getByTestId('preview-join-btn'));
+    await user.click(await within(preview).findByTestId('preview-join-btn'));
     await user.click(within(preview).getByRole('button', { name: /Turkey/ }));
     expect(onJoinOrEnterGame).toHaveBeenCalledExactlyOnceWith(
       'mp_open',
@@ -280,7 +280,7 @@ describe('LobbyView game browser', () => {
     openJoinPublic();
     await browserRow('mp_mine');
     const preview = screen.getByTestId('join-game-preview');
-    expect(within(preview).getByTestId('seat-AUSTRIA')).toHaveAttribute(
+    expect(await within(preview).findByTestId('seat-AUSTRIA')).toHaveAttribute(
       'data-seat',
       'mine',
     );
