@@ -380,7 +380,8 @@
         "y": 1103,
         "angle": 0,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bendSpacing": 2.2
       },
       "shortName": "Lyon"
     },
@@ -460,7 +461,9 @@
         "abbreviationOffset": [
           0,
           -5
-        ]
+        ],
+        "bend": -6,
+        "bendSpacing": 2.2
       },
       "shortName": "Channel"
     },
@@ -478,7 +481,9 @@
         "wrap": {
           "after": 1,
           "leading": 14.1
-        }
+        },
+        "bend": -10,
+        "bendSpacing": 3.4
       },
       "shortName": "Mid Atlantic"
     },
@@ -536,7 +541,9 @@
         "y": 1222.64,
         "angle": -6,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 26,
+        "bendSpacing": 3.4
       },
       "shortName": "W. Med"
     },
@@ -598,7 +605,8 @@
         "y": 533.2,
         "angle": -13,
         "size": 9.2,
-        "spacing": 1.5
+        "spacing": 1.5,
+        "bendSpacing": 2.0
       },
       "shortName": "Skagerrak"
     },
@@ -628,7 +636,9 @@
         "wrap": {
           "after": 2,
           "leading": 13.9
-        }
+        },
+        "bend": -34,
+        "bendSpacing": 6.7
       },
       "shortName": "N. Atlantic"
     },
@@ -674,7 +684,9 @@
         "y": 997.51,
         "angle": -8,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -26,
+        "bendSpacing": 5.0
       },
       "shortName": "Black Sea"
     },
@@ -744,7 +756,9 @@
         "y": 1184,
         "angle": 0,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 6,
+        "bendSpacing": 2.2
       },
       "shortName": "Tyrrhenian"
     },
@@ -758,7 +772,8 @@
         "y": 1221.82,
         "angle": 47,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bendSpacing": 1.9
       },
       "shortName": "Aegean"
     },
@@ -800,7 +815,9 @@
         "y": 207.69,
         "angle": -5,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -40,
+        "bendSpacing": 7.9
       },
       "shortName": "Norwegian"
     },
@@ -854,7 +871,9 @@
         "y": 562.83,
         "angle": -9,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -8,
+        "bendSpacing": 4.6
       },
       "shortName": "North Sea"
     },
@@ -922,7 +941,8 @@
         "y": 1066.04,
         "angle": 42,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bendSpacing": 2.2
       },
       "shortName": "Adriatic"
     },
@@ -936,7 +956,9 @@
         "y": 1325.05,
         "angle": 0,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -8,
+        "bendSpacing": 4.0
       },
       "shortName": "E. Med"
     },
@@ -1010,7 +1032,9 @@
         "y": 58.9,
         "angle": 16,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 16,
+        "bendSpacing": 4.3
       },
       "shortName": "Barents"
     },
@@ -1068,7 +1092,9 @@
         "y": 702.91,
         "angle": -16,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -4,
+        "bendSpacing": 2.4
       },
       "shortName": "Irish Sea"
     },
@@ -1086,7 +1112,8 @@
         "wrap": {
           "after": 2,
           "leading": 14
-        }
+        },
+        "bendSpacing": 2.2
       },
       "shortName": "Bothnia"
     },
@@ -1105,7 +1132,8 @@
           "after": 1,
           "leading": 13.5,
           "size2": 7.39
-        }
+        },
+        "bendSpacing": 2.0
       },
       "shortName": "Helgoland"
     },
@@ -1143,7 +1171,9 @@
         "y": 1305.58,
         "angle": -8,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 10,
+        "bendSpacing": 3.7
       },
       "shortName": "Ionian"
     },
@@ -1215,7 +1245,9 @@
         "y": 614.14,
         "angle": -24,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 10,
+        "bendSpacing": 2.2
       },
       "shortName": "Baltic"
     },

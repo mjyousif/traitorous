@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { parseLandBorders } from '../components/map/layers/landBorders';
 import { loadMapPackFromDisk } from '../test/loadMapPackFromDisk';
 import type { MapManifest, MapSkin } from '../types/mapPack';
 import {
@@ -115,15 +117,18 @@ describe('applySkinStyle', () => {
 });
 
 describe('europe_1901 on disk', () => {
-  it('draws Lamplit for 1901, Pearl for Aero and Classic for the others', () => {
+  it('draws the Map Table for 1901, Pearl for Aero and Classic for the others', () => {
     expect(europe.manifest.skins?.map((skin) => skin.id)).toEqual([
       'classic',
+      'table',
+      'table-light',
       'lamplit',
       'pearl',
     ]);
-    expect(loadMapPackFromDisk('europe_1901', '1901').activeSkin).toBe(
-      'lamplit',
-    );
+    expect(loadMapPackFromDisk('europe_1901', '1901').activeSkin).toBe('table');
+    expect(
+      skinsForTheme(europe.manifest, '1901').map((skin) => skin.id),
+    ).toEqual(['table', 'table-light', 'lamplit']);
     expect(loadMapPackFromDisk('europe_1901', 'aero').activeSkin).toBe('pearl');
     for (const theme of ['default', null]) {
       expect(loadMapPackFromDisk('europe_1901', theme).activeSkin).toBe(
@@ -140,7 +145,7 @@ describe('europe_1901 on disk', () => {
   });
 
   it("washes Lamplit's land in each power's own colour, with no hatching", () => {
-    const look = loadMapPackFromDisk('europe_1901', '1901');
+    const look = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
     expect(look.activeSkin).toBe('lamplit');
     expect(look.art.background).toEqual({
       kind: 'image',
@@ -158,8 +163,40 @@ describe('europe_1901 on disk', () => {
     }
   });
 
+  it.each(['table', 'table-light'])(
+    'paints the land in the %s look, with everything that needs',
+    (id) => {
+      const look = loadMapPackFromDisk('europe_1901', '1901', id);
+      expect(look.activeSkin).toBe(id);
+      const { theme } = look.style;
+      expect(theme.landPaint).toBeDefined();
+      expect(theme.landBorders).toBeDefined();
+      expect(theme.territoryWash).toBeUndefined();
+      expect(look.art.light?.kind).toBe('image');
+      expect(look.art.borders?.kind).toBe('svg');
+      // No white under the pointer
+      expect(theme.highlights?.seaHover).not.toMatch(/^#f{6}$/i);
+      // Every pair of land neighbours has its border, each run short enough to draw quickly
+      const borders = parseLandBorders(
+        look.art.borders?.kind === 'svg' ? look.art.borders.svg : null,
+      );
+      const drawn = new Set(borders.map(({ between }) => between.join()));
+      const { provinces } = look.nodes;
+      for (const [from, { type, armyAdj }] of Object.entries(provinces)) {
+        if (type === 'SEA') continue;
+        for (const to of armyAdj ?? []) {
+          // They meet across the Oresund
+          if ([from, to].sort().join() === 'DEN,SWE') continue;
+          expect(drawn, `${from} ${to}`).toContain([from, to].sort().join());
+        }
+      }
+      for (const { d } of borders)
+        expect(d.match(/L/g)?.length ?? 0).toBeLessThanOrEqual(41);
+    },
+  );
+
   it('gives England, Italy, Austria and Russia pieces of their own in Lamplit', () => {
-    const look = loadMapPackFromDisk('europe_1901', '1901');
+    const look = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
     const recoloured = Object.entries(europe.style.powers)
       .filter(
         ([power, base]) =>

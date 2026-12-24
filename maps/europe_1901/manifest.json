@@ -34,6 +34,431 @@
       "name": "Classic"
     },
     {
+      "id": "table",
+      "name": "Map Table",
+      "themes": [
+        "1901"
+      ],
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/table/background.webp"
+        },
+        "light": {
+          "kind": "image",
+          "asset": "art/skins/table/light.webp"
+        },
+        "borders": {
+          "kind": "svg",
+          "asset": "art/skins/table/borders.svg"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/table/foreground.svg"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#3f3226",
+          "neutralFill": "#3f3226",
+          "neutralHoverFill": "#a8946d",
+          "seaFill": "#0b1a26",
+          "seaBackdrop": "#0b1a26",
+          "defaultFillOpacity": 0.86,
+          "defaultHoverOpacity": 0.96,
+          "defaultShiftOpacity": 0.9,
+          "impassableStripeColor": "#c9a04a",
+          "impassableFill": "#29221c",
+          "arrows": {
+            "widthScale": 0.9,
+            "wobble": 1.2,
+            "halo": false,
+            "opacity": 0.92,
+            "supportDasharray": "5 3"
+          },
+          "landPaint": {
+            "washWidth": 12,
+            "nameInk": "#fff1d0",
+            "nameOpacity": 0.11,
+            "grooveInk": "#080403",
+            "grooveOpacity": 0.3
+          },
+          "landBorders": {
+            "inside": {
+              "color": "#130c08",
+              "width": 0.95
+            },
+            "unowned": {
+              "color": "#80693f",
+              "width": 0.85
+            },
+            "front": [
+              {
+                "color": "#80591f",
+                "width": 2.1
+              },
+              {
+                "color": "#e4bb64",
+                "width": 1.3
+              },
+              {
+                "color": "#f7e2a8",
+                "width": 0.42
+              }
+            ]
+          },
+          "highlights": {
+            "move": {
+              "color": "#4ade80",
+              "opacity": 0.46,
+              "hoverOpacity": 0.62,
+              "line": "#58e394",
+              "lineWidth": 3
+            },
+            "moveSea": {
+              "color": "#4ade80",
+              "opacity": 0.2,
+              "hoverOpacity": 0.36,
+              "line": "#58e394",
+              "lineWidth": 3
+            },
+            "convoy": {
+              "color": "#38bdf8",
+              "opacity": 0.46,
+              "hoverOpacity": 0.62,
+              "line": "#5cc4fb",
+              "lineWidth": 3.2
+            },
+            "farConvoy": {
+              "color": "#5cc4fb",
+              "width": 3.6
+            },
+            "seaHover": "#7fa9b4",
+            "seaHoverOpacity": 0.16
+          },
+          "supplyPin": {
+            "rim": "#e3bd6b",
+            "rimShade": "#7a5520",
+            "emptyFace": "#2a1f16",
+            "emptyStar": "#e3bd6b",
+            "star": "#fff6df"
+          }
+        },
+        "typography": {
+          "LAND": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 500,
+            "uppercase": false,
+            "sizeScale": 0.98,
+            "letterSpacing": 0.3,
+            "color": "#f1e4c8",
+            "haloColor": "rgba(18, 10, 6, 0.62)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.84,
+              "letterSpacing": 0.9
+            }
+          },
+          "COAST": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 500,
+            "uppercase": false,
+            "sizeScale": 0.98,
+            "letterSpacing": 0.3,
+            "color": "#f1e4c8",
+            "haloColor": "rgba(18, 10, 6, 0.62)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.84,
+              "letterSpacing": 0.9
+            }
+          },
+          "SEA": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "uppercase": true,
+            "fontStyle": "italic",
+            "fontWeight": 400,
+            "sizeScale": 1.12,
+            "curved": true,
+            "color": "#a9c6cc"
+          },
+          "IMPASSABLE": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 500,
+            "uppercase": false,
+            "sizeScale": 0.98,
+            "letterSpacing": 0.3,
+            "color": "#f1e4c8",
+            "haloColor": "rgba(18, 10, 6, 0.62)"
+          }
+        },
+        "powers": {
+          "FRANCE": {
+            "arrowColor": "#a0bcc2",
+            "fillColor": "#344751",
+            "washColor": "#2a6384"
+          },
+          "ENGLAND": {
+            "color": "#852115",
+            "uiColor": "#d9675f",
+            "borderColor": "#561209",
+            "lightBg": "rgba(133, 33, 21, 0.2)",
+            "arrowColor": "#e0998a",
+            "fillColor": "#562a1d",
+            "washColor": "#8a2d1c"
+          },
+          "GERMANY": {
+            "arrowColor": "#c0beb4",
+            "fillColor": "#585550",
+            "washColor": "#85898b"
+          },
+          "ITALY": {
+            "arrowColor": "#c6cf96",
+            "color": "#6a7127",
+            "uiColor": "#a3b562",
+            "borderColor": "#3b4719",
+            "lightBg": "rgba(163, 181, 98, 0.16)",
+            "fillColor": "#4a4d2a",
+            "washColor": "#6a7a28"
+          },
+          "AUSTRIA": {
+            "color": "#cf6480",
+            "uiColor": "#e08a9f",
+            "borderColor": "#7e3247",
+            "lightBg": "rgba(224, 138, 159, 0.16)",
+            "arrowColor": "#f0b6c3",
+            "fillColor": "#5e3f47",
+            "washColor": "#985366"
+          },
+          "RUSSIA": {
+            "arrowColor": "#8fb89c",
+            "color": "#2f634e",
+            "uiColor": "#5b9a72",
+            "borderColor": "#173528",
+            "lightBg": "rgba(91, 154, 114, 0.16)",
+            "fillColor": "#273a2f",
+            "washColor": "#1c5a42"
+          },
+          "TURKEY": {
+            "arrowColor": "#e5c681",
+            "fillColor": "#674f29",
+            "washColor": "#9a7020"
+          }
+        }
+      }
+    },
+    {
+      "id": "table-light",
+      "name": "Map Table, light",
+      "themes": [
+        "1901"
+      ],
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/table-light/background.webp"
+        },
+        "light": {
+          "kind": "image",
+          "asset": "art/skins/table-light/light.webp"
+        },
+        "borders": {
+          "kind": "svg",
+          "asset": "art/skins/table-light/borders.svg"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/table-light/foreground.svg"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#c8b592",
+          "neutralFill": "#c8b592",
+          "neutralHoverFill": "#fbf3df",
+          "seaFill": "#628598",
+          "seaBackdrop": "#628598",
+          "defaultFillOpacity": 0.86,
+          "defaultHoverOpacity": 0.96,
+          "defaultShiftOpacity": 0.9,
+          "impassableStripeColor": "#5f4b38",
+          "impassableFill": "#a89878",
+          "arrows": {
+            "widthScale": 0.9,
+            "wobble": 1.2,
+            "halo": true,
+            "opacity": 1,
+            "supportDasharray": "5 3"
+          },
+          "landPaint": {
+            "washWidth": 11,
+            "nameInk": "#2b1b10",
+            "nameOpacity": 0.13,
+            "grooveInk": "#4a3524",
+            "grooveOpacity": 0.12
+          },
+          "landBorders": {
+            "inside": {
+              "color": "#8c7a63",
+              "width": 0.9
+            },
+            "unowned": {
+              "color": "#77634b",
+              "width": 1.0
+            },
+            "front": [
+              {
+                "color": "#5a2f16",
+                "width": 1.9
+              }
+            ]
+          },
+          "highlights": {
+            "move": {
+              "color": "#12d85a",
+              "opacity": 0.48,
+              "hoverOpacity": 0.66,
+              "line": "#0f7a3a",
+              "lineWidth": 3
+            },
+            "moveSea": {
+              "color": "#12d85a",
+              "opacity": 0.27,
+              "hoverOpacity": 0.42,
+              "line": "#0f7a3a",
+              "lineWidth": 3
+            },
+            "convoy": {
+              "color": "#1597ea",
+              "opacity": 0.5,
+              "hoverOpacity": 0.68,
+              "line": "#0369a1",
+              "lineWidth": 3.2
+            },
+            "farConvoy": {
+              "color": "#0284c7",
+              "width": 4.4
+            },
+            "seaHover": "#d9e8ea",
+            "seaHoverOpacity": 0.2
+          },
+          "supplyPin": {
+            "rim": "#8a5f24",
+            "rimShade": "#5c3c14",
+            "emptyFace": "#f3e8d0",
+            "emptyStar": "#7a5a30",
+            "star": "#fff6df"
+          },
+          "pieceEdge": "#2b1b10"
+        },
+        "typography": {
+          "LAND": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 500,
+            "uppercase": false,
+            "sizeScale": 0.98,
+            "letterSpacing": 0.3,
+            "color": "#2b1b10",
+            "haloColor": "rgba(251, 243, 223, 0.72)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.84,
+              "letterSpacing": 0.9
+            }
+          },
+          "COAST": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 500,
+            "uppercase": false,
+            "sizeScale": 0.98,
+            "letterSpacing": 0.3,
+            "color": "#2b1b10",
+            "haloColor": "rgba(251, 243, 223, 0.72)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.84,
+              "letterSpacing": 0.9
+            }
+          },
+          "SEA": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "uppercase": true,
+            "fontStyle": "italic",
+            "fontWeight": 400,
+            "sizeScale": 1.12,
+            "curved": true,
+            "color": "#f3f5ec"
+          },
+          "IMPASSABLE": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 500,
+            "uppercase": false,
+            "sizeScale": 0.98,
+            "letterSpacing": 0.3,
+            "color": "#2b1b10",
+            "haloColor": "rgba(251, 243, 223, 0.72)"
+          }
+        },
+        "powers": {
+          "FRANCE": {
+            "arrowColor": "#2b6a8e",
+            "fillColor": "#b3cad8",
+            "washColor": "#6699b6"
+          },
+          "ENGLAND": {
+            "color": "#852115",
+            "uiColor": "#d9675f",
+            "borderColor": "#561209",
+            "lightBg": "rgba(133, 33, 21, 0.2)",
+            "arrowColor": "#9c2f1c",
+            "fillColor": "#dfa892",
+            "washColor": "#bb5a45"
+          },
+          "GERMANY": {
+            "arrowColor": "#3b3b39",
+            "fillColor": "#aeaba7",
+            "washColor": "#8f9090"
+          },
+          "ITALY": {
+            "arrowColor": "#66731f",
+            "color": "#6a7127",
+            "uiColor": "#a3b562",
+            "borderColor": "#3b4719",
+            "lightBg": "rgba(163, 181, 98, 0.16)",
+            "fillColor": "#ced19a",
+            "washColor": "#94a04c"
+          },
+          "AUSTRIA": {
+            "color": "#cf6480",
+            "uiColor": "#e08a9f",
+            "borderColor": "#7e3247",
+            "lightBg": "rgba(224, 138, 159, 0.16)",
+            "arrowColor": "#b04a64",
+            "fillColor": "#e8c6d2",
+            "washColor": "#c98090"
+          },
+          "RUSSIA": {
+            "arrowColor": "#22654a",
+            "color": "#2f634e",
+            "uiColor": "#5b9a72",
+            "borderColor": "#173528",
+            "lightBg": "rgba(91, 154, 114, 0.16)",
+            "fillColor": "#a2c0a6",
+            "washColor": "#5f9276"
+          },
+          "TURKEY": {
+            "arrowColor": "#a5741a",
+            "fillColor": "#efc98a",
+            "washColor": "#c99a3c"
+          }
+        }
+      }
+    },
+    {
       "id": "lamplit",
       "name": "Lamplit",
       "themes": [

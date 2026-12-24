@@ -6,12 +6,14 @@ import { PieceLiftFilter } from './MapPiece';
 import { MapFrame, useMapDesk } from './map/desk/MapDesk';
 import type { GameMapHandle, GameMapProps } from './map/gameMapTypes';
 import { useGameMap } from './map/hooks/useGameMap';
+import { useLandPaint } from './map/hooks/useLandPaint';
 import { BuildMenu } from './map/hud/BuildMenu';
 import { CoastPicker } from './map/hud/CoastPicker';
 import { MapCameraControls } from './map/hud/MapCameraControls';
 import { UnitMenu } from './map/hud/UnitMenu';
 import { AdminOwnershipChangesLayer } from './map/layers/AdminOwnershipChangesLayer';
 import { BuildTokensLayer } from './map/layers/BuildTokensLayer';
+import { LandBordersLayer } from './map/layers/LandBordersLayer';
 import { MapNamesLayer } from './map/layers/MapNamesLayer';
 import { NativeImpassableLayer } from './map/layers/NativeImpassableLayer';
 import { OrderArrowsLayer } from './map/layers/OrderArrowsLayer';
@@ -112,6 +114,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       unitLayerContext,
     } = useGameMap(props, ref);
     useMapDesk(containerRef);
+    const painted = useLandPaint(provinces, displayOwnership);
 
     // Paint the map canvas and provinces first; defer labels, arrows, and pieces to a
     // transition so cold board mount doesn't block the main thread in a single long task.
@@ -237,7 +240,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 style={{ transformOrigin: `${centerX}px ${centerY}px` }}
               >
                 {/* 1. AUTHENTIC OCEAN & EUROPEAN CONTINENT SILHOUETTE BACKDROP */}
-                <StaticBackgroundLayer />
+                <StaticBackgroundLayer painted={painted} />
                 <TerritoryWashLayer
                   provinces={provinces}
                   ownership={displayOwnership}
@@ -247,6 +250,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 <ProvincesLayer
                   provinces={provinces}
                   ownership={displayOwnership}
+                  paintedOwners={painted.shown?.owners}
                   isAdjustmentPhase={isAdjustmentPhase}
                   directEditActive={directEditActive}
                   relocatingUnit={relocatingUnit}
@@ -279,6 +283,10 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
                 />
 
                 {/* 3. AUTHENTIC FOREGROUND BORDERS, COASTLINES, ISLANDS, SWITZERLAND & COMPASS ROSE */}
+                <LandBordersLayer
+                  provinces={provinces}
+                  ownership={displayOwnership}
+                />
                 <StaticForegroundLayer />
                 <NativeImpassableLayer />
 

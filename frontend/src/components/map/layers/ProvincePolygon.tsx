@@ -2,16 +2,19 @@ import { memo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power } from '../../../types/diplomacy';
 import type { ProvinceGeometry } from '../../../types/mapPack';
+import { highlightInks, litFill } from './highlightInks';
 import { powerHatchId } from './PowerHatchPatternDefs';
 import styles from './ProvincePolygon.module.css';
 
-/** Thicker than the 3.5 of other reachable provinces, so an outline-only convoy still reads. */
-const OUTLINE_STROKE_WIDTH = 5.5;
+/** How strongly painted land under the pointer takes its owner's stronger colour. */
+const PAINTED_HOVER_OPACITY = 0.34;
 
 export interface ProvincePolygonProps {
   geom: ProvinceGeometry;
   isSea: boolean;
   owner: Power | null;
+  /** The board's picture already shows this province in its owner's colour. */
+  isPainted?: boolean;
   isReachable: boolean;
   reachableColor?: 'green' | 'blue' | 'outline';
   allowedCoastsStr: string;
@@ -33,6 +36,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     geom,
     isSea,
     owner,
+    isPainted = false,
     isReachable,
     reachableColor = 'green',
     allowedCoastsStr,
@@ -52,6 +56,7 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
     const hasBgArt = Boolean(art.background);
     let fill = 'transparent';
     let fillOpacity = 0;
+    const inks = highlightInks(theme.highlights);
 
     const isBlueReachable = isReachable && reachableColor === 'blue';
     // A convoy that needs another power's fleet: dashed outline only, the fill stays as is
@@ -62,21 +67,23 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
       if (isHighlighted) {
         fill = '#fde047';
         fillOpacity = 0.45;
-      } else if (isFilledReachable && isHovered) {
-        fill = '#22c55e';
-        fillOpacity = 0.42;
       } else if (isFilledReachable) {
-        fill = '#4ade80';
-        fillOpacity = 0.25;
+        ({ fill, fillOpacity } = litFill(inks.moveSea, isHovered));
       } else if (isHovered) {
-        fill = '#ffffff';
-        fillOpacity = 0.22;
+        fill = inks.seaHover;
+        fillOpacity = inks.seaHoverOpacity;
       } else {
         fill = theme.seaFill;
-        fillOpacity = hasBgArt ? 0.28 : 1;
+        fillOpacity = isPainted ? 0 : hasBgArt ? 0.28 : 1;
       }
     } else {
-      if (owner && powerMeta[owner]) {
+      if (isPainted) {
+        fill =
+          (owner &&
+            (powerStyles[owner]?.washColor ?? powerMeta[owner]?.color)) ||
+          theme.neutralHoverFill;
+        fillOpacity = isHovered ? PAINTED_HOVER_OPACITY : 0;
+      } else if (owner && powerMeta[owner]) {
         fill = powerMeta[owner].fillColor;
         const pStyle = powerStyles[owner];
         const baseOpacity = pStyle?.fillOpacity ?? theme.defaultFillOpacity;
@@ -93,18 +100,11 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
       } else if (changePatternId) {
         fill = `url(#${changePatternId})`;
         fillOpacity = isHovered ? 1 : 0.92;
-      } else if (isBlueReachable && isHovered) {
-        fill = '#0ea5e9';
-        fillOpacity = 0.54;
-      } else if (isBlueReachable) {
-        fill = '#38bdf8';
-        fillOpacity = 0.34;
-      } else if (isFilledReachable && isHovered) {
-        fill = '#22c55e';
-        fillOpacity = 0.55;
       } else if (isFilledReachable) {
-        fill = '#4ade80';
-        fillOpacity = 0.32;
+        ({ fill, fillOpacity } = litFill(
+          isBlueReachable ? inks.convoy : inks.move,
+          isHovered,
+        ));
       }
     }
     // Hatching sits over the owner's plain tint only, never over a highlight or a past-turn stripe.
@@ -118,12 +118,17 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
 
     const allowedCoasts = allowedCoastsStr ? allowedCoastsStr.split(',') : [];
     const hasInteractiveStroke = isHighlighted || isReachable || hasWarning;
+    const litInk = isBlueReachable
+      ? inks.convoy
+      : isSea
+        ? inks.moveSea
+        : inks.move;
     const strokeColor = isHighlighted
       ? '#eab308'
-      : isBlueReachable || isOutlineReachable
-        ? '#0284c7'
+      : isOutlineReachable
+        ? inks.farConvoy.color
         : isReachable
-          ? '#15803d'
+          ? litInk.line
           : hasWarning
             ? '#d97706'
             : useNativeBorders
@@ -133,9 +138,9 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
               : 'none';
     const strokeWidth =
       isOutlineReachable && !isHighlighted
-        ? OUTLINE_STROKE_WIDTH
+        ? inks.farConvoy.width
         : hasInteractiveStroke
-          ? 3.5
+          ? (isReachable && !isHighlighted && litInk.lineWidth) || 3.5
           : useNativeBorders
             ? isSea
               ? (theme.seaBorderWidth ?? 1.0)
@@ -247,9 +252,9 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
               <path
                 key={`${geom.id}/${coastKey}`}
                 d={cPath}
-                fill="#22c55e"
+                fill={inks.move.hoverColor ?? inks.move.color}
                 fillOpacity={0.42}
-                stroke="#15803d"
+                stroke={inks.move.line}
                 strokeWidth="3"
                 className="coast-interactive-path"
                 data-testid="province-coast-selector"

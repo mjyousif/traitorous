@@ -279,6 +279,9 @@ class LandPaintDef(_CamelModel):
     # Each country's name, laid across its land under the light. None leaves the names out.
     name_ink: str | None = None
     name_opacity: float = Field(default=0.16, gt=0, le=1)
+    # The shadow of the groove two powers' border is laid in. None leaves it out.
+    groove_ink: str | None = None
+    groove_opacity: float = Field(default=0.3, gt=0, le=1)
 
 
 class BorderInkDef(_CamelModel):
@@ -297,17 +300,45 @@ class LandBordersDef(_CamelModel):
     front: list[BorderInkDef] = Field(min_length=1, max_length=3)
 
 
-class HighlightsDef(_CamelModel):
-    """Where the selected unit can go, and the sea under the pointer."""
+class HighlightInkDef(_CamelModel):
+    """A province lit as somewhere the selected unit can go: its tint and its outline."""
 
-    move_color: str = "#4ade80"
-    move_opacity: float = Field(default=0.32, gt=0, le=1)
-    move_line: str = "#15803d"
-    convoy_color: str = "#38bdf8"
-    convoy_opacity: float = Field(default=0.34, gt=0, le=1)
-    convoy_line: str = "#0284c7"
-    sea_hover_color: str = "#ffffff"
+    color: str
+    opacity: float = Field(gt=0, le=1)
+    # Under the pointer. None keeps the same colour.
+    hover_color: str | None = None
+    hover_opacity: float = Field(gt=0, le=1)
+    line: str
+    line_width: float = Field(default=3.5, gt=0, le=12)
+
+
+class HighlightsDef(_CamelModel):
+    """Where the selected unit can go, and a sea under the pointer. None keeps the standard ink.
+
+    The app reads every entry as a whole, so a look that changes one colour names the rest too.
+    """
+
+    # Land, then sea, the unit can move to by itself.
+    move: HighlightInkDef | None = None
+    move_sea: HighlightInkDef | None = None
+    # Land it can reach by convoy, then land that needs another power's fleet (outline only).
+    convoy: HighlightInkDef | None = None
+    far_convoy: BorderInkDef | None = None
+    # A sea under the pointer with no unit selected.
+    sea_hover: str | None = None
     sea_hover_opacity: float = Field(default=0.22, gt=0, le=1)
+
+
+class SupplyPinDef(_CamelModel):
+    """Supply centres as enamelled pins, in the owner's piece colour."""
+
+    rim: str
+    # The rim's shaded edge.
+    rim_shade: str
+    # The face and star of a centre nobody holds, and the star of one somebody does.
+    empty_face: str
+    empty_star: str
+    star: str
 
 
 class HatchPatternDef(_CamelModel):
@@ -356,6 +387,20 @@ class MapThemeDef(_CamelModel):
     land_borders: LandBordersDef | None = None
     # None keeps the standard green and blue.
     highlights: HighlightsDef | None = None
+    # None keeps the standard stars.
+    supply_pin: SupplyPinDef | None = None
+    # A dark line around the themes' own pieces, for a look whose sea or land is as light as they
+    # are. None leaves them their ivory edge alone.
+    piece_edge: str | None = None
+
+
+class SupplyNameDef(_CamelModel):
+    """How the names of supply centres differ from the other names of their type."""
+
+    font_weight: int | None = None
+    uppercase: bool | None = None
+    size_scale: float | None = Field(default=None, ge=0.5, le=2)
+    letter_spacing: float | None = Field(default=None, ge=0, le=10)
 
 
 class NameTypographyDef(_CamelModel):
@@ -373,6 +418,14 @@ class NameTypographyDef(_CamelModel):
     # A dark look sets light ink, or the names would vanish into its land.
     color: str | None = None
     halo_color: str | None = None
+    # Multiplies each name's own size, for a font that runs larger or smaller than the app's.
+    size_scale: float | None = Field(default=None, ge=0.5, le=2)
+    # Letter spacing for names whose placement sets none.
+    letter_spacing: float | None = Field(default=None, ge=0, le=10)
+    # Supply centres, set apart from their neighbours. None draws them like the rest.
+    supply_center: SupplyNameDef | None = None
+    # Sets each name along its placement's `bend`, spread by its `bendSpacing`.
+    curved: bool = False
 
 
 _HEX_COLOR = r"^#[0-9a-fA-F]{6}$"
@@ -438,6 +491,10 @@ class MapNamePlacementDef(_CamelModel):
     abbreviation_offset: tuple[float, float] | None = None
     # Angle used in place of `angle` only for the abbreviation.
     abbreviation_angle: float | None = None
+    # For a look that sets its names on curves (`typography.curved`): how far the middle of the
+    # name falls below its ends (negative rises above them), and its letter spacing there.
+    bend: float | None = None
+    bend_spacing: float | None = None
 
 
 class ProvinceStyleDef(_CamelModel):

@@ -12,7 +12,11 @@ from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore, _default_maps_d
 REPO_ROOT = _default_maps_dir().parent
 # Looks whose background is painted in Python rather than baked from an SVG: the script is
 # the source the art is rebuilt from.
-PAINTED_LOOKS = {"pearl": "scripts/map_look_pearl.py"}
+PAINTED_LOOKS = {
+    "pearl": "scripts/map_look_pearl.py",
+    "table": "scripts/map_table/build.py",
+    "table-light": "scripts/map_table/build.py",
+}
 
 
 @pytest.fixture(scope="module")
@@ -35,11 +39,14 @@ def _manifest(**extra) -> MapManifest:
     )
 
 
-def test_europe_draws_lamplit_for_1901_pearl_for_aero_and_classic_otherwise(europe):
+def test_europe_draws_the_map_table_for_1901_pearl_for_aero_and_classic_otherwise(europe):
     manifest, style = europe
-    assert [skin.id for skin in manifest.skins] == ["classic", "lamplit", "pearl"]
+    ids = [skin.id for skin in manifest.skins]
+    assert ids == ["classic", "table", "table-light", "lamplit", "pearl"]
     assert manifest.default_skin == "classic"
-    assert find_skin(manifest, "1901").id == "lamplit"
+    assert find_skin(manifest, "1901").id == "table"
+    assert find_skin(manifest, "1901", "table-light").id == "table-light"
+    assert find_skin(manifest, "1901", "lamplit").id == "lamplit"
     assert find_skin(manifest, "aero").id == "pearl"
     assert find_skin(manifest, "default").id == "classic"
     check_skins(manifest, style)

@@ -1,3 +1,4 @@
+import { useOptionalMapPack } from '../../../map/mapPackStore';
 import type { BoardUnitMark } from '../../../utils/themePieces';
 import { DEFAULT_RIM, UnitMarkGlyph } from '../marks';
 import type { PieceUnitType, PieceVariant } from '../pieceFrame';
@@ -44,6 +45,8 @@ export function BlockPiece({
   // An ivory edge, or the rim's colour, thicker, when the block is yours or picked.
   const plain = rim === DEFAULT_RIM;
   const wood = `${usePieceGradientId()}-wood`;
+  const edge = useOptionalMapPack()?.style.theme.pieceEdge;
+  const rimWidth = plain ? 1.3 : 2.4;
   return (
     <g
       transform={scale === 1 ? undefined : `scale(${scale})`}
@@ -58,12 +61,21 @@ export function BlockPiece({
           fill="rgba(10, 6, 2, 0.55)"
         />
       )}
+      {edge && (
+        <path
+          d={body}
+          fill="none"
+          stroke={edge}
+          strokeWidth={rimWidth + 2.2}
+          strokeLinejoin="round"
+        />
+      )}
       <path
         d={body}
         fill={color}
         stroke={plain ? BLOCK_INK : rim}
         strokeOpacity={plain ? 0.85 : 1}
-        strokeWidth={plain ? 1.3 : 2.4}
+        strokeWidth={rimWidth}
         strokeLinejoin="round"
       />
       <path d={body} fill={`url(#${wood})`} />

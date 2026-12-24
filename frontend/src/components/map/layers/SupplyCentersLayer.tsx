@@ -5,13 +5,15 @@ import type { Power, ProvinceInfo } from '../../../types/diplomacy';
 import { displayedOwner } from '../../../utils/displayedOwner';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { getPieceStyleSpec, SupplyStar, usePieceScale } from '../../MapPiece';
+import { SupplyPin } from '../../pieces/SupplyPin';
 
 export const SupplyCentersLayer = memo<{
   provinces: Record<string, ProvinceInfo>;
   ownership: Record<string, Power>;
   pieceStyle: BoardPieceStyle;
 }>(({ provinces, ownership, pieceStyle }) => {
-  const { allProvinceGeometries, layout, powerMeta } = useMapPack();
+  const { allProvinceGeometries, layout, powerMeta, style } = useMapPack();
+  const pin = style.theme.supplyPin;
   const spec = getPieceStyleSpec(pieceStyle);
   const pieceScale = usePieceScale();
   const hasOwnershipData = Object.keys(ownership).length > 0;
@@ -35,10 +37,19 @@ export const SupplyCentersLayer = memo<{
             key={`sc_${geom.id}`}
             transform={`translate(${point.x}, ${point.y})`}
           >
-            <SupplyStar
-              ownerColor={owner ? powerMeta[owner]?.color : undefined}
-              scale={spec.baseSize * pieceScale}
-            />
+            {pin ? (
+              <SupplyPin
+                pin={pin}
+                isHome={Boolean(pInfo.home_power)}
+                ownerColor={owner ? powerMeta[owner]?.color : undefined}
+                scale={spec.baseSize * pieceScale}
+              />
+            ) : (
+              <SupplyStar
+                ownerColor={owner ? powerMeta[owner]?.color : undefined}
+                scale={spec.baseSize * pieceScale}
+              />
+            )}
           </g>
         );
       })}

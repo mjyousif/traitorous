@@ -189,6 +189,11 @@ export interface MapTheme {
   landBorders?: LandBordersDef | null;
   /** Where the selected unit can go; absent keeps the standard green and blue. */
   highlights?: HighlightsDef | null;
+  /** Supply centres as pins; absent keeps the standard stars. */
+  supplyPin?: SupplyPinDef | null;
+  /** A dark line around the 1901 theme's blocks, for a look whose sea or land is as light as
+   * they are; absent leaves them their ivory edge alone. */
+  pieceEdge?: string | null;
 }
 
 /**
@@ -202,6 +207,9 @@ export interface LandPaintDef {
   /** Ink of each country's name, laid across its land; absent leaves the names out. */
   nameInk?: string | null;
   nameOpacity?: number;
+  /** The shadow of the groove two powers' border is laid in; absent leaves it out. */
+  grooveInk?: string | null;
+  grooveOpacity?: number;
 }
 
 export interface BorderInk {
@@ -218,16 +226,42 @@ export interface LandBordersDef {
   front: BorderInk[];
 }
 
-/** Where the selected unit can go, and the sea under the pointer. */
+/** A province lit as somewhere the selected unit can go: its tint and its outline. */
+export interface HighlightInk {
+  color: string;
+  opacity: number;
+  /** Under the pointer; absent keeps the same colour. */
+  hoverColor?: string | null;
+  hoverOpacity: number;
+  line: string;
+  lineWidth?: number;
+}
+
+/** Where the selected unit can go, and a sea under the pointer. Absent keeps the standard ink. */
 export interface HighlightsDef {
-  moveColor?: string;
-  moveOpacity?: number;
-  moveLine?: string;
-  convoyColor?: string;
-  convoyOpacity?: number;
-  convoyLine?: string;
-  seaHoverColor?: string;
+  /** Land the unit can move to by itself. */
+  move?: HighlightInk | null;
+  /** Sea the unit can move to by itself. */
+  moveSea?: HighlightInk | null;
+  /** Land it can reach by convoy. */
+  convoy?: HighlightInk | null;
+  /** Land that needs another power's fleet: a dashed outline only. */
+  farConvoy?: BorderInk | null;
+  /** A sea under the pointer with no unit selected. */
+  seaHover?: string | null;
   seaHoverOpacity?: number;
+}
+
+/** Supply centres as enamelled pins, in the owner's piece colour. */
+export interface SupplyPinDef {
+  rim: string;
+  /** The rim's shaded edge. */
+  rimShade: string;
+  /** The face and star of a centre nobody holds. */
+  emptyFace: string;
+  emptyStar: string;
+  /** The star of a centre somebody holds. */
+  star: string;
 }
 
 /** An old atlas's hand-tinted borders: a power's colour, strongest along its frontier. */
@@ -258,6 +292,14 @@ export interface HatchPatternDef {
   opacity?: number;
 }
 
+/** How the names of supply centres differ from the other names of their type. */
+export interface SupplyNameStyle {
+  fontWeight?: number | null;
+  uppercase?: boolean | null;
+  sizeScale?: number | null;
+  letterSpacing?: number | null;
+}
+
 export interface NameTypography {
   fontStyle: 'normal' | 'italic';
   fontWeight: number;
@@ -273,6 +315,14 @@ export interface NameTypography {
   color?: string | null;
   /** The halo behind names that have one; absent keeps the paper-coloured halo. */
   haloColor?: string | null;
+  /** Multiplies each name's own size, for a font that runs larger or smaller than the app's. */
+  sizeScale?: number | null;
+  /** Letter spacing for names whose placement sets none. */
+  letterSpacing?: number | null;
+  /** Supply centres, set apart from their neighbours; absent draws them like the rest. */
+  supplyCenter?: SupplyNameStyle | null;
+  /** Sets each name along its placement's `bend`, spread by its `bendSpacing`. */
+  curved?: boolean;
 }
 
 export type FlagPattern =
@@ -333,6 +383,11 @@ export interface MapNamePlacement {
   abbreviationOffset?: [number, number];
   /** Angle used in place of `angle` only when the abbreviation is shown. */
   abbreviationAngle?: number;
+  /** For names set on curves (`typography.curved`): how far the middle of the name falls below
+   * its ends, in map units (negative rises above them). */
+  bend?: number;
+  /** The letter spacing that goes with `bend`. */
+  bendSpacing?: number;
 }
 
 export interface ProvinceStyle {

@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 import { render } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getLoadedMapPack, setLoadedMapPack } from '../../../map/mapPackStore';
 import { FRANCE_PROVINCES, orderFor, unitAt } from '../../../test/mapFixtures';
 import type { Order, Unit } from '../../../types/diplomacy';
 import type { LoadedMapPack, Point } from '../../../types/mapPack';
-import { getPieceFrame } from '../../MapPiece';
+import { getPieceFrame, MapPiece } from '../../MapPiece';
 import { MapNamesLayer } from './MapNamesLayer';
 import { OrderArrowsLayer } from './OrderArrowsLayer';
 import type { OrderLayerContext } from './orders/orderLayerContext';
 import { ProvincesLayer } from './ProvincesLayer';
 import { StaticForegroundLayer } from './StaticLayers';
+import { SupplyCentersLayer } from './SupplyCentersLayer';
 
 /** The renderer options a map look can set (overlay, hatching, fonts, arrows), on Europe's pack. */
 const BASE = getLoadedMapPack();
@@ -119,6 +121,7 @@ describe('map look renderer options', () => {
   function drawProvinces(
     ownership: Record<string, 'FRANCE'>,
     hovered: string | null = null,
+    more: Partial<ComponentProps<typeof ProvincesLayer>> = {},
   ) {
     const { container } = render(
       <svg>
@@ -136,11 +139,79 @@ describe('map look renderer options', () => {
           issuesByProvince={{}}
           onClickProvince={() => {}}
           onHoverProvince={() => {}}
+          {...more}
         />
       </svg>,
     );
     return container;
   }
+
+  const province = (root: Element, id: string) =>
+    root.querySelector(
+      `[data-testid="province-path"][data-province-id="${id}"]`,
+    )!;
+
+  describe('painted land (`theme.landPaint`)', () => {
+    const paintedLook = () =>
+      useLook((pack) => {
+        pack.style.theme.landPaint = {};
+        pack.style.theme.highlights = {
+          move: {
+            color: '#010101',
+            opacity: 0.46,
+            hoverColor: '#020202',
+            hoverOpacity: 0.6,
+            line: '#030303',
+            lineWidth: 3,
+          },
+          seaHover: '#7fa9b4',
+        };
+        pack.powerStyles.FRANCE = {
+          ...pack.powerStyles.FRANCE,
+          washColor: '#2a6384',
+        };
+        return pack;
+      });
+
+    it("leaves a province clear while the picture shows its owner, and tints it when it doesn't", () => {
+      paintedLook();
+      const owners = { PAR: 'FRANCE', PIC: 'FRANCE' } as const;
+      const fresh = drawProvinces(owners, null, { paintedOwners: owners });
+      expect(province(fresh, 'PAR')).toHaveAttribute('fill-opacity', '0');
+      const stale = drawProvinces(owners, null, {
+        paintedOwners: { PAR: 'FRANCE' },
+      });
+      expect(province(stale, 'PIC')).toHaveAttribute(
+        'fill',
+        BASE.powerMeta.FRANCE.fillColor,
+      );
+      expect(province(stale, 'PIC').getAttribute('fill-opacity')).not.toBe('0');
+    });
+
+    it("lights land under the pointer in its owner's stronger colour", () => {
+      paintedLook();
+      const owners = { PAR: 'FRANCE' } as const;
+      const root = drawProvinces(owners, 'PAR', { paintedOwners: owners });
+      expect(province(root, 'PAR')).toHaveAttribute('fill', '#2a6384');
+    });
+
+    it("lights where a unit can go in the look's inks", () => {
+      paintedLook();
+      const lit = (hovered: string | null) =>
+        province(
+          drawProvinces({}, hovered, {
+            selectedUnit: A_PAR,
+            reachableMap: { PIC: [] },
+          }),
+          'PIC',
+        );
+      expect(lit(null)).toHaveAttribute('fill', '#010101');
+      expect(lit(null)).toHaveAttribute('fill-opacity', '0.46');
+      expect(lit(null)).toHaveAttribute('stroke', '#030303');
+      expect(lit(null)).toHaveAttribute('stroke-width', '3');
+      expect(lit('PIC')).toHaveAttribute('fill', '#020202');
+    });
+  });
 
   it('lays a hatched power pattern over its plain tint, never over a highlight', () => {
     useLook((pack) => {
@@ -211,6 +282,106 @@ describe('map look renderer options', () => {
       </svg>,
     ).container;
   }
+
+  it("sets supply centres apart from their neighbours, at the look's size", () => {
+    useLook((pack) => {
+      pack.style.typography.LAND = {
+        ...pack.style.typography.LAND,
+        fontWeight: 500,
+        sizeScale: 0.5,
+        supplyCenter: { fontWeight: 700, uppercase: true, sizeScale: 2 },
+      };
+      return pack;
+    });
+    const texts = [...drawNames().querySelectorAll('text')];
+    const paris = texts.find((t) => t.textContent === 'PARIS');
+    const burgundy = texts.find((t) => t.textContent === 'Burgundy');
+    expect(paris).toHaveAttribute('font-weight', '700');
+    expect(burgundy).toHaveAttribute('font-weight', '500');
+    const size = (id: string) => BASE.style.provinces[id].name!.size;
+    expect(Number(paris?.getAttribute('font-size'))).toBe(size('PAR') * 2);
+    expect(Number(burgundy?.getAttribute('font-size'))).toBe(size('BUR') / 2);
+  });
+
+  it('bends sea names along the curve their placement gives, but never a code', () => {
+    useLook((pack) => {
+      pack.style.typography.SEA = {
+        ...pack.style.typography.SEA,
+        curved: true,
+      };
+      return pack;
+    });
+    const drawSea = (name: string) =>
+      render(
+        <svg>
+          <title>map</title>
+          <MapNamesLayer
+            provinces={{
+              ...FRANCE_PROVINCES,
+              NWG: { ...FRANCE_PROVINCES.PAR, id: 'NWG', name, type: 'SEA' },
+            }}
+          />
+        </svg>,
+      ).container;
+    const curve = drawSea('Norwegian Sea').querySelector('textPath');
+    expect(curve?.textContent).toBe('NORWEGIAN SEA');
+    const id = curve!.getAttribute('href')!.slice(1);
+    expect(document.getElementById(id)?.getAttribute('d')).toMatch(/^M.*Q0 /);
+  });
+
+  it("draws supply centres as the look's pins, larger at home", () => {
+    const draw = () =>
+      render(
+        <svg>
+          <title>map</title>
+          <SupplyCentersLayer
+            provinces={FRANCE_PROVINCES}
+            ownership={{ PAR: 'FRANCE' }}
+            pieceStyle="kriegsspiel"
+          />
+        </svg>,
+      ).container.querySelectorAll('[data-testid="supply-pin"]');
+    expect(draw()).toHaveLength(0);
+    useLook((pack) => {
+      pack.style.theme.supplyPin = {
+        rim: '#e3bd6b',
+        rimShade: '#7a5520',
+        emptyFace: '#2a1f16',
+        emptyStar: '#e3bd6b',
+        star: '#fff6df',
+      };
+      return pack;
+    });
+    const pins = [...draw()];
+    expect(pins.length).toBeGreaterThan(0);
+    const faces = pins.map((pin) =>
+      pin.querySelectorAll('circle')[3].getAttribute('fill'),
+    );
+    expect(faces).toContain(BASE.powerMeta.FRANCE.color);
+  });
+
+  it("puts the look's dark line around the 1901 theme's blocks", () => {
+    const strokes = () =>
+      [
+        ...render(
+          <svg>
+            <title>piece</title>
+            <MapPiece
+              style="kriegsspiel"
+              mark="kriegsspiel"
+              unitType="F"
+              color="#34789e"
+            />
+          </svg>,
+        ).container.querySelectorAll('path[stroke]'),
+      ].map((path) => path.getAttribute('stroke'));
+    expect(strokes()).not.toContain('#2b1b10');
+    useLook((pack) => {
+      pack.style.theme.pieceEdge = '#2b1b10';
+      return pack;
+    });
+    expect(strokes()).toContain('#2b1b10');
+  });
 
   it("inks names and coast tags in a dark look's light colours", () => {
     useLook((pack) => {
