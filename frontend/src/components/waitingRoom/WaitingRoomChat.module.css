@@ -2,11 +2,10 @@
   .chat {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 16px;
-    border-radius: var(--radius-xl);
-    background: var(--surface-panel);
-    border: 1px solid var(--border-slate);
+    gap: 24px;
+    padding: 0;
+    background: transparent;
+    border: none;
   }
 
   .title {
@@ -15,14 +14,8 @@
     gap: 8px;
     margin: 0;
     font-family: var(--font-display);
-    font-size: 0.95rem;
-    color: var(--text-ivory);
-  }
-}
-
-@layer compact {
-  :global([data-layout="compact"]) .chat {
-    padding: 12px;
-    border-radius: var(--radius-lg);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-parchment);
   }
 }
