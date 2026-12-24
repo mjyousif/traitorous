@@ -34,6 +34,9 @@ export type {
   SuggestionMapMode,
 } from './map/gameMapTypes';
 
+/** How much bigger one press of a zoom button makes the map, on a desktop and a phone alike. */
+const ZOOM_BUTTON_FACTOR = 1.5;
+
 export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
   function GameMap(props, ref) {
     const { centerX, centerY, provinceGeometry, layout } = useMapPack();
@@ -75,7 +78,7 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
       describePiece,
       bakedCameraRef,
       scaleZoom,
-      stepZoom,
+      zoomLimit,
       resetCamera,
       gestures,
       dragMovedRef,
@@ -390,10 +393,9 @@ export const GameMap = forwardRef<GameMapHandle, GameMapProps>(
           rightSidebarCollapsed={props.rightSidebarCollapsed}
           onToggleLeftSidebar={props.onToggleLeftSidebar}
           onToggleRightSidebar={props.onToggleRightSidebar}
-          onCompactZoomIn={() => scaleZoom(1.5)}
-          onCompactZoomOut={() => scaleZoom(1 / 1.5)}
-          onDesktopZoomIn={() => stepZoom(0.4)}
-          onDesktopZoomOut={() => stepZoom(-0.4)}
+          zoomLimit={zoomLimit}
+          onZoomIn={() => scaleZoom(ZOOM_BUTTON_FACTOR)}
+          onZoomOut={() => scaleZoom(1 / ZOOM_BUTTON_FACTOR)}
           onResetCamera={resetCamera}
         />
         <MapFrame />

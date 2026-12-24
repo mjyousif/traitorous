@@ -92,6 +92,18 @@ export function clampCamera(
   };
 }
 
+/** The end of the zoom range a camera is at, or null between them. */
+export type ZoomLimit = 'min' | 'max' | null;
+
+export function getZoomLimit(
+  zoom: number,
+  options?: Pick<CameraBoundsOptions, 'minZoom' | 'maxZoom'>,
+): ZoomLimit {
+  if (zoom <= (options?.minZoom ?? MIN_ZOOM)) return 'min';
+  if (zoom >= (options?.maxZoom ?? MAX_ZOOM)) return 'max';
+  return null;
+}
+
 /** Phones get a higher zoom ceiling, because a piece at 3× is still only about 27px across. */
 export const COMPACT_MAX_ZOOM = 6.0;
 

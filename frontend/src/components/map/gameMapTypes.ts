@@ -15,7 +15,7 @@ import type { HistoryActionType } from '../../utils/historyHelpers';
 import type { BoardPieceStyle, BoardUnitMark } from '../../utils/themePieces';
 
 export interface GameMapHandle {
-  stepZoom: (delta: number) => void;
+  scaleZoom: (factor: number) => void;
   resetCamera: () => void;
   getZoom: () => number;
 }

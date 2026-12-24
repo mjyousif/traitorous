@@ -30,6 +30,7 @@ const radius = (opts: Partial<UseTouchHitRadiusOptions>) =>
       getUnitPoint: (u) => POINTS[u.province],
       getProvincePoint: (p) => POINTS[p],
       touchPxPerUnit: 0.5,
+      pickingTarget: false,
       ...opts,
     }),
   ).result.current;
@@ -44,6 +45,10 @@ describe('useTouchHitRadius', () => {
     expect(radius({})(A_PAR.id, FRAME)).toBe(
       Math.max(FRAME.hitRadius, Math.min(MIN_TOUCH_RADIUS_PX / 0.5, 20)),
     );
+  });
+
+  it('leaves the provinces around a piece to themselves while a target is picked (#973)', () => {
+    expect(radius({ pickingTarget: true })(A_PAR.id, FRAME)).toBe(0);
   });
 
   it('lets a lone piece grow to the full finger width', () => {

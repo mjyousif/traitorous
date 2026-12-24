@@ -8,8 +8,10 @@ import {
   ScenarioRecorder,
   sheetSnap,
   standingRowHeights,
+  waitForSettled,
 } from './helpers';
 import {
+  api,
   createMatch,
   openMatch,
   type Player,
@@ -360,5 +362,56 @@ test.describe('Scenario 06: Phone game screen', () => {
       recorder.finalize('FAILED');
       throw err;
     }
+  });
+
+  test('a tap in a small province orders a move there, not to its neighbour (#973)', async ({ page }) => {
+    const gameId = await createMatch(`Phone taps ${Date.now()}`, ENGLAND, [
+      FRANCE,
+    ]);
+    await openMatch(page, ENGLAND, gameId);
+    await page.getByRole('button', { name: 'Fit Map' }).tap();
+    await page.locator('[data-testid="unit-token"][data-province="LVP"]').tap();
+    await expect(page.getByTestId('unit-docked-bar')).toBeVisible();
+
+    // The widest part of Clyde, whatever covers it: `clickProvince` would look for a free spot.
+    const clyde = page.locator(
+      '[data-testid="province-path"][data-province-id="CLY"]',
+    );
+    await waitForSettled(clyde);
+    const middle = await clyde.evaluate((el) => {
+      const path = el as SVGPathElement;
+      const toScreen = path.getScreenCTM()!;
+      const toPath = toScreen.inverse();
+      const length = path.getTotalLength();
+      const border = Array.from({ length: 200 }, (_, i) =>
+        path.getPointAtLength((length * i) / 200).matrixTransform(toScreen),
+      );
+      const box = path.getBoundingClientRect();
+      let best = { x: 0, y: 0, room: -1 };
+      for (let i = 1; i < 30; i++) {
+        for (let j = 1; j < 30; j++) {
+          const x = box.x + (box.width * i) / 30;
+          const y = box.y + (box.height * j) / 30;
+          if (!path.isPointInFill(new DOMPoint(x, y).matrixTransform(toPath)))
+            continue;
+          const room = Math.min(
+            ...border.map((p) => Math.hypot(p.x - x, p.y - y)),
+          );
+          if (room > best.room) best = { x, y, room };
+        }
+      }
+      return best;
+    });
+    await page.touchscreen.tap(middle.x, middle.y);
+    await expect
+      .poll(async () => {
+        const { state } = await api(ENGLAND, `/api/game?game_id=${gameId}`);
+        const orders = Object.values(state.orders) as {
+          origin: string;
+          target: string | null;
+        }[];
+        return orders.find((o) => o.origin === 'LVP')?.target;
+      })
+      .toBe('CLY');
   });
 });

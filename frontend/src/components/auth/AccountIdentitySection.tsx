@@ -78,13 +78,25 @@ export const AccountIdentitySection: React.FC<AccountIdentitySectionProps> = ({
       email: user.email ?? '',
       needsSetup: Boolean(user.needsUsernameSetup),
     });
-    setFullName(nextFullName);
-    setSavedFullName(nextFullName);
-    setDisplayName(user.needsUsernameSetup ? '' : (user.displayName ?? ''));
-    setEmail(user.email ?? '');
-    setError(null);
+    // Saving one field changes the user too. Only the fields that changed follow it, so one that
+    // failed to save keeps what was typed, and its error stays up (#1098).
+    const switchedAccount = syncedUser.id !== user.id;
+    if (switchedAccount || syncedUser.fullName !== nextFullName) {
+      setFullName(nextFullName);
+      setSavedFullName(nextFullName);
+    }
+    if (
+      switchedAccount ||
+      syncedUser.displayName !== (user.displayName ?? '') ||
+      syncedUser.needsSetup !== Boolean(user.needsUsernameSetup)
+    ) {
+      setDisplayName(user.needsUsernameSetup ? '' : (user.displayName ?? ''));
+    }
+    if (switchedAccount || syncedUser.email !== (user.email ?? '')) {
+      setEmail(user.email ?? '');
+    }
+    if (switchedAccount) setError(null);
     setNotice(null);
-    onSubmittingChange(false);
   }
 
   useEffect(() => {
