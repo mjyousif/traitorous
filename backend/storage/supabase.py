@@ -104,6 +104,9 @@ from storage.supabase_profiles import (
     update_profile_avatar as update_profile_avatar,
 )
 from storage.supabase_profiles import (
+    update_profile_full_name as update_profile_full_name,
+)
+from storage.supabase_profiles import (
     upsert_profile_display_name as upsert_profile_display_name,
 )
 from telemetry import record_supabase_query
@@ -480,5 +483,6 @@ __all__ = [
     "to_app_status",
     "to_db_status",
     "update_profile_avatar",
+    "update_profile_full_name",
     "upsert_profile_display_name",
 ]

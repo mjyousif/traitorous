@@ -11,6 +11,8 @@ from domain.requests import (
     MagicLinkResponse,
     PasswordResetRequest,
     PasswordResetResponse,
+    UpdateFullNameRequest,
+    UpdateFullNameResponse,
     UpdatePortraitRequest,
     UpdatePortraitResponse,
     UpdateProfileRequest,
@@ -51,6 +53,7 @@ USERNAME_TAKEN_DETAIL = "That username is already taken. Please choose another."
 
 MIN_USERNAME_LEN = 2
 MAX_USERNAME_LEN = 24
+MAX_FULL_NAME_LEN = 80
 
 # Leader portraits are bundled static files in frontend/public/portraits/<id>.jpg.
 PORTRAIT_ID_RE = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -69,6 +72,19 @@ def normalize_display_name(raw: str) -> str:
         raise HTTPException(
             status_code=422,
             detail=f"Username must be between {MIN_USERNAME_LEN} and {MAX_USERNAME_LEN} characters.",
+        )
+    return clean
+
+
+def normalize_full_name(raw: str | None) -> str | None:
+    """Trim and collapse whitespace; return None when empty and reject > 80 characters."""
+    clean = " ".join((raw or "").split())
+    if not clean:
+        return None
+    if len(clean) > MAX_FULL_NAME_LEN:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Name must be at most {MAX_FULL_NAME_LEN} characters.",
         )
     return clean
 
@@ -231,6 +247,55 @@ async def update_account_profile(
         display_name=clean_name,
         updated_games=updated_games,
     )
+
+
+@router.get(
+    "/api/account/name",
+    response_model=UpdateFullNameResponse,
+    summary="Get the caller's private full name",
+)
+async def get_account_full_name(current_user: AuthUser | None = Depends(get_current_user)):
+    if not current_user or not current_user.is_authenticated:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    full_name: str | None = PROFILE_META.get(current_user.user_id, {}).get("full_name")
+    if (
+        full_name is None
+        and supabase.is_persistence_enabled()
+        and is_valid_uuid(current_user.user_id)
+    ):
+        row = await supabase.load_profile_row_from_db(current_user.user_id)
+        if row:
+            full_name = row.get("full_name")
+            meta = PROFILE_META.setdefault(current_user.user_id, {})
+            meta["full_name"] = full_name
+            meta.setdefault("avatar_url", row.get("avatar_url"))
+            meta.setdefault("created_at", row.get("created_at"))
+    return UpdateFullNameResponse(status="ok", full_name=full_name)
+
+
+@router.put(
+    "/api/account/name",
+    response_model=UpdateFullNameResponse,
+    summary="Update (or clear) the caller's private full name",
+)
+async def update_account_full_name(
+    req: UpdateFullNameRequest,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    if not current_user or not current_user.is_authenticated:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    clean_name = normalize_full_name(req.full_name)
+    saved = await supabase.update_profile_full_name(current_user.user_id, clean_name)
+    if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save name changes. Please try again.",
+        )
+    meta = PROFILE_META.setdefault(current_user.user_id, {})
+    meta["full_name"] = clean_name
+    return UpdateFullNameResponse(status="ok", full_name=clean_name)
 
 
 @router.put(

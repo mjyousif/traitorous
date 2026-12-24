@@ -94,7 +94,7 @@ describe('sanitizeDisplayPrefs', () => {
             cameraPosition: 'top-left',
             smoothZoom: true,
             standingsSort: 'score',
-            scrollAction: 'auto',
+            scrollAction: 'zoom',
             soundNotifications: true,
             soundEvents: DEFAULT_DISPLAY_PREFS.soundEvents,
             soundWhen: 'always',
@@ -266,7 +266,7 @@ describe('sanitizeDisplayPrefs', () => {
       );
     }
     expect(sanitizeDisplayPrefs({ scrollAction: 'tilt' }).scrollAction).toBe(
-      'auto',
+      'zoom',
     );
   });
 

@@ -8,6 +8,10 @@ import {
 } from '../../lib/notificationSettings';
 import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
+import {
+  IconSelectDropdown,
+  type IconSelectOption,
+} from '../ui/IconSelectDropdown';
 import { Spinner } from '../ui/Spinner';
 import styles from './EmailNotificationsSection.module.css';
 
@@ -132,6 +136,14 @@ export const EmailNotificationsSection: React.FC<
 
   const timezoneDisabled = !settings?.email_on_adjudication || saving;
 
+  const timezoneDropdownOptions: IconSelectOption<string>[] = useMemo(
+    () => [
+      { value: 'UTC', label: 'UTC (default)' },
+      ...timezoneOptions.map((tz) => ({ value: tz, label: tz })),
+    ],
+    [timezoneOptions],
+  );
+
   return (
     <section
       className={styles.card}
@@ -155,8 +167,7 @@ export const EmailNotificationsSection: React.FC<
             <span className={styles.text}>
               <span className={styles.name}>Email me when a turn resolves</span>
               <span className={styles.description}>
-                In long matches only, and only when you have orders to give or
-                the game has ended. Every email has a link to stop them.
+                Sent for long matches when you have orders due or a game ends.
               </span>
               {!settings.delivery_enabled && (
                 <span
@@ -176,22 +187,22 @@ export const EmailNotificationsSection: React.FC<
             >
               Email timezone
             </label>
+            <span className={styles.description}>
+              Deadlines in turn emails are shown in this timezone (UTC if
+              unset).
+            </span>
             <div className={styles.timezoneControls}>
-              <select
-                id="email-timezone-select"
-                className={styles.timezoneSelect}
-                value={settings.timezone ?? 'UTC'}
-                disabled={timezoneDisabled}
-                onChange={(e) => handleTimezoneChange(e.target.value)}
-                data-testid="email-timezone-select"
-              >
-                <option value="UTC">UTC (default)</option>
-                {timezoneOptions.map((tz) => (
-                  <option key={tz} value={tz}>
-                    {tz}
-                  </option>
-                ))}
-              </select>
+              <div className={styles.timezoneSelectWrap}>
+                <IconSelectDropdown<string>
+                  id="email-timezone-select"
+                  value={settings.timezone ?? 'UTC'}
+                  options={timezoneDropdownOptions}
+                  disabled={timezoneDisabled}
+                  onChange={(next) => handleTimezoneChange(next ?? 'UTC')}
+                  ariaLabel="Email timezone"
+                  testId="email-timezone-select"
+                />
+              </div>
               <Button
                 variant="secondary"
                 size="sm"
@@ -202,10 +213,6 @@ export const EmailNotificationsSection: React.FC<
                 Use device timezone
               </Button>
             </div>
-            <span className={styles.description}>
-              Deadlines in turn emails are shown in this timezone (UTC if
-              unset).
-            </span>
           </div>
         </>
       ) : (

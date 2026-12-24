@@ -1,0 +1,160 @@
+@layer components {
+  .display-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 28px 36px;
+    background: radial-gradient(
+      circle at 50% 0%,
+      var(--surface-elevated) 0%,
+      var(--surface-page) 70%
+    );
+  }
+
+  .three-pane {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr) 440px;
+    gap: 56px;
+    align-items: start;
+    margin-top: 12px;
+  }
+
+  .options-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  .pane-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-parchment);
+  }
+
+  .preview-pane {
+    position: sticky;
+    top: 12px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-left: 36px;
+    border-left: 1px solid var(--border-slate);
+  }
+
+  .interface-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .interface-preview > * + * {
+    padding-top: 24px;
+    border-top: 1px solid var(--border-slate);
+  }
+
+  .preview-box,
+  .preview-standings-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    text-align: left;
+    pointer-events: none;
+  }
+
+  .preview-map-wrap {
+    position: relative;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .preview-board {
+    width: 100%;
+    max-width: none;
+    display: block;
+  }
+
+  .theme-preview-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .preview-camera-overlay {
+    position: absolute;
+  }
+
+  .preview-camera-overlay[data-corner="top-left"] {
+    top: 8px;
+    left: 8px;
+  }
+
+  .preview-camera-overlay[data-corner="top-right"] {
+    top: 8px;
+    right: 8px;
+  }
+
+  .preview-camera-overlay[data-corner="bottom-left"] {
+    bottom: 8px;
+    left: 8px;
+  }
+
+  .preview-camera-overlay[data-corner="bottom-right"] {
+    bottom: 8px;
+    right: 8px;
+  }
+
+  .preview-section-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--text-ivory);
+    text-align: left;
+  }
+
+  .preview-standings-box [data-testid="power-standing-card"] {
+    padding: 3px 8px;
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+
+  .preview-units {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .preview-units[data-compact="true"] {
+    gap: 4px;
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .display-page {
+    padding: 14px 12px 28px;
+  }
+
+  :global([data-layout="compact"]) .three-pane {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-top: 0;
+  }
+
+  :global([data-layout="compact"]) .preview-pane {
+    position: static;
+    padding-left: 0;
+    border-left: none;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-slate);
+  }
+}

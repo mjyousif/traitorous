@@ -41,8 +41,10 @@ describe('DisplaySettingsModal', () => {
     expect(boardTab).toHaveAttribute('aria-selected', 'false');
 
     expect(screen.getByText('Spacing')).toBeInTheDocument();
-    expect(screen.getByText('Zoom controls')).toBeInTheDocument();
-    expect(screen.getByText('Standings order')).toBeInTheDocument();
+    expect(screen.getByText('Map')).toBeInTheDocument();
+    expect(screen.getByText('Standings')).toBeInTheDocument();
+    expect(screen.getByTestId('map-option-smooth-zoom')).toBeInTheDocument();
+    expect(screen.queryByText('Scrolling on the map')).not.toBeInTheDocument();
     expect(screen.queryByText('Sound effects')).not.toBeInTheDocument();
     expect(screen.queryByText('Army and fleet marks')).not.toBeInTheDocument();
 
@@ -52,6 +54,7 @@ describe('DisplaySettingsModal', () => {
     expect(screen.queryByText('Piece style')).not.toBeInTheDocument();
     expect(screen.getByText('Army and fleet marks')).toBeInTheDocument();
     expect(screen.getByText('Territory names')).toBeInTheDocument();
+    expect(screen.queryByText('Map')).not.toBeInTheDocument();
     expect(screen.queryByText('Spacing')).not.toBeInTheDocument();
 
     // The default marks are the chosen tile after switching tabs.
@@ -86,7 +89,7 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ uiSpacing: 'compact' });
 
     const showZoomCheckbox = screen.getByRole('checkbox', {
-      name: 'Show zoom controls',
+      name: 'Show zoom controls on map',
     });
     expect(showZoomCheckbox).toBeChecked();
     await userEvent.click(screen.getByTestId('display-camera-position-select'));
@@ -110,50 +113,18 @@ describe('DisplaySettingsModal', () => {
       screen.queryByTestId('display-camera-position-select'),
     ).not.toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Show zoom controls' }),
+      screen.getByRole('checkbox', { name: 'Show zoom controls on map' }),
     );
     expect(props.onChange).toHaveBeenCalledWith({
       cameraPosition: 'top-left',
     });
 
-    await userEvent.click(screen.getByRole('radio', { name: /canonical/i }));
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Sort players by score' }),
+    );
     expect(props.onChange).toHaveBeenCalledWith({ standingsSort: 'default' });
     // The theme draws the map too, so it sits under Board Appearance
     expect(screen.queryByTestId('display-theme-1901')).not.toBeInTheDocument();
-
-    // Sounds live on their own Notifications tab
-    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
-    await userEvent.click(
-      screen.getByRole('checkbox', { name: /Sound effects/i }),
-    );
-    expect(props.onChange).toHaveBeenCalledWith({ soundNotifications: false });
-
-    await userEvent.click(
-      screen.getByRole('checkbox', { name: /Anonymous message/i }),
-    );
-    expect(props.onChange).toHaveBeenCalledWith({
-      soundEvents: { ...DEFAULT_DISPLAY_PREFS.soundEvents, anon: false },
-    });
-
-    expect(screen.getByRole('radio', { name: /^Always/ })).toBeChecked();
-    await userEvent.click(
-      screen.getByRole('radio', { name: /^Only in a background tab/ }),
-    );
-    expect(props.onChange).toHaveBeenCalledWith({ soundWhen: 'background' });
-  });
-
-  it('disables the per-event sound switches while sound is off (#552)', async () => {
-    renderModal({
-      prefs: { ...DEFAULT_DISPLAY_PREFS, soundNotifications: false },
-    });
-    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
-    expect(
-      screen.getByRole('checkbox', { name: /Private message/i }),
-    ).toBeDisabled();
-    expect(screen.getByRole('radio', { name: /^Always/ })).toBeDisabled();
-    expect(
-      screen.getByRole('checkbox', { name: /Sound effects/i }),
-    ).toBeEnabled();
   });
 
   it('hides the order buttons choice unless Compact spacing is selected (#530)', () => {
@@ -181,17 +152,18 @@ describe('DisplaySettingsModal', () => {
     expect(props.onChange).toHaveBeenCalledWith({ orderButtons: 'letters' });
   });
 
-  it('updates Board Appearance preferences (theme, unit marks, territory names)', async () => {
+  it('updates Board Appearance and Theme preferences (theme, unit marks, territory names)', async () => {
     const { props } = renderModal({
       prefs: { ...DEFAULT_DISPLAY_PREFS, theme: 'slate' },
     });
 
+    await userEvent.click(screen.getByRole('tab', { name: 'Theme' }));
+    await userEvent.click(screen.getByTestId('display-theme-1901'));
+    expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
+
     await userEvent.click(
       screen.getByRole('tab', { name: 'Board Appearance' }),
     );
-
-    await userEvent.click(screen.getByTestId('display-theme-1901'));
-    expect(props.onChange).toHaveBeenCalledWith({ theme: '1901' });
 
     await userEvent.click(
       screen.getByRole('radio', { name: 'A and F letters' }),
@@ -208,9 +180,7 @@ describe('DisplaySettingsModal', () => {
 
   it('offers Frutiger Aero only while its flag is on', async () => {
     const { props, rerender } = renderModal();
-    await userEvent.click(
-      screen.getByRole('tab', { name: 'Board Appearance' }),
-    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Theme' }));
     expect(screen.getByTestId('display-theme-1901')).toBeInTheDocument();
     expect(screen.getByTestId('display-theme-slate')).toBeInTheDocument();
     expect(screen.queryByTestId('display-theme-aero')).not.toBeInTheDocument();
@@ -267,9 +237,9 @@ describe('DisplaySettingsModal', () => {
       within(card).getByRole('img', { name: 'Kriegsspiel blocks preview' }),
     ).toBeInTheDocument();
     expect(card).not.toHaveTextContent('Kriegsspiel blocks');
-    expect(screen.getByTestId('display-theme-pieces')).toHaveTextContent(
-      'Kriegsspiel blocks',
-    );
+    expect(
+      screen.queryByTestId('display-theme-pieces'),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('display-piece-style-select'),
     ).not.toBeInTheDocument();

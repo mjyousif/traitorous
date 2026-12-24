@@ -146,6 +146,7 @@ async def ensure_profile_meta_loaded(user_id: str | None) -> None:
     if not row:
         return
     PROFILE_META[user_id] = {
+        "full_name": row.get("full_name"),
         "avatar_url": row.get("avatar_url"),
         "created_at": row.get("created_at"),
     }

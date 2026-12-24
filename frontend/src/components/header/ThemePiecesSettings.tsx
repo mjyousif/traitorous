@@ -1,6 +1,5 @@
 import {
   type DisplayPrefs,
-  THEME_LABELS,
   THEME_UNIT_MARKS,
   type ThemeUnitMark,
   UNIT_MARK_LABELS,
@@ -13,12 +12,6 @@ import { type UnitMarkTile, UnitMarkTiles } from './UnitMarkTiles';
 const THEME_PIECE_NAMES: Record<ThemePiece, string> = {
   kriegsspiel: 'Kriegsspiel blocks',
   bubble: 'Soap bubbles',
-};
-
-/** The same pieces mid-sentence, in the note above the marks. */
-const THEME_PIECE_PHRASES: Record<ThemePiece, string> = {
-  kriegsspiel: 'Kriegsspiel blocks',
-  bubble: 'soap bubbles',
 };
 
 /** The marks each theme's pieces come with, named on the first tile. */
@@ -36,10 +29,12 @@ export function ThemePiecesSettings({
   piece,
   prefs,
   onChange,
+  hidePreview = false,
 }: {
   piece: ThemePiece;
   prefs: DisplayPrefs;
   onChange: (change: Partial<DisplayPrefs>) => void;
+  hidePreview?: boolean;
 }) {
   const boardMark = (mark: ThemeUnitMark) => (mark === 'theme' ? piece : mark);
   const tiles: UnitMarkTile<ThemeUnitMark>[] = THEME_UNIT_MARKS.map((mark) => ({
@@ -49,15 +44,8 @@ export function ThemePiecesSettings({
   }));
 
   return (
-    <>
-      <span
-        className={styles.displayOptionDescription}
-        data-testid="display-theme-pieces"
-      >
-        The {THEME_LABELS[prefs.theme].name} theme draws{' '}
-        {THEME_PIECE_PHRASES[piece]}. Pick the marks they carry.
-      </span>
-      <div className={styles.piecesLayout}>
+    <div className={hidePreview ? undefined : styles.piecesLayout}>
+      {!hidePreview && (
         <PiecePreviewCard
           className={styles.piecesPreview}
           style={piece}
@@ -65,16 +53,17 @@ export function ThemePiecesSettings({
           names={prefs.territoryNames}
           scale={prefs.unitSize / 100}
           label={`${THEME_PIECE_NAMES[piece]} preview`}
+          theme={prefs.theme}
         />
-        <UnitMarkTiles
-          name="display-theme-unit-mark"
-          value={prefs.themeUnitMark}
-          tiles={tiles}
-          pieceStyle={piece}
-          testIdPrefix="display-theme-unit-mark"
-          onChange={(themeUnitMark) => onChange({ themeUnitMark })}
-        />
-      </div>
-    </>
+      )}
+      <UnitMarkTiles
+        name="display-theme-unit-mark"
+        value={prefs.themeUnitMark}
+        tiles={tiles}
+        pieceStyle={piece}
+        testIdPrefix="display-theme-unit-mark"
+        onChange={(themeUnitMark) => onChange({ themeUnitMark })}
+      />
+    </div>
   );
 }

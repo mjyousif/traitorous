@@ -38,6 +38,8 @@ export function routeTemplate(pathname?: string): string {
       return parsed.username ? '/users/:username' : '/profile';
     case 'settings':
       return '/settings';
+    case 'display':
+      return '/display';
     case 'notifications':
       return '/notifications';
     case 'stats':

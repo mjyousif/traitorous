@@ -111,7 +111,7 @@ export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   cameraPosition: 'top-left',
   smoothZoom: true,
   standingsSort: 'score',
-  scrollAction: 'auto',
+  scrollAction: 'zoom',
   soundNotifications: true,
   soundEvents: {
     dm: true,
@@ -148,15 +148,15 @@ export const SOUND_EVENT_LABELS: Record<
   { name: string; description: string }
 > = {
   dm: {
-    name: 'Private message',
+    name: 'New private message',
     description: 'A signed message in one of your private threads.',
   },
   public: {
-    name: 'Public message',
+    name: 'New public message',
     description: 'A signed message in the public box.',
   },
   anon: {
-    name: 'Anonymous message',
+    name: 'New anonymous message',
     description: 'An unsigned message, public or in a group thread.',
   },
   turn: {
@@ -241,15 +241,15 @@ export const SCROLL_ACTION_LABELS: Record<
 > = {
   auto: {
     name: 'Automatic',
-    description: 'A trackpad scroll moves the map; a mouse wheel zooms.',
+    description: 'Trackpad pans, mouse wheel zooms.',
   },
   zoom: {
-    name: 'Zoom',
-    description: 'Scrolling always zooms. Pinch zooms too.',
+    name: 'Mouse',
+    description: 'Scroll wheel and pinch zoom.',
   },
   pan: {
-    name: 'Move the map',
-    description: 'Scrolling always moves the map. Pinch to zoom.',
+    name: 'Trackpad',
+    description: 'Scroll to pan, pinch to zoom.',
   },
 };
 

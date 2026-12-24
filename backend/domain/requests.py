@@ -283,6 +283,15 @@ class UpdateProfileResponse(BaseModel):
     updated_games: int
 
 
+class UpdateFullNameRequest(BaseModel):
+    full_name: str | None = None
+
+
+class UpdateFullNameResponse(BaseModel):
+    status: str
+    full_name: str | None = None
+
+
 class UpdatePortraitRequest(BaseModel):
     portrait_id: str | None = None
 

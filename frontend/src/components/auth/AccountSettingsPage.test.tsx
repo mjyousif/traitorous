@@ -4,13 +4,20 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { passkeysSupported } from '../../lib/passkeys';
 import { loadOwnAvatarUrl } from '../../lib/portraits';
-import { updateAccountDisplayName } from '../../lib/supabase';
+import {
+  loadOwnFullName,
+  updateAccountDisplayName,
+  updateAccountFullName,
+} from '../../lib/supabase';
 import type { AuthUser } from '../../types/diplomacy';
+import { DEFAULT_DISPLAY_PREFS } from '../../utils/displayPrefs';
 import { AccountSettingsPage } from './AccountSettingsPage';
 
 vi.mock('../../lib/supabase', () => ({
   supabase: null,
+  loadOwnFullName: vi.fn(),
   updateAccountDisplayName: vi.fn(),
+  updateAccountFullName: vi.fn(),
 }));
 
 vi.mock('../../lib/passkeys', () => ({
@@ -69,6 +76,7 @@ describe('AccountSettingsPage', () => {
     vi.clearAllMocks();
     vi.mocked(passkeysSupported).mockReturnValue(false);
     vi.mocked(loadOwnAvatarUrl).mockResolvedValue(null);
+    vi.mocked(loadOwnFullName).mockResolvedValue(null);
   });
 
   it('prompts guest users to sign in', async () => {
@@ -92,13 +100,18 @@ describe('AccountSettingsPage', () => {
     expect(onOpenAuth).toHaveBeenCalledTimes(1);
   });
 
-  it('saves username changes, updates header avatar on portrait pick, and signs out', async () => {
+  it('saves name changes, username changes, updates header avatar on portrait pick, and signs out', async () => {
     const onUpdated = vi.fn();
     const onSignOut = vi.fn();
-    vi.mocked(updateAccountDisplayName).mockResolvedValue({
-      user: { ...baseUser, displayName: 'Talleyrand' },
+    vi.mocked(updateAccountFullName).mockResolvedValue({
+      user: { ...baseUser, fullName: 'Klemens von Metternich' },
+      fullName: 'Klemens von Metternich',
       error: null,
     });
+    vi.mocked(updateAccountDisplayName).mockImplementation(async (u) => ({
+      user: { ...u, displayName: 'Talleyrand' },
+      error: null,
+    }));
 
     render(
       <AccountSettingsPage
@@ -112,22 +125,28 @@ describe('AccountSettingsPage', () => {
       />,
     );
 
-    expect(screen.getByTestId('account-email')).toHaveTextContent(
+    expect(screen.getByTestId('account-email')).toHaveValue(
       'real.person@gmail.com',
     );
+
+    const nameInput = screen.getByLabelText('Name');
+    await userEvent.type(nameInput, 'Klemens von Metternich');
     const input = screen.getByLabelText('Public Username');
     expect(input).toHaveValue('Metternich');
 
     await userEvent.clear(input);
     await userEvent.type(input, 'Talleyrand');
-    await userEvent.click(
-      screen.getByRole('button', { name: /Save Username/i }),
-    );
+    await userEvent.click(screen.getByTestId('settings-update-profile-btn'));
     expect(onUpdated).toHaveBeenCalledWith(
-      expect.objectContaining({ displayName: 'Talleyrand' }),
-      'Username updated to Talleyrand.',
+      expect.objectContaining({
+        fullName: 'Klemens von Metternich',
+        displayName: 'Talleyrand',
+      }),
+      'Name updated to Klemens von Metternich. Username updated to Talleyrand.',
     );
 
+    await userEvent.click(screen.getByTestId('settings-avatar-btn'));
+    expect(screen.getByTestId('portrait-modal')).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole('button', { name: 'Pick Pershing' }),
     );
@@ -137,12 +156,14 @@ describe('AccountSettingsPage', () => {
         '/portraits/pershing.jpg',
       ),
     );
+    expect(screen.queryByTestId('portrait-modal')).not.toBeInTheDocument();
 
+    await userEvent.click(screen.getByTestId('account-category-account'));
     await userEvent.click(screen.getByRole('button', { name: 'Sign Out' }));
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it('shows passkey settings only when supported', () => {
+  it('shows passkey settings under Password when supported', async () => {
     vi.mocked(passkeysSupported).mockReturnValue(true);
     render(
       <AccountSettingsPage
@@ -155,16 +176,18 @@ describe('AccountSettingsPage', () => {
         onAccountDeleted={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('account-category-password'));
     expect(screen.getByTestId('account-signin-section')).toBeInTheDocument();
+    expect(screen.getByTestId('account-passkeys')).toBeInTheDocument();
   });
 
-  it('groups settings into Profile, Security, Notifications and Account with a jump nav', async () => {
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+  it('switches categories between Identity, Notifications, and Account', async () => {
+    const onChangeDisplayPrefs = vi.fn();
     render(
       <AccountSettingsPage
         user={baseUser}
+        displayPrefs={DEFAULT_DISPLAY_PREFS}
+        onChangeDisplayPrefs={onChangeDisplayPrefs}
         onBackToLobby={vi.fn()}
         onOpenProfile={vi.fn()}
         onOpenAuth={vi.fn()}
@@ -173,13 +196,26 @@ describe('AccountSettingsPage', () => {
         onAccountDeleted={vi.fn()}
       />,
     );
-    for (const id of ['profile', 'security', 'notifications', 'account']) {
-      expect(screen.getByTestId(`account-section-${id}`)).toBeInTheDocument();
-    }
+    expect(screen.getByTestId('account-section-profile')).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('account-category-notifications'));
     expect(
       screen.getByTestId('account-email-notifications'),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByTestId('account-nav-security'));
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByTestId('sound-effects-toggle'));
+    expect(onChangeDisplayPrefs).toHaveBeenCalledWith({
+      soundNotifications: false,
+    });
+    await userEvent.click(
+      screen.getByRole('radio', { name: 'Only in a background tab' }),
+    );
+    expect(onChangeDisplayPrefs).toHaveBeenCalledWith({
+      soundWhen: 'background',
+    });
+    await userEvent.click(screen.getByTestId('account-category-account'));
+    expect(screen.getByTestId('account-section-account')).toBeInTheDocument();
+    expect(screen.queryByTestId('account-section-nav')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('settings-view-profile-btn'),
+    ).not.toBeInTheDocument();
   });
 });

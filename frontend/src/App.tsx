@@ -61,7 +61,6 @@ export function App() {
   const [highlightedProvinces, setHighlightedProvinces] = useState<string[]>(
     [],
   );
-  const [displaySettingsOpen, setDisplaySettingsOpen] = useState(false);
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
   const { toastBanner, triggerToast, dismissToast } = useToast();
@@ -333,7 +332,7 @@ export function App() {
           playerPower={activePower}
           lockedPower={session.lockedPower}
           sandboxMode={sandbox.sandboxMode}
-          onOpenDisplaySettings={() => setDisplaySettingsOpen(true)}
+          onOpenDisplaySettings={() => void searchProfile.openDisplay()}
           authUser={authUser}
           openAuthPrompt={openAuthPrompt}
           onOpenAccount={() => void searchProfile.openSettings()}
@@ -405,6 +404,8 @@ export function App() {
           activePower={activePower}
           lockedPower={session.lockedPower}
           displayPrefs={displayPrefs}
+          aeroThemeEnabled={featureFlags.aeroTheme}
+          onChangeDisplayPrefs={updateDisplayPrefs}
           mapOptions={mapOptions}
           onToggleUiSpacing={() =>
             updateDisplayPrefs(toggledUiSpacing(displayPrefs))
@@ -486,8 +487,6 @@ export function App() {
             void searchProfile.handleSelectSearchGame(hit)
           }
           onSelectSearchUser={searchProfile.handleSelectSearchUser}
-          displaySettingsOpen={displaySettingsOpen}
-          onCloseDisplaySettings={() => setDisplaySettingsOpen(false)}
           displayPrefs={displayPrefs}
           onChangeDisplayPrefs={updateDisplayPrefs}
           aeroThemeEnabled={featureFlags.aeroTheme}
