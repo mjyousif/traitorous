@@ -124,6 +124,25 @@ describe('MapCameraBar', () => {
     expect(screen.queryByTestId('macro-sidebar-collapse-btn')).toBeNull();
   });
 
+  it('dims the zoom button that has nothing left to do', () => {
+    const bar = (zoomLimit: 'min' | 'max' | null) => (
+      <MapCameraBar
+        zoomLimit={zoomLimit}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onResetCamera={vi.fn()}
+      />
+    );
+    const { rerender } = render(bar('max'));
+    const zoomIn = screen.getByRole('button', { name: 'Zoom In' });
+    const zoomOut = screen.getByRole('button', { name: 'Zoom Out' });
+    expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
+    expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
+    rerender(bar('min'));
+    expect(zoomIn).toHaveAttribute('aria-disabled', 'false');
+    expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('renders nothing when position is hidden', () => {
     render(
       <MapCameraBar

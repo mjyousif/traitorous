@@ -135,7 +135,7 @@ test.describe('Display Settings', () => {
       await bar.getByRole('button', { name: 'Zoom In' }).click();
       const eased = await sampleZoom(page, 400);
       const target = eased[eased.length - 1];
-      expect(target).toBeCloseTo(before + 0.4, 2);
+      expect(target).toBeCloseTo(before * 1.5, 2);
       expect(
         eased.filter((z) => z > before + 0.01 && z < target - 0.01).length,
       ).toBeGreaterThan(0);
@@ -161,7 +161,7 @@ test.describe('Display Settings', () => {
       await expect(panel).toHaveCount(0);
       const fromZoom = await cameraZoom(page);
       await bar.getByRole('button', { name: 'Zoom Out' }).click();
-      expect(await cameraZoom(page)).toBeCloseTo(fromZoom - 0.4, 2);
+      expect(await cameraZoom(page)).toBeCloseTo(fromZoom / 1.5, 2);
 
       // Fit Map goes back to the desktop home it started at (the phone's Fit is in mobile, #731).
       await bar.getByRole('button', { name: 'Zoom In' }).click();

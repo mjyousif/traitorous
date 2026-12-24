@@ -1,4 +1,5 @@
 import type { CameraPosition } from '../../../utils/displayPrefs';
+import type { ZoomLimit } from '../../../utils/mapCameraHelpers';
 import { MapCameraBar } from './MapCameraBar';
 import { MapZoomControls } from './MapZoomControls';
 
@@ -9,10 +10,9 @@ export interface MapCameraControlsProps {
   rightSidebarCollapsed?: boolean;
   onToggleLeftSidebar?: () => void;
   onToggleRightSidebar?: () => void;
-  onCompactZoomIn: () => void;
-  onCompactZoomOut: () => void;
-  onDesktopZoomIn: () => void;
-  onDesktopZoomOut: () => void;
+  zoomLimit?: ZoomLimit;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
   onResetCamera: () => void;
 }
 
@@ -27,10 +27,9 @@ export function MapCameraControls({
   rightSidebarCollapsed,
   onToggleLeftSidebar,
   onToggleRightSidebar,
-  onCompactZoomIn,
-  onCompactZoomOut,
-  onDesktopZoomIn,
-  onDesktopZoomOut,
+  zoomLimit,
+  onZoomIn,
+  onZoomOut,
   onResetCamera,
 }: MapCameraControlsProps) {
   if (cameraPosition === 'hidden') {
@@ -40,8 +39,9 @@ export function MapCameraControls({
   if (compact) {
     return (
       <MapZoomControls
-        onZoomIn={onCompactZoomIn}
-        onZoomOut={onCompactZoomOut}
+        zoomLimit={zoomLimit}
+        onZoomIn={onZoomIn}
+        onZoomOut={onZoomOut}
         onReset={onResetCamera}
       />
     );
@@ -54,8 +54,9 @@ export function MapCameraControls({
       position={cameraPosition}
       collapsed={isLeft ? leftSidebarCollapsed : rightSidebarCollapsed}
       onToggleSidebar={isLeft ? onToggleLeftSidebar : onToggleRightSidebar}
-      onZoomIn={onDesktopZoomIn}
-      onZoomOut={onDesktopZoomOut}
+      zoomLimit={zoomLimit}
+      onZoomIn={onZoomIn}
+      onZoomOut={onZoomOut}
       onResetCamera={onResetCamera}
     />
   );
