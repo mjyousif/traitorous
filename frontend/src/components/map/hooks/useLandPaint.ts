@@ -28,6 +28,8 @@ export interface LandPaintState {
 const KEEP = 6;
 /** Land changes hands in quick steps when a player pages through past turns: paint the last. */
 const SETTLE_MS = 120;
+/** A picture that failed to load is tried again after these waits, then left at plain tints. */
+const RETRY_MS = [1000, 4000];
 const pictures = new Map<string, PaintedMap>();
 
 function keep(key: string, picture: PaintedMap) {
@@ -97,7 +99,8 @@ export function useLandPaint(
       return;
     }
     const stop = new AbortController();
-    const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const paint = (failed: number) =>
       openLandPainter(painting, stop.signal)
         .then((painter) => painter.paintBoard().finally(painter.close))
         .then((blob) => {
@@ -111,13 +114,17 @@ export function useLandPaint(
         })
         .catch((err: unknown) => {
           if (stop.signal.aborted) return;
+          if (failed < RETRY_MS.length) {
+            timer = setTimeout(paint, RETRY_MS[failed], failed + 1);
+            return;
+          }
           console.warn(
             'The map could not be painted; showing plain tints',
             err,
           );
           setState(NONE);
         });
-    }, SETTLE_MS);
+    timer = setTimeout(paint, SETTLE_MS, 0);
     return () => {
       clearTimeout(timer);
       stop.abort();

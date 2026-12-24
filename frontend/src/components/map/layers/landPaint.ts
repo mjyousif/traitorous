@@ -73,9 +73,18 @@ async function loadPicture(url: string, signal: AbortSignal) {
   return createImageBitmap(await response.blob());
 }
 
-/** Lets the browser draw a frame and take input between two steps of the painting. */
+/**
+ * Lets the browser draw a frame and take input between two steps of the painting. A message, not
+ * a timer: a tab in the background gets one timer a second, and the map would still be plain when
+ * the player comes to it.
+ */
 async function breathe(signal: AbortSignal) {
-  await new Promise((resolve) => setTimeout(resolve));
+  const { port1, port2 } = new MessageChannel();
+  await new Promise((resolve) => {
+    port1.onmessage = resolve;
+    port2.postMessage(null);
+  });
+  port1.close();
   signal.throwIfAborted();
 }
 

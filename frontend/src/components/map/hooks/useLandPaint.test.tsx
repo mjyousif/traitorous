@@ -67,7 +67,10 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => `blob:map-${looks}-${++n}`);
   URL.revokeObjectURL = vi.fn();
 });
-afterEach(() => setLoadedMapPack(BASE));
+afterEach(() => {
+  vi.useRealTimers();
+  setLoadedMapPack(BASE);
+});
 
 describe('useLandPaint', () => {
   it('paints nothing for a look without painted land', async () => {
@@ -155,12 +158,27 @@ describe('useLandPaint', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
+  it('tries again when a picture fails to load', async () => {
+    vi.useFakeTimers();
+    usePaintedLook();
+    open.mockRejectedValueOnce(new Error('light.webp: HTTP 502'));
+    const { result } = draw(HELD);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(result.current).toMatchObject({ shown: null, next: null });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(result.current.next).not.toBeNull();
+  });
+
   it('leaves the plain tints when the browser cannot paint', async () => {
+    vi.useFakeTimers();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     usePaintedLook();
     open.mockRejectedValue(new Error('No 2D canvas'));
     const { result } = draw(HELD);
-    await waitFor(() => expect(warn).toHaveBeenCalled());
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(open).toHaveBeenCalledTimes(3);
+    expect(warn).toHaveBeenCalledTimes(1);
     expect(result.current).toMatchObject({ shown: null, next: null });
     warn.mockRestore();
   });
