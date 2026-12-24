@@ -150,9 +150,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
       const subtitle = page.getByTestId('game-settings-subtitle');
       await expect(subtitle).toContainText(matchName);
       await expect(subtitle.getByTestId('power-flag-france')).toBeVisible();
-      await expect(page.getByTestId('game-settings-type')).toHaveText(
-        'Live game',
-      );
+      await expect(page.getByTestId('game-settings-type')).toHaveText('Live');
       await expect(page.getByTestId('game-settings-type-crown')).toBeVisible();
       await expect(page.getByTestId('game-settings-surrender')).toBeVisible();
       await gameTrigger.click();
@@ -193,14 +191,12 @@ test.describe('Unified Top Bar Dropdowns', () => {
           username: px('account-menu-username'),
           email: px('account-menu-email'),
           displayItem: px('account-menu-display-settings'),
-          changeGameItem: px('account-menu-change-game'),
           signOutItem: px('account-menu-signout'),
         };
       });
       expect(sizes.name).toBeGreaterThan(sizes.displayItem);
       expect(sizes.username).toBeGreaterThan(sizes.displayItem);
       expect(sizes.email).toBeGreaterThan(sizes.displayItem);
-      expect(sizes.email).toBeGreaterThan(sizes.changeGameItem);
       expect(sizes.email).toBeGreaterThan(sizes.signOutItem);
 
       await rec.recordStep(page, '01_dropdown_main_profile');
@@ -247,11 +243,10 @@ test.describe('Unified Top Bar Dropdowns', () => {
       await expect(page).toHaveURL(new RegExp(`/game/${created.game_id}$`));
       if (!(await panel.isVisible())) await trigger.click();
 
-      // Switch Game list (with inline current game subtext)
-      await expect(page.getByTestId('switch-game-current')).toHaveText(
-        matchName,
-      );
-      await page.getByTestId('account-menu-change-game').click();
+      // Switch Game lives inside Game Settings: clicking the game name/type header expands it.
+      if (await panel.isVisible()) await trigger.click();
+      await gameTrigger.click();
+      await page.getByTestId('game-settings-change-game').click();
       const gameList = page.getByTestId('change-game-list');
       await expect(gameList).toBeVisible();
       await expect(
@@ -275,7 +270,7 @@ test.describe('Unified Top Bar Dropdowns', () => {
         sandboxName,
       );
       await expect(page.getByTestId('game-settings-type')).toHaveText(
-        'Saved sandbox',
+        'Sandbox',
       );
       await expect(page.getByTestId('game-settings-type-flask')).toBeVisible();
       await expect(page.getByTestId('game-settings-surrender')).toHaveCount(0);
@@ -304,20 +299,17 @@ test.describe('Unified Top Bar Dropdowns', () => {
 
       await rec.recordStep(page, '05_switched_to_saved_sandbox');
 
-      // Confirm Switch Game inline subtext now names the sandbox, switch back to the match, then Sign Out
-      await trigger.click();
-      await expect(page.getByTestId('switch-game-current')).toHaveText(
+      // Switch back to the match from Game Settings, then Sign Out from Account menu
+      await gameTrigger.click();
+      await expect(page.getByTestId('game-settings-subtitle')).toHaveText(
         sandboxName,
       );
-      await page.getByTestId('account-menu-change-game').click();
+      await page.getByTestId('game-settings-change-game').click();
       await gameList.getByTestId(`change-game-item-${created.game_id}`).click();
       await expect(gameTrigger).toHaveAttribute('data-icon', 'crown');
       await expect(page.getByTestId('nav-match-pill')).toHaveCount(0);
 
       await trigger.click();
-      await expect(page.getByTestId('switch-game-current')).toHaveText(
-        matchName,
-      );
       await page.getByTestId('account-menu-signout').click();
       // Signed out, the lobby is the guest landing page, which has no account menu (#641).
       await expect(page.getByTestId('guest-landing')).toBeVisible();

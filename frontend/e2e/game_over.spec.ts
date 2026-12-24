@@ -164,7 +164,7 @@ test.describe('Scenario: Game Over Modal & Final Board Inspection', () => {
 
       const winnerPill = page.locator('[data-testid="game-over-pill"]');
       await expect(winnerPill).toBeVisible();
-      await expect(winnerPill).toContainText('FRANCE WINS');
+      await expect(winnerPill).toContainText('Match Summary');
       await recorder.recordStep(page, '04_inspect_final_board');
 
       // 5. Re-open modal from top-bar winner pill

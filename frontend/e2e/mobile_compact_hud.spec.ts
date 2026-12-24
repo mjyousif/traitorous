@@ -1,7 +1,7 @@
 // @scenario mobile
 // @order 6
 // @description The phone game screen (390x844, touch) in a match: full-width map, the order sheet at peek with Finalize and the order check, the top bar's menus, the ≡ tools drawer, card-to-map selection in the docked unit bar, a move by tap, Fit Map showing the whole board, and back to the lobby. Each feature's own spec covers its phone layout (winter builds, turn history, display settings, the lobby, sidebars).
-import { test, expect } from './fixtures';
+import { expect, test } from './fixtures';
 import {
   clickProvince,
   expectNoSidewaysScroll,
@@ -44,7 +44,9 @@ test.describe('Scenario 06: Phone game screen', () => {
     isMobile: true,
   });
 
-  test('plays a move from the order sheet and the map, and opens the tools drawer', async ({ page }) => {
+  test('plays a move from the order sheet and the map, and opens the tools drawer', async ({
+    page,
+  }) => {
     const recorder = new ScenarioRecorder('mobile_compact_hud');
     recorder.attachListeners(page);
 
@@ -65,8 +67,13 @@ test.describe('Scenario 06: Phone game screen', () => {
       }
       await openMatch(page, FRANCE, gameId);
 
-      await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'compact');
-      await expect(page.locator('[data-testid="compact-top-bar"]')).toBeVisible();
+      await expect(page.locator('[data-layout]')).toHaveAttribute(
+        'data-layout',
+        'compact',
+      );
+      await expect(
+        page.locator('[data-testid="compact-top-bar"]'),
+      ).toBeVisible();
       // Unified TurnChronicle sits inline in the phone top bar without truncating the season/year,
       // and an untimed match shows "No clock" rather than "Paused".
       const topTurnSelect = page.locator('[data-testid="turn-history-select"]');
@@ -77,7 +84,9 @@ test.describe('Scenario 06: Phone game screen', () => {
         return span ? span.scrollWidth > span.clientWidth : true;
       });
       expect(seasonTruncated).toBe(false);
-      await expect(page.locator('[data-testid="top-bar-timer-trigger"]')).toHaveText('No clock');
+      await expect(
+        page.locator('[data-testid="top-bar-timer-trigger"]'),
+      ).toHaveText('No clock');
 
       // The map spans the screen: no sidebar rails on a phone.
       await expect(
@@ -85,7 +94,9 @@ test.describe('Scenario 06: Phone game screen', () => {
           '[data-testid="tools-sidebar-collapsed"], [data-testid="macro-sidebar-collapsed"]',
         ),
       ).toHaveCount(0);
-      const mapBox = await page.locator('[data-testid="map-viewport-container"]').boundingBox();
+      const mapBox = await page
+        .locator('[data-testid="map-viewport-container"]')
+        .boundingBox();
       expect(mapBox).not.toBeNull();
       expect(mapBox!.width).toBeGreaterThanOrEqual(380);
       await expectNoSidewaysScroll(page);
@@ -123,14 +134,24 @@ test.describe('Scenario 06: Phone game screen', () => {
       await page.locator('[data-testid="btn-sanity-back"]').tap();
       await expect(sanityModal).toHaveCount(0);
 
-      // 3. The shared AccountDropdownMenu (Switch Game & Display Settings) and GameSettingsMenu (match controls).
-      const accountTrigger = page.locator('[data-testid="account-menu-trigger"]');
+      // 3. The shared AccountDropdownMenu (Display Settings & Notifications) and GameSettingsMenu (match controls & Switch Game).
+      const accountTrigger = page.locator(
+        '[data-testid="account-menu-trigger"]',
+      );
       await accountTrigger.tap();
-      await expect(page.locator('[data-testid="account-menu-panel"]')).toBeVisible();
-      await expect(page.locator('[data-testid="account-menu-change-game"]')).toBeVisible();
+      await expect(
+        page.locator('[data-testid="account-menu-panel"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="account-menu-notifications"]'),
+      ).toBeVisible();
       await page.locator('[data-testid="account-menu-display-settings"]').tap();
-      await expect(page.locator('[data-testid="account-menu-panel"]')).toHaveCount(0);
-      await expect(page.locator('[data-testid="display-settings-modal"]')).toBeVisible();
+      await expect(
+        page.locator('[data-testid="account-menu-panel"]'),
+      ).toHaveCount(0);
+      await expect(
+        page.locator('[data-testid="display-settings-modal"]'),
+      ).toBeVisible();
       await recorder.recordStep(page, '03_menu_display_settings');
       // The per-event sound switches, on their own Notifications tab, fit the phone modal (#552)
       await page
@@ -144,7 +165,9 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(soundSwitch).toBeVisible();
       await recorder.recordStep(page, '03a_sound_settings');
       await page.locator('[data-testid="display-settings-done"]').tap();
-      await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
+      await expect(
+        page.locator('[data-testid="display-settings-modal"]'),
+      ).toHaveCount(0);
 
       const gameSettingsTrigger = page.locator(
         '[data-testid="game-settings-trigger"]',
@@ -174,16 +197,26 @@ test.describe('Scenario 06: Phone game screen', () => {
       const drawerLayer = page.locator('[data-testid="tools-drawer-layer"]');
       await expect(drawerLayer).toHaveAttribute('data-open', 'true');
       await expect(page.locator('[data-testid="tools-drawer"]')).toBeVisible();
-      await expect(page.locator('[data-testid="tools-drawer"] [data-testid="turn-history"]')).toHaveCount(0);
-      await expect(page.getByRole('group', { name: 'Map zoom' })).toHaveCount(1);
+      await expect(
+        page.locator(
+          '[data-testid="tools-drawer"] [data-testid="turn-history"]',
+        ),
+      ).toHaveCount(0);
+      await expect(page.getByRole('group', { name: 'Map zoom' })).toHaveCount(
+        1,
+      );
       // Every standings row is as tall as the rest, the player's own row (no letter button) too.
-      await expect(page.locator('[data-testid^="press-recipient-"]:visible').first()).toBeVisible();
+      await expect(
+        page.locator('[data-testid^="press-recipient-"]:visible').first(),
+      ).toBeVisible();
       expect(new Set(await standingRowHeights(page)).size).toBe(1);
       await recorder.recordStep(page, '04_tools_drawer_open');
 
       // Opening the account menu while ≡ is open must render the popover above the drawer, not underneath it.
       await accountTrigger.tap();
-      const drawerAccountPanel = page.locator('[data-testid="account-menu-panel"]');
+      const drawerAccountPanel = page.locator(
+        '[data-testid="account-menu-panel"]',
+      );
       await expect(drawerAccountPanel).toBeVisible();
       const menuOnTop = await drawerAccountPanel.evaluate((el) => {
         const rect = el.getBoundingClientRect();
@@ -206,17 +239,25 @@ test.describe('Scenario 06: Phone game screen', () => {
       //    then pick Paris from its card.
       await page.locator('[data-testid="bottom-sheet-handle"]').tap();
       await expect.poll(() => sheetSnap(page)).toBe('half');
-      await expect(page.locator('[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]')).toBeVisible();
+      await expect(
+        page.locator(
+          '[data-testid="macro-sheet-status-row"] [data-testid="btn-clear-all"]',
+        ),
+      ).toBeVisible();
       await recorder.recordStep(page, '05_sheet_raised_to_half');
 
       // Tapping an order-type tab inside the raised sheet keeps the sheet open for inline editing
       // and renders a dark-styled native <select> of touch height.
-      const brestCard = page.locator('[data-testid="unit-macro-card"][data-unit-id="FRA_F_BRE"]');
+      const brestCard = page.locator(
+        '[data-testid="unit-macro-card"][data-unit-id="FRA_F_BRE"]',
+      );
       await brestCard.locator('[data-testid="btn-order-type-HOLD"]').tap();
       expect(await sheetSnap(page)).toBe('half');
       await brestCard.locator('[data-testid="btn-order-type-MOVE"]').tap();
       expect(await sheetSnap(page)).toBe('half');
-      const brestTarget = brestCard.locator('[data-testid="select-order-target"]');
+      const brestTarget = brestCard.locator(
+        '[data-testid="select-order-target"]',
+      );
       await expect(brestTarget).toBeVisible();
       const brestSelectMetrics = await brestTarget.evaluate((el) => {
         const style = getComputedStyle(el);
@@ -231,7 +272,9 @@ test.describe('Scenario 06: Phone game screen', () => {
       await brestTarget.selectOption('MAO');
       expect(await sheetSnap(page)).toBe('half');
 
-      const parisCard = page.locator('[data-testid="unit-macro-card"][data-unit-id="FRA_A_PAR"]');
+      const parisCard = page.locator(
+        '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PAR"]',
+      );
       // The header, not the order controls inside the card, which keep their own taps.
       await parisCard.locator('[data-testid="unit-card-header"]').tap();
       await expect(parisCard).toHaveAttribute('data-selected', 'true');
@@ -251,7 +294,9 @@ test.describe('Scenario 06: Phone game screen', () => {
       await recorder.recordStep(page, '06_paris_selected_from_card_docked_bar');
 
       // 6. Move Paris to Picardy by tapping the province, which also ends the bounce.
-      const picardy = page.locator('[data-testid="province-path"][data-province-id="PIC"]');
+      const picardy = page.locator(
+        '[data-testid="province-path"][data-province-id="PIC"]',
+      );
       await expect(picardy).toHaveAttribute('data-reachable-color', 'green');
       await clickProvince(page, 'PIC', { tap: true });
       await expect(dockedBar).toHaveCount(0);
@@ -293,13 +338,19 @@ test.describe('Scenario 06: Phone game screen', () => {
         .filter({ hasText: 'Spacing' });
       await spacingFieldset.locator('label', { hasText: 'Compact' }).tap();
       await page.locator('[data-testid="display-settings-done"]').tap();
-      await expect(page.locator('[data-testid="display-settings-modal"]')).toHaveCount(0);
+      await expect(
+        page.locator('[data-testid="display-settings-modal"]'),
+      ).toHaveCount(0);
 
       await page.locator('[data-testid="bottom-sheet-handle"]').tap();
       await expect.poll(() => sheetSnap(page)).toBe('half');
-      await expect(page.locator('[data-testid="unit-compact-row"]')).toHaveCount(3);
+      await expect(
+        page.locator('[data-testid="unit-compact-row"]'),
+      ).toHaveCount(3);
       await brestCard.locator('[data-testid="btn-order-type-MOVE"]').tap();
-      const compactTarget = brestCard.locator('[data-testid="select-order-target"]');
+      const compactTarget = brestCard.locator(
+        '[data-testid="select-order-target"]',
+      );
       await expect(compactTarget).toBeVisible();
       await expect(compactTarget).toHaveAttribute('data-compact', 'true');
       const compactSelectBox = await compactTarget.boundingBox();
@@ -329,7 +380,8 @@ test.describe('Scenario 06: Phone game screen', () => {
             .querySelector('[data-testid="map-viewport-container"]')!
             .getBoundingClientRect();
           return Math.round(
-            Math.max(0, map.left - board.left) + Math.max(0, board.right - map.right),
+            Math.max(0, map.left - board.left) +
+              Math.max(0, board.right - map.right),
           );
         });
       expect(await boardOverhang()).toBeGreaterThan(0);
@@ -364,7 +416,9 @@ test.describe('Scenario 06: Phone game screen', () => {
     }
   });
 
-  test('a tap in a small province orders a move there, not to its neighbour (#973)', async ({ page }) => {
+  test('a tap in a small province orders a move there, not to its neighbour (#973)', async ({
+    page,
+  }) => {
     const gameId = await createMatch(`Phone taps ${Date.now()}`, ENGLAND, [
       FRANCE,
     ]);

@@ -69,7 +69,6 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
       await expect(newSandboxBtn).toBeVisible({ timeout: 15000 });
       await recorder.recordStep(page, '02_signed_in_lobby');
 
-
       // 4. New sandbox: name it, and it opens as a Saved Sandbox
       await newSandboxBtn.click();
       const saveModal = page.locator('[data-testid="save-sandbox-modal"]');
@@ -89,7 +88,7 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
       );
       await page.getByTestId('game-settings-trigger').click();
       await expect(page.getByTestId('game-settings-type')).toHaveText(
-        'Saved sandbox',
+        'Sandbox',
       );
       await expect(page.getByTestId('game-settings-subtitle')).toHaveText(
         sandboxName,
@@ -258,10 +257,7 @@ test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
         'Fall 1901 Movement',
       );
       await expect(burArrow).toBeVisible();
-      await recorder.recordStep(
-        page,
-        '09_hypothetical_rewound_to_fall_1901',
-      );
+      await recorder.recordStep(page, '09_hypothetical_rewound_to_fall_1901');
 
       // Click Reset in HypotheticalSidebar header: clears hypothetical moves back to live turn.
       await page.getByTestId('btn-reset-sandbox').click();

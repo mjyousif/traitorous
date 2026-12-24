@@ -21,7 +21,10 @@ const METTERNICH = {
   needsUsernameSetup: false,
 };
 
-function headersFor(user: { id: string; email: string }): Record<string, string> {
+function headersFor(user: {
+  id: string;
+  email: string;
+}): Record<string, string> {
   const encode = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString('base64');
   const token = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({
@@ -149,9 +152,7 @@ test.describe('Global Search & User Profiles', () => {
       // Scope to Users and search for Metternich (1 shared game).
       await page.getByTestId('search-scope-users').click();
       await input.fill(METTERNICH.displayName);
-      const userHit = page.getByTestId(
-        `search-user-${METTERNICH.displayName}`,
-      );
+      const userHit = page.getByTestId(`search-user-${METTERNICH.displayName}`);
       await expect(userHit).toBeVisible();
       await expect(userHit).toContainText('1 shared game');
       await rec.recordStep(page, 'search_users_shared_badge');
@@ -178,9 +179,9 @@ test.describe('Global Search & User Profiles', () => {
       ).toBeVisible();
       await rec.recordStep(page, 'other_user_profile_shared_games');
 
-      // 5. Open self-profile via Account Menu -> My Profile (/profile).
+      // 5. Open self-profile by clicking the Account Menu profile header (/profile).
       await page.getByTestId('account-menu-trigger').click();
-      await page.getByTestId('account-menu-my-profile').click();
+      await page.getByTestId('account-menu-profile').click();
       await expect(page).toHaveURL(/\/profile$/);
       await expect(page.getByTestId('profile-display-name')).toHaveText(
         TALLEYRAND.displayName,
@@ -205,12 +206,12 @@ test.describe('Global Search & User Profiles', () => {
         const phonePage = await phoneContext.newPage();
         rec.attachListeners(phonePage);
         await phonePage.goto(`/users/${METTERNICH.displayName}`);
-        await expect(
-          phonePage.getByTestId('profile-display-name'),
-        ).toHaveText(METTERNICH.displayName);
-        await expect(
-          phonePage.getByTestId('stat-win-rate'),
-        ).toContainText('100%');
+        await expect(phonePage.getByTestId('profile-display-name')).toHaveText(
+          METTERNICH.displayName,
+        );
+        await expect(phonePage.getByTestId('stat-win-rate')).toContainText(
+          '100%',
+        );
         await expect(
           phonePage.getByTestId(`historical-game-${completedGid}`),
         ).toBeVisible();

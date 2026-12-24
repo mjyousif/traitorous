@@ -2,7 +2,7 @@
   "components/ToolsSidebar.module.css": 3,
   "components/admin/AdminSettingsMenu.module.css": 10,
   "components/admin/TurnControlTab.module.css": 2,
-  "components/header/AccountDropdownMenu.module.css": 4,
+  "components/header/AccountDropdownMenu.module.css": 2,
   "components/header/GameSettingsMenu.module.css": 4,
   "components/header/LobbyNavTabs.module.css": 5,
   "components/lobby/GameBrowserPager.module.css": 1,
