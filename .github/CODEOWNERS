@@ -2,5 +2,8 @@
 # Each line is a file pattern followed by one or more owners.
 # More info: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
-# Default reviewer for all changes across the repository
-* @mjyousif
+# Default reviewers for all changes across the repository
+# Code-owner review is required by the "Protect Main" ruleset, so only
+# approvals from these accounts satisfy it. They already hold Write
+# collaborator access, which also lets them merge approved PRs.
+* @mjyousif @izanmubarak @GaiaChamber
