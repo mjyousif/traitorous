@@ -149,9 +149,6 @@ class MapThemeDef(CamelModel):
     highlights: HighlightsDef | None = None
     # None keeps the standard stars.
     supply_pin: SupplyPinDef | None = None
-    # A dark line around the themes' own pieces, for a look whose sea or land is as light as they
-    # are. None leaves them their ivory edge alone.
-    piece_edge: str | None = None
 
 
 class SupplyNameDef(CamelModel):

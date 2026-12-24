@@ -12,13 +12,42 @@ export function usePieceGradientId(): string {
   return `pg${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 }
 
-/** The light on a painted wooden block: bright along the top edge, dark toward the bottom. */
-export function WoodGradient({ id }: { id: string }) {
+/** The light on a wooden block's face, from the upper left. */
+export function BlockLightGradient({ id }: { id: string }) {
+  return (
+    <linearGradient id={id} x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stopColor="#ffffff" stopOpacity="0.3" />
+      <stop offset="0.35" stopColor="#ffffff" stopOpacity="0.06" />
+      <stop offset="1" stopColor="#000000" stopOpacity="0.2" />
+    </linearGradient>
+  );
+}
+
+/** A block's side, darker toward the map it stands on. */
+export function BlockSideGradient({
+  id,
+  from,
+  to,
+}: {
+  id: string;
+  from: string;
+  to: string;
+}) {
+  return (
+    <linearGradient id={id} x1="0" y1="0.75" x2="0" y2="1">
+      <stop offset="0" stopColor={from} />
+      <stop offset="1" stopColor={to} />
+    </linearGradient>
+  );
+}
+
+/** The brass band around a player's own blocks. */
+export function BrassGradient({ id }: { id: string }) {
   return (
     <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#ffffff" stopOpacity="0.26" />
-      <stop offset="0.22" stopColor="#ffffff" stopOpacity="0.05" />
-      <stop offset="1" stopColor="#000000" stopOpacity="0.34" />
+      <stop offset="0" stopColor="#ffeaa6" />
+      <stop offset="0.45" stopColor="#dcac3c" />
+      <stop offset="1" stopColor="#966619" />
     </linearGradient>
   );
 }

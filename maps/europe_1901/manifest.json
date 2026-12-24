@@ -231,7 +231,7 @@
           },
           "ITALY": {
             "arrowColor": "#c6cf96",
-            "color": "#6a7127",
+            "color": "#6a7421",
             "uiColor": "#a3b562",
             "borderColor": "#3b4719",
             "lightBg": "rgba(163, 181, 98, 0.16)",
@@ -249,7 +249,7 @@
           },
           "RUSSIA": {
             "arrowColor": "#8fb89c",
-            "color": "#2f634e",
+            "color": "#266351",
             "uiColor": "#5b9a72",
             "borderColor": "#173528",
             "lightBg": "rgba(91, 154, 114, 0.16)",
@@ -380,8 +380,7 @@
             "emptyFace": "#f3e8d0",
             "emptyStar": "#7a5a30",
             "star": "#fff6df"
-          },
-          "pieceEdge": "#2b1b10"
+          }
         },
         "typography": {
           "LAND": {
@@ -455,7 +454,7 @@
           },
           "ITALY": {
             "arrowColor": "#66731f",
-            "color": "#6a7127",
+            "color": "#6a7421",
             "uiColor": "#a3b562",
             "borderColor": "#3b4719",
             "lightBg": "rgba(163, 181, 98, 0.16)",
@@ -473,7 +472,7 @@
           },
           "RUSSIA": {
             "arrowColor": "#22654a",
-            "color": "#2f634e",
+            "color": "#266351",
             "uiColor": "#5b9a72",
             "borderColor": "#173528",
             "lightBg": "rgba(91, 154, 114, 0.16)",
@@ -585,7 +584,7 @@
           "ITALY": {
             "fillColor": "#647038",
             "arrowColor": "#c6cf96",
-            "color": "#6a7127",
+            "color": "#6a7421",
             "uiColor": "#a3b562",
             "borderColor": "#3b4719",
             "lightBg": "rgba(163, 181, 98, 0.16)",
@@ -603,7 +602,7 @@
           "RUSSIA": {
             "fillColor": "#1e4533",
             "arrowColor": "#8fb89c",
-            "color": "#2f634e",
+            "color": "#266351",
             "uiColor": "#5b9a72",
             "borderColor": "#173528",
             "lightBg": "rgba(91, 154, 114, 0.16)",

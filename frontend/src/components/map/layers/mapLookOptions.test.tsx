@@ -369,29 +369,6 @@ describe('map look renderer options', () => {
     expect(faces).toContain(BASE.powerMeta.FRANCE.color);
   });
 
-  it("puts the look's dark line around the 1901 theme's blocks", () => {
-    const strokes = () =>
-      [
-        ...render(
-          <svg>
-            <title>piece</title>
-            <MapPiece
-              style="kriegsspiel"
-              mark="kriegsspiel"
-              unitType="F"
-              color="#34789e"
-            />
-          </svg>,
-        ).container.querySelectorAll('path[stroke]'),
-      ].map((path) => path.getAttribute('stroke'));
-    expect(strokes()).not.toContain('#2b1b10');
-    useLook((pack) => {
-      pack.style.theme.pieceEdge = '#2b1b10';
-      return pack;
-    });
-    expect(strokes()).toContain('#2b1b10');
-  });
-
   it("inks names and coast tags in a dark look's light colours", () => {
     useLook((pack) => {
       for (const kind of ['LAND', 'COAST'] as const) {

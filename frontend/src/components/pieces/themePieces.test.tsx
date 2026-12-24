@@ -5,6 +5,7 @@ import { MapPiece } from '../MapPiece';
 import { DEFAULT_RIM, OWN_RIM } from './marks';
 import { PieceHoldOutline, PieceOutline } from './PieceOutlines';
 import { getPieceFrame } from './pieceFrame';
+import { blockPaint } from './styles/BlockPiece';
 import { BLOCK_INK } from './themeMarks';
 
 const draw = (node: React.ReactNode) =>
@@ -91,6 +92,34 @@ describe('theme pieces', () => {
     }
   });
 
+  it('paints a block deeper than its power, and bands your own in brass', () => {
+    const block = (rim: string, variant: 'unit' | 'build' = 'unit') =>
+      draw(
+        <MapPiece
+          style="kriegsspiel"
+          mark="kriegsspiel"
+          unitType="A"
+          color="#34789e"
+          rim={rim}
+          variant={variant}
+        />,
+      );
+    const theirs = block(DEFAULT_RIM);
+    expect(
+      theirs.querySelector(`path[fill="${blockPaint('#34789e')}"]`),
+    ).not.toBeNull();
+    expect(theirs.querySelector('[id$="-brass"]')).toBeNull();
+    expect(block(OWN_RIM).querySelector('[id$="-brass"]')).not.toBeNull();
+    // Trouble keeps its own colour
+    expect(
+      block('#fdba74').querySelector('path[stroke="#fdba74"]'),
+    ).not.toBeNull();
+    // A planned build is not on the board yet, so it casts no shadow
+    expect(block(DEFAULT_RIM, 'build').querySelectorAll('path').length).toBe(
+      theirs.querySelectorAll('path').length - 4 + 1,
+    );
+  });
+
   it('sparkles only on your own bubble', () => {
     const own = draw(
       <MapPiece
@@ -145,7 +174,8 @@ describe('block outlines', () => {
       />,
     ).querySelector('polygon');
     const points = (ring?.getAttribute('points') ?? '').split(' ');
-    expect(points).toHaveLength(5);
+    // The bow's tip is as tall as the block is deep
+    expect(points).toHaveLength(6);
     const tip = points.map((p) => Number(p.split(',')[0]));
     expect(Math.max(...tip)).toBeGreaterThan(23 * (frame.block ?? 1));
     const hold = draw(
@@ -157,6 +187,6 @@ describe('block outlines', () => {
         strokeWidth={2}
       />,
     ).querySelector('polygon');
-    expect((hold?.getAttribute('points') ?? '').split(' ')).toHaveLength(5);
+    expect((hold?.getAttribute('points') ?? '').split(' ')).toHaveLength(6);
   });
 });

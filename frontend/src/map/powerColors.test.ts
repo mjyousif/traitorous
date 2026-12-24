@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { blockPaint } from '../components/pieces/styles/BlockPiece';
 import type { MapManifest, StyleLayer } from '../types/mapPack';
 import { hexDeltaE } from '../utils/colorDifference';
 import { applySkinStyle } from './mapSkins';
@@ -69,6 +70,21 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
       expect(
         known.filter((pair) => !close.some((c) => c.startsWith(`${pair} `))),
       ).toEqual([]);
+    },
+  );
+
+  // The 1901 theme's blocks are painted deeper than the colour itself, which draws greens together.
+  it.each(
+    looks.filter(([id]) =>
+      manifest.skins?.some((s) => s.id === id && s.themes?.includes('1901')),
+    ),
+  )(
+    `keeps painted blocks at least ΔE00 ${PIECE_MIN} apart in the %s look`,
+    (_look, look) => {
+      const paints = Object.fromEntries(
+        Object.entries(look.powers).map(([p, s]) => [p, blockPaint(s.color)]),
+      );
+      expect(tooClose(paints, PIECE_MIN)).toEqual([]);
     },
   );
 

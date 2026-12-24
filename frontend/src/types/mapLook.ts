@@ -37,9 +37,6 @@ export interface MapTheme {
   highlights?: HighlightsDef | null;
   /** Supply centres as pins; absent keeps the standard stars. */
   supplyPin?: SupplyPinDef | null;
-  /** A dark line around the 1901 theme's blocks, for a look whose sea or land is as light as
-   * they are; absent leaves them their ivory edge alone. */
-  pieceEdge?: string | null;
 }
 
 /**
