@@ -21,6 +21,8 @@ export function useStudioRulesLock(
     );
   }, []);
 
+  const clearBaseline = useCallback(() => setBaselineRulesKey(null), []);
+
   const rulesChanged = useMemo(
     () =>
       Boolean(
@@ -53,7 +55,7 @@ export function useStudioRulesLock(
   return {
     rulesChanged,
     syncBaselineFromDraft,
-    clearBaseline: () => setBaselineRulesKey(null),
+    clearBaseline,
     isBlockedByLock,
     forkAsNewVersion,
   };

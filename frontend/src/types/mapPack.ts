@@ -123,9 +123,30 @@ export interface ImpassableShape {
   transform?: string;
 }
 
+export interface GeoBBox {
+  minLon: number;
+  minLat: number;
+  maxLon: number;
+  maxLat: number;
+}
+
+export type NaturalEarthResolution = '110m' | '50m' | '10m';
+
+/** Natural Earth reference lines a crop can load besides its land and lakes. */
+export type MapCropLayer = 'rivers' | 'borders' | 'admin1' | 'glaciated';
+
+/** The world crop a map was drawn from, so Studio can rebuild its exact coastline. */
+export interface MapCropSource {
+  bbox: GeoBBox;
+  resolution: NaturalEarthResolution;
+  maxVertices: number;
+  layers: MapCropLayer[];
+}
+
 export interface GeometryLayer {
   provinces: Record<string, ProvinceBorderGeometry>;
   impassableShapes: ImpassableShape[];
+  crop?: MapCropSource | null;
 }
 
 export interface MapTheme {
@@ -204,6 +225,26 @@ export interface NameTypography {
   haloColor?: string | null;
 }
 
+export type FlagPattern =
+  | 'vertical-tricolor'
+  | 'horizontal-tricolor'
+  | 'bicolor-horizontal'
+  | 'nordic-cross'
+  | 'saltire'
+  | 'canton';
+
+export type FlagEmblem = 'none' | 'star' | 'crown' | 'shield';
+
+/** A flag picked in Map Studio's designer, drawn by `map/flagSvg.ts`. */
+export interface FlagDesign {
+  pattern: FlagPattern;
+  primaryColor: string;
+  secondaryColor: string;
+  tertiaryColor: string;
+  emblem: FlagEmblem;
+  emblemColor: string;
+}
+
 export interface PowerStyle {
   color: string;
   fillColor: string;
@@ -211,6 +252,8 @@ export interface PowerStyle {
   lightBg: string;
   uiColor?: string;
   flag?: ArtLayerRef;
+  /** Drawn in place of `flag` when set. */
+  flagDesign?: FlagDesign | null;
   fillOpacity?: number;
   hoverOpacity?: number;
   shiftOpacity?: number;

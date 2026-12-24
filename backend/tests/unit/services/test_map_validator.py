@@ -258,3 +258,18 @@ def test_duplicate_starting_unit_id_fails_validation():
     report = validate_map_pack(manifest, nodes, geometry, style)
     assert report.valid is False
     assert any(e.code == "DUPLICATE_UNIT_ID" for e in report.errors)
+
+
+def test_zero_starting_units_and_no_movement_edges_fail():
+    manifest, nodes, geometry, style = _valid_pack()
+    nodes.starting_units = []
+    for prov in nodes.provinces.values():
+        prov.army_adj = []
+        prov.fleet_adj = {}
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.valid is False
+    codes = {e.code for e in report.errors}
+    assert "NO_STARTING_UNITS" in codes
+    assert "NO_MOVEMENT_EDGES" in codes
+    warn_codes = {w.code for w in report.warnings}
+    assert "POWER_WITHOUT_UNITS" in warn_codes

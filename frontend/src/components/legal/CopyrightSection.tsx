@@ -43,8 +43,8 @@ export const CopyrightSection: React.FC<CopyrightSectionProps> = ({
     <h2 id="copyright">Copyright and takedown notices</h2>
     <p>
       We respect the rights of creators and expect you to do the same. If you
-      believe something on Traitorous, such as uploaded map art, a map name or a
-      message, infringes your copyright, send us a notice that includes:
+      believe something on Traitorous, such as a map, a name or a message,
+      infringes your copyright, send us a notice that includes:
     </p>
     <ol>
       <li>your physical or electronic signature;</li>

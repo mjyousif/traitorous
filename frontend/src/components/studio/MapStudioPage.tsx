@@ -1,28 +1,19 @@
-import {
-  ChevronDown,
-  ChevronUp,
-  FolderOpen,
-  Play,
-  Redo2,
-  Save,
-  Undo2,
-} from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { AuthUser } from '../../types/diplomacy';
-import type {
-  StudioLayerVisibility,
-  StudioStage,
-  StudioTool,
-  StudioWorkspaceMode,
+import { cx } from '../../utils/cx';
+import {
+  type BorderGenOptions,
+  DEFAULT_BORDER_OPTIONS,
+  type StudioLayerVisibility,
+  type StudioStage,
+  type StudioTool,
+  type StudioWorkspaceMode,
 } from '../../utils/studio/studioTypes';
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
-import { SegmentedControl } from '../ui/SegmentedControl';
 import { useStudioCanvas } from './hooks/useStudioCanvas';
 import { useStudioDocument } from './hooks/useStudioDocument';
-import { useTerrainBrush } from './hooks/useTerrainBrush';
-import { AiFileInspector } from './inspectors/AiFileInspector';
-import { ArtInspector } from './inspectors/ArtInspector';
 import { BordersInspector } from './inspectors/BordersInspector';
 import { NationsInspector } from './inspectors/NationsInspector';
 import { NodesInspector } from './inspectors/NodesInspector';
@@ -31,6 +22,14 @@ import { StyleInspector } from './inspectors/StyleInspector';
 import styles from './MapStudioPage.module.css';
 import { StudioCanvas } from './StudioCanvas';
 import { StudioLibraryModal } from './StudioLibraryModal';
+import { STUDIO_STAGE_OPTIONS, StudioToolbar } from './StudioToolbar';
+import type { WorldCropHandoffPayload } from './worldCrop/WorldCropWorkspace';
+
+const WorldCropWorkspace = lazy(() =>
+  import('./worldCrop/WorldCropWorkspace').then((m) => ({
+    default: m.WorldCropWorkspace,
+  })),
+);
 
 export interface MapStudioPageProps {
   initialMapId?: string | null;
@@ -38,19 +37,9 @@ export interface MapStudioPageProps {
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onPlaytestMap: (mapId: string) => Promise<void>;
   onHostWithMap: (mapId: string) => void;
-  /** Whether art uploads are allowed (off when hosted with no DMCA agent). */
-  artUploadsEnabled?: boolean;
+  onMapIdChange?: (mapId: string | null) => void;
   triggerToast: (msg: string) => void;
 }
-
-const STAGE_OPTIONS: { value: StudioStage; label: string }[] = [
-  { value: 'nodes', label: 'Nodes' },
-  { value: 'borders', label: 'Borders' },
-  { value: 'art', label: 'Art' },
-  { value: 'style', label: 'Style' },
-  { value: 'nations', label: 'Nations' },
-  { value: 'publish', label: 'Publish' },
-];
 
 export function MapStudioPage({
   initialMapId,
@@ -58,16 +47,27 @@ export function MapStudioPage({
   onOpenAuth,
   onPlaytestMap,
   onHostWithMap,
-  artUploadsEnabled = false,
+  onMapIdChange,
   triggerToast,
 }: MapStudioPageProps) {
-  const [workspaceMode, setWorkspaceMode] =
-    useState<StudioWorkspaceMode>('manual');
+  const [requestedMode, setWorkspaceMode] = useState<StudioWorkspaceMode>(
+    initialMapId ? 'manual' : 'world-crop',
+  );
+  const [worldCropMounted, setWorldCropMounted] = useState(!initialMapId);
+  const [worldCropPhase, setWorldCropPhase] = useState<'select' | 'author'>(
+    'select',
+  );
+  const [hasSilhouette, setHasSilhouette] = useState(false);
   const [stage, setStage] = useState<StudioStage>('nodes');
   const [tool, setTool] = useState<StudioTool>('select');
-  const [vertexEditMode, setVertexEditMode] = useState(false);
   const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(
     null,
+  );
+  const [highlightedProvinceIds, setHighlightedProvinceIds] = useState<
+    string[]
+  >([]);
+  const [lockedSettings, setLockedSettings] = useState<BorderGenOptions>(
+    DEFAULT_BORDER_OPTIONS,
   );
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mobileInspectorCollapsed, setMobileInspectorCollapsed] =
@@ -81,46 +81,59 @@ export function MapStudioPage({
   });
   const { confirm, confirmModal } = useConfirm();
 
-  const doc = useStudioDocument({ initialMapId, triggerToast });
-  const terrainBrush = useTerrainBrush(triggerToast);
+  const doc = useStudioDocument({ initialMapId, onMapIdChange, triggerToast });
   const canvas = useStudioCanvas({
     draft: doc.draft,
     stage,
     tool,
-    vertexEditMode,
     selectedProvinceId,
-    onSelectProvince: setSelectedProvinceId,
+    onSelectProvince: (pid) => {
+      setHighlightedProvinceIds([]);
+      setSelectedProvinceId(pid);
+    },
     onCommitDraft: doc.commitDraft,
     triggerToast,
   });
 
-  const brushActive =
-    workspaceMode === 'manual' &&
-    stage === 'borders' &&
-    terrainBrush.brushMode !== 'none';
-
-  const handleCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (brushActive && e.button === 0 && !e.shiftKey) {
-      terrainBrush.beginStroke(
-        canvas.clientToSvg(e.clientX, e.clientY),
-        doc.draft,
-      );
-      return;
-    }
-    canvas.handleSvgPointerDown(e);
+  // With no map made or opened, such as after a failed load, there is only the crop to show.
+  const hasActiveDraft = doc.hasDocument || doc.loadingMap;
+  const workspaceMode = hasActiveDraft ? requestedMode : 'world-crop';
+  const openWorldCrop = (phase: 'select' | 'author') => {
+    setWorldCropPhase(phase);
+    setWorkspaceMode('world-crop');
   };
 
-  const handleCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (brushActive) {
-      terrainBrush.continueStroke(canvas.clientToSvg(e.clientX, e.clientY));
-    }
-    canvas.handleSvgPointerMove(e);
-  };
+  // Once opened, the crop stays mounted, so its region and nodes survive the later steps.
+  useEffect(() => {
+    if (workspaceMode === 'world-crop') setWorldCropMounted(true);
+  }, [workspaceMode]);
 
-  const handleCanvasPointerUp = () => {
-    terrainBrush.endStroke();
-    canvas.handleSvgPointerUp();
-  };
+  useEffect(() => {
+    if (workspaceMode !== 'manual') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        doc.undo();
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        doc.redo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [doc.redo, doc.undo, workspaceMode]);
 
   const isSignedIn = Boolean(authUser && authUser.id !== 'guest');
 
@@ -134,7 +147,10 @@ export function MapStudioPage({
 
   const handlePlaytest = async () => {
     if (!doc.clientReport.valid) {
-      triggerToast('Resolve validation errors before playtesting.');
+      triggerToast(
+        doc.clientReport.errors[0]?.message ??
+          'Resolve validation errors before playtesting.',
+      );
       setStage('publish');
       return;
     }
@@ -157,24 +173,54 @@ export function MapStudioPage({
       message: `Permanently delete '${doc.draft.manifest.name}'? This removes the map pack from Studio (maps used by multiplayer matches cannot be deleted).`,
       confirmLabel: 'Delete Map',
     });
-    if (ok) await doc.deleteCurrentMap();
+    if (ok) {
+      if (await doc.deleteCurrentMap()) openWorldCrop('select');
+    }
   };
 
-  /** Run a library action that replaces the draft, asking first if it has unsaved changes. */
-  const replaceDraft = async (event: React.MouseEvent, replace: () => void) => {
-    if (doc.dirty) {
-      const ok = await confirm(
-        {
-          title: 'Discard Unsaved Changes',
-          message: `Your unsaved changes to '${doc.draft.manifest.name}' will be lost.`,
-          confirmLabel: 'Discard Changes',
-        },
-        event,
-      );
-      if (!ok) return;
-    }
+  /** Asks before unsaved changes are lost to another map. */
+  const confirmReplaceDraft = async (
+    event?: React.MouseEvent,
+  ): Promise<boolean> =>
+    !doc.dirty ||
+    confirm(
+      {
+        title: 'Discard Unsaved Changes',
+        message: `Your unsaved changes to '${doc.draft.manifest.name}' will be lost.`,
+        confirmLabel: 'Discard Changes',
+      },
+      event,
+    );
+
+  const showNewDocument = () => {
+    setLockedSettings(DEFAULT_BORDER_OPTIONS);
+    setSelectedProvinceId(null);
+    setHighlightedProvinceIds([]);
+    setTool('select');
+    setStage('nodes');
+    setWorkspaceMode('manual');
+    canvas.fitView();
+  };
+
+  const handleOpenMap = async (mapId: string, event: React.MouseEvent) => {
+    if (!(await confirmReplaceDraft(event))) return;
     setLibraryOpen(false);
-    replace();
+    showNewDocument();
+    await doc.loadMapIntoStudio(mapId);
+  };
+
+  const handleHandoff = async (
+    { silhouette, nodes, crop }: WorldCropHandoffPayload,
+    event: React.MouseEvent,
+  ) => {
+    if (!(await confirmReplaceDraft(event))) return;
+    const { buildStudioHandoffDraft } = await import(
+      '../../utils/studio/worldCrop/studioHandoff'
+    );
+    const { draft, summary } = buildStudioHandoffDraft(silhouette, nodes, crop);
+    doc.openNewDraft(draft);
+    showNewDocument();
+    triggerToast(summary);
   };
 
   return (
@@ -184,179 +230,111 @@ export function MapStudioPage({
       data-map-id={doc.draft.manifest.id}
       data-loading={doc.loadingMap}
     >
-      <div className={styles.studioToolbar}>
-        <div className={styles.toolbarGroup}>
-          <Button
-            size="sm"
-            variant="secondary"
-            data-testid="studio-library-btn"
-            onClick={() => {
-              void doc.fetchLibrary();
-              setLibraryOpen(true);
-            }}
-          >
-            <FolderOpen size={14} />
-            <span>Maps</span>
-          </Button>
-          <span className={styles.draftTitle}>{doc.draft.manifest.name}</span>
-          <span
-            className={styles.statusPill}
-            data-public={String(doc.draft.meta.isPublic)}
-          >
-            {doc.loadingMap
-              ? 'Loading...'
-              : doc.draft.meta.isPublic
-                ? 'Published'
-                : doc.dirty
-                  ? 'Unsaved'
-                  : 'Draft'}
-          </span>
-        </div>
+      <StudioToolbar
+        workspaceMode={workspaceMode}
+        worldCropPhase={worldCropPhase}
+        hasSilhouette={hasSilhouette}
+        hasActiveDraft={hasActiveDraft}
+        onOpenWorldCrop={() => openWorldCrop('select')}
+        onOpenSilhouette={() => openWorldCrop('author')}
+        stage={stage}
+        onSelectStage={(nextStage) => {
+          setHighlightedProvinceIds([]);
+          setWorkspaceMode('manual');
+          setStage(nextStage);
+        }}
+        draftName={doc.draft.manifest.name}
+        isPublic={doc.draft.meta.isPublic}
+        dirty={doc.dirty}
+        loadingMap={doc.loadingMap}
+        saving={doc.saving}
+        rulesChanged={doc.rulesChanged}
+        canUndo={doc.canUndo}
+        canRedo={doc.canRedo}
+        clientValid={doc.clientReport.valid}
+        firstClientError={doc.clientReport.errors[0]?.message}
+        onOpenLibrary={() => {
+          void doc.fetchLibrary();
+          setLibraryOpen(true);
+        }}
+        onUndo={doc.undo}
+        onRedo={doc.redo}
+        onSave={() => void handleSave()}
+        onPlaytest={() => void handlePlaytest()}
+      />
 
-        <div className={styles.toolbarGroup}>
-          <SegmentedControl
-            semantics="tabs"
-            tone="gold"
-            ariaLabel="Studio workspace mode"
-            value={workspaceMode}
-            onChange={setWorkspaceMode}
-            options={[
-              { value: 'manual', label: 'Manual' },
-              { value: 'ai-file', label: 'File / AI' },
-            ]}
-          />
-          {workspaceMode === 'manual' && (
-            <SegmentedControl
-              semantics="tabs"
-              tone="gold"
-              ariaLabel="Map Studio stages"
-              value={stage}
-              onChange={setStage}
-              options={STAGE_OPTIONS}
-            />
+      {worldCropMounted && (
+        <div
+          className={cx(
+            styles.workspaceBody,
+            workspaceMode !== 'world-crop' && styles.workspaceHidden,
           )}
-        </div>
-
-        <div className={styles.toolbarGroup}>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Undo"
-            disabled={!doc.canUndo}
-            onClick={doc.undo}
-          >
-            <Undo2 size={14} />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Redo"
-            disabled={!doc.canRedo}
-            onClick={doc.redo}
-          >
-            <Redo2 size={14} />
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={doc.saving || doc.loadingMap || doc.rulesChanged}
-            data-testid="studio-save-btn"
-            onClick={() => void handleSave()}
-          >
-            <Save size={14} />
-            <span>{doc.saving ? 'Saving...' : 'Save Draft'}</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={
-              !doc.clientReport.valid || doc.loadingMap || doc.rulesChanged
-            }
-            data-testid="studio-toolbar-playtest-btn"
-            onClick={() => void handlePlaytest()}
-          >
-            <Play size={14} />
-            <span>Playtest</span>
-          </Button>
-        </div>
-      </div>
-
-      <div className={styles.workspaceBody}>
-        <StudioCanvas
-          draft={doc.draft}
-          liveMapPack={doc.liveMapPack}
-          stage={stage}
-          tool={tool}
-          vertexEditMode={vertexEditMode}
-          brushActive={brushActive}
-          maskPreviewUrl={terrainBrush.maskPreviewUrl}
-          showMaskOverlay={
-            workspaceMode === 'manual' &&
-            stage === 'borders' &&
-            terrainBrush.showMaskOverlay
-          }
-          selectedProvinceId={selectedProvinceId}
-          layers={layers}
-          onToggleLayer={(key) =>
-            setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
-          }
-          svgRef={canvas.svgRef}
-          zoom={canvas.zoom}
-          pan={canvas.pan}
-          edgeSourceId={canvas.edgeSourceId}
-          pointerSvg={canvas.pointerSvg}
-          crossingFlashIds={canvas.crossingFlashIds}
-          onSetDrag={canvas.setDrag}
-          onZoomBy={canvas.zoomBy}
-          onFitView={canvas.fitView}
-          onSvgPointerDown={handleCanvasPointerDown}
-          onNodePointerDown={canvas.handleNodePointerDown}
-          onSvgPointerMove={handleCanvasPointerMove}
-          onSvgPointerUp={handleCanvasPointerUp}
-        />
-
-        <aside
-          className={styles.inspectorSidebar}
-          data-collapsed={mobileInspectorCollapsed}
         >
-          <div className={styles.inspectorHeader}>
-            <span>
-              {workspaceMode === 'ai-file'
-                ? 'File & AI Blueprint Workspace'
-                : `${STAGE_OPTIONS.find((s) => s.value === stage)?.label} Inspector`}
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              className={styles.mobileDrawerToggle}
-              onClick={() => setMobileInspectorCollapsed((v) => !v)}
-            >
-              {mobileInspectorCollapsed ? (
-                <ChevronUp size={14} />
-              ) : (
-                <ChevronDown size={14} />
-              )}
-            </Button>
-          </div>
+          <Suspense
+            fallback={
+              <div className={styles.workspaceBody}>Loading World Cropper…</div>
+            }
+          >
+            <WorldCropWorkspace
+              phase={worldCropPhase}
+              onPhaseChange={setWorldCropPhase}
+              onSilhouetteReadyChange={setHasSilhouette}
+              triggerToast={triggerToast}
+              onHandoffToStudio={handleHandoff}
+            />
+          </Suspense>
+        </div>
+      )}
+      {workspaceMode === 'manual' && (
+        <div className={styles.workspaceBody}>
+          <StudioCanvas
+            draft={doc.draft}
+            liveMapPack={doc.liveMapPack}
+            stage={stage}
+            tool={tool}
+            selectedProvinceId={selectedProvinceId}
+            highlightedProvinceIds={highlightedProvinceIds}
+            layers={layers}
+            onToggleLayer={(key) =>
+              setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+            }
+            svgRef={canvas.svgRef}
+            zoom={canvas.zoom}
+            pan={canvas.pan}
+            edgeSourceId={canvas.edgeSourceId}
+            pointerSvg={canvas.pointerSvg}
+            onSetDrag={canvas.setDrag}
+            onZoomBy={canvas.zoomBy}
+            onFitView={canvas.fitView}
+            onSvgPointerDown={canvas.handleSvgPointerDown}
+            onNodePointerDown={canvas.handleNodePointerDown}
+            onSvgPointerMove={canvas.handleSvgPointerMove}
+            onSvgPointerUp={canvas.handleSvgPointerUp}
+          />
 
-          {!mobileInspectorCollapsed &&
-            (workspaceMode === 'ai-file' ? (
-              <AiFileInspector
-                draft={doc.draft}
-                clientReport={doc.clientReport}
-                serverReport={doc.serverReport}
-                validating={doc.validating}
-                terrainBrush={terrainBrush}
-                onValidateServer={() => void doc.runServerValidation()}
-                onSelectProvince={(pid) => {
-                  setSelectedProvinceId(pid);
-                  setWorkspaceMode('manual');
-                  setStage('nodes');
-                }}
-                onCommitDraft={doc.commitDraft}
-                triggerToast={triggerToast}
-              />
-            ) : (
+          <aside
+            className={styles.inspectorSidebar}
+            data-collapsed={mobileInspectorCollapsed}
+          >
+            <div className={styles.inspectorHeader}>
+              <span>
+                {`${STUDIO_STAGE_OPTIONS.find((s) => s.value === stage)?.label} Inspector`}
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                className={styles.mobileDrawerToggle}
+                onClick={() => setMobileInspectorCollapsed((v) => !v)}
+              >
+                {mobileInspectorCollapsed ? (
+                  <ChevronUp size={14} />
+                ) : (
+                  <ChevronDown size={14} />
+                )}
+              </Button>
+            </div>
+
+            {!mobileInspectorCollapsed && (
               <>
                 {stage === 'nodes' && (
                   <NodesInspector
@@ -371,30 +349,25 @@ export function MapStudioPage({
                     clientReport={doc.clientReport}
                     rulesChanged={doc.rulesChanged}
                     onForkVersion={doc.forkAsNewVersion}
+                    triggerToast={triggerToast}
                   />
                 )}
                 {stage === 'borders' && (
                   <BordersInspector
                     draft={doc.draft}
-                    vertexEditMode={vertexEditMode}
-                    onToggleVertexEditMode={setVertexEditMode}
-                    terrainBrush={terrainBrush}
+                    lockedSettings={lockedSettings}
+                    onChangeLockedSettings={(patch) =>
+                      setLockedSettings((prev) => ({ ...prev, ...patch }))
+                    }
                     onCommitDraft={doc.commitDraft}
-                    triggerToast={triggerToast}
-                  />
-                )}
-                {stage === 'art' && (
-                  <ArtInspector
-                    draft={doc.draft}
-                    onCommitDraft={doc.commitDraft}
-                    uploadsEnabled={artUploadsEnabled}
-                    onUploadArtFile={async (assetPath, file) => {
-                      if (!isSignedIn) {
-                        onOpenAuth('Sign in to upload map artwork.', 'signin');
-                        return null;
-                      }
-                      return await doc.uploadArtFile(assetPath, file);
+                    rulesChanged={doc.rulesChanged}
+                    onForkVersion={doc.forkAsNewVersion}
+                    highlightedProvinceIds={highlightedProvinceIds}
+                    onHighlightProvinces={(ids) => {
+                      setHighlightedProvinceIds(ids);
+                      setSelectedProvinceId(ids[0] ?? null);
                     }}
+                    triggerToast={triggerToast}
                   />
                 )}
                 {stage === 'style' && (
@@ -409,17 +382,10 @@ export function MapStudioPage({
                     draft={doc.draft}
                     liveMapPack={doc.liveMapPack}
                     clientReport={doc.clientReport}
+                    selectedProvinceId={selectedProvinceId}
                     onCommitDraft={doc.commitDraft}
-                    uploadsEnabled={artUploadsEnabled}
                     rulesChanged={doc.rulesChanged}
                     onForkVersion={doc.forkAsNewVersion}
-                    onUploadArtFile={async (assetPath, fileOrSvg) => {
-                      if (!isSignedIn) {
-                        onOpenAuth('Sign in to upload custom flags.', 'signin');
-                        return null;
-                      }
-                      return await doc.uploadArtFile(assetPath, fileOrSvg);
-                    }}
                   />
                 )}
                 {stage === 'publish' && (
@@ -449,26 +415,24 @@ export function MapStudioPage({
                       setSelectedProvinceId(pid);
                       setStage('nodes');
                     }}
+                    onNavigateStage={setStage}
                   />
                 )}
               </>
-            ))}
-        </aside>
-      </div>
+            )}
+          </aside>
+        </div>
+      )}
 
       <StudioLibraryModal
         open={libraryOpen}
         library={doc.library}
         onClose={() => setLibraryOpen(false)}
-        onStartTemplate={(kind, event) =>
-          void replaceDraft(event, () => doc.startTemplate(kind))
-        }
-        onLoadMap={(mapId, clone, event) =>
-          void replaceDraft(
-            event,
-            () => void doc.loadMapIntoStudio(mapId, clone),
-          )
-        }
+        onOpenWorldCrop={() => {
+          setLibraryOpen(false);
+          openWorldCrop('select');
+        }}
+        onLoadMap={(mapId, event) => void handleOpenMap(mapId, event)}
       />
       {confirmModal}
     </div>

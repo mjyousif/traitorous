@@ -14,6 +14,7 @@ import type {
 } from '../types/mapPack';
 import { buildLoadedMapPack } from './buildMapLayout';
 import { cleanSvg } from './cleanSvg';
+import { designedFlagAsset } from './flagSvg';
 import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
 import { markPreSplitAsset, splitLongStrokes } from './splitLongStrokes';
 
@@ -229,7 +230,7 @@ export async function fetchMapPack(
       (await Promise.all(
         nodes.powers.map(async (pwr) => {
           const pStyle = style.powers[pwr.id];
-          if (!pStyle?.flag) return null;
+          if (!pStyle?.flag || pStyle.flagDesign) return null;
           return [
             pwr.id,
             await loadFlagAsset(mapId, pStyle.flag, version),
@@ -241,6 +242,9 @@ export async function fetchMapPack(
         (entry): entry is readonly [Power, LoadedFlagAsset] => entry !== null,
       ),
     ) as Record<Power, LoadedFlagAsset>;
+    for (const [pwr, { flagDesign }] of Object.entries(style.powers)) {
+      if (flagDesign) flags[pwr] = designedFlagAsset(flagDesign);
+    }
 
     const pack: LoadedMapPack = {
       ...buildLoadedMapPack({

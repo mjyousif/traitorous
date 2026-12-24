@@ -26,12 +26,13 @@ const EXEMPT = [
 /**
  * Script-only exemptions: the map pack loader and Studio handle map colours as data, power
  * colours come from the map pack, and Display Settings draws sample pieces on a sample of board
- * (the dropdown thumbnails and the piece preview card).
+ * (the dropdown thumbnails and the piece preview card). `test/` holds test fixtures only.
  */
 const SCRIPT_EXEMPT = [
   ...EXEMPT,
   'components/studio/',
   'utils/studio/',
+  'test/',
   'utils/powerHelpers',
   'header/BoardAppearanceSettings',
   'header/UnitMarkPreview',

@@ -141,8 +141,6 @@ export interface AppContentProps {
   mapStudioEnabled: boolean;
   /** The registered DMCA agent the Terms of Service names, or null. */
   copyrightAgent: CopyrightAgent | null;
-  /** Whether Map Studio may upload art (off when hosted with no DMCA agent). */
-  mapArtUploads: boolean;
   triggerToast: (msg: string) => void;
   lobbyTab?: LobbyHomeTab;
   onLobbyTabChange?: (tab: LobbyHomeTab) => void;
@@ -196,7 +194,6 @@ export function AppContent({
   studioNav,
   mapStudioEnabled,
   copyrightAgent,
-  mapArtUploads,
   triggerToast,
   lobbyTab,
   onLobbyTabChange,
@@ -212,7 +209,7 @@ export function AppContent({
           onOpenAuth={openAuthPrompt}
           onPlaytestMap={studioNav.handlePlaytestStudioMap}
           onHostWithMap={studioNav.handleHostCustomMap}
-          artUploadsEnabled={mapArtUploads}
+          onMapIdChange={studioNav.setStudioMapId}
           triggerToast={triggerToast}
         />
       </Suspense>

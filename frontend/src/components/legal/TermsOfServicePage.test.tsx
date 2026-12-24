@@ -24,7 +24,7 @@ describe('TermsOfServicePage', () => {
     for (const name of [
       'Who can use Traitorous',
       'Acceptable use',
-      'What you post and upload',
+      'What you post',
       'Removing content and accounts',
       'Copyright and takedown notices',
       'Trademarks',

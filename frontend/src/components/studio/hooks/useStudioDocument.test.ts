@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAegeanStarterDraft } from '../../../utils/studio/studioTemplates';
+import { makeAegeanDraft } from '../../../test/studioDraftFixtures';
 import type { StudioMapDetailResponse } from '../../../utils/studio/studioTypes';
 import { useStudioDocument } from './useStudioDocument';
 
 const MAP_ID = 'my_real_map';
 
 function realMapDetail(): StudioMapDetailResponse {
-  const base = createAegeanStarterDraft();
+  const base = makeAegeanDraft();
   return {
     manifest: { ...base.manifest, id: MAP_ID, name: 'My Real Map' },
     nodes: base.nodes,
@@ -70,7 +70,7 @@ describe('useStudioDocument initial map load', () => {
     expect(result.current.draft.manifest.id).toBe(MAP_ID);
   });
 
-  it('does not save or publish the placeholder starter draft while loading', async () => {
+  it('does not save or publish the placeholder draft while loading', async () => {
     const triggerToast = vi.fn();
     const { result } = renderHook(() =>
       useStudioDocument({ initialMapId: MAP_ID, triggerToast }),
@@ -257,67 +257,105 @@ describe('useStudioDocument edits made during a save', () => {
 
   it('leaves a map opened meanwhile untouched', async () => {
     const { result, finish } = await startSave();
-    act(() => result.current.startTemplate('blank'));
+    act(() => result.current.openNewDraft(makeAegeanDraft('opened')));
     const opened = result.current.draft;
     await finish();
     expect(result.current.draft).toBe(opened);
   });
 });
 
-describe('useStudioDocument replaced raster art', () => {
-  afterEach(() => vi.restoreAllMocks());
+describe('useStudioDocument which map is open', () => {
+  const crop = {
+    bbox: { minLon: 0, minLat: 0, maxLon: 10, maxLat: 10 },
+    resolution: '110m' as const,
+    maxVertices: 400,
+    layers: [],
+  };
 
-  it('gives the preview a new URL per upload without storing it', async () => {
-    let now = 1000;
-    vi.spyOn(Date, 'now').mockImplementation(() => ++now);
-    const url = `/api/maps/${MAP_ID}/art/background.png`;
+  function serveCroppedMap(geoStatus: number) {
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const path = String(input);
-      if (path.endsWith('/assets')) {
-        return jsonResponse({
-          assetPath: 'art/background.png',
-          url,
-          kind: 'image',
-        });
+      const url = String(input);
+      if (url.includes('/studio-geo/')) {
+        const ring = [
+          [2, 2],
+          [8, 2],
+          [8, 8],
+          [2, 8],
+          [2, 2],
+        ];
+        const geometry = { type: 'Polygon', coordinates: [ring] };
+        const features = url.includes('land')
+          ? [{ type: 'Feature', geometry }]
+          : [];
+        return new Response(
+          JSON.stringify({ type: 'FeatureCollection', features }),
+          { status: geoStatus },
+        );
       }
-      if (path.endsWith(`/studio/maps/${MAP_ID}`)) {
-        return jsonResponse(realMapDetail());
+      if (url.endsWith(`/studio/maps/${MAP_ID}`)) {
+        const detail = realMapDetail();
+        return jsonResponse({
+          ...detail,
+          geometry: { ...detail.geometry, crop },
+        });
       }
       return jsonResponse({ myMaps: [], templates: [] });
     });
+  }
+
+  // The failing case runs first: loaded world data is kept for the session.
+  it('still opens a cropped map when the world data does not load', async () => {
+    serveCroppedMap(500);
+    const triggerToast = vi.fn();
+    const { result } = renderHook(() =>
+      useStudioDocument({ initialMapId: MAP_ID, triggerToast }),
+    );
+    await waitFor(() => expect(result.current.loadingMap).toBe(false));
+    expect(result.current.draft.manifest.id).toBe(MAP_ID);
+    expect(result.current.draft.lockedSilhouette).toBeUndefined();
+    expect(triggerToast).toHaveBeenLastCalledWith(
+      expect.stringContaining('without its coastline'),
+    );
+  });
+
+  it('rebuilds the coastline of a saved crop', async () => {
+    serveCroppedMap(200);
     const { result } = renderHook(() =>
       useStudioDocument({ initialMapId: MAP_ID }),
     );
     await waitFor(() => expect(result.current.loadingMap).toBe(false));
+    expect(result.current.draft.lockedSilhouette?.landPolygons).toHaveLength(1);
+    expect(result.current.draft.geometry.crop).toEqual(crop);
+  });
 
-    const upload = async () => {
-      await act(async () => {
-        const ref = await result.current.uploadArtFile(
-          'background.png',
-          new File(['x'], 'background.png', { type: 'image/png' }),
-        );
-        if (!ref) throw new Error('upload failed');
-        result.current.commitDraft((prev) => ({
-          ...prev,
-          manifest: {
-            ...prev.manifest,
-            layers: {
-              ...prev.manifest.layers,
-              art: { ...prev.manifest.layers.art, background: ref },
-            },
-          },
-        }));
-      });
-      const art = result.current.liveMapPack.art.background;
-      return art?.kind === 'image' ? art.url : '';
-    };
+  it('points the page at a new map only once it is saved', async () => {
+    const onMapIdChange = vi.fn();
+    const { result } = renderHook(() => useStudioDocument({ onMapIdChange }));
+    expect(result.current.hasDocument).toBe(false);
 
-    const first = await upload();
-    const second = await upload();
-    expect(first).toContain(`${url}?upload=`);
-    expect(second).not.toBe(first);
-    expect(result.current.draft.manifest.layers.art.background?.asset).toBe(
-      url,
-    );
+    act(() => result.current.openNewDraft(makeAegeanDraft('fresh')));
+    expect(result.current.hasDocument).toBe(true);
+    expect(result.current.dirty).toBe(true);
+    expect(onMapIdChange).toHaveBeenLastCalledWith(null);
+
+    await act(async () => {
+      await result.current.saveDraft();
+    });
+    expect(onMapIdChange).toHaveBeenLastCalledWith('fresh');
+  });
+
+  it('drops a load that a newer map overtook', async () => {
+    const { result } = renderHook(() => useStudioDocument({}));
+    let loading: Promise<unknown> = Promise.resolve();
+    act(() => {
+      loading = result.current.loadMapIntoStudio(MAP_ID);
+    });
+    act(() => result.current.openNewDraft(makeAegeanDraft('fresh')));
+    await act(async () => {
+      releaseMapLoad();
+      await loading;
+    });
+    expect(result.current.draft.manifest.id).toBe('fresh');
+    expect(result.current.loadingMap).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import type {
   Point,
   StyleLayer,
 } from '../../types/mapPack';
+import type { LockedSilhouetteData } from './worldCrop/types';
 
 export const DEFAULT_STUDIO_TYPOGRAPHY: StyleLayer['typography'] = {
   LAND: { fontStyle: 'normal', fontWeight: 700, uppercase: false, halo: true },
@@ -38,15 +39,10 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
   impassableStripeOpacity: 0.14,
 };
 
-export type StudioWorkspaceMode = 'manual' | 'ai-file';
+/** `world-crop` covers the Crop and Silhouette steps, `manual` every step after them. */
+export type StudioWorkspaceMode = 'manual' | 'world-crop';
 
-export type BorderWorkflowMode =
-  'graph-organic' | 'mask-auto-graph' | 'mask-edge-locked';
-
-export type TerrainBrushMode = 'none' | 'land' | 'sea' | 'impassable';
-
-export type StudioStage =
-  'nodes' | 'borders' | 'art' | 'style' | 'nations' | 'publish';
+export type StudioStage = 'nodes' | 'borders' | 'style' | 'nations' | 'publish';
 
 export type StudioTool =
   'select' | 'add-land' | 'add-sea' | 'add-impassable' | 'draw-edge' | 'delete';
@@ -138,45 +134,34 @@ export interface StudioDraft {
   style: StyleLayer;
   openings: OpeningsLayer;
   nodePositions: Record<string, Point>;
+  /**
+   * The coastline borders are drawn inside. Rebuilt from `geometry.crop` when a map is opened,
+   * and missing for maps made before world cropping.
+   */
+  lockedSilhouette?: LockedSilhouetteData;
   edges: StudioEdge[];
   meta: StudioMeta;
   isNewUnsaved: boolean;
 }
 
-export type BorderStylePreset =
-  'organic' | 'dual' | 'fractal' | 'atlas' | 'classic';
-
 export interface BorderGenOptions {
-  smoothing: number;
-  organicJitter: number;
-  seed: number;
   autoPlaceAnchors: boolean;
-  style?: BorderStylePreset;
-  workflowMode?: BorderWorkflowMode;
-  coastRoughness?: number;
-  inlandMeander?: number;
-  curveSmoothing?: number;
-  straightSeaLanes?: boolean;
+  /** How closely borders follow country and province lines (`0..1`). */
+  borderRespect: number;
+  /** How closely borders follow rivers and mountains (`0..1`). */
+  terrainFriction: number;
+  /** How far connected provinces reach toward each other (`0..1`). */
+  edgePull: number;
+  borderSmoothing: number;
 }
 
-export type FlagPattern =
-  | 'vertical-tricolor'
-  | 'horizontal-tricolor'
-  | 'bicolor-horizontal'
-  | 'nordic-cross'
-  | 'saltire'
-  | 'canton';
-
-export type FlagEmblem = 'none' | 'star' | 'crown' | 'shield';
-
-export interface FlagPresetConfig {
-  pattern: FlagPattern;
-  primaryColor: string;
-  secondaryColor: string;
-  tertiaryColor: string;
-  emblem: FlagEmblem;
-  emblemColor: string;
-}
+export const DEFAULT_BORDER_OPTIONS: BorderGenOptions = {
+  autoPlaceAnchors: true,
+  borderRespect: 0.75,
+  terrainFriction: 0.75,
+  edgePull: 0.55,
+  borderSmoothing: 3,
+};
 
 export interface StudioLayerVisibility {
   graph: boolean;

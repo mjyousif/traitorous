@@ -103,19 +103,6 @@
     font-size: 11px;
     color: var(--text-secondary);
   }
-
-  .crossingFlash {
-    animation: studioFlash 0.3s ease-in-out infinite alternate;
-  }
-
-  @keyframes studioFlash {
-    from {
-      stroke-opacity: 1;
-    }
-    to {
-      stroke-opacity: 0.35;
-    }
-  }
 }
 
 @layer compact {

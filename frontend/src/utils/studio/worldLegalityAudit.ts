@@ -1,5 +1,5 @@
 import type { NodeLayer, Point } from '../../types/mapPack';
-import { parseMultiPolygonPath } from './polygonGenerator';
+import { parseMultiPolygonPath } from './polygonPaths';
 import type { StudioEdge } from './studioTypes';
 
 export interface WorldLegalityIssue {

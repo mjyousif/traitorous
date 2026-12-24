@@ -91,18 +91,6 @@ class MapValidationReport(_CamelModel):
     stats: MapValidationStats
 
 
-class MapArtUploadRequest(_CamelModel):
-    asset_path: str
-    content_type: Literal["image/svg+xml", "image/png", "image/webp"]
-    content_base64: str
-
-
-class MapArtUploadResponse(_CamelModel):
-    asset_path: str
-    url: str
-    kind: Literal["svg", "image"]
-
-
 class StudioPublishResponse(_CamelModel):
     summary: StudioMapSummary
     report: MapValidationReport

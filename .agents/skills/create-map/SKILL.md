@@ -5,7 +5,7 @@ description: Autonomous workflow for designing high-detail 4-layer Traitorous Ma
 
 # Creating Custom Maps Autonomously (`create-map`)
 
-Use `scripts/map_cli.py` to generate, validate, and visually inspect custom 4-layer Diplomacy maps before importing them into the Traitorous **Map Creator Studio (`File / AI` tab)** or saving under `maps/<map_id>/`.
+Use `scripts/map_cli.py` to generate, validate, and visually inspect custom 4-layer Diplomacy maps before saving them under `maps/<map_id>/`. Players make maps in Map Creator Studio instead, which crops them from the world and imports no files (see [Cropping a Map from the World](../../../docs/architecture/map-studio-world-crop.md)).
 
 ## Rules That Must Never Break
 1. **DATC Keywords**: Province IDs must be 3 uppercase alphanumeric characters (`^[A-Z0-9]{3}$`) and NEVER `THE`, `CUT`, `TSR`, `VIA`, or order keywords (`HOLD`, `MOVE`, `FROM`, `WITH`, `ARMY`, `FLEET`).

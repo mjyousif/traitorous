@@ -36,6 +36,9 @@ Built for this project with the `create-map` skill from two open GIS datasets. T
 - **[geoBoundaries](https://www.geoboundaries.org/)** (`GRC` `ADM3`), **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**: Greece's municipalities, grouped into Classical provinces so that inland borders follow real ridges and watersheds. Source: Runfola, D. et al. (2020), *geoBoundaries: A global database of political administrative boundaries*, PLoS ONE 15(4): e0231866. The boundaries were merged, simplified and projected onto the map's canvas.
 - **Art and flags** (`art/background.svg`, `art/foreground.svg`, `art/flags/`): generated from scratch in Python with Shapely from the data above, not traced or copied from any map image. They are licensed under AGPL-3.0 like the rest of the project.
 
+### Studio World Cropper (`frontend/public/studio-geo/`)
+- **[Natural Earth](https://www.naturalearthdata.com/)** ([`nvkelso/natural-earth-vector`](https://github.com/nvkelso/natural-earth-vector)), **public domain**: `1:110m`, `1:50m` and `1:10m` land polygons, lakes (`lakes`), rivers/lake centerlines, country boundary lines (`admin_0_boundary_lines_land`), state/province boundary lines (`admin_1_states_provinces_lines`), glaciated areas, and mountain range/desert polygons (`geography_regions_polys` filtered to `Range/mtn` and `Desert`, merged into the glaciated hints files). Feature properties are stripped and coordinates rounded by `scripts/fetch_natural_earth_studio.py` for on-demand loading inside the lazy-loaded Map Creator Studio route. See [`frontend/public/studio-geo/NOTICE`](frontend/public/studio-geo/NOTICE).
+
 ### Province adjacency
 - Standard province adjacencies and coastal distinctions follow the published rules of the standard game.
 

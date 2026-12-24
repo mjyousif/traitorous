@@ -1,13 +1,11 @@
 import { apiFetch, readErrorDetail } from '../../../lib/api';
 import { invalidateMapPack } from '../../../map/mapPackStore';
-import type { ArtLayerRef } from '../../../types/mapPack';
 import { syncNodeLayerFromEdges } from '../../../utils/studio/planarGraph';
 import type {
   MapValidationReport,
   StudioDraft,
   StudioMapDetailResponse,
 } from '../../../utils/studio/studioTypes';
-import { encodeArtUpload } from './studioArtUpload';
 
 export async function persistStudioDraft(
   target: StudioDraft,
@@ -70,38 +68,4 @@ export async function validateStudioDraft(
     throw new Error(await readErrorDetail(res, 'Validation request failed.'));
   }
   return (await res.json()) as MapValidationReport;
-}
-
-export async function uploadStudioArt(
-  mapId: string,
-  assetPath: string,
-  fileOrSvg: File | { svgText: string; name?: string },
-): Promise<{
-  ref: ArtLayerRef;
-  inlineSvgText: string | null;
-  rawPath: string;
-}> {
-  const { contentType, contentBase64, inlineSvgText } =
-    await encodeArtUpload(fileOrSvg);
-  const res = await apiFetch(
-    `/studio/maps/${encodeURIComponent(mapId)}/assets`,
-    {
-      method: 'POST',
-      json: { assetPath, contentType, contentBase64 },
-    },
-  );
-  if (!res.ok) {
-    throw new Error(await readErrorDetail(res, 'Asset upload failed.'));
-  }
-  const uploaded = (await res.json()) as {
-    assetPath: string;
-    url: string;
-    kind: 'svg' | 'image';
-  };
-  invalidateMapPack(mapId);
-  return {
-    ref: { kind: uploaded.kind, asset: uploaded.url },
-    inlineSvgText,
-    rawPath: uploaded.assetPath,
-  };
 }

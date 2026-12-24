@@ -1,5 +1,7 @@
 """Reserved python-diplomacy keyword and naming checks for custom Map Packs."""
 
+import re
+
 from diplomacy.engine.map import KEYWORDS
 from domain.map_pack import NodeLayer
 from domain.studio import MapValidationIssue
@@ -54,6 +56,18 @@ def validate_datc_naming(nodes: NodeLayer, errors: list[MapValidationIssue]) -> 
                     message=(
                         f"Province ID '{pid}' is a reserved python-diplomacy keyword "
                         "(e.g. THE, CUT, TSR, VIA)."
+                    ),
+                    province_id=pid,
+                )
+            )
+        elif re.fullmatch(r"[A-Z0-9]{3}", up_id) and not re.search(r"[A-Z]{2}", up_id):
+            errors.append(
+                MapValidationIssue(
+                    code="INVALID_PROVINCE_ID",
+                    severity="error",
+                    message=(
+                        f"Province ID '{pid}' must contain at least two consecutive letters "
+                        "(e.g. 'NAA', 'PAR') for DATC compatibility."
                     ),
                     province_id=pid,
                 )

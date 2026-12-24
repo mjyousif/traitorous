@@ -67,8 +67,7 @@ sequenceDiagram
 
 | Env Var | `GET /api/features` Field | Frontend Property (`FeatureFlags`) | Production Default | Local Dev Launcher Default | Gated Surface | Explicitly Not Gated |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints and bundled maps (including `europe_1901`) |
-| `ENABLE_MAP_STUDIO` and, when hosted, a registered DMCA agent in `backend/copyright_agent.json` | `map_art_uploads` | `mapArtUploads` | `false` (no agent registered) | `true` | `POST /api/studio/maps/{map_id}/assets` (`403` when off) and Studio's art, `defs.svg` and flag upload controls, including the flag designer | The rest of Studio |
+| `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints, bundled maps (including `europe_1901`), and the public-domain world data under `/studio-geo/` |
 | `ENABLE_AERO_THEME` | `aero_theme` | `aeroTheme` | `false` | `true` (overridable via shell env) | The **Frutiger Aero** choice in Display Settings, and drawing the app, pieces and maps in it (see [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)) | The saved choice, which is kept; the Pearl map look's files under `/api/maps/*` |
 
 ---
@@ -85,11 +84,7 @@ sequenceDiagram
 
 ### Endpoint Exposure (`backend/api/features.py`)
 
-- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "map_art_uploads": bool, "aero_theme": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
-
-### Art Uploads Need a DMCA Agent When Hosted
-
-`is_map_art_upload_enabled()` returns `True` only when Studio is on **and** either the process is not hosted (`runtime_mode.is_hosted()`) or `get_copyright_agent()` finds a complete agent. Uploaded images are the content most likely to infringe, and their §512 safe harbor needs a registered agent named on the site. No agent is registered, so production Studio works without art uploads: `POST /api/studio/maps/{map_id}/assets` answers `403` and Studio hides the upload controls. See [Terms of Service](../features/terms-of-service.md#art-uploads-and-the-dmca-agent).
+- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "aero_theme": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
 - Registered in [`backend/main.py`](../../backend/main.py) inside the `saved_sandbox_guard` HTTP router loop so it obeys the route-guard invariant enforced by `test_every_api_route_is_behind_the_saved_sandbox_guard` in [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py) while remaining accessible to unauthenticated visitors.
 
 ### Pre-Validation Route Guard (`backend/api/studio.py`)
@@ -111,7 +106,7 @@ sequenceDiagram
    - Browser Back/Forward (`popstate`) to `/studio` while disabled leaves any active board back to the lobby, shows the same toast, and replaces the address with `/`.
    - `useStudioNavigation` also enforces `enabled` in `openStudio()` and `handleReturnToStudio()`.
 4. **Zero-Cost Bundle Splitting (`frontend/src/components/AppContent.tsx`)**:
-   - `MapStudioPage` (along with the procedural border engines, terrain brush, and Studio inspectors) is imported via `React.lazy` inside `<Suspense fallback={<LoadingScreen />}>` and rendered only when `viewMode === 'studio' && mapStudioEnabled`.
+   - `MapStudioPage` (along with the world-crop workspace, the border code and the Studio inspectors) is imported via `React.lazy` inside `<Suspense fallback={<LoadingScreen />}>` and rendered only when `viewMode === 'studio' && mapStudioEnabled`.
    - Vite emits `MapStudioPage` as separate JS and CSS chunks that are never downloaded by players while `ENABLE_MAP_STUDIO` is disabled.
 
 ### Frutiger Aero Behind a Flag
@@ -125,9 +120,6 @@ A theme is drawn only in the browser, so `ENABLE_AERO_THEME` has no endpoint to 
 ---
 
 ## Operations Runbook: Toggling Feature Flags
-
-> [!NOTE]
-> In production, Studio's art uploads stay off even with `ENABLE_MAP_STUDIO=true` until `backend/copyright_agent.json` names a registered DMCA agent. See [Art uploads and the DMCA agent](../features/terms-of-service.md#art-uploads-and-the-dmca-agent).
 
 The steps below use `ENABLE_MAP_STUDIO`. `ENABLE_AERO_THEME` (Terraform: `enable_aero_theme`) is wired the same way everywhere; swap in its name.
 
@@ -193,10 +185,11 @@ ENABLE_MAP_STUDIO=false ./scripts/dev.sh
 
 ## Test Coverage & Related Docs
 
-- **Backend Integration Tests**: [`backend/tests/integration/api/test_feature_flags.py`](../../backend/tests/integration/api/test_feature_flags.py) (covers `GET /api/features` `no-store` header, all 10 `/api/studio/maps/*` endpoints returning `404` across unset/false/invalid values, truthy variants, and `/api/maps` availability), [`backend/tests/integration/api/test_studio_maps.py`](../../backend/tests/integration/api/test_studio_maps.py), and [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py).
+- **Backend Integration Tests**: [`backend/tests/integration/api/test_feature_flags.py`](../../backend/tests/integration/api/test_feature_flags.py) (covers `GET /api/features` `no-store` header, every `/api/studio/maps/*` endpoint returning `404` across unset/false/invalid values, truthy variants, and `/api/maps` availability), [`backend/tests/integration/api/test_studio_maps.py`](../../backend/tests/integration/api/test_studio_maps.py), and [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py).
 - **Frontend Unit Tests**: [`frontend/src/lib/featureFlags.test.ts`](../../frontend/src/lib/featureFlags.test.ts), [`frontend/src/hooks/useFeatureFlags.test.ts`](../../frontend/src/hooks/useFeatureFlags.test.ts), and [`frontend/src/hooks/useGameRoute.test.ts`](../../frontend/src/hooks/useGameRoute.test.ts).
 - **Playwright E2E**: [`frontend/e2e/map_studio.spec.ts`](../../frontend/e2e/map_studio.spec.ts) (via `uv run python scripts/e2e_runner.py run map_studio`).
 - **Related Docs**:
+  - [Map Studio: Cropping a Map from the World](map-studio-world-crop.md)
   - [Runtime & Infrastructure Model](runtime-and-infrastructure.md)
   - [Google Cloud Serverless Deployment Blueprint](../guides/google-cloud-deployment.md)
   - [Backend REST API Reference](../backend/api-reference.md)

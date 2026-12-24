@@ -52,11 +52,29 @@
     color: var(--success-text);
   }
 
+  .stepNum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius-pill);
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-slate);
+    opacity: 0.85;
+  }
+
   .workspaceBody {
     flex: 1;
     min-height: 0;
     display: flex;
     position: relative;
+  }
+
+  .workspaceHidden {
+    display: none;
   }
 
   .inspectorSidebar {
@@ -93,13 +111,17 @@
     gap: 6px;
   }
 
+  [data-layout="compact"] .toolbarGroup {
+    flex-wrap: wrap;
+  }
+
   [data-layout="compact"] .workspaceBody {
     flex-direction: column;
   }
 
   [data-layout="compact"] .inspectorSidebar {
     width: 100%;
-    height: 44%;
+    height: 38%;
     border-left: none;
     border-top: 1px solid var(--border-slate);
   }

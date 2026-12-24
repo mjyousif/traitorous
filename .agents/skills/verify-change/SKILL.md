@@ -53,6 +53,7 @@ In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the de
 - global search (`Ctrl+K` / navbar), user profiles (`/profile`, `/users/:username`), `/api/search`, `/api/users/*/profile` → `search_and_profiles`
 - the public Statistics page (`/stats`, `components/globalStats/`, `GET /api/stats/global`, the account menu's Statistics item) → `stats` (it wins three matches, then checks desktop and phone)
 - admin Direct-Edit board changes, concurrent orders during board-edit, Resolve Turn, `AdminActionWarningModal` → `admin_resolve_turn` (aliases: `admin`, `admin_board_edit`)
+- Map Creator Studio (`components/studio/`, `utils/studio/`, `/api/studio/maps/*`), hosting on a custom map → `map_studio`
 - interface themes (`styles/theme-*.css`, `ThemeSettingsSection`), theme pieces (`utils/themePieces.ts`, `pieces/styles/BlockPiece`, `BubblePiece`), map looks (`manifest.skins`, `map/mapSkins.ts`, `setMapTheme`), the lobby's featured game and mini map under a theme → `themes` (alias: `map_looks`)
 - the players' side of the turn clock: the phase vote, asking for more time, a long-term game's pause requests and the top bar's Ready Up (`PhaseTimerWidget`, `TopBarTurnClock`, `/api/games/{id}/timer/*`, `engine/phase_timer.py`) → `clock_votes` (the host's overrides are `admin_turn_clock`)
 - the host's Kick / Ban / Unban in a waiting room, the player's notice and the rejoin block (`waitingRoom/SeatList.tsx`, `useWaitingRoom`, `/api/games/{id}/kick`, `/ban`, `/unban`) → `waiting_room`

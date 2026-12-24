@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
+import { createEmptyScratchDraft } from '../../../utils/studio/emptyTemplate';
 import { syncNodeLayerFromEdges } from '../../../utils/studio/planarGraph';
-import { createAegeanStarterDraft } from '../../../utils/studio/studioTemplates';
 import type {
   MapValidationReport,
   StudioDraft,
@@ -13,7 +13,7 @@ const COALESCE_MS = 1000;
 /** The open draft, its undo history and what has changed since it was saved. */
 export function useStudioHistory() {
   const [draft, setDraft] = useState<StudioDraft>(() =>
-    createAegeanStarterDraft(),
+    createEmptyScratchDraft(),
   );
   const [undoStack, setUndoStack] = useState<StudioDraft[]>([]);
   const [redoStack, setRedoStack] = useState<StudioDraft[]>([]);

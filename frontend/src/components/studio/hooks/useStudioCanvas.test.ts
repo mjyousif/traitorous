@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parsePolygonPath } from '../../../utils/studio/polygonGenerator';
+import { makeAegeanDraft } from '../../../test/studioDraftFixtures';
 import { useStudioCanvas } from './useStudioCanvas';
 import { useStudioDocument } from './useStudioDocument';
 
@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function renderStudio(stage: 'nodes' | 'borders') {
+function renderStudio(stage: 'nodes' | 'style') {
   const hook = renderHook(
     () => {
       const doc = useStudioDocument({});
@@ -28,7 +28,6 @@ function renderStudio(stage: 'nodes' | 'borders') {
         draft: doc.draft,
         stage,
         tool: 'select',
-        vertexEditMode: true,
         selectedProvinceId: null,
         onSelectProvince: () => {},
         onCommitDraft: doc.commitDraft,
@@ -37,6 +36,7 @@ function renderStudio(stage: 'nodes' | 'borders') {
     },
     { wrapper: StrictMode },
   );
+  act(() => hook.result.current.doc.openNewDraft(makeAegeanDraft()));
   // One SVG unit per client pixel.
   const vb = hook.result.current.doc.draft.manifest.viewBox;
   hook.result.current.canvas.svgRef.current = {
@@ -85,35 +85,26 @@ describe('useStudioCanvas drag undo', () => {
     expect(result.current.doc.canUndo).toBe(false);
   });
 
-  it('undoes a whole vertex drag in one step', () => {
-    const { result } = renderStudio('borders');
-    const { geometry } = result.current.doc.draft;
-    const origin = parsePolygonPath(
-      Object.values(geometry.provinces)[0].path,
-    )[0];
+  it('undoes a whole marker drag in one step', () => {
+    const { result } = renderStudio('style');
+    const { style } = result.current.doc.draft;
 
     act(() =>
       result.current.canvas.setDrag({
-        kind: 'vertex',
-        origin,
-        current: origin,
+        kind: 'marker',
+        provinceId: 'ATH',
+        marker: 'unit',
       }),
     );
-    act(() =>
-      result.current.canvas.handleSvgPointerMove(
-        at(origin.x + 20, origin.y + 20),
-      ),
-    );
-    act(() =>
-      result.current.canvas.handleSvgPointerMove(
-        at(origin.x + 40, origin.y + 40),
-      ),
-    );
+    act(() => result.current.canvas.handleSvgPointerMove(at(300, 310)));
+    act(() => result.current.canvas.handleSvgPointerMove(at(320, 330)));
     act(() => result.current.canvas.handleSvgPointerUp());
-    expect(result.current.doc.draft.geometry).not.toEqual(geometry);
+    expect(result.current.doc.draft.style.provinces.ATH.unit).toEqual([
+      320, 330,
+    ]);
 
     act(() => result.current.doc.undo());
-    expect(result.current.doc.draft.geometry).toEqual(geometry);
+    expect(result.current.doc.draft.style).toEqual(style);
     expect(result.current.doc.canUndo).toBe(false);
   });
 });

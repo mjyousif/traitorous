@@ -39,7 +39,7 @@ frontend/
     │   ├── waitingRoom/         # Pregame waiting room (WaitingRoomView): seat/pool lists, invite/passcode card, Start panel, and waiting-room chat
     │   ├── legal/               # Public /privacy and /terms pages (incl. DMCA takedown notice)
     │   ├── notifications/       # NotificationsPage (in-app notification bell feed)
-    │   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, hooks/, and 6 stage inspectors/)
+    │   ├── studio/              # Interactive Map & Nation Creator Studio (MapStudioPage, StudioCanvas, StudioLibraryModal, worldCrop/, hooks/, and stage inspectors/)
     │   ├── admin/               # AdminSettingsMenu, TurnControlTab, and AdminActionWarningModal
     │   ├── auth/                # Sign-in / sign-up modal, account settings modal and its passkey section, passkey autofill hook
     │   ├── game/                # PhaseTimerWidget and match-lifecycle modals (surrender, game over, sanity check)

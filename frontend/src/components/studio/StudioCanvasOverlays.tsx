@@ -1,6 +1,5 @@
 import type React from 'react';
 import type { Point } from '../../types/mapPack';
-import { parsePolygonPath } from '../../utils/studio/polygonGenerator';
 import type {
   StudioDraft,
   StudioLayerVisibility,
@@ -8,18 +7,16 @@ import type {
   StudioTool,
 } from '../../utils/studio/studioTypes';
 import type { DragTarget } from './hooks/useStudioCanvas';
-import styles from './StudioCanvas.module.css';
 
 export interface StudioCanvasOverlaysProps {
   draft: StudioDraft;
   stage: StudioStage;
   tool: StudioTool;
-  vertexEditMode: boolean;
   selectedProvinceId: string | null;
+  highlightedProvinceIds?: string[];
   layers: StudioLayerVisibility;
   edgeSourceId: string | null;
   pointerSvg: Point | null;
-  crossingFlashIds: string[];
   onSetDrag: (drag: DragTarget | null) => void;
   onNodePointerDown: (provinceId: string, e: React.PointerEvent) => void;
 }
@@ -28,29 +25,14 @@ export function StudioCanvasOverlays({
   draft,
   stage,
   tool,
-  vertexEditMode,
   selectedProvinceId,
+  highlightedProvinceIds = [],
   layers,
   edgeSourceId,
   pointerSvg,
-  crossingFlashIds,
   onSetDrag,
   onNodePointerDown,
 }: StudioCanvasOverlaysProps) {
-  const vertexHandles: Point[] = [];
-  if (stage === 'borders' && vertexEditMode && layers.borders) {
-    const seen = new Set<string>();
-    for (const geom of Object.values(draft.geometry.provinces)) {
-      for (const pt of parsePolygonPath(geom.path)) {
-        const key = `${Math.round(pt.x / 2)}_${Math.round(pt.y / 2)}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          vertexHandles.push(pt);
-        }
-      }
-    }
-  }
-
   const selectedStyle = selectedProvinceId
     ? draft.style.provinces[selectedProvinceId]
     : undefined;
@@ -62,10 +44,8 @@ export function StudioCanvasOverlays({
           const a = draft.nodePositions[edge.from];
           const b = draft.nodePositions[edge.to];
           if (!a || !b) return null;
-          const isCrossing = crossingFlashIds.includes(edge.id);
-          const stroke = isCrossing
-            ? '#ef4444'
-            : edge.mode === 'border'
+          const stroke =
+            edge.mode === 'border'
               ? '#94a3b8'
               : edge.mode === 'fleet'
                 ? '#0284c7'
@@ -80,7 +60,7 @@ export function StudioCanvasOverlays({
               x2={b.x}
               y2={b.y}
               stroke={stroke}
-              strokeWidth={isCrossing ? 4 : edge.mode === 'border' ? 1.6 : 2.2}
+              strokeWidth={edge.mode === 'border' ? 1.6 : 2.2}
               strokeDasharray={
                 edge.mode === 'border'
                   ? '3 4'
@@ -88,8 +68,7 @@ export function StudioCanvasOverlays({
                     ? '5 4'
                     : undefined
               }
-              opacity={edge.mode === 'border' && !isCrossing ? 0.85 : 1}
-              className={isCrossing ? styles.crossingFlash : undefined}
+              opacity={edge.mode === 'border' ? 0.85 : 1}
               pointerEvents="none"
             />
           );
@@ -116,7 +95,8 @@ export function StudioCanvasOverlays({
         Object.entries(draft.nodes.provinces).map(([pid, prov]) => {
           const pt = draft.nodePositions[pid];
           if (!pt) return null;
-          const selected = selectedProvinceId === pid;
+          const isHighlighted =
+            selectedProvinceId === pid || highlightedProvinceIds.includes(pid);
           const nodeFill =
             prov.type === 'SEA'
               ? '#0284c7'
@@ -133,44 +113,30 @@ export function StudioCanvasOverlays({
               style={{ cursor: stage === 'nodes' ? 'pointer' : 'default' }}
               onPointerDown={(e) => onNodePointerDown(pid, e)}
             >
+              <circle r={16} fill="transparent" />
               <circle
-                r={selected ? 12 : 9}
+                r={isHighlighted ? 12 : 9}
                 fill={nodeFill}
-                stroke={selected ? '#facc15' : '#ffffff'}
-                strokeWidth={selected ? 2.8 : 1.5}
+                stroke={isHighlighted ? '#facc15' : '#ffffff'}
+                strokeWidth={isHighlighted ? 2.8 : 1.5}
               />
-              <text
-                y={-14}
-                textAnchor="middle"
-                fontSize={9}
-                fontWeight={700}
-                fill="#f8fafc"
-                stroke="#0f172a"
-                strokeWidth={2.2}
-                paintOrder="stroke"
-              >
-                {pid}
-              </text>
+              {stage === 'nodes' && (
+                <text
+                  y={-14}
+                  textAnchor="middle"
+                  fontSize={9}
+                  fontWeight={700}
+                  fill="#f8fafc"
+                  stroke="#0f172a"
+                  strokeWidth={2.2}
+                  paintOrder="stroke"
+                >
+                  {pid}
+                </text>
+              )}
             </g>
           );
         })}
-
-      {vertexHandles.map((pt) => (
-        <circle
-          key={`vx_${pt.x}_${pt.y}`}
-          cx={pt.x}
-          cy={pt.y}
-          r={5}
-          fill="#f59e0b"
-          stroke="#0f172a"
-          strokeWidth={1.5}
-          style={{ cursor: 'move' }}
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            onSetDrag({ kind: 'vertex', origin: pt, current: pt });
-          }}
-        />
-      ))}
 
       {stage === 'style' && selectedProvinceId && selectedStyle && (
         <g>

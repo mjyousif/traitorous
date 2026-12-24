@@ -3,25 +3,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { createAegeanStarterDraft } from '../../../utils/studio/studioTemplates';
+import { makeAegeanDraft } from '../../../test/studioDraftFixtures';
 import type { StudioDraft } from '../../../utils/studio/studioTypes';
-import { ArtInspector } from './ArtInspector';
 import { StyleInspector } from './StyleInspector';
 
-function artDraft(): StudioDraft {
-  const draft = createAegeanStarterDraft();
-  draft.manifest.layers.art = {
-    background: { asset: 'art/background.webp', offsetX: 10 },
-  } as StudioDraft['manifest']['layers']['art'];
-  return draft;
-}
-
 function Harness({
-  inspector,
   initial,
   onDraft,
 }: {
-  inspector: 'art' | 'style';
   initial: StudioDraft;
   onDraft: (draft: StudioDraft) => void;
 }) {
@@ -36,19 +25,11 @@ function Harness({
       <button type="button" onClick={() => setDraft(initial)}>
         Undo
       </button>
-      {inspector === 'art' ? (
-        <ArtInspector
-          draft={draft}
-          onCommitDraft={commit}
-          onUploadArtFile={async () => null}
-        />
-      ) : (
-        <StyleInspector
-          draft={draft}
-          selectedProvinceId="ATH"
-          onCommitDraft={commit}
-        />
-      )}
+      <StyleInspector
+        draft={draft}
+        selectedProvinceId="ATH"
+        onCommitDraft={commit}
+      />
     </>
   );
 }
@@ -58,45 +39,31 @@ const field = (label: string) =>
   screen.getByText(label).parentElement?.querySelector('input') as Element;
 
 describe('Studio number fields', () => {
-  it('accepts a typed negative art offset and follows outside changes', async () => {
+  it('follows outside changes', async () => {
     const user = userEvent.setup();
-    const onDraft = vi.fn();
-    render(<Harness inspector="art" initial={artDraft()} onDraft={onDraft} />);
-    const offset = () =>
-      onDraft.mock.lastCall?.[0].manifest.layers.art.background.offsetX;
-
-    for (const label of ['Offset X', 'Offset Y']) {
-      await user.clear(field(label));
-      await user.type(field(label), '-50');
-      expect(field(label)).toHaveValue(-50);
-    }
-    expect(offset()).toBe(-50);
-
+    render(<Harness initial={makeAegeanDraft()} onDraft={vi.fn()} />);
+    await user.clear(field('Angle°'));
+    await user.type(field('Angle°'), '-50');
+    expect(field('Angle°')).toHaveValue(-50);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(field('Offset X')).toHaveValue(10);
+    expect(field('Angle°')).toHaveValue(0);
   });
 
   it('does not commit an emptied field and restores it on blur', async () => {
     const user = userEvent.setup();
     const onDraft = vi.fn();
-    render(<Harness inspector="art" initial={artDraft()} onDraft={onDraft} />);
+    render(<Harness initial={makeAegeanDraft()} onDraft={onDraft} />);
 
-    await user.clear(field('Offset X'));
+    await user.clear(field('Angle°'));
     expect(onDraft).not.toHaveBeenCalled();
     await user.tab();
-    expect(field('Offset X')).toHaveValue(10);
+    expect(field('Angle°')).toHaveValue(0);
   });
 
   it('accepts a negative angle, decimals, and a two-digit size over the minimum', async () => {
     const user = userEvent.setup();
     const onDraft = vi.fn();
-    render(
-      <Harness
-        inspector="style"
-        initial={createAegeanStarterDraft()}
-        onDraft={onDraft}
-      />,
-    );
+    render(<Harness initial={makeAegeanDraft()} onDraft={onDraft} />);
     const name = () => onDraft.mock.lastCall?.[0].style.provinces.ATH.name;
 
     await user.clear(field('Angle°'));

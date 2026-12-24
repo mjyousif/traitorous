@@ -126,6 +126,7 @@ export function useStudioNavigation({
 
   return {
     studioMapId,
+    setStudioMapId,
     playtestReturnMapId,
     openStudio,
     handlePlaytestStudioMap,
