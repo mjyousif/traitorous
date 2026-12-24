@@ -121,11 +121,11 @@
             "washColor": "#a23b2c"
           },
           "GERMANY": {
-            "fillColor": "#34373b",
+            "fillColor": "#525252",
             "arrowColor": "#c0beb4",
-            "washColor": "#8a9096",
-            "fillOpacity": 0.5,
-            "hoverOpacity": 0.68
+            "washColor": "#a9afb5",
+            "fillOpacity": 0.6,
+            "hoverOpacity": 0.76
           },
           "ITALY": {
             "fillColor": "#647038",
