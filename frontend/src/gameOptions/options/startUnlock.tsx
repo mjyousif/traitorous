@@ -1,30 +1,28 @@
 import {
-  SegmentedControl,
-  type SegmentedOption,
-} from '../../components/ui/SegmentedControl';
+  type RadioChoice,
+  RadioOptionList,
+} from '../../components/settings/SettingsControls';
 import type { GameRules, StartUnlock } from '../../types/diplomacy';
 import type { GameOptionControlProps, GameOptionDef } from '../types';
 import { drawsCountries } from './assignment';
-import styles from './OptionControl.module.css';
 
 const LABELS: Record<StartUnlock, string> = {
   two_players: 'Any time with 2+ players',
   full: 'Once every seat is filled',
 };
 
-/** Each choice's tooltip, and its chip's. */
+/** Each choice's description, tooltip, and chip detail. */
 export const START_UNLOCK_DETAILS: Record<StartUnlock, string> = {
-  two_players:
-    'You can start the game from the waiting room as soon as a second player joins.',
-  full: 'You can start the game from the waiting room once every country has a player.',
+  two_players: 'Start from the waiting room as soon as a second player joins.',
+  full: 'Start from the waiting room once every country has a player.',
 };
 
-const CHOICES: readonly SegmentedOption<StartUnlock>[] = (
+const CHOICES: readonly RadioChoice<StartUnlock>[] = (
   ['two_players', 'full'] as const
 ).map((value) => ({
   value,
   label: LABELS[value],
-  title: START_UNLOCK_DETAILS[value],
+  description: START_UNLOCK_DETAILS[value],
   testId: `start-unlock-${value}`,
 }));
 
@@ -33,15 +31,14 @@ function StartUnlockControl({
   onChange,
 }: GameOptionControlProps<'start_unlock'>) {
   return (
-    <div className={styles.control}>
-      <SegmentedControl
-        value={value}
-        options={CHOICES}
-        onChange={onChange}
-        ariaLabel="Start"
-        testId="start-unlock"
-      />
-    </div>
+    <RadioOptionList
+      name="game-option-start-unlock"
+      value={value}
+      options={CHOICES}
+      onChange={onChange}
+      ariaLabel="Start"
+      testId="start-unlock"
+    />
   );
 }
 

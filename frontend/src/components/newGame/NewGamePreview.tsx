@@ -1,44 +1,30 @@
-import { AlertTriangle, PlusCircle } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
-import { drawsCountries } from '../../gameOptions/options/assignment';
 import { RulesSummary } from '../../gameOptions/RulesSummary';
 import type { GameOptionContext } from '../../gameOptions/types';
 import { useMapPackById } from '../../map/mapPackStore';
-import type { AuthUser } from '../../types/diplomacy';
 import { describePace, paceSettings } from '../../utils/gamePace';
 import type { NewGameDraft } from '../../utils/newGameDraft';
 import { startingBoard } from '../../utils/startingBoard';
 import { MiniMap } from '../lobby/MiniMap';
-import { Button } from '../ui/Button';
 import fieldStyles from '../ui/FormField.module.css';
-import { Spinner } from '../ui/Spinner';
 import styles from './NewGamePreview.module.css';
 
 export interface NewGamePreviewProps {
-  user: AuthUser | null;
   draft: NewGameDraft;
   context: GameOptionContext;
-  /** Why the draft cannot be created yet; shown under the button. */
-  problem: string | null;
   error: string | null;
-  creating: boolean;
-  /** The id of the form the Create button submits. */
-  formId: string;
 }
 
 /**
- * The page's right-hand column: the starting board, the game at a glance, and Create. On a phone
- * the column dissolves: the board and summary lead the page and Create sits in a bar at its foot.
+ * The page's right-hand column: "At a glance", the starting board, and summary details.
+ * On a phone the column dissolves and leads the page.
  */
 export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
-  user,
   draft,
   context,
-  problem,
   error,
-  creating,
-  formId,
 }) => {
   const pack = useMapPackById(draft.mapId);
   const setup = draft.rules.starting_forces === 'choose';
@@ -49,14 +35,12 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
         : null,
     [pack, draft.rules.inactive_powers, setup],
   );
-  // The host picks a country in the waiting room, or it is drawn at Start.
-  const draws = drawsCountries(draft.rules);
   const pace = describePace(paceSettings(draft.pace));
-  const blocked = Boolean(user && problem);
 
   return (
     <aside className={styles.aside} aria-label="Your game">
       <div className={styles.summaryCard} data-testid="new-game-preview">
+        <h2 className={styles.glanceTitle}>At a glance</h2>
         <div
           className={styles.mapFrame}
           style={
@@ -74,7 +58,6 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
             label="Starting board"
           />
         </div>
-        <h2 className={styles.glanceTitle}>At a glance</h2>
         <dl className={styles.glance} data-testid="new-game-glance">
           <div className={styles.glanceRow}>
             <dt>Map</dt>
@@ -85,19 +68,25 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
             </dd>
           </div>
           <div className={styles.glanceRow}>
-            <dt>Who can join</dt>
-            <dd>{draft.isPrivate ? 'Private, with a passcode' : 'Public'}</dd>
+            <dt>Visibility</dt>
+            <dd>{draft.isPrivate ? 'Private' : 'Public'}</dd>
           </div>
           <div className={styles.glanceRow}>
             <dt>Pace</dt>
             <dd data-testid="new-game-glance-pace">
-              <span>{pace.label}</span>
-              <span className={styles.paceDetail}>{pace.detail}</span>
+              <span className={styles.paceValue}>
+                <span>{pace.label}</span>
+                {pace.detail && (
+                  <span
+                    className={styles.paceInfo}
+                    title={pace.detail}
+                    aria-label={pace.detail}
+                  >
+                    <Info size={13} aria-hidden="true" />
+                  </span>
+                )}
+              </span>
             </dd>
-          </div>
-          <div className={styles.glanceRow}>
-            <dt>Your country</dt>
-            <dd>{draws ? 'Drawn at Start' : 'Picked in the waiting room'}</dd>
           </div>
           <div className={styles.glanceRow}>
             <dt>Rules</dt>
@@ -106,46 +95,23 @@ export const NewGamePreview: React.FC<NewGamePreviewProps> = ({
                 rules={draft.rules}
                 context={context}
                 classicLabel="Classic rules"
+                plain
               />
             </dd>
           </div>
         </dl>
       </div>
 
-      <div className={styles.createBar}>
-        {error && (
-          <div
-            className={fieldStyles.errorAlert}
-            role="alert"
-            data-testid="new-game-error"
-          >
-            <AlertTriangle size={14} />
-            <span>{error}</span>
-          </div>
-        )}
-        <Button
-          type="submit"
-          form={formId}
-          variant="primary"
-          fullWidth
-          disabled={creating || blocked}
-          data-testid="new-game-create"
+      {error && (
+        <div
+          className={fieldStyles.errorAlert}
+          role="alert"
+          data-testid="new-game-error"
         >
-          {creating ? <Spinner size={16} /> : <PlusCircle size={16} />}
-          <span>
-            {creating
-              ? 'Creating game…'
-              : user
-                ? 'Create game'
-                : 'Sign in to create'}
-          </span>
-        </Button>
-        {blocked && !error && (
-          <p className={styles.problem} data-testid="new-game-problem">
-            {problem}
-          </p>
-        )}
-      </div>
+          <AlertTriangle size={14} />
+          <span>{error}</span>
+        </div>
+      )}
     </aside>
   );
 };

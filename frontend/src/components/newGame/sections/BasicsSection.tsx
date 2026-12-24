@@ -1,33 +1,35 @@
-import { Dices, Globe, Lock } from 'lucide-react';
+import { Dices } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
-import optionStyles from '../../../gameOptions/options/OptionControl.module.css';
 import type { MapManifest } from '../../../types/mapPack';
 import {
   MAX_GAME_NAME_LENGTH,
   MAX_PASSCODE_LENGTH,
 } from '../../../utils/newGameDraft';
+import {
+  type RadioChoice,
+  RadioOptionList,
+} from '../../settings/SettingsControls';
 import { Button } from '../../ui/Button';
-import { SegmentedControl } from '../../ui/SegmentedControl';
+import { IconSelectDropdown } from '../../ui/IconSelectDropdown';
 import { TextInput } from '../../ui/TextInput';
 import styles from './BasicsSection.module.css';
 import { NewGameSection, SectionField } from './NewGameSection';
 
 type Access = 'public' | 'private';
 
-const ACCESS_CHOICES = [
+const ACCESS_CHOICES: readonly RadioChoice<Access>[] = [
   {
-    value: 'public' as const,
+    value: 'public',
     label: 'Public',
-    icon: <Globe size={14} />,
-    title: 'Listed in the lobby: anyone may join or watch',
+    description: 'Listed in the lobby. Anyone can join or watch.',
     testId: 'access-public',
   },
   {
-    value: 'private' as const,
+    value: 'private',
     label: 'Private',
-    icon: <Lock size={14} />,
-    title: 'Not listed: players join with its link or code and the passcode',
+    description:
+      'Hidden from the lobby. Requires the link or code and passcode.',
     testId: 'access-private',
   },
 ];
@@ -45,9 +47,11 @@ export interface BasicsSectionProps {
   onPrivateChange: (isPrivate: boolean) => void;
   passcode: string;
   onPasscodeChange: (passcode: string) => void;
+  /** Warning shown beneath the Passcode input when invalid. */
+  problem?: string | null;
 }
 
-/** The game's name, its map, and who can join it. */
+/** The game's name, its map, and its visibility. */
 export const BasicsSection: React.FC<BasicsSectionProps> = ({
   name,
   onNameChange,
@@ -59,6 +63,7 @@ export const BasicsSection: React.FC<BasicsSectionProps> = ({
   onPrivateChange,
   passcode,
   onPasscodeChange,
+  problem,
 }) => {
   const nameId = useId();
   const mapSelectId = useId();
@@ -79,7 +84,7 @@ export const BasicsSection: React.FC<BasicsSectionProps> = ({
           {onRerollName && (
             <Button
               variant="ghost"
-              size="sm"
+              className={styles.rerollBtn}
               onClick={onRerollName}
               aria-label="Suggest another name"
               title="Suggest another name"
@@ -93,48 +98,58 @@ export const BasicsSection: React.FC<BasicsSectionProps> = ({
 
       {maps.length > 1 && (
         <SectionField label="Map" htmlFor={mapSelectId}>
-          <select
-            id={mapSelectId}
-            className={styles.select}
-            data-testid="new-game-map-select"
-            value={mapId}
-            onChange={(e) => onMapChange(e.target.value)}
-          >
-            {maps.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name} ({m.startSeason} {m.startYear})
-              </option>
-            ))}
-          </select>
+          <div className={styles.dropdownWrap}>
+            <IconSelectDropdown
+              id={mapSelectId}
+              testId="new-game-map-select"
+              ariaLabel="Map"
+              value={mapId}
+              options={maps.map((m) => ({
+                value: m.id,
+                label: `${m.name} (${m.startSeason} ${m.startYear})`,
+              }))}
+              classNames={{ trigger: styles.dropdownTrigger }}
+              onChange={(next) => {
+                if (next) onMapChange(next);
+              }}
+            />
+          </div>
         </SectionField>
       )}
 
-      <SectionField label="Who can join" labelId={accessLabelId}>
-        <div className={optionStyles.control}>
-          <SegmentedControl<Access>
-            value={isPrivate ? 'private' : 'public'}
-            options={ACCESS_CHOICES}
-            onChange={(access) => onPrivateChange(access === 'private')}
-            ariaLabel="Who can join"
-            testId="new-game-access"
-          />
-        </div>
+      <SectionField label="Visibility" labelId={accessLabelId}>
+        <RadioOptionList<Access>
+          name="new-game-access"
+          value={isPrivate ? 'private' : 'public'}
+          options={ACCESS_CHOICES}
+          onChange={(access) => onPrivateChange(access === 'private')}
+          ariaLabel="Visibility"
+          testId="new-game-access"
+          renderAfter={(opt) =>
+            opt === 'private' ? (
+              <div className={styles.passcodeIndent}>
+                <label htmlFor={passcodeId} className={styles.passcodeLabel}>
+                  Passcode
+                </label>
+                <TextInput
+                  id={passcodeId}
+                  className={styles.passcodeInput}
+                  value={passcode}
+                  maxLength={MAX_PASSCODE_LENGTH}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => onPasscodeChange(e.target.value)}
+                />
+                {problem && (
+                  <p className={styles.problem} data-testid="new-game-problem">
+                    {problem}
+                  </p>
+                )}
+              </div>
+            ) : null
+          }
+        />
       </SectionField>
-
-      {isPrivate && (
-        <SectionField label="Passcode" htmlFor={passcodeId}>
-          <TextInput
-            id={passcodeId}
-            className={styles.input}
-            value={passcode}
-            maxLength={MAX_PASSCODE_LENGTH}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="e.g. Vienna1901"
-            onChange={(e) => onPasscodeChange(e.target.value)}
-          />
-        </SectionField>
-      )}
     </NewGameSection>
   );
 };

@@ -1,20 +1,22 @@
 @layer components {
   .aside {
     position: sticky;
-    top: 0;
+    top: 12px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 20px;
+    padding-left: 36px;
+    border-left: 1px solid var(--border-slate);
+    min-width: 0;
   }
 
   .summary-card {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    border-radius: var(--radius-xl);
-    background: var(--surface-panel);
-    border: 1px solid var(--border-slate);
+    gap: 20px;
+    padding: 0;
+    background: transparent;
+    border: none;
   }
 
   .map-frame {
@@ -25,16 +27,17 @@
   }
 
   .glance-title {
-    margin: 4px 0 0;
+    margin: 0;
     font-family: var(--font-display);
     font-size: 1.05rem;
-    color: var(--text-ivory);
+    font-weight: 700;
+    color: var(--text-parchment);
   }
 
   .glance {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     margin: 0;
   }
 
@@ -43,7 +46,7 @@
     grid-template-columns: 108px 1fr;
     align-items: baseline;
     gap: 10px;
-    font-size: 0.94rem;
+    font-size: 0.9rem;
   }
 
   .glance-row dt {
@@ -56,11 +59,21 @@
     min-width: 0;
   }
 
-  .pace-detail {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.88rem;
+  .pace-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pace-info {
+    display: inline-flex;
+    align-items: center;
     color: var(--text-muted);
+    cursor: help;
+  }
+
+  .pace-info:hover {
+    color: var(--text-primary);
   }
 
   .power {
@@ -78,7 +91,7 @@
   .problem {
     margin: 0;
     text-align: center;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: var(--amber-text);
   }
 }
@@ -87,12 +100,14 @@
   /* One column: the board and summary lead the page, and Create waits in a bar at its foot. */
   :global([data-layout="compact"]) .aside {
     display: contents;
+    padding-left: 0;
+    border-left: none;
   }
 
   :global([data-layout="compact"]) .summary-card {
     order: -1;
-    padding: 12px;
-    border-radius: var(--radius-lg);
+    padding-top: 16px;
+    border-top: 1px solid var(--border-slate);
   }
 
   :global([data-layout="compact"]) .create-bar {

@@ -9,13 +9,16 @@ export interface RulesSummaryProps {
   context: GameOptionContext;
   /** Shown when every rule is the classic one. Omit to show nothing then. */
   classicLabel?: string;
+  /** Render active rules as plain comma-separated text instead of pill chips. */
+  plain?: boolean;
 }
 
-/** A match's rules as chips: one per rule that differs from a classic game. */
+/** A match's rules as chips (or plain text when `plain` is set): one per non-classic rule. */
 export const RulesSummary: React.FC<RulesSummaryProps> = ({
   rules,
   context,
   classicLabel,
+  plain = false,
 }) => {
   const chips = ruleChips(rules, context);
   if (chips.length === 0) {
@@ -24,6 +27,13 @@ export const RulesSummary: React.FC<RulesSummaryProps> = ({
         {classicLabel}
       </span>
     ) : null;
+  }
+  if (plain) {
+    return (
+      <span className={styles.classic} data-testid="rules-summary-plain">
+        {chips.map((c) => c.label).join(', ')}
+      </span>
+    );
   }
   return (
     <ul className={styles.chips} aria-label="Match rules">

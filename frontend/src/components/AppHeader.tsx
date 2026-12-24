@@ -134,12 +134,8 @@ export function AppHeader({
 }: AppHeaderProps) {
   const myGames = filterAndSortMyGames(games, authUser);
   const sandboxCount = myGames.filter((g) => g.is_sandbox).length;
-  const inWaitingRoom = isWaitingRoom(activeGameSummary);
   const showCompactNavStrip =
-    isCompact &&
-    !isBoardView(viewMode) &&
-    !inWaitingRoom &&
-    Boolean(onSelectTopNavTab);
+    isCompact && !isBoardView(viewMode) && Boolean(onSelectTopNavTab);
   const isLockedPowerSurrendered = Boolean(
     lockedPower && gameState?.surrendered_powers?.includes(lockedPower),
   );

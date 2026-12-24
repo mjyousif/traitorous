@@ -1,4 +1,3 @@
-import { CalendarDays, TimerOff, Zap } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
 import type { ClockMode } from '../../../types/diplomacy';
@@ -12,34 +11,32 @@ import {
   toggleVote,
 } from '../../../utils/gamePace';
 import { formatMinutes } from '../../../utils/timerHelpers';
-import { SegmentedControl } from '../../ui/SegmentedControl';
+import {
+  type RadioChoice,
+  RadioOptionList,
+} from '../../settings/SettingsControls';
+import { IconSelectDropdown } from '../../ui/IconSelectDropdown';
 import { ToggleButton } from '../../ui/ToggleButton';
 import { NewGameSection, SectionField } from './NewGameSection';
 import styles from './PaceSection.module.css';
 
-const MODE_CHOICES = [
+const MODE_CHOICES: readonly RadioChoice<ClockMode>[] = [
   {
-    value: 'long' as const,
+    value: 'long',
     label: 'Long-term',
-    icon: <CalendarDays size={14} />,
-    title:
-      'Each phase runs for days, with no vote between turns. Players can ask for another day or a pause.',
+    description: 'Each phase runs for days, with no vote between turns.',
     testId: 'pace-long',
   },
   {
-    value: 'live' as const,
+    value: 'live',
     label: 'Live',
-    icon: <Zap size={14} />,
-    title:
-      'Everyone plays at once: each turn, players vote on how long it runs, or pause.',
+    description: 'Players vote on the turn length each phase.',
     testId: 'pace-live',
   },
   {
-    value: 'off' as const,
+    value: 'off',
     label: 'No clock',
-    icon: <TimerOff size={14} />,
-    title:
-      'Turns resolve once everyone is ready. You can start a clock later from Turn and Clock Settings.',
+    description: 'Turns resolve once everyone is ready.',
     testId: 'pace-off',
   },
 ];
@@ -47,6 +44,8 @@ const MODE_CHOICES = [
 export interface PaceSectionProps {
   pace: PaceDraft;
   onPaceChange: (pace: PaceDraft) => void;
+  /** Warning shown beneath the vote lengths when invalid. */
+  problem?: string | null;
 }
 
 interface LengthSelectProps {
@@ -72,19 +71,22 @@ const LengthSelect: React.FC<LengthSelectProps> = ({
       <label className={styles.lengthLabel} htmlFor={id}>
         {label}
       </label>
-      <select
-        id={id}
-        className={styles.select}
-        value={value}
-        data-testid={testId}
-        onChange={(e) => onChange(Number(e.target.value))}
-      >
-        {choices.map((n) => (
-          <option key={n} value={n}>
-            {format(n)}
-          </option>
-        ))}
-      </select>
+      <div className={styles.dropdownWrap}>
+        <IconSelectDropdown
+          id={id}
+          testId={testId}
+          ariaLabel={label}
+          value={String(value)}
+          options={choices.map((n) => ({
+            value: String(n),
+            label: format(n),
+          }))}
+          classNames={{ trigger: styles.dropdownTrigger }}
+          onChange={(next) => {
+            if (next) onChange(Number(next));
+          }}
+        />
+      </div>
     </div>
   );
 };
@@ -93,6 +95,7 @@ const LengthSelect: React.FC<LengthSelectProps> = ({
 export const PaceSection: React.FC<PaceSectionProps> = ({
   pace,
   onPaceChange,
+  problem,
 }) => {
   const modeLabelId = useId();
   const votesLabelId = useId();
@@ -105,7 +108,8 @@ export const PaceSection: React.FC<PaceSectionProps> = ({
   return (
     <NewGameSection title="Pace" testId="new-game-pace">
       <SectionField label="Clock" labelId={modeLabelId}>
-        <SegmentedControl<ClockMode>
+        <RadioOptionList<ClockMode>
+          name="new-game-pace-mode"
           value={pace.mode}
           options={MODE_CHOICES}
           onChange={(mode) => onPaceChange({ ...pace, mode })}
@@ -178,6 +182,11 @@ export const PaceSection: React.FC<PaceSectionProps> = ({
                 );
               })}
             </div>
+            {problem && (
+              <p className={styles.problem} data-testid="new-game-problem">
+                {problem}
+              </p>
+            )}
           </SectionField>
           <div className={styles.lengths}>
             <LengthSelect

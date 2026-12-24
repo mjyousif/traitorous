@@ -17,6 +17,8 @@ export interface WaitingRoomChatProps {
   noPress: boolean;
   /** The countries are drawn at Start, so its messages are named by player alone. */
   drawnSeats?: boolean;
+  /** Hide the internal heading when rendered inside a drawer that already has one. */
+  hideTitle?: boolean;
 }
 
 const NO_SUGGESTIONS = {
@@ -39,6 +41,7 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
   participants,
   noPress,
   drawnSeats = false,
+  hideTitle = false,
 }) => {
   usePressSync({ gameId, power });
   const press = usePressState();
@@ -102,9 +105,11 @@ export const WaitingRoomChat: React.FC<WaitingRoomChatProps> = ({
       aria-label="Chat"
       data-testid="waiting-room-chat"
     >
-      <h2 className={styles.title}>
-        <span>Chat</span>
-      </h2>
+      {!hideTitle && (
+        <h2 className={styles.title}>
+          <span>Chat</span>
+        </h2>
+      )}
       <PressMessageList
         messages={messages}
         viewer={power}

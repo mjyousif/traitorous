@@ -9,6 +9,43 @@
     border-color: var(--gold-primary);
   }
 
+  li.page-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    width: 100%;
+  }
+
+  li.page-row[data-expanded="true"],
+  li.page-row[data-selected="true"] {
+    border-color: var(--gold-primary);
+  }
+
+  .page-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name";
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 8px 14px;
+  }
+
+  .page-name {
+    grid-area: name;
+    gap: 1px;
+  }
+
+  .page-name > span:first-child {
+    font-size: 0.88rem;
+  }
+
+  .page-name > span:last-child {
+    font-size: 0.78rem;
+  }
+
   .main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 96px minmax(192px, auto) minmax(
@@ -177,6 +214,12 @@
       "turn seats seats";
     row-gap: 8px;
     column-gap: 10px;
+    padding: 10px 12px;
+  }
+
+  :global([data-layout="compact"]) .page-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name";
     padding: 10px 12px;
   }
 

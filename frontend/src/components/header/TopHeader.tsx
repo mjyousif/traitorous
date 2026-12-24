@@ -198,7 +198,6 @@ export function TopHeader({
           )}
         </div>
       ) : (
-        !inWaitingRoom &&
         onSelectTopNavTab && (
           <div className={styles.headerCenterTelemetry}>
             <LobbyNavTabs

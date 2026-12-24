@@ -1,5 +1,6 @@
+import { CheckboxOptionRow } from '../../components/settings/SettingsControls';
+import controlStyles from '../../components/settings/SettingsControls.module.css';
 import { PowerFlag } from '../../components/ui/PowerFlag';
-import { SegmentedToggles } from '../../components/ui/SegmentedToggles';
 import type { GameRules, Power } from '../../types/diplomacy';
 import { formatPowerList, powerShortName } from '../../utils/powerHelpers';
 import type {
@@ -29,33 +30,40 @@ function CountriesControl({
         : context.powers.filter((p) => out.has(p) || p === power),
     );
   return (
-    <SegmentedToggles<Power>
-      ariaLabel="Countries in play"
-      testId="countries-in-play"
-      values={context.powers.filter((p) => !out.has(p))}
-      onToggle={toggle}
-      options={context.powers.map((power) => {
+    <div
+      className={controlStyles.subgroup}
+      role="group"
+      aria-label="Countries in play"
+      data-testid="countries-in-play"
+    >
+      {context.powers.map((power) => {
         const inPlay = !out.has(power);
         const name = powerShortName(power, context.mapId);
-        return {
-          value: power,
-          testId: `country-in-play-${power}`,
-          data: { 'data-power': power },
-          title: inPlay
-            ? `${name} plays. Click to leave it out.`
-            : `${name} sits out. Click to bring it in.`,
-          icon: (
-            <PowerFlag
-              power={power}
-              mapId={context.mapId}
-              width={16}
-              height={11}
-            />
-          ),
-          label: name,
-        };
+        return (
+          <CheckboxOptionRow
+            key={power}
+            checked={inPlay}
+            onChange={() => toggle(power)}
+            label={name}
+            testId={`country-in-play-${power}`}
+            data={{ 'data-power': power }}
+            title={
+              inPlay
+                ? `${name} plays. Uncheck to leave it out.`
+                : `${name} sits out. Check to bring it in.`
+            }
+            icon={
+              <PowerFlag
+                power={power}
+                mapId={context.mapId}
+                width={16}
+                height={11}
+              />
+            }
+          />
+        );
       })}
-    />
+    </div>
   );
 }
 

@@ -23,7 +23,7 @@
   "components/map/hud/FloatingMenu.module.css": 2,
   "components/modal/Modal.module.css": 2,
   "components/newGame/sections/BasicsSection.module.css": 1,
-  "components/newGame/sections/PaceSection.module.css": 2,
+  "components/newGame/sections/PaceSection.module.css": 1,
   "components/studio/inspectors/StudioInspector.module.css": 1,
   "components/tools/PressSection.module.css": 1,
   "components/tools/press/PressSuggestion.module.css": 1,

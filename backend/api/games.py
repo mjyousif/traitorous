@@ -4,7 +4,7 @@ import asyncio
 import time
 from datetime import UTC, datetime
 
-from api.game_guards import require_can_delete_game
+from api.game_guards import load_game_summary, require_can_delete_game
 from api.match_ids import new_match_id
 from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
@@ -23,7 +23,7 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
-from security.passcode import client_address
+from security.passcode import client_address, require_passcode
 from security.secrecy import (
     redact_private_summary,
     require_view_access,
@@ -48,7 +48,6 @@ from storage.store import (
     GAME_SUMMARIES,
     GAMES,
     SANDBOX_CHECKPOINTS,
-    cache_loaded_game,
     check_game_capacity,
     delete_game_everywhere,
     evict_game,
@@ -205,27 +204,7 @@ async def get_game_details(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    if supabase.is_persistence_enabled():
-        known_at_read = game_id in GAME_SUMMARIES or game_id in GAMES
-        unsaved_at_read = has_unsaved_work(game_id)
-        try:
-            loaded = await supabase.load_game_from_db(game_id)
-        except SupabaseUnavailable:
-            if game_id not in GAME_SUMMARIES:
-                raise HTTPException(
-                    status_code=503,
-                    detail="Saved games are unavailable right now. Please try again shortly.",
-                )
-        else:
-            if loaded is not None:
-                cache_loaded_game(game_id, loaded)
-            elif known_at_read and not unsaved_at_read and not has_unsaved_work(game_id):
-                evict_game(game_id)
-
-    sync_summary(game_id)
-    summary = GAME_SUMMARIES.get(game_id)
-    if not summary:
-        raise HTTPException(status_code=404, detail=f"Game lobby '{game_id}' not found.")
+    summary = await load_game_summary(game_id)
     try:
         require_view_access(game_id, current_user, x_passcode, client=client_address(request))
     except HTTPException as ex:
@@ -233,6 +212,23 @@ async def get_game_details(
             raise
         # A link to a private match still needs to know it asks for a passcode, but nothing more.
         return redact_private_summary(summary)
+    return sanitize_summary_for_viewer(summary)
+
+
+@router.post(
+    "/api/games/{game_id}/unlock",
+    response_model=MultiplayerGameSummary,
+    summary="Verify Passcode and Unlock Game Summary",
+)
+async def unlock_game(
+    game_id: str,
+    request: Request,
+    x_passcode: str | None = Header(default=None),
+):
+    """Verify the lobby passcode without bypassing for hosts or seated players."""
+    summary = await load_game_summary(game_id)
+    if summary.has_passcode:
+        require_passcode(game_id, x_passcode, client_address(request))
     return sanitize_summary_for_viewer(summary)
 
 

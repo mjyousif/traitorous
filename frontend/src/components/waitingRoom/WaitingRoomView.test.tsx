@@ -65,8 +65,14 @@ describe('WaitingRoomView', () => {
       },
     });
     expect(screen.getByTestId('waiting-room-pace')).toHaveTextContent(
-      'Long-termOrders 2 days, Retreats 1 day, Builds 1 day.',
+      'Long-term',
     );
+    expect(
+      screen.getByTestId('waiting-room-pace').querySelector('[title]'),
+    ).toHaveAttribute('title', expect.stringContaining('Orders 2 days'));
+    expect(
+      screen.getByTestId('waiting-room-pace').querySelector('[title]'),
+    ).toHaveAttribute('title', expect.stringContaining('Orders 2 days'));
   });
 
   it('leaves the pace out until the board arrives', () => {
@@ -182,8 +188,15 @@ describe('WaitingRoomView', () => {
     );
   });
 
-  it('shows the passcode only to a player who knows it', () => {
-    setup({ summary: room({ is_private: true }), passcode: 'secret-word' });
+  it('shows the passcode masked by default and reveals it on toggle', async () => {
+    const { user } = setup({
+      summary: room({ is_private: true }),
+      passcode: 'secret-word',
+    });
+    expect(screen.getByTestId('waiting-room-passcode')).toHaveTextContent(
+      '***********',
+    );
+    await user.click(screen.getByTestId('waiting-room-toggle-passcode'));
     expect(screen.getByTestId('waiting-room-passcode')).toHaveTextContent(
       'secret-word',
     );
@@ -198,8 +211,12 @@ describe('WaitingRoomView', () => {
     expect(actions.leave).toHaveBeenCalledWith('FRANCE');
   });
 
-  it('gives the chat to seated players only', () => {
-    setup();
+  it('gives the chat to seated players only', async () => {
+    const { user } = setup();
+    const toggle = screen.getByTestId('waiting-room-chat-toggle');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('waiting-room-chat')).toHaveTextContent('FRANCE');
   });
 
@@ -209,6 +226,9 @@ describe('WaitingRoomView', () => {
         participants: { FRANCE: seat('FRANCE', '', 'Talleyrand') },
       }),
     });
+    expect(
+      screen.queryByTestId('waiting-room-chat-toggle'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId('waiting-room-chat')).not.toBeInTheDocument();
   });
 
@@ -256,11 +276,6 @@ describe('WaitingRoomView', () => {
         host_power: null,
       }),
     });
-    expect(
-      screen.getByText(
-        'Pick your country, invite your players, then start the game.',
-      ),
-    ).toBeVisible();
     expect(startButton()).toBeEnabled();
     // Nobody to chat as yet.
     expect(screen.queryByTestId('waiting-room-chat')).toBeNull();

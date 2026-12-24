@@ -63,7 +63,6 @@ export const PoolList: React.FC<PoolListProps> = ({
             <span className={styles.country}>{index + 1}</span>
             <span className={styles.player}>
               <span className={styles.playerName}>{seat.display_name}</span>
-              {mine && <span className={styles.tag}>You</span>}
               {host && (
                 <span className={styles.tag} data-variant="host">
                   <Crown size={11} aria-hidden="true" />

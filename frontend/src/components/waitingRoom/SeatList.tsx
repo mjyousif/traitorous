@@ -70,7 +70,6 @@ export const SeatList: React.FC<SeatListProps> = ({
               {seat ? (
                 <>
                   <span className={styles.playerName}>{seat.display_name}</span>
-                  {mine && <span className={styles.tag}>You</span>}
                   {host && (
                     <span className={styles.tag} data-variant="host">
                       <Crown size={11} aria-hidden="true" />
@@ -86,7 +85,7 @@ export const SeatList: React.FC<SeatListProps> = ({
               {!seat && (
                 <Button
                   size="sm"
-                  variant={mySeat ? 'ghost' : 'primary'}
+                  variant="ghost"
                   onClick={() => onClaim(power)}
                   data-testid={`waiting-room-claim-${power}`}
                 >

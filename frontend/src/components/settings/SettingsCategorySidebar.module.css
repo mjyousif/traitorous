@@ -51,6 +51,14 @@
   .category-btn[aria-selected="true"] .category-icon {
     color: var(--gold-primary);
   }
+
+  .category-warning {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    color: var(--amber-text);
+    flex-shrink: 0;
+  }
 }
 
 @layer compact {

@@ -1,4 +1,4 @@
-import { Hourglass, Play } from 'lucide-react';
+import { Hourglass, Info, Play } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
 import { RulesSummary } from '../../gameOptions/RulesSummary';
@@ -10,6 +10,7 @@ import type {
   Power,
   TimerSettings,
 } from '../../types/diplomacy';
+import { cx } from '../../utils/cx';
 import { describePace } from '../../utils/gamePace';
 import { powersInPlay } from '../../utils/powersInPlay';
 import { startingBoard } from '../../utils/startingBoard';
@@ -33,9 +34,8 @@ export interface StartPanelProps {
 }
 
 /**
- * The waiting room's right-hand column, laid out like the new game page's: the starting board,
- * the game at a glance, Start for the host (a line about who starts it for everyone else) and,
- * under them, the chat.
+ * The waiting room's right-hand column, matching `/new`'s `NewGamePreview`:
+ * "At a glance", the starting board, summary details, Start for the host, and chat.
  */
 export const StartPanel: React.FC<StartPanelProps> = ({
   summary,
@@ -70,8 +70,9 @@ export const StartPanel: React.FC<StartPanelProps> = ({
   return (
     <aside className={styles.aside} aria-label="The game">
       <div className={preview.summaryCard} data-testid="waiting-room-preview">
+        <h2 className={preview.glanceTitle}>At a glance</h2>
         <div
-          className={preview.mapFrame}
+          className={cx(preview.mapFrame, styles.mapFrame)}
           style={
             pack
               ? {
@@ -88,7 +89,6 @@ export const StartPanel: React.FC<StartPanelProps> = ({
             label="Starting board"
           />
         </div>
-        <h2 className={preview.glanceTitle}>At a glance</h2>
         <dl className={preview.glance} data-testid="waiting-room-glance">
           <div className={preview.glanceRow}>
             <dt>Map</dt>
@@ -99,17 +99,25 @@ export const StartPanel: React.FC<StartPanelProps> = ({
             </dd>
           </div>
           <div className={preview.glanceRow}>
-            <dt>Who can join</dt>
-            <dd>
-              {summary.is_private ? 'Private, with a passcode' : 'Public'}
-            </dd>
+            <dt>Visibility</dt>
+            <dd>{summary.is_private ? 'Private' : 'Public'}</dd>
           </div>
           {pace && (
             <div className={preview.glanceRow}>
               <dt>Pace</dt>
               <dd data-testid="waiting-room-pace">
-                <span>{pace.label}</span>
-                <span className={preview.paceDetail}>{pace.detail}</span>
+                <span className={preview.paceValue}>
+                  <span>{pace.label}</span>
+                  {pace.detail && (
+                    <span
+                      className={preview.paceInfo}
+                      title={pace.detail}
+                      aria-label={pace.detail}
+                    >
+                      <Info size={13} aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
               </dd>
             </div>
           )}
@@ -127,18 +135,20 @@ export const StartPanel: React.FC<StartPanelProps> = ({
                 rules={sanitizeGameRules(summary.rules)}
                 context={context}
                 classicLabel="Classic rules"
+                plain
               />
             </dd>
           </div>
         </dl>
       </div>
 
-      <div className={preview.createBar}>
+      <div className={cx(preview.createBar, styles.createBar)}>
         {isHost ? (
           <>
             <Button
               variant="primary"
               fullWidth
+              className={styles.startBtn}
               disabled={starting || Boolean(problem)}
               onClick={onStart}
               data-testid="waiting-room-start"
