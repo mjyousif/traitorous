@@ -188,8 +188,15 @@ describe('WaitingRoomView', () => {
     );
   });
 
-  it('shows the passcode only to a player who knows it', () => {
-    setup({ summary: room({ is_private: true }), passcode: 'secret-word' });
+  it('shows the passcode masked by default and reveals it on toggle', async () => {
+    const { user } = setup({
+      summary: room({ is_private: true }),
+      passcode: 'secret-word',
+    });
+    expect(screen.getByTestId('waiting-room-passcode')).toHaveTextContent(
+      '***********',
+    );
+    await user.click(screen.getByTestId('waiting-room-toggle-passcode'));
     expect(screen.getByTestId('waiting-room-passcode')).toHaveTextContent(
       'secret-word',
     );
@@ -262,11 +269,6 @@ describe('WaitingRoomView', () => {
         host_power: null,
       }),
     });
-    expect(
-      screen.getByText(
-        'Pick your country, invite your players, then start the game.',
-      ),
-    ).toBeVisible();
     expect(startButton()).toBeEnabled();
     // Nobody to chat as yet.
     expect(screen.queryByTestId('waiting-room-chat')).toBeNull();

@@ -34,6 +34,12 @@
     user-select: all;
   }
 
+  .actions {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+
   .copy-btn {
     width: 36px;
     min-width: 36px;

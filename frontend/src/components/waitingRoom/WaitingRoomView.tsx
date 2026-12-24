@@ -54,16 +54,6 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
   const draws = drawPending(summary);
   const Seats = draws ? PoolList : SeatList;
 
-  const subtitle = isHost
-    ? draws
-      ? `${mySeat ? 'Invite' : 'Sign up, and invite'} your players. Once the pool is full, start the game to draw the countries.`
-      : mySeat
-        ? 'Invite your players, then start the game.'
-        : 'Pick your country, invite your players, then start the game.'
-    : draws
-      ? 'Countries are drawn at random when the host starts the game.'
-      : 'The game starts when the host is ready.';
-
   return (
     <main
       className={cx(styles.waitingPage, scrollbarStyles.thin)}
@@ -72,7 +62,6 @@ export const WaitingRoomView: React.FC<WaitingRoomViewProps> = ({
       <LobbyPageShell
         title={summary.name}
         titleTestId="waiting-room-title"
-        subtitle={subtitle}
         headerActions={
           <Button
             variant="secondary"
