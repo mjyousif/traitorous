@@ -393,7 +393,7 @@
   }
 
   .display-option-card[data-theme="aero"][data-theme-tile="true"] {
-    background: color-mix(in srgb, var(--surface-card) 82%, #7c9cc4);
+    background: color-mix(in srgb, var(--surface-card) 82%, var(--info-sky));
   }
 
   .display-option:hover .display-option-card[data-theme-tile="true"] {
@@ -409,7 +409,7 @@
   .display-option
     input:checked
     + .display-option-card[data-theme="aero"][data-theme-tile="true"] {
-    background: color-mix(in srgb, var(--surface-card) 82%, #7c9cc4);
+    background: color-mix(in srgb, var(--surface-card) 82%, var(--info-sky));
   }
 
   .theme-tile-name {

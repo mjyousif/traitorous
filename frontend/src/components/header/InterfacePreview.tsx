@@ -14,7 +14,7 @@ const noop = () => {};
 const FRANCE_META = {
   name: 'French Republic',
   shortName: 'France',
-  color: '#34789e',
+  color: 'var(--info-sky)',
 };
 
 const SAMPLE_PROVINCES: Record<string, ProvinceInfo> = {
@@ -109,9 +109,13 @@ const SAMPLE_SUMMARIES: Record<
   string,
   { verb: string; targetText: string; badgeColor: string }
 > = {
-  u1: { verb: 'MOVE', targetText: 'PAR → BUR', badgeColor: '#60a5fa' },
-  u2: { verb: 'SUPPORT', targetText: 'PAR → BUR', badgeColor: '#34d399' },
-  u3: { verb: 'HOLD', targetText: 'BRE', badgeColor: '#94a3b8' },
+  u1: { verb: 'MOVE', targetText: 'PAR → BUR', badgeColor: 'var(--info-sky)' },
+  u2: {
+    verb: 'SUPPORT',
+    targetText: 'PAR → BUR',
+    badgeColor: 'var(--success-text)',
+  },
+  u3: { verb: 'HOLD', targetText: 'BRE', badgeColor: 'var(--text-muted)' },
 };
 
 const SAMPLE_OWNERSHIP: Record<string, string> = {

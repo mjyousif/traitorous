@@ -5,7 +5,6 @@
   "components/game/PhaseTimerWidget.module.css": 5,
   "components/game/SanityCheckModal.module.css": 1,
   "components/game/SurrenderModal.module.css": 1,
-  "components/header/DisplaySettings.module.css": 1,
   "components/header/TopBarTurnClock.module.css": 1,
   "components/header/VersionBadge.module.css": 2,
   "components/lobby/GameBrowserFilters.module.css": 1,
