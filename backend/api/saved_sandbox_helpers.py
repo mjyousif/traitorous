@@ -40,7 +40,9 @@ def fresh_sandbox_board(
     if len(active) < 2:
         raise ValueError("At least two countries must be in play.")
     active_power = NEW_SANDBOX_POWER if NEW_SANDBOX_POWER in active else active[0]
-    scenario_id = "standard_1901" if resolved_map_id == DEFAULT_MAP_ID else f"{resolved_map_id}_start"
+    scenario_id = (
+        "standard_1901" if resolved_map_id == DEFAULT_MAP_ID else f"{resolved_map_id}_start"
+    )
     state = build_scenario(scenario_id, active_power, game_id, map_id=resolved_map_id)
     if valid_inactive:
         state.rules.inactive_powers = list(dict.fromkeys(valid_inactive))
