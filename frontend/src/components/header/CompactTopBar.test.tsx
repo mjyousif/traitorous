@@ -249,7 +249,8 @@ describe('CompactTopBar', () => {
     expect(onOpenDisplaySettings).toHaveBeenCalledTimes(1);
 
     await userEvent.click(trigger);
-    await userEvent.click(screen.getByTestId('account-menu-change-game'));
+    await userEvent.click(screen.getByTestId('game-settings-trigger'));
+    await userEvent.click(screen.getByTestId('game-settings-change-game'));
     expect(screen.queryByTestId('change-game-item-solo')).toBeNull();
     await userEvent.click(screen.getByTestId('change-game-item-mp_2'));
     expect(onSelectGame).toHaveBeenCalledWith(otherMatch);
@@ -272,7 +273,7 @@ describe('CompactTopBar', () => {
     const pill = screen.getByTestId('game-over-pill');
     expect(pill).toHaveAttribute(
       'aria-label',
-      'France wins. View campaign summary.',
+      'France wins. View match summary.',
     );
     await userEvent.click(pill);
     expect(onOpenGameOverModal).toHaveBeenCalledTimes(1);
@@ -298,7 +299,7 @@ describe('CompactTopBar', () => {
     );
     expect(screen.getByTestId('game-over-pill')).toHaveAttribute(
       'aria-label',
-      'Turkey wins. View campaign summary.',
+      'Turkey wins. View match summary.',
     );
     expect(screen.queryByText('Paused')).not.toBeInTheDocument();
     expect(
@@ -361,7 +362,7 @@ describe('SurrenderModal on a phone', () => {
 });
 
 describe('CompactTopBar: notification bell', () => {
-  it('shows the bell to a signed-in player and titles its page', async () => {
+  it('omits the standalone bell and titles the notifications page', () => {
     const onOpenNotifications = vi.fn();
     const { rerender } = render(
       <CompactTopBar
@@ -382,8 +383,7 @@ describe('CompactTopBar: notification bell', () => {
     expect(screen.getByTestId('compact-brand')).toHaveTextContent(
       'Notifications',
     );
-    await userEvent.click(screen.getByTestId('notification-bell'));
-    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('notification-bell')).not.toBeInTheDocument();
   });
 });
 
@@ -418,7 +418,9 @@ describe('CompactTopBar: notifications on a board', () => {
       screen.getByTestId('account-menu-notifications-count'),
     ).toHaveTextContent('2');
     await userEvent.click(screen.getByTestId('account-menu-notifications'));
-    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByTestId('account-menu-notifications-panel'),
+    ).toBeInTheDocument();
     notificationStore.reset();
   });
 });

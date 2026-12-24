@@ -1,4 +1,4 @@
-import { Crown, Handshake, Map as MapIcon, Search } from 'lucide-react';
+import { BarChart3, Map as MapIcon, Search } from 'lucide-react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
@@ -12,7 +12,6 @@ import { Button } from '../ui/Button';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
 import { LobbyNavTabs, type TopNavTab } from './LobbyNavTabs';
-import { NotificationBell } from './NotificationBell';
 import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
 import styles from './TopHeader.module.css';
 import { TurnChronicle } from './TurnChronicle';
@@ -114,8 +113,6 @@ export function TopHeader({
   onSignIn,
   onSignOut,
   onOpenAccount,
-  onOpenNotifications,
-  onOpenStats,
   historyEntries,
   historyViewIndex,
   historyLocked = false,
@@ -183,16 +180,12 @@ export function TopHeader({
                 onClick={onOpenGameOverModal}
                 title={
                   winner
-                    ? 'View Campaign Conclusion Summary'
-                    : `Draw: ${drawPowers.map((p) => getPowerMeta(p).shortName).join(', ')} — View Campaign Conclusion Summary`
+                    ? `${getPowerMeta(winner).shortName} wins — View Match Summary`
+                    : `Draw: ${drawPowers.map((p) => getPowerMeta(p).shortName).join(', ')} — View Match Summary`
                 }
               >
-                {winner ? <Crown size={14} /> : <Handshake size={14} />}
-                <span>
-                  {winner
-                    ? `${getPowerMeta(winner).shortName.toUpperCase()} WINS`
-                    : 'DRAW'}
-                </span>
+                <BarChart3 size={13} aria-hidden="true" />
+                <span>Match Summary</span>
               </button>
             </div>
           )}
@@ -243,6 +236,10 @@ export function TopHeader({
           <GameSettingsMenu
             viewMode={viewMode}
             matchSummary={matchSummary}
+            activeGameId={activeGameId}
+            myGames={myGames}
+            authUser={authUser}
+            onSelectGame={onSelectGame}
             playerPower={playerPower}
             onSaveSandbox={onSaveSandbox}
             onResetSandbox={onResetSandbox}
@@ -262,27 +259,20 @@ export function TopHeader({
             onExitAdmin={onExitAdmin}
           />
         )}
-        {authUser && onOpenNotifications && (
-          <NotificationBell
-            onOpen={onOpenNotifications}
-            active={viewMode === 'notifications'}
-          />
-        )}
         <AccountDropdownMenu
-          viewMode={viewMode}
-          activeGameId={activeGameId}
-          activeGameSummary={matchSummary}
-          myGames={myGames}
           authUser={authUser}
           onSignIn={onSignIn}
           onSignOut={onSignOut}
           onOpenAccount={onOpenAccount}
-          onOpenNotifications={onOpenNotifications}
-          onOpenStats={onOpenStats}
+          unreadOnTrigger
           onOpenProfile={onOpenProfile}
           onOpenDisplaySettings={onOpenDisplaySettings}
-          onSelectGame={onSelectGame}
-          onOpenStudio={onOpenStudio}
+          onOpenNotificationGame={(gameId) => {
+            const target = myGames?.find((g) => g.game_id === gameId);
+            if (target && target.game_id !== activeGameId) {
+              onSelectGame?.(target);
+            }
+          }}
         />
       </div>
     </header>

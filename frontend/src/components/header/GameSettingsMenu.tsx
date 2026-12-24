@@ -19,20 +19,28 @@ import {
   returnFocusToTrigger,
   useDismissableLayer,
 } from '../../hooks/useDismissableLayer';
-import type { MultiplayerGameSummary, Power } from '../../types/diplomacy';
+import type {
+  AuthUser,
+  MultiplayerGameSummary,
+  Power,
+} from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import { gameLink, isLinkableGameId } from '../../utils/gameRoute';
+import { isGameOver } from '../../utils/gameOver';
+import { gameLink } from '../../utils/gameRoute';
 import { AdminSettingsOptions } from '../admin/AdminSettingsMenu';
 import { MenuItem } from '../ui/MenuItem';
-import { PowerFlag } from '../ui/PowerFlag';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
-import displayStyles from './DisplaySettings.module.css';
+import { GameMenuSwitcher } from './GameMenuSwitcher';
 import styles from './GameSettingsMenu.module.css';
 import popoverStyles from './HeaderPopover.module.css';
 
 export interface GameSettingsMenuProps {
   viewMode: 'lobby' | 'sandbox' | 'multiplayer';
   matchSummary?: MultiplayerGameSummary | null;
+  activeGameId?: string;
+  myGames?: MultiplayerGameSummary[];
+  authUser?: AuthUser | null;
+  onSelectGame?: (game: MultiplayerGameSummary) => void;
   playerPower?: Power | null;
   onSaveSandbox?: () => void;
   onResetSandbox?: (event?: React.MouseEvent) => void;
@@ -54,6 +62,10 @@ export interface GameSettingsMenuProps {
 
 type GameMenuView = 'main' | 'admin';
 
+function isFinishedGame(game: MultiplayerGameSummary): boolean {
+  return !game.is_sandbox && (game.status === 'completed' || isGameOver(game));
+}
+
 /**
  * Top-bar "Game Settings" dropdown holding Copy game link (in a multiplayer match, for
  * players and spectators alike), Open in Local Sandbox (when not already in Solo Sandbox), Administrator (for the game creator while on a board), and Surrender
@@ -62,6 +74,10 @@ type GameMenuView = 'main' | 'admin';
 export function GameSettingsMenu({
   viewMode,
   matchSummary = null,
+  activeGameId,
+  myGames = [],
+  authUser = null,
+  onSelectGame,
   playerPower = null,
   onSaveSandbox,
   onResetSandbox,
@@ -82,6 +98,7 @@ export function GameSettingsMenu({
 }: GameSettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const [menuView, setMenuView] = useState<GameMenuView>('main');
+  const [changeGameOpen, setChangeGameOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
@@ -92,11 +109,14 @@ export function GameSettingsMenu({
   const subtitle = isDraftSandbox
     ? null
     : (matchSummary?.name ?? 'Current Game');
-  const gameTypeLabel = isDraftSandbox
-    ? 'Local sandbox'
-    : isSandbox
-      ? 'Saved sandbox'
-      : 'Live game';
+  const isFinished =
+    !isSandbox &&
+    (gameOver || (matchSummary ? isFinishedGame(matchSummary) : false));
+  const gameTypeLabel = isSandbox
+    ? 'Sandbox'
+    : isFinished
+      ? 'Concluded'
+      : 'Live';
   const saveSandboxLabel =
     viewMode === 'multiplayer'
       ? 'Save as Sandbox'
@@ -107,10 +127,8 @@ export function GameSettingsMenu({
     !isSandbox && viewMode === 'multiplayer' && Boolean(playerPower);
   // The link holds only the game id; a private match asks whoever opens it for the passcode.
   const linkGameId =
-    viewMode === 'multiplayer' &&
-    matchSummary &&
-    isLinkableGameId(matchSummary.game_id)
-      ? matchSummary.game_id
+    viewMode === 'multiplayer'
+      ? (matchSummary?.game_id ?? activeGameId ?? null) || null
       : null;
   const { copied, failed, copy } = useCopyFeedback();
   const linkCopied = copied === 'link';
@@ -121,8 +139,12 @@ export function GameSettingsMenu({
   const showDeleteSandbox =
     isSandbox && !isDraftSandbox && Boolean(onDeleteSandbox);
   const showReturnPrevious = isSandbox && Boolean(onReturnToPreviousGame);
+  const switchableGames = myGames.filter((game) => !isFinishedGame(game));
   const showSurrender =
-    viewMode === 'multiplayer' && Boolean(onSurrenderClick) && !isSurrendered;
+    viewMode === 'multiplayer' &&
+    Boolean(onSurrenderClick) &&
+    !isSurrendered &&
+    !isFinished;
   const anyAdminModeActive =
     showAdmin && (adminOverrideActive || turnClockOpen || playerManagementOpen);
 
@@ -134,6 +156,7 @@ export function GameSettingsMenu({
     returnFocusToTrigger(rootRef, toggleRef);
     setOpen(false);
     setMenuView('main');
+    setChangeGameOpen(false);
   };
 
   useDismissableLayer({
@@ -207,48 +230,30 @@ export function GameSettingsMenu({
             </div>
           ) : (
             <div key="main" className={popoverStyles.view} data-view="main">
-              <h2
-                className={`${displayStyles.displaySettingsTitle} ${styles.gameSettingsTitle}`}
-              >
-                Game Settings
-              </h2>
-              {subtitle && (
-                <p
-                  className={styles.gameSettingsSubtitle}
-                  data-testid="game-settings-subtitle"
-                >
-                  {showPowerFlag && playerPower && (
-                    <PowerFlag
-                      power={playerPower}
-                      width={15}
-                      height={11}
-                      className={styles.gameSettingsSubtitleFlag}
-                    />
-                  )}
-                  <span>{subtitle}</span>
-                </p>
-              )}
-              <p
-                className={styles.gameSettingsType}
-                data-testid="game-settings-type"
-              >
-                {isSandbox ? (
-                  <FlaskConical
-                    size={13}
-                    className={styles.gameSettingsTypeFlask}
-                    data-testid="game-settings-type-flask"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Crown
-                    size={13}
-                    className={styles.gameSettingsTypeCrown}
-                    data-testid="game-settings-type-crown"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{gameTypeLabel}</span>
-              </p>
+              <GameMenuSwitcher
+                subtitle={subtitle}
+                gameTypeLabel={gameTypeLabel}
+                isSandbox={isSandbox}
+                isFinished={isFinished}
+                showPowerFlag={showPowerFlag}
+                playerPower={playerPower}
+                open={changeGameOpen}
+                onToggle={() => setChangeGameOpen((isOpen) => !isOpen)}
+                games={switchableGames}
+                activeGameId={activeGameId}
+                authUser={authUser}
+                viewMode={viewMode}
+                onSelectGame={(game) => {
+                  closeMenu();
+                  const isCurrent =
+                    viewMode !== 'lobby' && activeGameId === game.game_id;
+                  if (!isCurrent) onSelectGame?.(game);
+                }}
+              />
+
+              <div
+                className={cx(popoverStyles.divider, styles.gameHeaderDivider)}
+              />
 
               <div className={cx(popoverStyles.menuList, styles.gameMenuList)}>
                 {linkGameId && (
@@ -262,7 +267,7 @@ export function GameSettingsMenu({
                         ? 'Link copied'
                         : linkCopyFailed
                           ? 'Copy failed'
-                          : 'Copy game link'}
+                          : 'Copy Game Link'}
                     </span>
                   </MenuItem>
                 )}

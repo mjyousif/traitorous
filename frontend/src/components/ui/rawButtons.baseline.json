@@ -7,7 +7,7 @@
   "components/game/GameOverModal.tsx": 0,
   "components/game/PhaseTimerWidget.tsx": 3,
   "components/game/SanityCheckModal.tsx": 0,
-  "components/header/AccountDropdownMenu.tsx": 3,
+  "components/header/AccountDropdownMenu.tsx": 2,
   "components/header/GameSettingsMenu.tsx": 2,
   "components/header/LobbyNavTabs.tsx": 7,
   "components/header/TopBarTurnClock.tsx": 1,

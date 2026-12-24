@@ -1,0 +1,144 @@
+@layer components {
+  .container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--surface-hover);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .back-btn {
+    flex: none;
+    margin-left: -4px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-ivory);
+    white-space: nowrap;
+  }
+
+  .mark-all-btn {
+    flex: none;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .error {
+    margin: 0;
+    padding: 0 2px;
+    color: var(--danger-text);
+    font-size: 0.8rem;
+  }
+
+  .loading {
+    display: flex;
+    justify-content: center;
+    padding: 20px 0;
+  }
+
+  .empty {
+    margin: 0;
+    padding: 16px 8px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .row {
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 9px;
+    text-align: left;
+    height: auto;
+    white-space: normal;
+  }
+
+  .row-icon {
+    display: inline-flex;
+    padding-top: 2px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .row[data-unread="true"] .row-icon {
+    color: var(--gold-text);
+  }
+
+  .row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+  }
+
+  .row-title {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .row[data-unread="true"] .row-title {
+    font-weight: 700;
+    color: var(--text-ivory);
+  }
+
+  .row-detail {
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .row-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: var(--text-muted);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .row {
+    min-height: var(--touch-target);
+  }
+}
