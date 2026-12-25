@@ -38,6 +38,8 @@ class Tones:
     bare: str
     # The grey the light on the land is worked out from, about as light as the powers' colours.
     grey: str
+    # How much of the terrain shows, 0 to 1: this is a map of countries first, so only a hint.
+    terrain: float
     # How hard shadows and lit slopes bear on the colour, and how much the ridges and valleys do.
     shadow: float
     lit: float
@@ -65,6 +67,7 @@ class Tones:
 DARK = Tones(
     bare="#3f3226",
     grey="#4c4c4c",
+    terrain=0.12,
     shadow=0.60,
     lit=0.85,
     texture=0.135,
@@ -74,15 +77,15 @@ DARK = Tones(
     cool=0.018,
     river=Ink("#0e2029", 0.62),
     lake=Ink("#11293a", 0.88),
-    shelf="#142f3d",
+    shelf="#0f2431",
     middle="#0b1a26",
-    deep="#060e16",
-    floor=0.60,
-    sea_grain=0.02,
-    sounding=Ink("#4b7a8c", 0.17),
-    glow=Ink("#2f5f70", 0.70),
-    cast=Ink("#010407", 0.66),
-    ripple=Ink("#74a5b1", 0.50),
+    deep="#091520",
+    floor=0.06,
+    sea_grain=0.002,
+    sounding=Ink("#4b7a8c", 0.02),
+    glow=Ink("#3f7586", 0.24),
+    cast=Ink("#010407", 0.08),
+    ripple=Ink("#74a5b1", 0.06),
     border=Ink("#5d93a5", 0.34),
 )
 
@@ -90,6 +93,7 @@ DARK = Tones(
 LIGHT = Tones(
     bare="#c8b592",
     grey="#c8c8c8",
+    terrain=0.12,
     shadow=0.40,
     lit=0.30,
     texture=0.055,
@@ -99,15 +103,15 @@ LIGHT = Tones(
     cool=0.022,
     river=Ink("#8fabaf", 0.72),
     lake=Ink("#b9cbc8", 0.90),
-    shelf="#8aaab6",
+    shelf="#7496a6",
     middle="#628598",
-    deep="#4f7288",
-    floor=0.34,
-    sea_grain=0.010,
-    sounding=Ink("#9dbcc6", 0.20),
-    glow=Ink("#cfdfdf", 0.52),
-    cast=Ink("#2c414f", 0.48),
-    ripple=Ink("#d3e3e4", 0.34),
+    deep="#597c91",
+    floor=0.04,
+    sea_grain=0.001,
+    sounding=Ink("#9dbcc6", 0.02),
+    glow=Ink("#dee9e9", 0.22),
+    cast=Ink("#2c414f", 0.06),
+    ripple=Ink("#d3e3e4", 0.04),
     border=Ink("#d9e8ea", 0.36),
 )
 
@@ -196,6 +200,8 @@ def background(
     """The sea, and the land in the colour of land nobody holds, as 8-bit sRGB."""
     out = _sea(board, relief, tones)
     land = _land(board, relief, tones, tones.bare, waters)
+    flat = np.float32(lab(tones.bare))
+    land = flat + (land - flat) * tones.terrain
     out += (land - out) * board.cover[..., None]
     glow = _border_glow(board, sea_borders) * tones.border.amount * (1 - board.cover)
     mix(out, tones.border.colour, glow)
@@ -208,6 +214,6 @@ def light(board: Board, relief: Relief, tones: Tones, waters) -> np.ndarray:
     shaded = to_rgb(_land(board, relief, tones, tones.grey, waters)).astype(np.float32) / 255
     darker = shaded / grey / 2
     lighter = 1 - (1 - shaded) / (2 * (1 - grey))
-    plate = np.where(shaded <= grey, darker, lighter)
+    plate = 0.5 + (np.where(shaded <= grey, darker, lighter) - 0.5) * tones.terrain
     plate[~board.land] = 0.5
     return np.clip(plate * 255 + 0.5, 0, 255).astype(np.uint8)
