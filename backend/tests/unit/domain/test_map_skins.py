@@ -210,7 +210,7 @@ def test_find_skin_picks_the_themes_look_then_the_default_then_none():
     assert find_skin(_manifest(), None) is None
 
 
-def test_find_skin_draws_the_players_pick_when_the_theme_has_it():
+def test_find_skin_draws_the_players_pick_whatever_the_theme():
     manifest = _manifest(
         skins=[
             {"id": "a", "name": "A", "themes": ["1901"]},
@@ -220,7 +220,7 @@ def test_find_skin_draws_the_players_pick_when_the_theme_has_it():
     assert find_skin(manifest, "1901").id == "a"
     assert find_skin(manifest, "1901", "b").id == "b"
     assert find_skin(manifest, "1901", "gone").id == "a"
-    assert find_skin(manifest, "aero", "a").id == "b"
+    assert find_skin(manifest, "aero", "a").id == "a"
 
 
 def test_studio_bundles_carry_no_looks(europe):

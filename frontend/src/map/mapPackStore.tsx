@@ -22,7 +22,7 @@ let activeMapId: string = DEFAULT_MAP_ID;
 const listeners = new Set<() => void>();
 const pendingMapRequests = new Map<string, Promise<LoadedMapPack>>();
 
-// The player's interface theme and their pick among its looks (`DisplayPrefs.mapLook`), which
+// The player's interface theme and the map look they picked (`DisplayPrefs.mapLook`), which
 // decide the look every map is drawn in. Read from the device at start so the first load is
 // already in the right look; `setMapTheme` keeps them current. The server's flags are not known
 // yet, so a saved Frutiger Aero starts as the default theme.

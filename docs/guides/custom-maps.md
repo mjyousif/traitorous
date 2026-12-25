@@ -88,7 +88,7 @@ A look that paints its land needs more: see [Painted land](../features/map-looks
 | `startSeason` | `"Spring" \| "Fall"` | Starting season when a new game initializes on this map. |
 | `startYear` | `number` | Starting year (supports historical eras prior to 1000 AD; `adjudicator/translator.py` zero-pads keys as `f"{s_abbr}{year:04d}{p_abbr}"`). |
 | `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills; `light`, `borders`, `snowSpring`, `snowFall` and `snowWinter` are for a look with [painted land](../features/map-looks.md#painted-land)). |
-| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, themes?, art?, style? }`, each offered by the interface themes it names in `themes` (the first is that theme's own). `art` slots replace the pack's; `style` patches `theme`, `typography` and `powers` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
+| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, themes?, art?, style? }`, any of which the player can pick. `themes` names the interface themes a look is made for: a map matched to a theme uses the first look that names it. `art` slots replace the pack's; `style` patches `theme`, `typography` and `powers` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
 | `defaultSkin` | `string \| null` | The look for every theme no look names; must be one of `skins`. Omitted means the pack's own art and style. |
 
 ### Node Layer (`nodes.json` / `NodeLayer`)
@@ -159,7 +159,7 @@ Ensure every declared power in `nodes.json` has a matching entry in `style.json`
 
 ### Give a map several looks
 
-Looks are pack data, so a map gets them from its `manifest.json` and `art/` alone, with no code change. Two looks naming one theme are enough for the **Map** choice to appear in Display Settings on that map's boards:
+Looks are pack data, so a map gets them from its `manifest.json` and `art/` alone, with no code change. Two looks are enough for the **Map style** choice to appear in Display Settings on that map's boards:
 
 ```json
 "skins": [
@@ -180,7 +180,7 @@ Looks are pack data, so a map gets them from its `manifest.json` and `art/` alon
 - **Colours, fonts, arrows, highlights and supply pins** need no art.
 - **[Painted land](../features/map-looks.md#painted-land)** needs an image `background` and an image `light` (grey relief, where mid grey changes nothing). `borders`, the snow pictures and `light.tileSize` are optional.
 - **The art is the work.** `scripts/build_map_table.py` paints Europe only: its terrain is fitted to that board's provinces. Another map brings its own pictures.
-- **Not yet pack data**: the sample board on the Display Settings page (`PiecePreviewCard.tsx`) has its own colours for Europe's looks and shows the theme's standard ones for any other. A player has one saved pick for all maps, so choosing a look on one map replaces the pick made on another.
+- **Not yet pack data**: the sample board on the Display Settings page (`PiecePreviewCard.tsx`) has its own colours for Europe's looks and shows the ones made for the theme for any other. A player has one saved pick for all maps, so choosing a look on one map replaces the pick made on another.
 
 ---
 

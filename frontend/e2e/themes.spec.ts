@@ -1,5 +1,5 @@
 // @scenario themes
-// @description Interface themes and the map looks they pick: Display Settings' Theme choice (starting on 1901 by default with Kriegsspiel blocks over the painted Map Table), the 1901 theme's Map choice (Map Table, its light version, Lamplit), Slate's own piece marks on the Classic map, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), the player's own army and fleet marks on the theme's pieces, and the chosen theme kept after a reload; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card's map in the Map Table's dark sea and stone, and Slate left as it was. Desktop and phone.
+// @description Interface themes and the map looks they pick: Display Settings' Theme choice (starting on 1901 by default with Kriegsspiel blocks over the painted Map Table), Board Appearance's Map style choice (matching the theme at first, then the light Map Table and Lamplit, which stays when the theme changes), Slate's own piece marks on the Classic map, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), the player's own army and fleet marks on the theme's pieces, and the chosen theme kept after a reload; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card's map in the Map Table's dark sea and stone, and Slate left as it was. Desktop and phone.
 // @alias map_looks
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
@@ -128,7 +128,7 @@ async function openSettings(
   return settings;
 }
 
-/** Picks one of the theme's maps on the open Theme tab. */
+/** Picks a map style, or `@theme` to match the theme, on the open Board Appearance tab. */
 async function pickMap(page: Page, look: string) {
   const radio = page.getByTestId(`display-map-look-${look}`);
   await radio.scrollIntoViewIfNeeded();
@@ -212,26 +212,27 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
       await rec.recordStep(page, '01_1901_map_table_default', ART);
 
-      // 2. The Theme tab: each theme drawn in its own style, and the maps 1901 offers.
+      // 2. The Theme tab: each theme drawn in its own style. The map matches it until picked.
       const settings = await openSettings(page, false, 'theme');
-      await expect(
-        settings.getByTestId('display-map-look-table'),
-      ).toBeChecked();
       await rec.recordStep(page, '02_theme_choice');
+      await openSettings(page, false, 'board');
+      await expect(
+        settings.getByTestId('display-map-look-@theme'),
+      ).toBeChecked();
 
       // 2b. The light Map Table, then Lamplit, whose colours glow along each frontier.
       await closeSettings(page, false);
       const picture = page.getByTestId('painted-map').first();
       await expectPaintedMap(page);
       const dark = await picture.getAttribute('href');
-      await openSettings(page, false, 'theme');
+      await openSettings(page, false, 'board');
       await pickMap(page, 'table-light');
       await rec.recordStep(page, '02b_light_map_picked');
       await closeSettings(page, false);
       await expectPaintedMap(page);
       expect(await picture.getAttribute('href')).not.toBe(dark);
       await rec.recordStep(page, '02c_map_table_light_board', ART);
-      await openSettings(page, false, 'theme');
+      await openSettings(page, false, 'board');
       await pickMap(page, 'lamplit');
       await closeSettings(page, false);
       await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT, {
@@ -240,14 +241,15 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(page.getByTestId('painted-map')).toHaveCount(0);
       await expect(page.getByTestId('territory-wash')).toHaveCount(1);
       await rec.recordStep(page, '02d_lamplit_board', ART);
-      await openSettings(page, false, 'theme');
-      await pickMap(page, 'table');
 
-      // 3. Slate: the player's own pieces replace the theme blocks; Europe swaps to Classic.
+      // 3. Slate: the player's own pieces replace the theme blocks. The picked map stays, and
+      // matching the theme again swaps Europe to Classic.
+      await openSettings(page, false, 'theme');
       await pickTheme(page, 'slate');
-      // Slate draws Europe one way, so there is no map to choose.
-      await expect(settings.getByTestId('map-look-settings')).toHaveCount(0);
+      await closeSettings(page, false);
+      await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT);
       await openSettings(page, false, 'board');
+      await pickMap(page, '@theme');
       await expect(settings.getByTestId('display-unit-mark-icons')).toHaveCount(
         1,
       );

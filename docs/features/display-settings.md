@@ -16,7 +16,7 @@ Display Settings let each player choose how the app and the board look to them: 
 **Display Settings** is in the account menu whenever a board is open. It opens a dialog with three categories (a sidebar on a wide screen, tabs on a phone):
 
 - **Interface**: Spacing (and Order buttons under Compact), Zoom controls, Map, Scrolling on the map, Standings order.
-- **Board Appearance**: Theme, Army and fleet marks, Unit size, Territory names, with a small piece preview.
+- **Board Appearance**: Map style, Army and fleet marks, Unit size, Territory names, with a small piece preview.
 - **Notifications**: Sound effects, a switch per kind of event, and when sounds play.
 
 Every change applies to the board behind the dialog at once. A status line says where the choice is saved: "Saved to your account", or "Saved on this device. Sign in to keep it across devices". The controls are described in [Sidebar & Controls](../frontend/sidebar-and-controls.md#top-bar-display-settings).
@@ -31,8 +31,8 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
 | Scrolling on the map | Automatic, Zoom, Move the map | Whether scrolling pans (trackpad) or zooms (mouse wheel); pinch always zooms | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Standings order | By Score, Default | Standings sorted by centres and units with ranks, or in the standard order of the Great Powers | |
-| Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look, and which of a map's looks is drawn | [Themes](themes.md), [Map Looks](map-looks.md) |
-| Map | The looks the theme offers for the map on screen; for Europe in 1901: Map Table, Map Table, light, Lamplit | Which look the map is drawn in. Left out when the theme has only one | [Map Looks](map-looks.md) |
+| Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look, and the map's until a map style is picked | [Themes](themes.md), [Map Looks](map-looks.md) |
+| Map style | Match theme, then every look of the map on screen; for Europe: Classic, Map Table, Map Table, light, Lamplit, and Pearl while `ENABLE_AERO_THEME` is on | Which look the map is drawn in, whatever the theme. Left out when the map has fewer than two | [Map Looks](map-looks.md) |
 | Army and fleet marks | Swords and ship, Tank and warship, A and F letters | The mark on each piece, and the unit icons in the order panel | |
 | Unit size | 155%, from 75% to 200% in steps of 5 | Every piece, supply-center star, and by a third as much the order arrows and badges | |
 | Territory names | Full names, Abbreviations | Map labels, the order panel and press links | [Territory Names](territory-names.md) |

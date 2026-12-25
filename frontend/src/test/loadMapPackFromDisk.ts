@@ -57,10 +57,8 @@ export function loadMapPackFromDisk(
     join(mapDir, manifest.layers.geometry),
   );
   const skin = resolveSkin(manifest, theme, look);
-  const style = applySkinStyle(
-    readJson<StyleLayer>(join(mapDir, manifest.layers.style)),
-    skin,
-  );
+  const packStyle = readJson<StyleLayer>(join(mapDir, manifest.layers.style));
+  const style = applySkinStyle(packStyle, skin);
   const artRefs = applySkinArt(manifest.layers.art, skin);
   const openings = manifest.layers.openings
     ? readJson<OpeningsLayer>(join(mapDir, manifest.layers.openings))
@@ -98,6 +96,7 @@ export function loadMapPackFromDisk(
       openings,
     }),
     activeSkin: skin?.id ?? null,
+    packStyle,
   };
   packCache.set(cacheKey, loaded);
   return loaded;

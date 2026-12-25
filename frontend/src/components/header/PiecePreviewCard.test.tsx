@@ -45,7 +45,7 @@ describe('PiecePreviewCard', () => {
     expect(screen.getByText('Tokens with separate stars.')).toBeInTheDocument();
   });
 
-  it('shows the map look the player picked, in the theme that has it', () => {
+  it('shows the map look the player picked, whatever the theme', () => {
     const seaOf = (theme: 'slate' | '1901', mapLook: string | null) => {
       const { container, unmount } = render(
         <PiecePreviewCard
@@ -67,6 +67,7 @@ describe('PiecePreviewCard', () => {
     expect(new Set([own.sea, light.sea, lamplit.sea]).size).toBe(3);
     expect([own.pins, light.pins, lamplit.pins]).toEqual([2, 2, 0]);
     expect(seaOf('1901', 'gone')).toEqual(own);
-    expect(seaOf('slate', 'table-light')).toEqual(seaOf('slate', null));
+    expect(seaOf('slate', 'table-light')).toEqual(light);
+    expect(seaOf('slate', 'classic')).toEqual(seaOf('slate', null));
   });
 });

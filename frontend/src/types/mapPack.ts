@@ -70,8 +70,8 @@ export interface MapSkinStylePatch {
 export interface MapSkin {
   id: string;
   name: string;
-  /** Interface themes (`DisplayPrefs.theme`) that draw the map in this look. The first look that
-   * names a theme is that theme's own; the player can pick another (`DisplayPrefs.mapLook`). */
+  /** Interface themes (`DisplayPrefs.theme`) this look is made for. A theme draws the map in the
+   * first look that names it, until the player picks one (`DisplayPrefs.mapLook`). */
   themes?: string[];
   art?: MapArtLayers;
   style?: MapSkinStylePatch;
@@ -367,4 +367,6 @@ export interface LoadedMapPack {
   openings: Opening[];
   /** The look this pack was loaded with (`MapSkin.id`), or null for the pack's own art and style. */
   activeSkin?: string | null;
+  /** The pack's own style, without the look's changes, to draw its other looks from. */
+  packStyle?: StyleLayer;
 }

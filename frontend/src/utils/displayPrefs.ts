@@ -72,8 +72,8 @@ export interface DisplayPrefs {
   /** The theme package that styles the app around the map. */
   theme: Theme;
   /**
-   * The map look the player picked among those their theme offers, by its id in the map's
-   * manifest, or null for the theme's own. A map or theme without that look ignores it.
+   * The map look the player picked, by its id in the map's manifest, or null to match their
+   * theme. A map without that look matches the theme too.
    */
   mapLook: string | null;
   pieceStyle: PieceStyle;

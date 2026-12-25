@@ -83,14 +83,14 @@ class MapSkinStylePatch(CamelModel):
 class MapSkinDef(CamelModel):
     """One look of a map: art slots that replace the pack's, plus a style patch.
 
-    An art slot the look leaves out keeps the pack's own art for that slot. The map is drawn in
-    a look when the player's interface theme is one of its `themes`. When several looks name one
-    theme, the first is that theme's own and the player can pick another in Display Settings.
+    An art slot the look leaves out keeps the pack's own art for that slot. A player can
+    pick any look in Display Settings; until they do, the map is drawn in the first look that
+    names their interface theme in its `themes`.
     """
 
     id: str
     name: str = Field(min_length=1, max_length=40)
-    # Interface themes (`DisplayPrefs.theme`, e.g. "1901") that draw this map in this look.
+    # Interface themes (`DisplayPrefs.theme`, e.g. "1901") this look is made for.
     themes: list[str] = Field(default_factory=list, max_length=8)
     art: MapArtLayers = Field(default_factory=MapArtLayers)
     style: MapSkinStylePatch = Field(default_factory=MapSkinStylePatch)
@@ -115,7 +115,7 @@ class MapManifest(CamelModel):
     start_season: str = "Spring"
     start_year: int = 1901
     layers: MapLayerRefs
-    # The map's looks, each drawn for the interface themes it names (never game state).
+    # The map's looks, each made for the interface themes it names (never game state).
     skins: list[MapSkinDef] = Field(default_factory=list)
     # The look for a theme no look names; None means the pack's own art and style.
     default_skin: str | None = None

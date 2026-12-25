@@ -5,31 +5,31 @@ import type {
   StyleLayer,
 } from '../types/mapPack';
 
-/** The looks a theme can draw a map in, the theme's own first. */
-export function skinsForTheme(
+/** The look made for an interface theme: the first that names it, else the map's default look. */
+export function themeSkin(
   manifest: MapManifest,
   theme: string | null | undefined,
-): MapSkin[] {
-  if (!theme) return [];
-  return (manifest.skins ?? []).filter((skin) => skin.themes?.includes(theme));
+): MapSkin | null {
+  const skins = manifest.skins ?? [];
+  return (
+    (theme && skins.find((skin) => skin.themes?.includes(theme))) ||
+    skins.find((skin) => skin.id === manifest.defaultSkin) ||
+    null
+  );
 }
 
 /**
- * The look a map is drawn in for an interface theme: the player's pick (`look`) when the theme
- * has it, else the theme's first look, else the map's default look, else null (the pack's own art
- * and style). The backend's `find_skin` agrees.
+ * The look a map is drawn in: the player's pick (`look`) when the map has it, else the one made
+ * for their theme, else null (the pack's own art and style). The backend's `find_skin` agrees.
  */
 export function resolveSkin(
   manifest: MapManifest,
   theme: string | null | undefined,
   look?: string | null,
 ): MapSkin | null {
-  const forTheme = skinsForTheme(manifest, theme);
   return (
-    forTheme.find((skin) => skin.id === look) ??
-    forTheme[0] ??
-    manifest.skins?.find((skin) => skin.id === manifest.defaultSkin) ??
-    null
+    manifest.skins?.find((skin) => skin.id === look) ??
+    themeSkin(manifest, theme)
   );
 }
 

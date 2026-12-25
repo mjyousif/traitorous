@@ -28,9 +28,9 @@ interface PreviewPalette {
   pin?: SupplyPinDef;
 }
 
-/** Sample palettes matching `maps/europe_1901/manifest.json` skins (`classic`, `table`, `pearl`). */
-const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
-  slate: {
+/** Sample palettes of the map looks in `maps/europe_1901/manifest.json`, by the look's id. */
+const LOOK_PALETTES: Record<string, PreviewPalette> = {
+  classic: {
     land: '#f4d7b5',
     sea: '#9ec5d6',
     border: '#6b5a44',
@@ -40,7 +40,7 @@ const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
     landLabel: { fill: '#2b2118', stroke: 'rgba(255, 248, 235, 0.85)' },
     seaLabel: { fill: '#1f4a5c', stroke: 'rgba(222, 238, 245, 0.85)' },
   },
-  '1901': {
+  table: {
     land: '#3f3226',
     sea: '#0b1a26',
     border: '#c9a558',
@@ -59,7 +59,38 @@ const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
       star: '#fff6df',
     },
   },
-  aero: {
+  'table-light': {
+    land: '#c8b592',
+    sea: '#628598',
+    border: '#5a2f16',
+    fillOpacity: 0.86,
+    green: { color: '#266351', fill: '#8fb396' },
+    red: { color: '#852115', fill: '#d58f78' },
+    landLabel: { fill: '#2b1b10', stroke: 'rgba(251, 243, 223, 0.72)' },
+    seaLabel: { fill: '#f3f5ec', stroke: 'rgba(60, 88, 104, 0.8)' },
+    fontFamily: "'EB Garamond', Georgia, serif",
+    uppercase: true,
+    pin: {
+      rim: '#8a5f24',
+      rimShade: '#5c3c14',
+      emptyFace: '#f3e8d0',
+      emptyStar: '#7a5a30',
+      star: '#fff6df',
+    },
+  },
+  lamplit: {
+    land: '#3a2a1c',
+    sea: '#1b1611',
+    border: '#6e5a3e',
+    fillOpacity: 0.36,
+    green: { color: '#2f6e49', fill: '#6fae84' },
+    red: { color: '#a8382c', fill: '#cf6a5e' },
+    landLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.75)' },
+    seaLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.65)' },
+    fontFamily: "'EB Garamond', Georgia, serif",
+    uppercase: true,
+  },
+  pearl: {
     land: '#eef2fb',
     sea: '#0c3b8f',
     border: '#6a82b5',
@@ -71,41 +102,11 @@ const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
   },
 };
 
-/** The other looks a theme offers (`DisplayPrefs.mapLook`), by the look's id in the manifest. */
-const LOOK_PALETTES: Partial<Record<Theme, Record<string, PreviewPalette>>> = {
-  '1901': {
-    'table-light': {
-      land: '#c8b592',
-      sea: '#628598',
-      border: '#5a2f16',
-      fillOpacity: 0.86,
-      green: { color: '#266351', fill: '#8fb396' },
-      red: { color: '#852115', fill: '#d58f78' },
-      landLabel: { fill: '#2b1b10', stroke: 'rgba(251, 243, 223, 0.72)' },
-      seaLabel: { fill: '#f3f5ec', stroke: 'rgba(60, 88, 104, 0.8)' },
-      fontFamily: "'EB Garamond', Georgia, serif",
-      uppercase: true,
-      pin: {
-        rim: '#8a5f24',
-        rimShade: '#5c3c14',
-        emptyFace: '#f3e8d0',
-        emptyStar: '#7a5a30',
-        star: '#fff6df',
-      },
-    },
-    lamplit: {
-      land: '#3a2a1c',
-      sea: '#1b1611',
-      border: '#6e5a3e',
-      fillOpacity: 0.36,
-      green: { color: '#2f6e49', fill: '#6fae84' },
-      red: { color: '#a8382c', fill: '#cf6a5e' },
-      landLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.75)' },
-      seaLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.65)' },
-      fontFamily: "'EB Garamond', Georgia, serif",
-      uppercase: true,
-    },
-  },
+/** The look made for each theme, drawn until the player picks one (`DisplayPrefs.mapLook`). */
+const THEME_LOOKS: Record<Theme, string> = {
+  slate: 'classic',
+  '1901': 'table',
+  aero: 'pearl',
 };
 
 const WIDTH = 220;
@@ -240,14 +241,14 @@ export function PiecePreviewCard({
   label?: string;
   /** The player's unit size, so the preview shows pieces as big as the map will. */
   scale?: number;
-  /** The UI theme whose matching map skin palette should color the preview. */
+  /** The interface theme, whose own map look colours the preview until the player picks one. */
   theme?: Theme;
-  /** The player's pick among that theme's map looks; none is the theme's own. */
+  /** The player's pick among the map's looks. */
   mapLook?: string | null;
 }) {
   const spec = getPieceStyleSpec(style);
   const palette =
-    LOOK_PALETTES[theme]?.[mapLook ?? ''] ?? PREVIEW_PALETTES[theme];
+    LOOK_PALETTES[mapLook ?? ''] ?? LOOK_PALETTES[THEME_LOOKS[theme]];
   return (
     <figure
       className={cx(styles.card, className)}

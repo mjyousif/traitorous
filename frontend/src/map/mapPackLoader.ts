@@ -286,6 +286,7 @@ export async function fetchMapPack(
         openings,
       }),
       activeSkin: skin?.id ?? null,
+      packStyle: baseStyle,
     };
     packCache.set(key, pack);
     return pack;

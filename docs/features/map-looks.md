@@ -1,6 +1,6 @@
 # Map Looks
 
-A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours. The look follows the player's [Theme](themes.md): each look names the themes it is drawn for, and where a theme has more than one, the player picks. The 1901 theme draws Europe as the Map Table and also offers a light Map Table and Lamplit, Frutiger Aero draws it in Pearl, and Slate in Classic. The look never changes the game, and two players in one match can see different looks.
+A map can ship more than one look: the same provinces, placements and rules drawn with different art and colours. The player can pick any of them, whatever their [Theme](themes.md). Until they do, the map matches the theme: 1901 draws Europe as the Map Table, Frutiger Aero as Pearl and Slate as Classic. The look never changes the game, and two players in one match can see different looks.
 
 ## Contents
 
@@ -17,8 +17,10 @@ A map can ship more than one look: the same provinces, placements and rules draw
 
 ## User-facing behavior
 
-- **Theme** in **Display Settings** (top bar account menu), on desktop and phone alike, restyles both the app and the map. Under it, **Map** shows the looks that theme offers as picture tiles, for the map of the board the player came from (the default map from the lobby); with only one there is nothing to choose, so the group is left out.
-- A map draws the player's pick (`DisplayPrefs.mapLook`) when their theme offers it, else the first look that names the theme (`themes`), else its default look (`defaultSkin`), else its own art and style. Picking the theme's own look saves no pick, so the map goes on following the theme. A pick the theme does not have is kept and ignored: it comes back with the theme.
+- **Map style** in **Display Settings**, Board Appearance (top bar account menu), on desktop and phone alike, shows every look of the map as a picture tile, for the board the player came from (the default map from the lobby). A map with fewer than two looks has nothing to choose, so the group is left out.
+- The first tile, **Match theme**, is what every player starts with: the map changes with the theme. Any other tile stays when the theme changes, and the theme then restyles only the app and the pieces.
+- A map draws the player's pick (`DisplayPrefs.mapLook`) when it has that look, else the first look that names the theme (`themes`), else its default look (`defaultSkin`), else its own art and style. A pick from another map is kept and ignored, so it comes back with that map.
+- A look made only for a theme that is switched off (Pearl, while [`ENABLE_AERO_THEME`](../architecture/feature-flags.md#frutiger-aero-behind-a-flag) is off) is not offered, except to a player who had already picked it.
 - The theme and the pick save like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - Switching to another look keeps the board on screen and swaps the new look in once it has loaded. If it cannot load, the board stays in the look it had.
 - The lobby's mini maps and the preview in Display Settings take the colours of the look the player sees. On a look with [painted land](#painted-land) a mini map fills each country with the colour of its edge, since the dim middle alone would look dull at that size. A thumbnail leaves out the look's background art, so the look's `seaBackdrop` (the art's open-sea colour) stands in under the sea wash; a look without one keeps the mini map's own sage. Impassable land, which the board shows in the look's art, takes the look's `impassableFill` (and its stripe colour) on a thumbnail; without one it keeps the mini map's pale stone.
@@ -33,7 +35,7 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 | :--- | :--- |
 | `id` | `^[a-z][a-z0-9_-]{0,31}$`, unique within the map. The loaded pack records it in `activeSkin`. |
 | `name` | The look's name (1 to 40 characters). |
-| `themes` | The interface themes (`DisplayPrefs.theme` ids, for example `"1901"`) that draw the map in this look. Several looks may name one theme: the first is the theme's own, and the player can pick another. |
+| `themes` | The interface themes (`DisplayPrefs.theme` ids, for example `"1901"`) the look is made for. A map matched to a theme uses the first look that names it. A look that names none is still offered. |
 | `art` | Optional `defs`, `background`, `overlay`, `foreground`, `light`, `borders`, `snowSpring`, `snowFall` and `snowWinter` slots, each an `ArtLayerRef` (the last five are for [painted land](#painted-land)). A slot the look sets replaces the pack's art for that slot; a slot it leaves out keeps the pack's. Look art lives under the pack's `art/` folder (for example `art/skins/lamplit/background.webp`) and is served by the same `/api/maps/{map_id}/art/...` route. |
 | `style` | Optional patch over `style.json`: `theme`, `typography` (per province type) and `powers` (per power). Each entry is merged key by key over the pack's value. Province placements (`provinces`) and `coastTags` cannot be patched, so every look shares one layout. |
 
@@ -57,7 +59,7 @@ A look is an entry in the pack's `manifest.json` under `skins` (`MapSkinDef`):
 
 ## Europe's looks
 
-`europe_1901` ships **Classic** for the Slate theme (`defaultSkin`); **Map Table**, **Map Table, light** and **Lamplit** for the 1901 theme, Map Table first; and **Pearl** for the Frutiger Aero theme (drawn only while [`ENABLE_AERO_THEME`](../architecture/feature-flags.md#frutiger-aero-behind-a-flag) is on).
+`europe_1901` ships **Classic** for the Slate theme (`defaultSkin`); **Map Table**, **Map Table, light** and **Lamplit** for the 1901 theme, Map Table first; and **Pearl** for the Frutiger Aero theme.
 
 | Look | Paper and sea | Borders and coast | Territory | Names | Order arrows |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -145,7 +147,7 @@ flowchart LR
 ```
 
 - The map pack store reads the device's saved theme and pick when it starts, so the first load is already in the right look, and `useDisplayPrefs` hands it every later change (`setMapTheme`, beside writing `data-theme`). A change refetches only the maps whose look it changes.
-- `fetchMapPack(mapId, theme, look)` resolves the look (`resolveSkin`: the player's pick if its `themes` hold the theme, else the first look that does, else `defaultSkin`, else none; the backend's `find_skin` agrees), replaces the art slots it sets and lays its style patch over `style.json` (`src/map/mapSkins.ts`) before building the pack, so everything downstream (fills, borders, names, flags, the mini maps) reads the look through `useMapPack()` with no extra props. The loaded pack records the look it was built with in `activeSkin`.
+- `fetchMapPack(mapId, theme, look)` resolves the look (`resolveSkin`: the player's pick if the map has it, else the first look that names the theme, else `defaultSkin`, else none; the backend's `find_skin` agrees), replaces the art slots it sets and lays its style patch over `style.json` (`src/map/mapSkins.ts`) before building the pack, so everything downstream (fills, borders, names, flags, the mini maps) reads the look through `useMapPack()` with no extra props. The loaded pack records the look it was built with in `activeSkin`, and keeps the style without the look's changes in `packStyle`, which the tiles in Display Settings draw the other looks from.
 - Each look's pack is cached separately (keyed by map id, theme and pick), so switching back is instant.
 - In production the backend reads map packs from `public.map_packs`, which each deploy fills from `maps/` (`scripts/seed_maps.py`). The row keeps the looks in its `skins` and `default_skin` columns (`upsert_map_pack` writes them, `manifest_from_row` reads them back), and everything under `art/`, close-up squares included, is uploaded with the rest of the pack's art. A row saved before those columns existed reads as a map with no looks.
 - The backend checks every look when it reads a manifest (`domain/map_skins.py`, `check_skins`): a patch key the style layer does not have, a power or province type the map does not define, or a value the style layer would refuse makes the manifest unreadable (`InvalidMapAssetError`).
@@ -154,7 +156,7 @@ flowchart LR
 
 ## Invariants
 
-- A look follows the player's theme and pick, both display preferences. It never enters `GameState`, orders, or any request to the backend other than fetching the map's files.
+- A look follows the player's pick and theme, both display preferences. It never enters `GameState`, orders, or any request to the backend other than fetching the map's files.
 - Every manifest field a look needs must reach `public.map_packs`: local dev, the tests and E2E read `maps/` straight from disk, so only the Supabase round trip (`test_supabase_map_store.py`, `test_postgrest_live_map_packs.py`) shows a field production drops.
 - **Painted land stays cheap to move**: the painted board and its close-ups are opaque images, nothing see-through covers the whole board, and coast and borders are drawn in short solid pieces (`splitLongStrokes`). A live filter, a blend mode or a long unbroken stroke would bring back the work the painting saves.
 - Every close-up square a look's `tileSize` promises is in the pack (`test_map_skins.py`), since the browser works out their names.

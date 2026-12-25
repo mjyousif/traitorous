@@ -7,7 +7,7 @@ import {
   applySkinArt,
   applySkinStyle,
   resolveSkin,
-  skinsForTheme,
+  themeSkin,
 } from './mapSkins';
 
 const europe = loadMapPackFromDisk('europe_1901', 'default');
@@ -57,21 +57,19 @@ describe('a theme with several looks', () => {
     ],
   });
 
-  it("draws the player's pick, else its first look", () => {
+  it("draws the player's pick whatever the theme, else the theme's first look", () => {
     expect(resolveSkin(manifest, '1901')?.id).toBe('sepia');
     expect(resolveSkin(manifest, '1901', 'ink')?.id).toBe('ink');
-    // A pick the theme does not offer is ignored
-    expect(resolveSkin(manifest, '1901', 'classic')?.id).toBe('sepia');
-    expect(resolveSkin(manifest, 'slate', 'sepia')?.id).toBe('ink');
-    expect(resolveSkin(manifest, 'aero', 'ink')?.id).toBe('classic');
+    expect(resolveSkin(manifest, '1901', 'classic')?.id).toBe('classic');
+    expect(resolveSkin(manifest, 'aero', 'ink')?.id).toBe('ink');
+    // A pick from another map is ignored
+    expect(resolveSkin(manifest, 'slate', 'marble')?.id).toBe('ink');
   });
 
-  it('lists the looks the theme offers, its own first', () => {
-    const ids = (theme: string | null) =>
-      skinsForTheme(manifest, theme).map((skin) => skin.id);
-    expect(ids('1901')).toEqual(['sepia', 'ink']);
-    expect(ids('slate')).toEqual(['ink']);
-    expect(ids(null)).toEqual([]);
+  it('names the look made for a theme, else the default', () => {
+    expect(themeSkin(manifest, '1901')?.id).toBe('sepia');
+    expect(themeSkin(manifest, 'slate')?.id).toBe('ink');
+    expect(themeSkin(manifest, null)?.id).toBe('classic');
   });
 });
 
@@ -126,9 +124,6 @@ describe('europe_1901 on disk', () => {
       'pearl',
     ]);
     expect(loadMapPackFromDisk('europe_1901', '1901').activeSkin).toBe('table');
-    expect(
-      skinsForTheme(europe.manifest, '1901').map((skin) => skin.id),
-    ).toEqual(['table', 'table-light', 'lamplit']);
     expect(loadMapPackFromDisk('europe_1901', 'aero').activeSkin).toBe('pearl');
     for (const theme of ['default', null]) {
       expect(loadMapPackFromDisk('europe_1901', theme).activeSkin).toBe(
