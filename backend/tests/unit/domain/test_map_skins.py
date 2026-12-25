@@ -113,23 +113,17 @@ def test_what_a_painted_look_needs_reaches_the_browser(europe):
         assert look["style"]["theme"]["landPaint"]["snowInk"]
 
 
-def test_europe_looks_never_change_a_flag(europe):
-    """A look may recolour a power's land and pieces, but its flag is the same in every look."""
+def test_a_look_never_changes_a_country(europe):
+    """A country's one colour and its flag are the map's own, the same in every look."""
     manifest, style = europe
     for skin in manifest.skins:
-        merged = apply_skin_style(style, skin.style)
-        for power, base in style.powers.items():
-            assert merged.powers[power].flag == base.flag
+        assert apply_skin_style(style, skin.style).powers == style.powers
 
 
-def test_a_europe_look_that_recolours_a_piece_recolours_its_accents(europe):
-    """Borders, tints and panel accents follow the piece, or they would show the old colour."""
-    manifest, _ = europe
-    for skin in manifest.skins:
-        for power, patch in skin.style.powers.items() if skin.style else ():
-            if "color" in patch:
-                missing = {"borderColor", "lightBg", "uiColor", "arrowColor"} - patch.keys()
-                assert not missing, f"{skin.id} {power}: {missing}"
+def test_every_bundled_country_has_one_colour_and_nothing_else_to_keep_in_step():
+    for path in _default_maps_dir().glob("*/style.json"):
+        for power, style in json.loads(path.read_text(encoding="utf-8"))["powers"].items():
+            assert set(style) <= {"color", "flag"}, f"{path.parent.name} {power}"
 
 
 def test_patch_overrides_only_the_keys_it_names(europe):
@@ -138,7 +132,6 @@ def test_patch_overrides_only_the_keys_it_names(europe):
         {
             "theme": {"seaFill": "#a7b7b9", "borderWidth": 0.8},
             "typography": {"SEA": {"uppercase": False}},
-            "powers": {"FRANCE": {"fillColor": "#2f5a94"}},
         }
     )
     merged = apply_skin_style(style, patch)
@@ -147,10 +140,8 @@ def test_patch_overrides_only_the_keys_it_names(europe):
     assert merged.theme.parchment == style.theme.parchment
     assert merged.typography["SEA"].uppercase is False
     assert merged.typography["SEA"].font_style == style.typography["SEA"].font_style
-    assert merged.powers["FRANCE"].fill_color == "#2f5a94"
-    assert merged.powers["FRANCE"].color == style.powers["FRANCE"].color
-    assert merged.powers["ENGLAND"] == style.powers["ENGLAND"]
-    # Placements never change with the look
+    # Countries and placements never change with the look
+    assert merged.powers == style.powers
     assert merged.provinces == style.provinces
     assert merged.coast_tags == style.coast_tags
 
@@ -159,8 +150,7 @@ def test_patch_overrides_only_the_keys_it_names(europe):
     "patch, message",
     [
         ({"theme": {"seaFil": "#fff"}}, "unknown theme keys: seaFil"),
-        ({"powers": {"FRANCE": {"fill": "#fff"}}}, "unknown powers.FRANCE keys: fill"),
-        ({"powers": {"ATHENS": {"color": "#fff"}}}, "not one of the map's powers"),
+        ({"theme": {"countryTones": {"land": {"keep": 1}}}}, "lightness"),
         ({"typography": {"LAND": {"fontWeight": "heavy"}}}, "fontWeight"),
     ],
 )

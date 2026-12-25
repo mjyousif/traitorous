@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Power, PowerMeta } from '../types/diplomacy';
 import type { LoadedMapPack } from '../types/mapPack';
+import { countryColors } from '../utils/countryTones';
 import {
   DEFAULT_DISPLAY_PREFS,
   readStoredDisplayPrefs,
@@ -50,78 +51,23 @@ const DEFAULT_POWERS: Power[] = [
   'TURKEY',
 ];
 
-const DEFAULT_POWER_META: Record<string, PowerMeta> = {
-  FRANCE: {
-    id: 'FRANCE',
-    name: 'French Republic',
-    shortName: 'France',
-    adjective: 'French',
-    color: '#34789e',
-    fillColor: '#6aa9c9',
-    borderColor: '#215473',
-    lightBg: 'rgba(52, 120, 158, 0.16)',
-  },
-  ENGLAND: {
-    id: 'ENGLAND',
-    name: 'United Kingdom',
-    shortName: 'England',
-    adjective: 'British',
-    color: '#1b3f8a',
-    fillColor: '#24488f',
-    borderColor: '#0f2556',
-    lightBg: 'rgba(27, 63, 138, 0.18)',
-  },
-  GERMANY: {
-    id: 'GERMANY',
-    name: 'German Empire',
-    shortName: 'Germany',
-    adjective: 'German',
-    color: '#36312b',
-    fillColor: '#7d756b',
-    borderColor: '#1f1c18',
-    lightBg: 'rgba(54, 49, 43, 0.18)',
-  },
-  ITALY: {
-    id: 'ITALY',
-    name: 'Kingdom of Italy',
-    shortName: 'Italy',
-    adjective: 'Italian',
-    color: '#2f6e49',
-    fillColor: '#5da177',
-    borderColor: '#1e4d31',
-    lightBg: 'rgba(47, 110, 73, 0.16)',
-  },
-  AUSTRIA: {
-    id: 'AUSTRIA',
-    name: 'Austria-Hungary',
-    shortName: 'Austria',
-    adjective: 'Austro-Hungarian',
-    color: '#9c3333',
-    fillColor: '#c96565',
-    borderColor: '#6e1f1f',
-    lightBg: 'rgba(156, 51, 51, 0.16)',
-  },
-  RUSSIA: {
-    id: 'RUSSIA',
-    name: 'Russian Empire',
-    shortName: 'Russia',
-    adjective: 'Russian',
-    color: '#74356f',
-    fillColor: '#83507e',
-    borderColor: '#4c1f48',
-    lightBg: 'rgba(116, 53, 111, 0.16)',
-  },
-  TURKEY: {
-    id: 'TURKEY',
-    name: 'Ottoman Empire',
-    shortName: 'Turkey',
-    adjective: 'Ottoman',
-    color: '#c9a635',
-    fillColor: '#e8d074',
-    borderColor: '#8c721c',
-    lightBg: 'rgba(201, 166, 53, 0.16)',
-  },
-};
+/** Names and colours shown before any map has loaded: the bundled 1901 map's own. */
+const DEFAULT_POWER_META: Record<string, PowerMeta> = Object.fromEntries(
+  (
+    [
+      ['FRANCE', 'French Republic', 'France', 'French', '#34789e'],
+      ['ENGLAND', 'United Kingdom', 'England', 'British', '#852115'],
+      ['GERMANY', 'German Empire', 'Germany', 'German', '#36312b'],
+      ['ITALY', 'Kingdom of Italy', 'Italy', 'Italian', '#94a445'],
+      ['AUSTRIA', 'Austria-Hungary', 'Austria', 'Austro-Hungarian', '#cf6480'],
+      ['RUSSIA', 'Russian Empire', 'Russia', 'Russian', '#266351'],
+      ['TURKEY', 'Ottoman Empire', 'Turkey', 'Ottoman', '#b88328'],
+    ] as const
+  ).map(([id, name, shortName, adjective, color]) => [
+    id,
+    { id, name, shortName, adjective, ...countryColors(color) },
+  ]),
+);
 
 export function findLoadedMapPack(mapId?: string): LoadedMapPack | null {
   const targetId = mapId ?? activeMapId;
@@ -313,10 +259,7 @@ export function getPowerMeta(power: Power, mapId?: string): PowerMeta {
     name: power,
     shortName: power,
     adjective: power,
-    color: '#64748b',
-    fillColor: '#94a3b8',
-    borderColor: '#334155',
-    lightBg: 'rgba(100, 116, 139, 0.16)',
+    ...countryColors('#64748b'),
   };
 }
 

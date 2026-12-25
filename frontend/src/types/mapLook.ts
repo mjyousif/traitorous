@@ -29,6 +29,8 @@ export interface MapTheme {
   arrows?: ArrowStyleDef | null;
   /** Colour washed inward from each power's frontier; absent keeps the plain tint. */
   territoryWash?: TerritoryWashDef | null;
+  /** How this look tones each country's one colour; absent draws its land in the colour itself. */
+  countryTones?: CountryTones | null;
   /** Paints the land as one picture; absent tints the background art through the provinces. */
   landPaint?: LandPaintDef | null;
   /** Inks for the `borders` art; a look with that art sets them. */
@@ -40,8 +42,44 @@ export interface MapTheme {
 }
 
 /**
- * The land as one painted picture, redrawn only when it changes hands: each power's `fillColor`
- * deepens to its `washColor` along the edge of its land, then the `light` art shades it.
+ * Where a tone takes a colour. The hue never changes, so a country is the same colour on every
+ * look, only lighter or darker and more or less colourful.
+ */
+export interface Tone {
+  /** How light it ends up (0 black, 1 white), plus `keep` times how light it was. */
+  lightness: number;
+  keep: number;
+  /** How colourful it ends up, as a multiple of how colourful it was. */
+  chroma: number;
+}
+
+/** What a look draws in each country's colour (`utils/countryTones.ts`). */
+export interface CountryTones {
+  /** Its land; absent uses the colour itself. */
+  land?: Tone | null;
+  /** Its land along the border (`landPaint`, `territoryWash`); absent uses the land's. */
+  edge?: Tone | null;
+  /** Its move arrows; absent uses the colour itself. */
+  arrow?: Tone | null;
+}
+
+/** What is drawn in a country's colour, all worked out from it (`utils/countryTones.ts`). */
+export interface CountryColors {
+  /** The one colour the map gives it: its pieces, and its mark beside its name. */
+  color: string;
+  /** Its land. */
+  fillColor: string;
+  /** Its land along the border, where a look deepens it. */
+  edgeColor: string;
+  /** Its move arrows. */
+  arrowColor: string;
+  /** Lines and accents on the app's dark panels, the same whatever the map looks like. */
+  uiColor: string;
+}
+
+/**
+ * The land as one painted picture, redrawn only when it changes hands: each country's `land` tone
+ * turns to its `edge` tone along the edge of its land, then the `light` art shades it.
  */
 export interface LandPaintDef {
   /** How far the colour at the edge reaches in, in map units. */
@@ -150,6 +188,8 @@ export interface NameTypography {
   color?: string | null;
   /** The halo behind names that have one; absent keeps the paper-coloured halo. */
   haloColor?: string | null;
+  /** How wide the halo's stroke is, in map units; absent keeps the standard one. */
+  haloWidth?: number | null;
   /** Multiplies each name's own size, for a font that runs larger or smaller than the app's. */
   sizeScale?: number | null;
   /** Letter spacing for names whose placement sets none. */

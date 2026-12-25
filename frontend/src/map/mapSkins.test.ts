@@ -22,7 +22,6 @@ const SEPIA: MapSkin = {
   style: {
     theme: { seaFill: '#a7b7b9' },
     typography: { SEA: { uppercase: false } },
-    powers: { FRANCE: { fillColor: '#2f5a94' } },
   },
 };
 
@@ -93,21 +92,22 @@ describe('applySkinStyle', () => {
     expect(style.typography.SEA.fontStyle).toBe(
       europe.style.typography.SEA.fontStyle,
     );
-    expect(style.powers.FRANCE.fillColor).toBe('#2f5a94');
-    expect(style.powers.FRANCE.color).toBe(europe.style.powers.FRANCE.color);
-    expect(style.powers.ENGLAND).toBe(europe.style.powers.ENGLAND);
+    expect(style.powers).toBe(europe.style.powers);
     expect(style.provinces).toBe(europe.style.provinces);
     // The pack's own style is not changed
     expect(europe.style.theme.seaFill).not.toBe('#a7b7b9');
   });
 
-  it('skips powers the map does not have and returns the style as is without a patch', () => {
+  it('never lets a look recolour a country, even one saved when it could', () => {
     const style = applySkinStyle(europe.style, {
       id: 'x',
       name: 'X',
-      style: { powers: { ATHENS: { color: '#000' } } as never },
+      style: { powers: { FRANCE: { color: '#000000' } } } as never,
     });
-    expect('ATHENS' in style.powers).toBe(false);
+    expect(style.powers).toBe(europe.style.powers);
+  });
+
+  it('returns the style as is without a patch', () => {
     expect(applySkinStyle(europe.style, { id: 'c', name: 'C' })).toBe(
       europe.style,
     );
@@ -139,7 +139,7 @@ describe('europe_1901 on disk', () => {
     expect(europe.art.foreground?.kind).toBe('svg');
   });
 
-  it("washes Lamplit's land in each power's own colour, with no hatching", () => {
+  it("washes Lamplit's land along each power's border", () => {
     const look = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
     expect(look.activeSkin).toBe('lamplit');
     expect(look.art.background).toEqual({
@@ -149,13 +149,8 @@ describe('europe_1901 on disk', () => {
     expect(look.art.foreground?.kind).toBe('svg');
     expect(look.art.overlay).toBeUndefined();
     expect(look.style.theme.territoryWash).toBeDefined();
-    for (const [power, base] of Object.entries(europe.style.powers)) {
-      const styled = look.style.powers[power as keyof typeof look.style.powers];
-      expect(styled.fillColor).not.toBe(base.fillColor);
-      expect(styled.washColor).toBeDefined();
-      expect(styled.pattern).toBeUndefined();
-      expect(styled.flag).toEqual(base.flag);
-    }
+    for (const { fillColor, edgeColor } of Object.values(look.powerMeta))
+      expect(edgeColor).not.toBe(fillColor);
   });
 
   it.each(['table', 'table-light'])(
@@ -190,23 +185,6 @@ describe('europe_1901 on disk', () => {
     },
   );
 
-  it('gives England, Italy, Austria and Russia pieces of their own in Lamplit', () => {
-    const look = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
-    const recoloured = Object.entries(europe.style.powers)
-      .filter(
-        ([power, base]) =>
-          look.style.powers[power as keyof typeof look.style.powers].color !==
-          base.color,
-      )
-      .map(([power]) => power);
-    expect(recoloured.sort()).toEqual([
-      'AUSTRIA',
-      'ENGLAND',
-      'ITALY',
-      'RUSSIA',
-    ]);
-  });
-
   it("bakes Pearl's texture under its vivid fills, with no overlay", () => {
     const look = loadMapPackFromDisk('europe_1901', 'aero');
     expect(look.art.background).toEqual({
@@ -215,11 +193,5 @@ describe('europe_1901 on disk', () => {
     });
     expect(look.art.foreground?.kind).toBe('svg');
     expect(look.art.overlay).toBeUndefined();
-    for (const [power, base] of Object.entries(europe.style.powers)) {
-      const styled = look.style.powers[power as keyof typeof look.style.powers];
-      expect(styled.color).toBe(base.color);
-      expect(styled.fillColor).not.toBe(base.fillColor);
-      expect(styled.fillOpacity).toBe(0.65);
-    }
   });
 });

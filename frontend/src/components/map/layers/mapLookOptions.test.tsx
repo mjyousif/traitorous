@@ -85,10 +85,7 @@ describe('map look renderer options', () => {
         halo: false,
         opacity: 0.9,
       };
-      pack.powerStyles.FRANCE = {
-        ...pack.powerStyles.FRANCE,
-        arrowColor: '#1d4fa8',
-      };
+      pack.powerMeta.FRANCE.arrowColor = '#1d4fa8';
       return pack;
     });
     const arrow = drawArrows([A_PAR], moveOrders)(A_PAR);
@@ -166,10 +163,7 @@ describe('map look renderer options', () => {
           },
           seaHover: '#7fa9b4',
         };
-        pack.powerStyles.FRANCE = {
-          ...pack.powerStyles.FRANCE,
-          washColor: '#2a6384',
-        };
+        pack.powerMeta.FRANCE.edgeColor = '#2a6384';
         return pack;
       });
 
@@ -376,6 +370,7 @@ describe('map look renderer options', () => {
           ...pack.style.typography[kind],
           color: '#efe4c8',
           haloColor: 'rgba(23, 18, 13, 0.75)',
+          haloWidth: 3.4,
           fontFamily: "'Courier Prime', monospace",
         };
       }
@@ -387,6 +382,7 @@ describe('map look renderer options', () => {
     );
     expect(paris?.style.fill).toBe('rgb(239, 228, 200)');
     expect(paris?.style.stroke).toBe('rgba(23, 18, 13, 0.75)');
+    expect(paris?.style.strokeWidth).toBe('3.4');
     const tags = container.querySelector('[data-ink]') as SVGGElement;
     expect(tags.style.getPropertyValue('--coast-tag-ink')).toBe('#efe4c8');
     expect(tags.style.getPropertyValue('--coast-tag-font')).toBe(

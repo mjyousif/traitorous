@@ -109,12 +109,8 @@ def _valid_pack() -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer]:
         theme=MapThemeDef(),
         typography={t: typ for t in ProvinceType},
         powers={
-            "ATHENS": PowerStyleDef(
-                color="#2563eb", fill_color="#60a5fa", border_color="#1d4ed8", light_bg="#dbeafe"
-            ),
-            "SPARTA": PowerStyleDef(
-                color="#dc2626", fill_color="#f87171", border_color="#b91c1c", light_bg="#fee2e2"
-            ),
+            "ATHENS": PowerStyleDef(color="#2563eb"),
+            "SPARTA": PowerStyleDef(color="#dc2626"),
         },
         provinces={
             pid: ProvinceStyleDef(
@@ -200,9 +196,7 @@ def test_reserved_datc_keywords_and_3char_power_id_are_rejected():
     nodes.powers.append(
         PowerIdentity(id="USA", name="United States", short_name="USA", adjective="American")
     )
-    style.powers["USA"] = PowerStyleDef(
-        color="#111111", fill_color="#222222", border_color="#000000", light_bg="#eeeeee"
-    )
+    style.powers["USA"] = PowerStyleDef(color="#111111")
     report = validate_map_pack(manifest, nodes, geometry, style)
     assert report.valid is False
     codes = {e.code for e in report.errors}

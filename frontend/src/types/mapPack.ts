@@ -58,12 +58,12 @@ export interface MapLayerRefs {
 
 /**
  * What a look changes in `style.json`. Each entry is laid over the pack's own value
- * (`applySkinStyle`); province placements and coast tags never change with the look.
+ * (`applySkinStyle`); province placements, coast tags and the countries' colours never change with
+ * the look, though its `countryTones` say how light and how colourful they are drawn.
  */
 export interface MapSkinStylePatch {
   theme?: Partial<MapTheme>;
   typography?: Partial<Record<ProvinceType, Partial<NameTypography>>>;
-  powers?: Partial<Record<Power, Partial<PowerStyle>>>;
 }
 
 /** One look a player can pick for a map: art slots that replace the pack's, and a style patch. */
@@ -170,7 +170,7 @@ export interface HatchPatternDef {
   angle?: number;
   spacing?: number;
   width?: number;
-  /** Defaults to the power's `borderColor`. */
+  /** Defaults to the power's `color`. */
   color?: string | null;
   opacity?: number;
 }
@@ -196,23 +196,14 @@ export interface FlagDesign {
 }
 
 export interface PowerStyle {
+  /** The one colour a map gives a country. Its land, arrows and panel colour are worked out from
+   * it (`utils/countryTones.ts`), so no look can turn a country into another colour. */
   color: string;
-  fillColor: string;
-  borderColor: string;
-  lightBg: string;
-  uiColor?: string;
   flag?: ArtLayerRef;
   /** Drawn in place of `flag` when set. */
   flagDesign?: FlagDesign | null;
-  fillOpacity?: number;
-  hoverOpacity?: number;
-  shiftOpacity?: number;
   /** Lines drawn over the power's fill; absent is a plain tint. */
   pattern?: HatchPatternDef | null;
-  /** Colour of the power's move arrows; defaults to `color`. */
-  arrowColor?: string | null;
-  /** Colour of the power's `territoryWash`; defaults to `fillColor`. */
-  washColor?: string | null;
 }
 
 export interface MapNameWrap {

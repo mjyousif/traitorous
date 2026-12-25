@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { blockPaint } from '../components/pieces/styles/BlockPiece';
 import type { MapManifest, StyleLayer } from '../types/mapPack';
 import { hexDeltaE } from '../utils/colorDifference';
+import { countryColors } from '../utils/countryTones';
 import { applySkinStyle } from './mapSkins';
 
 // Two powers' pieces must read apart at a glance on the board and in the sidebar (#550), so
@@ -92,7 +93,10 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
     `keeps territory fills apart, and off the land and sea, in the %s look`,
     (_look, look) => {
       const fills = Object.fromEntries(
-        Object.entries(look.powers).map(([p, s]) => [p, s.fillColor]),
+        Object.entries(look.powers).map(([p, s]) => [
+          p,
+          countryColors(s.color, look.theme.countryTones).fillColor,
+        ]),
       );
       expect(tooClose(fills, FILL_MIN)).toEqual([]);
       const ground = [look.theme.neutralFill, look.theme.seaFill];

@@ -53,9 +53,9 @@ export function applySkinArt(
 }
 
 /**
- * The pack's style with the look's theme, typography and power values laid over it. The
- * backend checks every key when it serves the manifest (`domain/map_skins.py`), so this only
- * merges. A power or name type the pack does not have is skipped.
+ * The pack's style with the look's theme and typography laid over it. The backend checks every
+ * key when it serves the manifest (`domain/map_skins.py`), so this only merges. A name type the
+ * pack does not have is skipped.
  */
 export function applySkinStyle(
   style: StyleLayer,
@@ -69,15 +69,9 @@ export function applySkinStyle(
     const key = kind as keyof typeof typography;
     if (typography[key]) typography[key] = { ...typography[key], ...values };
   }
-  const powers = { ...style.powers };
-  for (const [power, values] of Object.entries(patch.powers ?? {})) {
-    const key = power as keyof typeof powers;
-    if (powers[key]) powers[key] = { ...powers[key], ...values };
-  }
   return {
     ...style,
     theme: { ...style.theme, ...patch.theme },
     typography,
-    powers,
   };
 }

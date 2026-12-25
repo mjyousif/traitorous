@@ -157,6 +157,23 @@
             "emptyFace": "#2a1f16",
             "emptyStar": "#e3bd6b",
             "star": "#fff6df"
+          },
+          "countryTones": {
+            "land": {
+              "lightness": 0.35,
+              "keep": 0.18,
+              "chroma": 0.74
+            },
+            "edge": {
+              "lightness": 0.4,
+              "keep": 0.2,
+              "chroma": 0.84
+            },
+            "arrow": {
+              "lightness": 0.65,
+              "keep": 0.3,
+              "chroma": 0.62
+            }
           }
         },
         "typography": {
@@ -207,59 +224,6 @@
             "letterSpacing": 0.3,
             "color": "#f1e4c8",
             "haloColor": "rgba(18, 10, 6, 0.62)"
-          }
-        },
-        "powers": {
-          "FRANCE": {
-            "arrowColor": "#a0bcc2",
-            "fillColor": "#344751",
-            "washColor": "#2a6384"
-          },
-          "ENGLAND": {
-            "color": "#852115",
-            "uiColor": "#d9675f",
-            "borderColor": "#561209",
-            "lightBg": "rgba(133, 33, 21, 0.2)",
-            "arrowColor": "#e0998a",
-            "fillColor": "#562a1d",
-            "washColor": "#8a2d1c"
-          },
-          "GERMANY": {
-            "arrowColor": "#c0beb4",
-            "fillColor": "#585550",
-            "washColor": "#85898b"
-          },
-          "ITALY": {
-            "arrowColor": "#dfe7ab",
-            "color": "#94a445",
-            "uiColor": "#a3b562",
-            "borderColor": "#3b4719",
-            "lightBg": "rgba(163, 181, 98, 0.16)",
-            "fillColor": "#3f4e1a",
-            "washColor": "#84982a"
-          },
-          "AUSTRIA": {
-            "color": "#cf6480",
-            "uiColor": "#e08a9f",
-            "borderColor": "#7e3247",
-            "lightBg": "rgba(224, 138, 159, 0.16)",
-            "arrowColor": "#f0b6c3",
-            "fillColor": "#5e3f47",
-            "washColor": "#985366"
-          },
-          "RUSSIA": {
-            "arrowColor": "#8fb89c",
-            "color": "#266351",
-            "uiColor": "#5b9a72",
-            "borderColor": "#173528",
-            "lightBg": "rgba(91, 154, 114, 0.16)",
-            "fillColor": "#273a2f",
-            "washColor": "#1c5a42"
-          },
-          "TURKEY": {
-            "arrowColor": "#e5c681",
-            "fillColor": "#674f29",
-            "washColor": "#9a7020"
           }
         }
       }
@@ -380,6 +344,23 @@
             "emptyFace": "#f3e8d0",
             "emptyStar": "#7a5a30",
             "star": "#fff6df"
+          },
+          "countryTones": {
+            "land": {
+              "lightness": 0.5,
+              "keep": 0.6,
+              "chroma": 0.52
+            },
+            "edge": {
+              "lightness": 0.52,
+              "keep": 0.34,
+              "chroma": 0.72
+            },
+            "arrow": {
+              "lightness": 0.22,
+              "keep": 0.51,
+              "chroma": 0.99
+            }
           }
         },
         "typography": {
@@ -431,59 +412,6 @@
             "color": "#2b1b10",
             "haloColor": "rgba(251, 243, 223, 0.72)"
           }
-        },
-        "powers": {
-          "FRANCE": {
-            "arrowColor": "#2b6a8e",
-            "fillColor": "#b3cad8",
-            "washColor": "#6699b6"
-          },
-          "ENGLAND": {
-            "color": "#852115",
-            "uiColor": "#d9675f",
-            "borderColor": "#561209",
-            "lightBg": "rgba(133, 33, 21, 0.2)",
-            "arrowColor": "#9c2f1c",
-            "fillColor": "#dfa892",
-            "washColor": "#bb5a45"
-          },
-          "GERMANY": {
-            "arrowColor": "#3b3b39",
-            "fillColor": "#aeaba7",
-            "washColor": "#8f9090"
-          },
-          "ITALY": {
-            "arrowColor": "#66731f",
-            "color": "#6a7421",
-            "uiColor": "#a3b562",
-            "borderColor": "#3b4719",
-            "lightBg": "rgba(163, 181, 98, 0.16)",
-            "fillColor": "#ced19a",
-            "washColor": "#94a04c"
-          },
-          "AUSTRIA": {
-            "color": "#cf6480",
-            "uiColor": "#e08a9f",
-            "borderColor": "#7e3247",
-            "lightBg": "rgba(224, 138, 159, 0.16)",
-            "arrowColor": "#b04a64",
-            "fillColor": "#e8c6d2",
-            "washColor": "#c98090"
-          },
-          "RUSSIA": {
-            "arrowColor": "#22654a",
-            "color": "#266351",
-            "uiColor": "#5b9a72",
-            "borderColor": "#173528",
-            "lightBg": "rgba(91, 154, 114, 0.16)",
-            "fillColor": "#a2c0a6",
-            "washColor": "#5f9276"
-          },
-          "TURKEY": {
-            "arrowColor": "#a5741a",
-            "fillColor": "#efc98a",
-            "washColor": "#c99a3c"
-          }
         }
       }
     },
@@ -525,6 +453,23 @@
           "territoryWash": {
             "width": 12.0,
             "opacity": 0.81
+          },
+          "countryTones": {
+            "land": {
+              "lightness": 0.25,
+              "keep": 0.44,
+              "chroma": 0.75
+            },
+            "edge": {
+              "lightness": 0.45,
+              "keep": 0.24,
+              "chroma": 0.93
+            },
+            "arrow": {
+              "lightness": 0.69,
+              "keep": 0.2,
+              "chroma": 0.62
+            }
           }
         },
         "typography": {
@@ -556,65 +501,6 @@
             "haloColor": "rgba(26, 17, 10, 0.75)",
             "fontWeight": 600
           }
-        },
-        "powers": {
-          "FRANCE": {
-            "fillColor": "#45697d",
-            "arrowColor": "#a0bcc2",
-            "washColor": "#457a97"
-          },
-          "ENGLAND": {
-            "color": "#852115",
-            "uiColor": "#d9675f",
-            "borderColor": "#561209",
-            "lightBg": "rgba(133, 33, 21, 0.2)",
-            "fillColor": "#803a30",
-            "arrowColor": "#e0998a",
-            "fillOpacity": 0.18,
-            "hoverOpacity": 0.36,
-            "washColor": "#a23b2c"
-          },
-          "GERMANY": {
-            "fillColor": "#525252",
-            "arrowColor": "#c0beb4",
-            "washColor": "#a9afb5",
-            "fillOpacity": 0.6,
-            "hoverOpacity": 0.76
-          },
-          "ITALY": {
-            "fillColor": "#647038",
-            "arrowColor": "#c6cf96",
-            "color": "#6a7421",
-            "uiColor": "#a3b562",
-            "borderColor": "#3b4719",
-            "lightBg": "rgba(163, 181, 98, 0.16)",
-            "washColor": "#708230"
-          },
-          "AUSTRIA": {
-            "color": "#cf6480",
-            "uiColor": "#e08a9f",
-            "borderColor": "#7e3247",
-            "lightBg": "rgba(224, 138, 159, 0.16)",
-            "fillColor": "#9b6270",
-            "arrowColor": "#f0b6c3",
-            "washColor": "#bc687d"
-          },
-          "RUSSIA": {
-            "fillColor": "#1e4533",
-            "arrowColor": "#8fb89c",
-            "color": "#266351",
-            "uiColor": "#5b9a72",
-            "borderColor": "#173528",
-            "lightBg": "rgba(91, 154, 114, 0.16)",
-            "fillOpacity": 0.4,
-            "hoverOpacity": 0.58,
-            "washColor": "#3c8e6c"
-          },
-          "TURKEY": {
-            "fillColor": "#92783d",
-            "arrowColor": "#e5c681",
-            "washColor": "#ad8730"
-          }
         }
       }
     },
@@ -643,7 +529,14 @@
           "seaBackdrop": "#1f4d9a",
           "defaultFillOpacity": 0.65,
           "defaultHoverOpacity": 0.85,
-          "defaultShiftOpacity": 0.72
+          "defaultShiftOpacity": 0.72,
+          "countryTones": {
+            "land": {
+              "lightness": 0.22,
+              "keep": 0.8,
+              "chroma": 1.6
+            }
+          }
         },
         "typography": {
           "LAND": {
@@ -660,50 +553,6 @@
           },
           "SEA": {
             "color": "#d8ecff"
-          }
-        },
-        "powers": {
-          "FRANCE": {
-            "fillColor": "#22b4ff",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "ENGLAND": {
-            "fillColor": "#2f47f0",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "GERMANY": {
-            "fillColor": "#4a5468",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "ITALY": {
-            "fillColor": "#1fd46a",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "AUSTRIA": {
-            "fillColor": "#ff2f4b",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "RUSSIA": {
-            "fillColor": "#b13ee6",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "TURKEY": {
-            "fillColor": "#ffb20f",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
           }
         }
       }

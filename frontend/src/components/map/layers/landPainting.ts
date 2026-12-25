@@ -32,7 +32,7 @@ function bareLands(
 
 /** Each power's land, in its colours and with its name. */
 function powerLands(
-  { allProvinceGeometries, powerMeta, powerStyles }: LoadedMapPack,
+  { allProvinceGeometries, powerMeta }: LoadedMapPack,
   provinces: Record<string, ProvinceInfo>,
   owners: Owners,
 ): PaintedLand[] {
@@ -46,7 +46,7 @@ function powerLands(
     if (!owner || !fill) continue;
     const land = lands.get(owner) ?? {
       fill,
-      wash: powerStyles[owner]?.washColor ?? fill,
+      wash: powerMeta[owner].edgeColor,
       name: (powerMeta[owner].shortName ?? owner).toUpperCase(),
       paths: [],
       homePaths: [],

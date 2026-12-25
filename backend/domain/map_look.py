@@ -35,10 +35,35 @@ class TerritoryWashDef(CamelModel):
     opacity: float = Field(default=0.8, gt=0, le=1)
 
 
+class ToneDef(CamelModel):
+    """Where a tone takes a country's colour, in Oklab. The hue never changes."""
+
+    # How light it ends up (0 black, 1 white), plus `keep` times how light it was.
+    lightness: float = Field(ge=0, le=1)
+    keep: float = Field(ge=0, le=1)
+    # How colourful it ends up, as a multiple of how colourful it was.
+    chroma: float = Field(ge=0, le=3)
+
+
+class CountryTonesDef(CamelModel):
+    """What a look draws in each country's one colour (`PowerStyleDef.color`).
+
+    The browser works the colours out (`frontend/src/utils/countryTones.ts`), so a look can make
+    every country lighter, darker or duller, and none of them another colour.
+    """
+
+    # Its land; None uses the colour itself.
+    land: ToneDef | None = None
+    # Its land along the border (`land_paint`, `territory_wash`); None uses the land's.
+    edge: ToneDef | None = None
+    # Its move arrows; None uses the colour itself.
+    arrow: ToneDef | None = None
+
+
 class LandPaintDef(CamelModel):
     """The land as one painted picture, redrawn only when it changes hands.
 
-    Each power's `fillColor` deepens to its `washColor` along the edge of its land, then the
+    Each country's `land` tone turns to its `edge` tone along the edge of its land, then the
     look's `light` art shades it. Nothing see-through is left over the board, so the picture can
     be rich and the map still zooms quickly.
     """
@@ -139,6 +164,8 @@ class MapThemeDef(CamelModel):
     impassable_fill: str | None = None
     # How order arrows are drawn; None keeps the standard arrows.
     arrows: ArrowStyleDef | None = None
+    # How the look tones each country's colour; None draws its land in the colour itself.
+    country_tones: CountryTonesDef | None = None
     # Colour washed inward from each power's frontier; None keeps the plain tint.
     territory_wash: TerritoryWashDef | None = None
     # Paints the land as one picture; None tints the background art through the province shapes.
@@ -175,6 +202,8 @@ class NameTypographyDef(CamelModel):
     # A dark look sets light ink, or the names would vanish into its land.
     color: str | None = None
     halo_color: str | None = None
+    # How wide the halo's stroke is, in map units, half of it behind the letters. None keeps 2.6.
+    halo_width: float | None = Field(default=None, gt=0, le=12)
     # Multiplies each name's own size, for a font that runs larger or smaller than the app's.
     size_scale: float | None = Field(default=None, ge=0.5, le=2)
     # Letter spacing for names whose placement sets none.

@@ -97,9 +97,6 @@ describe('fetchMapPack', () => {
       powers: {
         FRANCE: {
           color: '#34789e',
-          fillColor: '#6aa9c9',
-          borderColor: '#215473',
-          lightBg: 'rgba(52, 120, 158, 0.16)',
           flag: { kind: 'svg', asset: 'art/flags/france.svg' },
         },
       },
@@ -213,9 +210,6 @@ describe('fetchMapPack', () => {
       powers: {
         FRANCE: {
           color: '#000',
-          fillColor: '#000',
-          borderColor: '#000',
-          lightBg: '#000',
           flag: { kind: 'svg', asset: 'art/flags/france.svg' },
         },
       },
@@ -325,12 +319,7 @@ describe('fetchMapPack', () => {
               theme: {},
               typography: {},
               powers: {
-                FRANCE: {
-                  color: '#000',
-                  fillColor: '#000',
-                  borderColor: '#000',
-                  lightBg: '#000',
-                },
+                FRANCE: { color: '#000' },
               },
               provinces: {},
               coastTags: [],

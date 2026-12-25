@@ -125,10 +125,6 @@ def _write_custom_map(maps_dir: Path, map_id: str = "aegean_int") -> None:
     typo = {"fontStyle": "normal", "fontWeight": 600, "uppercase": False, "halo": False}
     p_style = {
         "color": "#2563eb",
-        "fillColor": "#60a5fa",
-        "borderColor": "#1d4ed8",
-        "lightBg": "#dbeafe",
-        "uiColor": "#3b82f6",
     }
     (root / "style.json").write_text(
         json.dumps(

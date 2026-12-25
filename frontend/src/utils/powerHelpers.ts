@@ -27,16 +27,9 @@ export function powerCode(power: Power, mapId?: string): string {
   return powerShortName(power, mapId).slice(0, 3).toUpperCase();
 }
 
-/**
- * Lifts very dark map colors (England navy, Germany charcoal) so borders and accents
- * stay readable on dark UI panels.
- */
+/** A power's colour for lines and accents on the dark panels, where a dark one is lifted. */
 export function accessiblePowerColor(power: Power, mapId?: string): string {
-  const meta = getPowerMeta(power, mapId);
-  if (meta.uiColor) return meta.uiColor;
-  if (power === 'ENGLAND') return '#4f7fd8';
-  if (power === 'GERMANY') return '#8c96a6';
-  return meta.color;
+  return getPowerMeta(power, mapId).uiColor;
 }
 
 /**

@@ -91,12 +91,8 @@ def _sample_layers() -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer,
         ),
         typography={t: typography for t in ProvinceType},
         powers={
-            "ALPHA": PowerStyleDef(
-                color="#f00", fill_color="#f00", border_color="#900", light_bg="#fee"
-            ),
-            "BETA": PowerStyleDef(
-                color="#00f", fill_color="#00f", border_color="#009", light_bg="#eef"
-            ),
+            "ALPHA": PowerStyleDef(color="#f00"),
+            "BETA": PowerStyleDef(color="#00f"),
         },
         provinces={"AAA": ProvinceStyleDef(unit=(10, 10)), "BBB": ProvinceStyleDef(unit=(80, 80))},
     )

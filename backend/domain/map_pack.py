@@ -68,16 +68,16 @@ MAX_MAP_SKINS = 8
 
 
 class MapSkinStylePatch(CamelModel):
-    """What a look changes in `style.json`: theme values, label styling and power colours.
+    """What a look changes in `style.json`: theme values and label styling.
 
-    Province placements and coast tags are never patched, so every look of a map keeps the
-    same layout. Each entry is merged over the pack's own `style.json` by
+    Province placements, coast tags and the countries' colours are never patched, so every look
+    of a map keeps the same layout and the same countries. A look sets how light and how
+    colourful it draws them in its theme's `countryTones`. Each entry is merged over the pack's own `style.json` by
     `domain.map_skins.apply_skin_style`, which also rejects keys the style layer does not have.
     """
 
     theme: dict[str, Any] = Field(default_factory=dict)
     typography: dict[ProvinceType, dict[str, Any]] = Field(default_factory=dict)
-    powers: dict[PowerId, dict[str, Any]] = Field(default_factory=dict)
 
 
 class MapSkinDef(CamelModel):
@@ -253,7 +253,7 @@ class HatchPatternDef(CamelModel):
     # Distance between lines and line width, in map units.
     spacing: float = Field(default=6.0, gt=0, le=64)
     width: float = Field(default=1.0, gt=0, le=32)
-    # Defaults to the power's `borderColor`.
+    # Defaults to the power's `color`.
     color: str | None = None
     opacity: float = Field(default=0.6, ge=0, le=1)
 
@@ -283,23 +283,14 @@ class FlagDesignDef(CamelModel):
 
 
 class PowerStyleDef(CamelModel):
+    # The one colour a map gives a country. Its land, arrows and panel colour are worked out from it
+    # in the browser (`MapThemeDef.country_tones`).
     color: str
-    fill_color: str
-    border_color: str
-    light_bg: str
     flag: ArtLayerRef | None = None
     # Drawn in place of `flag` when set.
     flag_design: FlagDesignDef | None = None
-    ui_color: str | None = None
-    fill_opacity: float | None = None
-    hover_opacity: float | None = None
-    shift_opacity: float | None = None
     # Lines drawn over the power's fill; None is a plain tint.
     pattern: HatchPatternDef | None = None
-    # Colour of the power's move arrows; defaults to `color`.
-    arrow_color: str | None = None
-    # Colour of the power's `territoryWash` along its frontier; defaults to `fill_color`.
-    wash_color: str | None = None
 
 
 class MapNameWrapDef(CamelModel):

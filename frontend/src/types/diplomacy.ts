@@ -1,5 +1,6 @@
 import type { DrawProposal } from './draws';
 import type { MatchStatus } from './lobby';
+import type { CountryColors } from './mapLook';
 import type {
   CreateGameRequest,
   GameRules,
@@ -236,16 +237,11 @@ export interface FinalizeResponse {
   state: GameState;
 }
 
-export interface PowerMeta {
+export interface PowerMeta extends CountryColors {
   id: Power;
   name: string;
   shortName: string;
   adjective: string;
-  color: string;
-  fillColor: string;
-  borderColor: string;
-  lightBg: string;
-  uiColor?: string;
 }
 
 export interface GameParticipant {

@@ -86,18 +86,8 @@ describe('buildLoadedMapPack', () => {
         },
       },
       powers: {
-        ALPHA: {
-          color: '#2563eb',
-          fillColor: '#60a5fa',
-          borderColor: '#1d4ed8',
-          lightBg: '#dbeafe',
-        },
-        OMEGA: {
-          color: '#dc2626',
-          fillColor: '#f87171',
-          borderColor: '#b91c1c',
-          lightBg: '#fee2e2',
-        },
+        ALPHA: { color: '#2563eb' },
+        OMEGA: { color: '#dc2626' },
       },
       provinces: {
         AAA: { unit: [50, 50] },

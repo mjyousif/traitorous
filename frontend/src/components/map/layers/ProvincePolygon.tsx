@@ -78,17 +78,13 @@ export const ProvincePolygon = memo<ProvincePolygonProps>(
       }
     } else {
       if (isPainted) {
-        fill =
-          (owner &&
-            (powerStyles[owner]?.washColor ?? powerMeta[owner]?.color)) ||
-          theme.neutralHoverFill;
+        fill = (owner && powerMeta[owner]?.edgeColor) || theme.neutralHoverFill;
         fillOpacity = isHovered ? PAINTED_HOVER_OPACITY : 0;
       } else if (owner && powerMeta[owner]) {
         fill = powerMeta[owner].fillColor;
-        const pStyle = powerStyles[owner];
-        const baseOpacity = pStyle?.fillOpacity ?? theme.defaultFillOpacity;
-        const hoverOpacity = pStyle?.hoverOpacity ?? theme.defaultHoverOpacity;
-        fillOpacity = isHovered ? hoverOpacity : baseOpacity;
+        fillOpacity = isHovered
+          ? theme.defaultHoverOpacity
+          : theme.defaultFillOpacity;
       } else {
         fill = isHovered ? theme.neutralHoverFill : theme.neutralFill;
         fillOpacity = hasBgArt ? (isHovered ? 0.55 : 0.15) : 1;

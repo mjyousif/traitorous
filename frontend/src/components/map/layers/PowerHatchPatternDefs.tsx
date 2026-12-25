@@ -38,7 +38,7 @@ export const PowerHatchPatternDefs = memo(() => {
               y1={0}
               x2={0}
               y2={spacing}
-              stroke={pattern.color ?? pStyle?.borderColor}
+              stroke={pattern.color ?? pStyle?.color}
               strokeWidth={pattern.width ?? 1}
               strokeOpacity={pattern.opacity ?? 0.6}
             />

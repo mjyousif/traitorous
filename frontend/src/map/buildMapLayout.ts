@@ -11,6 +11,7 @@ import type {
   ProvinceGeometry,
   StyleLayer,
 } from '../types/mapPack';
+import { countryColors } from '../utils/countryTones';
 
 const toPoint = ([x, y]: [number, number]): Point => ({ x, y });
 
@@ -42,17 +43,13 @@ export function buildLoadedMapPack({
   const allPowers = nodes.powers.map((p) => p.id);
   const powerMeta = {} as Record<Power, PowerMeta>;
   for (const identity of nodes.powers) {
-    const pStyle = style.powers[identity.id];
+    const color = style.powers[identity.id]?.color ?? '#64748b';
     powerMeta[identity.id] = {
       id: identity.id,
       name: identity.name,
       shortName: identity.shortName,
       adjective: identity.adjective,
-      color: pStyle?.color ?? '#64748b',
-      fillColor: pStyle?.fillColor ?? '#94a3b8',
-      borderColor: pStyle?.borderColor ?? '#334155',
-      lightBg: pStyle?.lightBg ?? 'rgba(100, 116, 139, 0.16)',
-      ...(pStyle?.uiColor && { uiColor: pStyle.uiColor }),
+      ...countryColors(color, style.theme.countryTones),
     };
   }
 

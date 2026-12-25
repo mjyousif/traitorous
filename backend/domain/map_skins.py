@@ -7,7 +7,7 @@ copy is what checks a pack's looks before they are served.
 from typing import Any
 
 from domain.map_look import MapThemeDef, NameTypographyDef
-from domain.map_pack import MapManifest, MapSkinDef, MapSkinStylePatch, PowerStyleDef, StyleLayer
+from domain.map_pack import MapManifest, MapSkinDef, MapSkinStylePatch, StyleLayer
 from pydantic import BaseModel
 
 
@@ -17,7 +17,6 @@ def _allowed_keys(model: type[BaseModel]) -> set[str]:
 
 _THEME_KEYS = _allowed_keys(MapThemeDef)
 _TYPOGRAPHY_KEYS = _allowed_keys(NameTypographyDef)
-_POWER_KEYS = _allowed_keys(PowerStyleDef)
 
 
 def _check_keys(where: str, patch: dict[str, Any], allowed: set[str]) -> None:
@@ -27,10 +26,10 @@ def _check_keys(where: str, patch: dict[str, Any], allowed: set[str]) -> None:
 
 
 def apply_skin_style(style: StyleLayer, patch: MapSkinStylePatch) -> StyleLayer:
-    """Return `style` with the look's theme, typography and power values laid over it.
+    """Return `style` with the look's theme and typography laid over it.
 
-    Raises `ValueError` for a key the style layer does not have, a power or name type the
-    pack does not define, or a value the style layer would reject.
+    Raises `ValueError` for a key the style layer does not have, a name type the pack does not
+    define, or a value the style layer would reject.
     """
     merged = style.model_dump(by_alias=True)
 
@@ -42,12 +41,6 @@ def apply_skin_style(style: StyleLayer, patch: MapSkinStylePatch) -> StyleLayer:
         if kind not in merged["typography"]:
             raise ValueError(f"Map look styles '{kind}' names, which the map does not style.")
         merged["typography"][kind] = {**merged["typography"][kind], **values}
-
-    for power, values in patch.powers.items():
-        _check_keys(f"powers.{power}", values, _POWER_KEYS)
-        if power not in merged["powers"]:
-            raise ValueError(f"Map look recolours '{power}', which is not one of the map's powers.")
-        merged["powers"][power] = {**merged["powers"][power], **values}
 
     return StyleLayer.model_validate(merged)
 

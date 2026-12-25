@@ -16,8 +16,7 @@ interface TerritoryWashLayerProps {
  */
 export const TerritoryWashLayer = memo(
   ({ provinces, ownership }: TerritoryWashLayerProps) => {
-    const { allProvinceGeometries, manifest, powerStyles, style } =
-      useMapPack();
+    const { allProvinceGeometries, manifest, powerMeta, style } = useMapPack();
     const { owners, key: ownersKey } = useLandOwners(provinces, ownership);
     const wash = style.theme.territoryWash;
     const bounds = manifest.viewBox;
@@ -31,8 +30,7 @@ export const TerritoryWashLayer = memo(
       const territories = new Map<Power, WashTerritory>();
       for (const geom of allProvinceGeometries) {
         const owner = owners[geom.id];
-        const power = owner && powerStyles[owner];
-        const color = power && (power.washColor ?? power.fillColor);
+        const color = owner && powerMeta[owner]?.edgeColor;
         if (!owner || !color) continue;
         const land = territories.get(owner) ?? { color, paths: [] };
         land.paths.push(geom.path);
@@ -47,7 +45,7 @@ export const TerritoryWashLayer = memo(
       return () => {
         disposed = true;
       };
-    }, [wash, owners, ownersKey, allProvinceGeometries, powerStyles, bounds]);
+    }, [wash, owners, ownersKey, allProvinceGeometries, powerMeta, bounds]);
 
     useEffect(() => {
       if (!url) return;

@@ -173,17 +173,17 @@ flowchart LR
 
 ## Great Power Color Palette
 
-Each Great Power's colours come from the map pack's `style.json` (`powers.<POWER>`), used for province fills, unit tokens, crests and order vectors. The standard map's values:
+Each Great Power has one colour, from the map pack's `style.json` (`powers.<POWER>.color`), the same in every theme and map look. Its land, move arrows and accents on dark panels are worked out from it (see [One colour for each country](../features/map-looks.md#one-colour-for-each-country)). The standard map's:
 
-| Power | Adjective | Primary Color | Fill Color | Border Color | Light Background |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **France** | French | `#34789e` | `#6aa9c9` | `#215473` | `rgba(52, 120, 158, 0.16)` |
-| **England** | British | `#1b3f8a` | `#24488f` | `#0f2556` | `rgba(27, 63, 138, 0.18)` |
-| **Germany** | German | `#36312b` | `#7d756b` | `#1f1c18` | `rgba(54, 49, 43, 0.18)` |
-| **Italy** | Italian | `#2f6e49` | `#5da177` | `#1e4d31` | `rgba(47, 110, 73, 0.16)` |
-| **Austria** | Austrian | `#9c3333` | `#c96565` | `#6e1f1f` | `rgba(156, 51, 51, 0.16)` |
-| **Russia** | Russian | `#74356f` | `#83507e` | `#4c1f48` | `rgba(116, 53, 111, 0.16)` |
-| **Turkey** | Ottoman | `#b88328` | `#d9aa55` | `#825a14` | `rgba(184, 131, 40, 0.16)` |
+| Power | Adjective | Colour | |
+| :--- | :--- | :--- | :--- |
+| **France** | French | `#34789e` | Steel blue |
+| **England** | British | `#852115` | Brick red |
+| **Germany** | German | `#36312b` | Charcoal |
+| **Italy** | Italian | `#94a445` | Pistachio |
+| **Austria** | Austrian | `#cf6480` | Dusty rose |
+| **Russia** | Russian | `#266351` | Dark green |
+| **Turkey** | Ottoman | `#b88328` | Ochre |
 
 Power colours must stay apart: `frontend/src/map/powerColors.test.ts` fails when, in any map look, two powers' piece colours are closer than ΔE00 20, two territory fills closer than 12, or a fill closer than 8 to the map's neutral land or sea (#550).
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { getPowerMeta } from '../../map/mapPackStore';
 import { PIECE_STYLES, UNIT_MARKS } from '../../utils/displayPrefs';
 import { PiecePreviewCard } from './PiecePreviewCard';
 
@@ -69,5 +70,16 @@ describe('PiecePreviewCard', () => {
     expect(seaOf('1901', 'gone')).toEqual(own);
     expect(seaOf('slate', 'table-light')).toEqual(light);
     expect(seaOf('slate', 'classic')).toEqual(seaOf('slate', null));
+  });
+
+  it("paints Italy and Austria in the map's own colours", () => {
+    const { container } = render(
+      <PiecePreviewCard style="compact" mark="icons" names="full" />,
+    );
+    const fills = [...container.querySelectorAll('path[fill-opacity]')].map(
+      (path) => path.getAttribute('fill'),
+    );
+    expect(fills).toContain(getPowerMeta('ITALY').fillColor);
+    expect(fills).toContain(getPowerMeta('AUSTRIA').fillColor);
   });
 });

@@ -1,6 +1,7 @@
 import { useOptionalMapPack } from '../../map/mapPackStore';
 import { themeSkin } from '../../map/mapSkins';
 import type { MapSkin, StyleLayer } from '../../types/mapPack';
+import { countryColors } from '../../utils/countryTones';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { availableThemes } from '../../utils/themeFlags';
 import styles from './DisplaySettings.module.css';
@@ -35,18 +36,18 @@ function MapLookPreview({ look, base }: { look: MapSkin; base: StyleLayer }) {
         fill={theme.seaBackdrop ?? theme.seaFill}
       />
       {powers.map((power, i) => {
-        const colors = {
-          ...base.powers[power],
-          ...look.style?.powers?.[power],
-        };
+        const { fillColor, edgeColor } = countryColors(
+          base.powers[power].color,
+          theme.countryTones,
+        );
         return (
           <g key={power}>
             <path d={SAMPLE_LANDS[i]} fill={theme.neutralFill} />
             <path
               d={SAMPLE_LANDS[i]}
-              fill={colors.fillColor}
-              fillOpacity={colors.fillOpacity ?? theme.defaultFillOpacity}
-              stroke={colors.washColor ?? colors.fillColor}
+              fill={fillColor}
+              fillOpacity={theme.defaultFillOpacity}
+              stroke={edgeColor}
               strokeWidth="2"
             />
           </g>

@@ -205,11 +205,19 @@ export const MapNamesLayer = memo<{
 });
 
 /** A look's own ink and halo, as inline style so it beats the module's defaults. */
-function nameInk(typography: NameTypography): CSSProperties | undefined {
-  if (!typography.color && !typography.haloColor) return undefined;
+function nameInk({
+  color,
+  halo,
+  haloColor,
+  haloWidth,
+}: NameTypography): CSSProperties | undefined {
+  if (!color && !haloColor && !haloWidth) return undefined;
   return {
-    fill: typography.color ?? undefined,
-    stroke: typography.halo ? (typography.haloColor ?? undefined) : undefined,
+    fill: color ?? undefined,
+    ...(halo && {
+      stroke: haloColor ?? undefined,
+      strokeWidth: haloWidth ?? undefined,
+    }),
   };
 }
 

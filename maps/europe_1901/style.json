@@ -4,9 +4,9 @@
     "neutralFill": "#f4d7b5",
     "neutralHoverFill": "#fffbeb",
     "seaFill": "#9ec5d6",
-    "defaultFillOpacity": 0.48,
-    "defaultHoverOpacity": 0.68,
-    "defaultShiftOpacity": 0.54
+    "defaultFillOpacity": 0.62,
+    "defaultHoverOpacity": 0.8,
+    "defaultShiftOpacity": 0.66
   },
   "typography": {
     "LAND": {
@@ -39,62 +39,41 @@
   "powers": {
     "FRANCE": {
       "color": "#34789e",
-      "fillColor": "#6aa9c9",
-      "borderColor": "#215473",
-      "lightBg": "rgba(52, 120, 158, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/france.svg"
       }
     },
     "ENGLAND": {
-      "color": "#1b3f8a",
-      "fillColor": "#24488f",
-      "borderColor": "#0f2556",
-      "lightBg": "rgba(27, 63, 138, 0.18)",
+      "color": "#852115",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/england.svg"
-      },
-      "fillOpacity": 0.65,
-      "hoverOpacity": 0.8,
-      "shiftOpacity": 0.68
+      }
     },
     "GERMANY": {
       "color": "#36312b",
-      "fillColor": "#7d756b",
-      "borderColor": "#1f1c18",
-      "lightBg": "rgba(54, 49, 43, 0.18)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/germany.svg"
       }
     },
     "ITALY": {
-      "color": "#2f6e49",
-      "fillColor": "#5da177",
-      "borderColor": "#1e4d31",
-      "lightBg": "rgba(47, 110, 73, 0.16)",
+      "color": "#94a445",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/italy.svg"
       }
     },
     "AUSTRIA": {
-      "color": "#9c3333",
-      "fillColor": "#c96565",
-      "borderColor": "#6e1f1f",
-      "lightBg": "rgba(156, 51, 51, 0.16)",
+      "color": "#cf6480",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/austria.svg"
       }
     },
     "RUSSIA": {
-      "color": "#74356f",
-      "fillColor": "#83507e",
-      "borderColor": "#4c1f48",
-      "lightBg": "rgba(116, 53, 111, 0.16)",
+      "color": "#266351",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/russia.svg"
@@ -102,9 +81,6 @@
     },
     "TURKEY": {
       "color": "#b88328",
-      "fillColor": "#d9aa55",
-      "borderColor": "#825a14",
-      "lightBg": "rgba(184, 131, 40, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/turkey.svg"

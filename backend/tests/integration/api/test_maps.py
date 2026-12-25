@@ -40,7 +40,7 @@ def test_list_and_fetch_europe_1901_map_pack():
     style_res = client.get(manifest["layers"]["style"])
     assert style_res.status_code == 200
     assert "max-age=" in style_res.headers.get("cache-control", "")
-    assert style_res.json()["powers"]["ENGLAND"]["fillOpacity"] == 0.65
+    assert style_res.json()["powers"]["ENGLAND"]["color"] == "#852115"
 
     openings_res = client.get(manifest["layers"]["openings"])
     assert openings_res.status_code == 200

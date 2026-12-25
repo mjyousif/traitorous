@@ -53,12 +53,10 @@ describe('MiniMap', () => {
     const base = getLoadedMapPack();
     const draw = (painted: boolean) => {
       const pack = structuredClone(base);
-      pack.powerMeta.FRANCE.fillColor = '#203040';
-      pack.powerStyles.FRANCE = {
-        ...pack.powerStyles.FRANCE,
+      Object.assign(pack.powerMeta.FRANCE, {
         fillColor: '#203040',
-        washColor: '#2a6384',
-      };
+        edgeColor: '#2a6384',
+      });
       if (painted) pack.style.theme.landPaint = { washWidth: 12 };
       setLoadedMapPack(pack);
       const { unmount } = render(<MiniMap board={BOARD} label="Board" />);
@@ -305,18 +303,8 @@ describe('MiniMap', () => {
           },
           typography: { LAND: typo, COAST: typo, SEA: typo, IMPASSABLE: typo },
           powers: {
-            ATHENS: {
-              color: '#2563eb',
-              fillColor: '#60a5fa',
-              borderColor: '#1d4ed8',
-              lightBg: '#dbeafe',
-            },
-            SPARTA: {
-              color: '#b91c1c',
-              fillColor: '#f87171',
-              borderColor: '#991b1b',
-              lightBg: '#fee2e2',
-            },
+            ATHENS: { color: '#2563eb' },
+            SPARTA: { color: '#b91c1c' },
           },
           provinces: { ATH: { unit: [20, 20] } },
           coastTags: [],

@@ -27,10 +27,7 @@ function usePaintedLook(change?: (pack: LoadedMapPack) => void) {
     svg: '<svg><path data-between="BUR PAR" d="M0 0L1 1"/><path data-between="PAR PIC" d="M2 2L3 3"/></svg>',
   };
   pack.style.theme.landPaint = { washWidth: 12 };
-  pack.powerStyles.FRANCE = {
-    ...pack.powerStyles.FRANCE,
-    washColor: '#123456',
-  };
+  pack.powerMeta.FRANCE.edgeColor = '#123456';
   change?.(pack);
   setLoadedMapPack(pack);
 }
