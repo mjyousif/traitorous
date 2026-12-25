@@ -146,6 +146,31 @@ A minimal pack requires only JSON files under `maps/<map_id>/`—no custom artwo
 
 Ensure every declared power in `nodes.json` has a matching entry in `style.json`'s `powers`, every province in `nodes.json` has valid boundary paths in `geometry.json` and a `unit` anchor in `style.json`, and adjacencies are symmetric so `engine/topology/diplomacy_map.py` compiles cleanly without `map_obj.error`.
 
+### Give a map several looks
+
+Looks are pack data, so a map gets them from its `manifest.json` and `art/` alone, with no code change. Two looks naming one theme are enough for the **Map** choice to appear in Display Settings on that map's boards:
+
+```json
+"skins": [
+  {
+    "id": "night",
+    "name": "Bronze night",
+    "themes": ["1901"],
+    "art": { "light": { "kind": "image", "asset": "art/light.webp" } },
+    "style": {
+      "theme": { "neutralFill": "#3f3226", "landPaint": { "washWidth": 12 } },
+      "powers": { "ATHENS": { "fillColor": "#344751", "washColor": "#2a6384" } }
+    }
+  },
+  { "id": "day", "name": "Marble day", "themes": ["1901"] }
+]
+```
+
+- **Colours, fonts, arrows, highlights and supply pins** need no art.
+- **[Painted land](../features/map-looks.md#painted-land)** needs an image `background` and an image `light` (grey relief, where mid grey changes nothing). `borders`, the snow pictures and `light.tileSize` are optional.
+- **The art is the work.** `scripts/build_map_table.py` paints Europe only: its terrain is fitted to that board's provinces. Another map brings its own pictures.
+- **Not yet pack data**: the sample board on the Display Settings page (`PiecePreviewCard.tsx`) has its own colours for Europe's looks and shows the theme's standard ones for any other. A player has one saved pick for all maps, so choosing a look on one map replaces the pick made on another.
+
 ---
 
 ## 4. Local Validation, Runtime Env Vars & Seeding

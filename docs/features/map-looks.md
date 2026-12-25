@@ -17,7 +17,7 @@ A map can ship more than one look: the same provinces, placements and rules draw
 
 ## User-facing behavior
 
-- **Theme** in **Display Settings** (top bar account menu), on desktop and phone alike, restyles both the app and the map. Under it, **Map** shows the looks that theme offers for the map on screen as picture tiles; with only one there is nothing to choose, so the group is left out.
+- **Theme** in **Display Settings** (top bar account menu), on desktop and phone alike, restyles both the app and the map. Under it, **Map** shows the looks that theme offers as picture tiles, for the map of the board the player came from (the default map from the lobby); with only one there is nothing to choose, so the group is left out.
 - A map draws the player's pick (`DisplayPrefs.mapLook`) when their theme offers it, else the first look that names the theme (`themes`), else its default look (`defaultSkin`), else its own art and style. Picking the theme's own look saves no pick, so the map goes on following the theme. A pick the theme does not have is kept and ignored: it comes back with the theme.
 - The theme and the pick save like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
 - Switching to another look keeps the board on screen and swaps the new look in once it has loaded. If it cannot load, the board stays in the look it had.
@@ -100,6 +100,7 @@ flowchart LR
     Paint --> Close
 ```
 
+- **What it needs**: `theme.landPaint`, an image `background` and an image `light`. Without either picture the look keeps its plain tints. `borders` and the snow art are optional, and nothing here is particular to Europe: see [Give a map several looks](../guides/custom-maps.md#give-a-map-several-looks).
 - **What is painted**: each power's `fillColor`, deepening to its `washColor` along the edge of its land (`washWidth`); its name across its largest stretch of land (`nameInk`, fitted by `countryNames.ts`); a shadowed groove under each border between two owners (`grooveInk`); then the `light` art over all of it in hard light, where mid grey changes nothing. Land nobody holds is painted the same way in the look's neutral colours.
 - **Provinces become clear hit areas** (`ProvincesLayer`). Clicks, highlights, hatching and past-turn stripes work as in any look and draw over the picture. When a province differs from the picture for longer than a turn takes to paint, and while a board is edited by hand, it shows its owner as a plain tint.
 - **A turn changes the land in one fade** (`FadingPicture`). The board keeps the last turn's land, borders and close-ups until the new picture is ready, usually a fraction of a second, and the new one then comes up over it, land, snow and all. Pieces and orders do not wait. After `WAIT_MS` without a picture the provinces show plain tints meanwhile, which fade out as it comes in. There is no fade for a player whose system asks for less motion.

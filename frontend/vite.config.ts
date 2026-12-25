@@ -86,6 +86,7 @@ const ISOLATED_MOCK_TESTS = [
   'src/components/tools/PressSection.test.tsx',
   'src/components/waitingRoom/WaitingRoomChat.test.tsx',
   'src/components/waitingRoom/WaitingRoomView.test.tsx',
+  'src/hooks/useActiveMapSync.test.ts',
   'src/hooks/useAuthSession.test.ts',
   'src/hooks/useBoardExits.test.ts',
   'src/hooks/useDiplomacyWebSocket.connection.test.ts',
