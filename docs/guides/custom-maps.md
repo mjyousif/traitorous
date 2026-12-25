@@ -62,7 +62,18 @@ maps/<map_id>/
 
 ## 2. Layer Schemas & Validation Rules
 
-All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelModel` in [`backend/domain/map_pack.py`](../../backend/domain/map_pack.py) and TypeScript interfaces in [`frontend/src/types/mapPack.ts`](../../frontend/src/types/mapPack.ts).
+All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelModel` in [`backend/domain/map_pack.py`](../../backend/domain/map_pack.py) and TypeScript interfaces in [`frontend/src/types/mapPack.ts`](../../frontend/src/types/mapPack.ts). The Pydantic models are the schema: a field without a default there is needed, and a pack that misses one is refused when it loads.
+
+| Part | Needed | Optional |
+| :--- | :--- | :--- |
+| `manifest.json` | `id`, `name`, `viewBox` (`width`, `height`), `layers` (`nodes`, `geometry`, `style`) | `schemaVersion`, `version`, `victoryCenters`, `startSeason`, `startYear`, `layers.openings`, `layers.art`, `layers.flags`, `skins`, `defaultSkin` |
+| `nodes.json` | `powers` (at least 2), `provinces` (`id`, `name`, `type`), `startingUnits` | `isSupplyCenter`, `homePower`, `coasts`, `armyAdj`, `fleetAdj` of a province (without them no unit can move there) |
+| `geometry.json` | `provinces` | `impassableShapes`, `crop` |
+| `style.json` | `theme` (may be `{}`), `typography` (`fontStyle`, `fontWeight`, `uppercase`, `halo` of each type), `powers` (`color`, `fillColor`, `borderColor`, `lightBg` of each), `provinces` (`unit` of each) | Everything else |
+| `art/`, `openings.json` | Nothing | All of it |
+| A look in `skins` | `id`, `name` | `themes`, `art`, `style` |
+
+A look that paints its land needs more: see [Painted land](../features/map-looks.md#painted-land). A misspelled key is an error in a look's `style`, but `style.json` itself ignores it, so check the spelling when an option seems to do nothing.
 
 ### `manifest.json` (`MapManifest`)
 
@@ -108,10 +119,10 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 
 ### Style Layer (`style.json` / `StyleLayer`)
 
-- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), an optional `seaBackdrop`, `impassableFill` (the open sea's colour in the background art, which the lobby's mini maps draw under the sea in place of the art), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }`, and an optional `territoryWash: { width, opacity }` that washes each power's colour inward from its frontier. `landPaint`, `landBorders`, `highlights` and `supplyPin` belong to painted looks (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
+- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), an optional `voidFill` (the ground behind native impassable land), an optional `seaBackdrop`, `impassableFill` (the open sea's colour in the background art, which the lobby's mini maps draw under the sea in place of the art), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }`, and an optional `territoryWash: { width, opacity }` that washes each power's colour inward from its frontier. `landPaint`, `landBorders`, `highlights` and `supplyPin` belong to painted looks (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
 - **`typography`**: Map keyed by `ProvinceType` (`LAND`, `COAST`, `SEA`, `IMPASSABLE`) specifying `{ fontStyle, fontWeight, uppercase, halo }`, plus optional `abbreviationSize`, `abbreviationSpacing`, `fontFamily` (a CSS font-family list), and `color` / `haloColor` (the names' ink and halo; the `COAST` values also restyle the coast tags), `sizeScale`, `letterSpacing`, `supplyCenter` (how supply centres' names differ) and `curved` (each name along its placement's `bend`).
 - **`powers`**: Map keyed by `PowerId` specifying `{ color, fillColor, borderColor, lightBg, flag?, flagDesign?, uiColor?, fillOpacity?, hoverOpacity?, shiftOpacity?, pattern?, arrowColor?, washColor? }`; `pattern` is hatching over the fill (`{ angle, spacing, width, color?, opacity }`) and `arrowColor` the colour of the power's move arrows, and `washColor` the colour of its territory wash (default `fillColor`). `flag` names an art file and `flagDesign` is a flag picked in Studio's designer, which wins when both are set.
-- **`provinces`**: Canonical coordinate layout keyed by province ID (`{ unit: [x, y], star?: [x, y], coasts?: { [coast]: [x, y] }, name?: { x, y, angle, size, spacing?, wrap? }, shortName?: string }`). `flagDirection` is derived dynamically at load time in `frontend/src/map/buildMapLayout.ts`.
+- **`provinces`**: Canonical coordinate layout keyed by province ID (`{ unit: [x, y], star?: [x, y], coasts?: { [coast]: [x, y] }, name?: { x, y, angle, size, spacing?, wrap?: { after, leading, size2?, spacing2? } }, shortName?: string }`). `flagDirection` is derived dynamically at load time in `frontend/src/map/buildMapLayout.ts`.
 - **`coastTags`**: Optional `{ id, text, svg }[]`.
 
 ### Openings Layer (`openings.json`, Optional)
