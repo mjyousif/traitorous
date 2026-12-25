@@ -16,7 +16,7 @@ Display Settings let each player choose how the app and the board look to them: 
 **Display Settings** is in the account menu whenever a board is open. It opens a dialog with three categories (a sidebar on a wide screen, tabs on a phone):
 
 - **Interface**: Spacing (and Order buttons under Compact), Zoom controls, Map, Scrolling on the map, Standings order.
-- **Board Appearance**: Theme, Army and fleet marks, Unit size, Territory names, with a small piece preview.
+- **Board Appearance**: Map style, Army and fleet marks, Unit size, Territory names, with a small piece preview.
 - **Notifications**: Sound effects, a switch per kind of event, and when sounds play.
 
 Every change applies to the board behind the dialog at once. A status line says where the choice is saved: "Saved to your account", or "Saved on this device. Sign in to keep it across devices". The controls are described in [Sidebar & Controls](../frontend/sidebar-and-controls.md#top-bar-display-settings).
@@ -31,7 +31,8 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
 | Scrolling on the map | Automatic, Zoom, Move the map | Whether scrolling pans (trackpad) or zooms (mouse wheel); pinch always zooms | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Standings order | By Score, Default | Standings sorted by centres and units with ranks, or in the standard order of the Great Powers | |
-| Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look, and which of a map's looks is drawn | [Themes](themes.md), [Map Looks](map-looks.md) |
+| Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look, and the map's until a map style is picked | [Themes](themes.md), [Map Looks](map-looks.md) |
+| Map style | Match theme, then every look of the map on screen; for Europe: Classic, Map Table, Map Table, light, Lamplit, and Pearl while `ENABLE_AERO_THEME` is on | Which look the map is drawn in, whatever the theme. Left out when the map has fewer than two | [Map Looks](map-looks.md) |
 | Army and fleet marks | Swords and ship, Tank and warship, A and F letters | The mark on each piece, and the unit icons in the order panel | |
 | Unit size | 155%, from 75% to 200% in steps of 5 | Every piece, supply-center star, and by a third as much the order arrows and badges | |
 | Territory names | Full names, Abbreviations | Map labels, the order panel and press links | [Territory Names](territory-names.md) |
@@ -39,7 +40,7 @@ Every change applies to the board behind the dialog at once. A status line says 
 
 - **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles in place of the Default disc piece. Their Army and fleet marks offer the theme's own marks (the default) and the three marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
 - **Army and fleet marks are picture tiles**, every choice on show as an army and a fleet, so one click picks a mark.
-- **The piece preview** shows the chosen marks: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces.
+- **The piece preview** shows the chosen marks: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces, in the colours of the look the player picked.
 - **Phones** use the same settings. Spacing and the piece settings apply there too; the phone's zoom buttons sit in the bottom-right corner unless Hidden is picked.
 
 ## How Choices Are Saved
@@ -82,7 +83,7 @@ sequenceDiagram
 
 ## Not Yet
 
-- **A colour scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested, not built. It would likely sit in Map Options.
+- **A colour scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested for the Slate theme's Classic map. The Map setting is where it would go: another look for that theme.
 - **A show/hide orders toggle** (#670) would belong here too.
 - **Opt-in sync between devices**, if players ask for it, backed by an owner-only table rather than `user_metadata`.
 

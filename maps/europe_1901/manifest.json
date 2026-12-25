@@ -34,6 +34,394 @@
       "name": "Classic"
     },
     {
+      "id": "table",
+      "name": "Map Table",
+      "themes": [
+        "1901"
+      ],
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/table/background.webp"
+        },
+        "light": {
+          "kind": "image",
+          "asset": "art/skins/table/light.webp",
+          "tileSize": 256
+        },
+        "borders": {
+          "kind": "svg",
+          "asset": "art/skins/table/borders.svg"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/table/foreground.svg"
+        },
+        "snowSpring": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-spring.webp"
+        },
+        "snowFall": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-fall.webp"
+        },
+        "snowWinter": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-winter.webp"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#3f3226",
+          "neutralFill": "#3f3226",
+          "neutralHoverFill": "#a8946d",
+          "seaFill": "#0b1a26",
+          "seaBackdrop": "#0b1a26",
+          "defaultFillOpacity": 0.86,
+          "defaultHoverOpacity": 0.96,
+          "defaultShiftOpacity": 0.9,
+          "impassableStripeColor": "#c9a04a",
+          "impassableFill": "#29221c",
+          "arrows": {
+            "widthScale": 0.9,
+            "wobble": 1.2,
+            "halo": false,
+            "opacity": 0.92,
+            "supportDasharray": "5 3"
+          },
+          "landPaint": {
+            "washWidth": 12,
+            "nameInk": "#fff1d0",
+            "nameOpacity": 0.07,
+            "grooveInk": "#080403",
+            "grooveOpacity": 0.3,
+            "snowInk": "#9fb0b9",
+            "snowOpacity": 0.33
+          },
+          "landBorders": {
+            "inside": {
+              "color": "#130c08",
+              "width": 0.95
+            },
+            "unowned": {
+              "color": "#80693f",
+              "width": 0.85
+            },
+            "front": [
+              {
+                "color": "#80591f",
+                "width": 2.1
+              },
+              {
+                "color": "#e4bb64",
+                "width": 1.3
+              },
+              {
+                "color": "#f7e2a8",
+                "width": 0.42
+              }
+            ]
+          },
+          "highlights": {
+            "move": {
+              "color": "#4ade80",
+              "opacity": 0.46,
+              "hoverOpacity": 0.62,
+              "line": "#58e394",
+              "lineWidth": 3
+            },
+            "moveSea": {
+              "color": "#4ade80",
+              "opacity": 0.2,
+              "hoverOpacity": 0.36,
+              "line": "#58e394",
+              "lineWidth": 3
+            },
+            "convoy": {
+              "color": "#38bdf8",
+              "opacity": 0.46,
+              "hoverOpacity": 0.62,
+              "line": "#5cc4fb",
+              "lineWidth": 3.2
+            },
+            "farConvoy": {
+              "color": "#5cc4fb",
+              "width": 3.6
+            },
+            "seaHover": "#7fa9b4",
+            "seaHoverOpacity": 0.16
+          },
+          "supplyPin": {
+            "rim": "#e3bd6b",
+            "rimShade": "#7a5520",
+            "emptyFace": "#2a1f16",
+            "emptyStar": "#e3bd6b",
+            "star": "#fff6df"
+          },
+          "countryTones": {
+            "land": {
+              "lightness": 0.35,
+              "keep": 0.18,
+              "chroma": 0.74
+            },
+            "edge": {
+              "lightness": 0.4,
+              "keep": 0.2,
+              "chroma": 0.84
+            },
+            "arrow": {
+              "lightness": 0.65,
+              "keep": 0.3,
+              "chroma": 0.62
+            }
+          }
+        },
+        "typography": {
+          "LAND": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 600,
+            "uppercase": false,
+            "sizeScale": 1.08,
+            "letterSpacing": 0.3,
+            "color": "#f1e4c8",
+            "haloColor": "rgba(18, 10, 6, 0.86)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.86,
+              "letterSpacing": 0.9
+            },
+            "haloWidth": 3.4
+          },
+          "COAST": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 600,
+            "uppercase": false,
+            "sizeScale": 1.08,
+            "letterSpacing": 0.3,
+            "color": "#f1e4c8",
+            "haloColor": "rgba(18, 10, 6, 0.86)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.86,
+              "letterSpacing": 0.9
+            },
+            "haloWidth": 3.4
+          },
+          "SEA": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "uppercase": true,
+            "fontStyle": "italic",
+            "fontWeight": 400,
+            "sizeScale": 1.12,
+            "curved": true,
+            "color": "#a9c6cc"
+          },
+          "IMPASSABLE": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 600,
+            "uppercase": false,
+            "sizeScale": 1.08,
+            "letterSpacing": 0.3,
+            "color": "#f1e4c8",
+            "haloColor": "rgba(18, 10, 6, 0.86)",
+            "haloWidth": 3.4
+          }
+        }
+      }
+    },
+    {
+      "id": "table-light",
+      "name": "Map Table, light",
+      "themes": [
+        "1901"
+      ],
+      "art": {
+        "background": {
+          "kind": "image",
+          "asset": "art/skins/table-light/background.webp"
+        },
+        "light": {
+          "kind": "image",
+          "asset": "art/skins/table-light/light.webp",
+          "tileSize": 256
+        },
+        "borders": {
+          "kind": "svg",
+          "asset": "art/skins/table/borders.svg"
+        },
+        "foreground": {
+          "kind": "svg",
+          "asset": "art/skins/table-light/foreground.svg"
+        },
+        "snowSpring": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-spring.webp"
+        },
+        "snowFall": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-fall.webp"
+        },
+        "snowWinter": {
+          "kind": "image",
+          "asset": "art/skins/table/snow-winter.webp"
+        }
+      },
+      "style": {
+        "theme": {
+          "parchment": "#c8b592",
+          "neutralFill": "#c8b592",
+          "neutralHoverFill": "#fbf3df",
+          "seaFill": "#628598",
+          "seaBackdrop": "#628598",
+          "defaultFillOpacity": 0.86,
+          "defaultHoverOpacity": 0.96,
+          "defaultShiftOpacity": 0.9,
+          "impassableStripeColor": "#5f4b38",
+          "impassableFill": "#a89878",
+          "arrows": {
+            "widthScale": 0.9,
+            "wobble": 1.2,
+            "halo": true,
+            "opacity": 1,
+            "supportDasharray": "5 3"
+          },
+          "landPaint": {
+            "washWidth": 11,
+            "nameInk": "#2b1b10",
+            "nameOpacity": 0.08,
+            "grooveInk": "#4a3524",
+            "grooveOpacity": 0.12,
+            "snowInk": "#fbfdfd",
+            "snowOpacity": 0.4
+          },
+          "landBorders": {
+            "inside": {
+              "color": "#8c7a63",
+              "width": 0.9
+            },
+            "unowned": {
+              "color": "#77634b",
+              "width": 1.0
+            },
+            "front": [
+              {
+                "color": "#5a2f16",
+                "width": 1.9
+              }
+            ]
+          },
+          "highlights": {
+            "move": {
+              "color": "#12d85a",
+              "opacity": 0.48,
+              "hoverOpacity": 0.66,
+              "line": "#0f7a3a",
+              "lineWidth": 3
+            },
+            "moveSea": {
+              "color": "#12d85a",
+              "opacity": 0.27,
+              "hoverOpacity": 0.42,
+              "line": "#0f7a3a",
+              "lineWidth": 3
+            },
+            "convoy": {
+              "color": "#1597ea",
+              "opacity": 0.5,
+              "hoverOpacity": 0.68,
+              "line": "#0369a1",
+              "lineWidth": 3.2
+            },
+            "farConvoy": {
+              "color": "#0284c7",
+              "width": 4.4
+            },
+            "seaHover": "#d9e8ea",
+            "seaHoverOpacity": 0.2
+          },
+          "supplyPin": {
+            "rim": "#8a5f24",
+            "rimShade": "#5c3c14",
+            "emptyFace": "#f3e8d0",
+            "emptyStar": "#7a5a30",
+            "star": "#fff6df"
+          },
+          "countryTones": {
+            "land": {
+              "lightness": 0.5,
+              "keep": 0.6,
+              "chroma": 0.52
+            },
+            "edge": {
+              "lightness": 0.52,
+              "keep": 0.34,
+              "chroma": 0.72
+            },
+            "arrow": {
+              "lightness": 0.22,
+              "keep": 0.51,
+              "chroma": 0.99
+            }
+          }
+        },
+        "typography": {
+          "LAND": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 600,
+            "uppercase": false,
+            "sizeScale": 1.08,
+            "letterSpacing": 0.3,
+            "color": "#2b1b10",
+            "haloColor": "rgba(253, 247, 232, 0.9)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.86,
+              "letterSpacing": 0.9
+            },
+            "haloWidth": 3.4
+          },
+          "COAST": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 600,
+            "uppercase": false,
+            "sizeScale": 1.08,
+            "letterSpacing": 0.3,
+            "color": "#2b1b10",
+            "haloColor": "rgba(253, 247, 232, 0.9)",
+            "supplyCenter": {
+              "fontWeight": 700,
+              "uppercase": true,
+              "sizeScale": 0.86,
+              "letterSpacing": 0.9
+            },
+            "haloWidth": 3.4
+          },
+          "SEA": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "uppercase": true,
+            "fontStyle": "italic",
+            "fontWeight": 400,
+            "sizeScale": 1.12,
+            "curved": true,
+            "color": "#f3f5ec"
+          },
+          "IMPASSABLE": {
+            "fontFamily": "'EB Garamond', Georgia, serif",
+            "fontWeight": 600,
+            "uppercase": false,
+            "sizeScale": 1.08,
+            "letterSpacing": 0.3,
+            "color": "#2b1b10",
+            "haloColor": "rgba(253, 247, 232, 0.9)",
+            "haloWidth": 3.4
+          }
+        }
+      }
+    },
+    {
       "id": "lamplit",
       "name": "Lamplit",
       "themes": [
@@ -71,6 +459,23 @@
           "territoryWash": {
             "width": 12.0,
             "opacity": 0.81
+          },
+          "countryTones": {
+            "land": {
+              "lightness": 0.25,
+              "keep": 0.44,
+              "chroma": 0.75
+            },
+            "edge": {
+              "lightness": 0.45,
+              "keep": 0.24,
+              "chroma": 0.93
+            },
+            "arrow": {
+              "lightness": 0.69,
+              "keep": 0.2,
+              "chroma": 0.62
+            }
           }
         },
         "typography": {
@@ -102,65 +507,6 @@
             "haloColor": "rgba(26, 17, 10, 0.75)",
             "fontWeight": 600
           }
-        },
-        "powers": {
-          "FRANCE": {
-            "fillColor": "#45697d",
-            "arrowColor": "#a0bcc2",
-            "washColor": "#457a97"
-          },
-          "ENGLAND": {
-            "color": "#852115",
-            "uiColor": "#d9675f",
-            "borderColor": "#561209",
-            "lightBg": "rgba(133, 33, 21, 0.2)",
-            "fillColor": "#803a30",
-            "arrowColor": "#e0998a",
-            "fillOpacity": 0.18,
-            "hoverOpacity": 0.36,
-            "washColor": "#a23b2c"
-          },
-          "GERMANY": {
-            "fillColor": "#525252",
-            "arrowColor": "#c0beb4",
-            "washColor": "#a9afb5",
-            "fillOpacity": 0.6,
-            "hoverOpacity": 0.76
-          },
-          "ITALY": {
-            "fillColor": "#647038",
-            "arrowColor": "#c6cf96",
-            "color": "#6a7127",
-            "uiColor": "#a3b562",
-            "borderColor": "#3b4719",
-            "lightBg": "rgba(163, 181, 98, 0.16)",
-            "washColor": "#708230"
-          },
-          "AUSTRIA": {
-            "color": "#cf6480",
-            "uiColor": "#e08a9f",
-            "borderColor": "#7e3247",
-            "lightBg": "rgba(224, 138, 159, 0.16)",
-            "fillColor": "#9b6270",
-            "arrowColor": "#f0b6c3",
-            "washColor": "#bc687d"
-          },
-          "RUSSIA": {
-            "fillColor": "#1e4533",
-            "arrowColor": "#8fb89c",
-            "color": "#2f634e",
-            "uiColor": "#5b9a72",
-            "borderColor": "#173528",
-            "lightBg": "rgba(91, 154, 114, 0.16)",
-            "fillOpacity": 0.4,
-            "hoverOpacity": 0.58,
-            "washColor": "#3c8e6c"
-          },
-          "TURKEY": {
-            "fillColor": "#92783d",
-            "arrowColor": "#e5c681",
-            "washColor": "#ad8730"
-          }
         }
       }
     },
@@ -189,7 +535,14 @@
           "seaBackdrop": "#1f4d9a",
           "defaultFillOpacity": 0.65,
           "defaultHoverOpacity": 0.85,
-          "defaultShiftOpacity": 0.72
+          "defaultShiftOpacity": 0.72,
+          "countryTones": {
+            "land": {
+              "lightness": 0.22,
+              "keep": 0.8,
+              "chroma": 1.6
+            }
+          }
         },
         "typography": {
           "LAND": {
@@ -206,50 +559,6 @@
           },
           "SEA": {
             "color": "#d8ecff"
-          }
-        },
-        "powers": {
-          "FRANCE": {
-            "fillColor": "#22b4ff",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "ENGLAND": {
-            "fillColor": "#2f47f0",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "GERMANY": {
-            "fillColor": "#4a5468",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "ITALY": {
-            "fillColor": "#1fd46a",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "AUSTRIA": {
-            "fillColor": "#ff2f4b",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "RUSSIA": {
-            "fillColor": "#b13ee6",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
-          },
-          "TURKEY": {
-            "fillColor": "#ffb20f",
-            "fillOpacity": 0.65,
-            "hoverOpacity": 0.85,
-            "shiftOpacity": 0.72
           }
         }
       }

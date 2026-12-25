@@ -10,6 +10,7 @@ import type {
 } from '../../../types/diplomacy';
 import { canPlaceUnitTypeInProvince } from '../../../utils/adminHelpers';
 import { displayedOwner } from '../../../utils/displayedOwner';
+import type { LandOwners } from '../hooks/useLandOwners';
 import type { MapInteractionMode } from '../hooks/useMapInteraction';
 import { PowerHatchPatternDefs } from './PowerHatchPatternDefs';
 import { ProvincePolygon } from './ProvincePolygon';
@@ -19,6 +20,12 @@ import { getModeTargetHighlights } from './targetHighlight';
 interface ProvincesLayerProps {
   provinces: Record<string, ProvinceInfo>;
   ownership: Record<string, Power>;
+  /** The owners the board's picture shows (`useLandPaint`); null when it paints none. */
+  paintedOwners?: LandOwners | null;
+  /** The land keeps the look it has until its new picture is up (`useLandPaint`). */
+  awaitsPicture?: boolean;
+  /** Plain tints that stood in for a late picture fade out as it comes in. */
+  tintsLeave?: boolean;
   isAdjustmentPhase: boolean;
   directEditActive?: boolean;
   relocatingUnit?: Unit | null;
@@ -46,6 +53,9 @@ interface ProvincesLayerProps {
 export function ProvincesLayer({
   provinces,
   ownership,
+  paintedOwners = null,
+  awaitsPicture = false,
+  tintsLeave = false,
   isAdjustmentPhase,
   directEditActive = false,
   relocatingUnit = null,
@@ -98,11 +108,16 @@ export function ProvincesLayer({
 
   const { allProvinceGeometries, art, style } = useMapPack();
   const useNativeBorders = style.theme.renderNativeBorders ?? !art.foreground;
+  // The look's background already shows the sea, and land nobody holds, as they are.
+  const landIsPainted = Boolean(style.theme.landPaint && art.background);
   const hasOwnershipData = Object.keys(ownership).length > 0;
   const { inactive } = useMatchRules();
 
   return (
-    <g className={styles.interactiveProvincesLayer}>
+    <g
+      className={styles.interactiveProvincesLayer}
+      data-tints={tintsLeave ? 'leaving' : undefined}
+    >
       <PowerHatchPatternDefs />
       {allProvinceGeometries.map((geom) => {
         const pInfo = provinces[geom.id];
@@ -171,6 +186,12 @@ export function ProvincesLayer({
             geom={geom}
             isSea={isSea}
             owner={owner}
+            isPainted={
+              landIsPainted &&
+              (isSea ||
+                awaitsPicture ||
+                (paintedOwners?.[geom.id] ?? null) === owner)
+            }
             isReachable={isReachable}
             reachableColor={reachableColor}
             allowedCoastsStr={allowedCoastsStr}

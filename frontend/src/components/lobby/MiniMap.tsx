@@ -106,11 +106,16 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
         const pType = provinces[g.id]?.type;
         return pType !== 'SEA' && pType !== 'IMPASSABLE';
       });
+      // Painted land is strongest along its edge and dim inside. At this size it is all edge.
+      const paintsLand = Boolean(style?.theme.landPaint);
+      const fillOf = (power: Power) => {
+        const { fillColor, edgeColor } = powerMeta[power];
+        return paintsLand
+          ? blend(edgeColor, fillColor, 0.75)
+          : blend(fillColor, parchment, 0.7);
+      };
       const fills = Object.fromEntries(
-        allPowers.map((power) => [
-          power,
-          blend(powerMeta[power]?.fillColor ?? '#94a3b8', parchment, 0.7),
-        ]),
+        allPowers.map((power) => [power, fillOf(power)]),
       ) as Record<Power, string>;
       const impassables =
         impassableShapes.length > 0
@@ -135,6 +140,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
       allPowers,
       powerMeta,
       parchment,
+      style,
       impassableShapes,
     ]);
 

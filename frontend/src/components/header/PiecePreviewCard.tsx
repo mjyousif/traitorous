@@ -1,3 +1,4 @@
+import { useOptionalMapPack } from '../../map/mapPackStore';
 import type { Point } from '../../types/mapPack';
 import { cx } from '../../utils/cx';
 import type { TerritoryNames, Theme } from '../../utils/displayPrefs';
@@ -9,61 +10,14 @@ import {
   pieceTransform,
   SupplyStar,
 } from '../MapPiece';
+import { SupplyPin } from '../pieces/SupplyPin';
 import styles from './PiecePreviewCard.module.css';
-
-interface PreviewPalette {
-  land: string;
-  sea: string;
-  border: string;
-  fillOpacity: number;
-  green: { color: string; fill: string };
-  red: { color: string; fill: string };
-  landLabel: { fill: string; stroke: string };
-  seaLabel: { fill: string; stroke: string };
-  fontFamily?: string;
-  uppercase?: boolean;
-}
-
-/** Sample palettes matching `maps/europe_1901/manifest.json` skins (`classic`, `lamplit`, `pearl`). */
-const PREVIEW_PALETTES: Record<Theme, PreviewPalette> = {
-  slate: {
-    land: '#f4d7b5',
-    sea: '#9ec5d6',
-    border: '#6b5a44',
-    fillOpacity: 0.48,
-    green: { color: '#2f6e49', fill: '#6fae84' },
-    red: { color: '#a8382c', fill: '#cf6a5e' },
-    landLabel: { fill: '#2b2118', stroke: 'rgba(255, 248, 235, 0.85)' },
-    seaLabel: { fill: '#1f4a5c', stroke: 'rgba(222, 238, 245, 0.85)' },
-  },
-  '1901': {
-    land: '#3a2a1c',
-    sea: '#1b1611',
-    border: '#6e5a3e',
-    fillOpacity: 0.36,
-    green: { color: '#2f6e49', fill: '#6fae84' },
-    red: { color: '#a8382c', fill: '#cf6a5e' },
-    landLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.75)' },
-    seaLabel: { fill: '#efe2c4', stroke: 'rgba(26, 17, 10, 0.65)' },
-    fontFamily: "'EB Garamond', Georgia, serif",
-    uppercase: true,
-  },
-  aero: {
-    land: '#eef2fb',
-    sea: '#0c3b8f',
-    border: '#6a82b5',
-    fillOpacity: 0.65,
-    green: { color: '#138a45', fill: '#1fd46a' },
-    red: { color: '#b51e34', fill: '#ff2f4b' },
-    landLabel: { fill: '#13234d', stroke: 'rgba(255, 255, 255, 0.92)' },
-    seaLabel: { fill: '#d8ecff', stroke: 'rgba(12, 59, 143, 0.75)' },
-  },
-};
+import { type PreviewPalette, previewPalette } from './piecePreviewPalette';
 
 const WIDTH = 220;
 const HEIGHT = 120;
 
-type SampleOwnerKey = 'green' | 'red';
+type SampleOwnerKey = keyof PreviewPalette['owners'];
 
 interface SampleProvince {
   code: string;
@@ -84,17 +38,17 @@ const SAMPLE: SampleProvince[] = [
     code: 'VEN',
     name: 'Venice',
     shape: 'M0 0H112L120 30L108 62L84 82L44 92L0 96Z',
-    owner: 'green',
+    owner: 'venice',
     label: { x: 42, y: 18 },
     unit: { x: 62, y: 66 },
     star: { x: 94, y: 44 },
-    piece: { type: 'A', power: 'green' },
+    piece: { type: 'A', power: 'venice' },
   },
   {
     code: 'TRI',
     name: 'Trieste',
     shape: 'M112 0H220V54L186 62L150 52L120 30Z',
-    owner: 'red',
+    owner: 'trieste',
     label: { x: 176, y: 18 },
     unit: { x: 156, y: 32 },
     star: { x: 190, y: 40 },
@@ -105,7 +59,7 @@ const SAMPLE: SampleProvince[] = [
     sea: true,
     label: { x: 100, y: 112 },
     unit: { x: 168, y: 92 },
-    piece: { type: 'F', power: 'red' },
+    piece: { type: 'F', power: 'trieste' },
   },
 ];
 
@@ -162,7 +116,7 @@ function SamplePiece({
         style={style}
         mark={mark}
         unitType={piece.type}
-        color={palette[piece.power].color}
+        color={palette.owners[piece.power].color}
       />
     </g>
   );
@@ -181,6 +135,7 @@ export function PiecePreviewCard({
   label,
   scale = 1,
   theme = 'slate',
+  mapLook,
 }: {
   style: BoardPieceStyle;
   mark: BoardUnitMark;
@@ -191,11 +146,13 @@ export function PiecePreviewCard({
   label?: string;
   /** The player's unit size, so the preview shows pieces as big as the map will. */
   scale?: number;
-  /** The UI theme whose matching map skin palette should color the preview. */
+  /** The interface theme, whose own map look colours the preview until the player picks one. */
   theme?: Theme;
+  /** The player's pick among the map's looks. */
+  mapLook?: string | null;
 }) {
   const spec = getPieceStyleSpec(style);
-  const palette = PREVIEW_PALETTES[theme];
+  const palette = previewPalette(useOptionalMapPack(), theme, mapLook);
   return (
     <figure
       className={cx(styles.card, className)}
@@ -220,7 +177,9 @@ export function PiecePreviewCard({
                 <path d={p.shape} fill={palette.land} />
                 <path
                   d={p.shape}
-                  fill={p.owner ? palette[p.owner].fill : palette.land}
+                  fill={
+                    p.owner ? palette.owners[p.owner].fillColor : palette.land
+                  }
                   fillOpacity={palette.fillOpacity}
                   stroke={palette.border}
                   strokeWidth="1.2"
@@ -241,10 +200,23 @@ export function PiecePreviewCard({
           if (!p.star) return null;
           return (
             <g key={p.code} transform={`translate(${p.star.x}, ${p.star.y})`}>
-              <SupplyStar
-                ownerColor={p.owner ? palette[p.owner].color : undefined}
-                scale={spec.baseSize * scale}
-              />
+              {palette.pin ? (
+                <SupplyPin
+                  pin={palette.pin}
+                  isHome
+                  ownerColor={
+                    p.owner ? palette.owners[p.owner].color : undefined
+                  }
+                  scale={spec.baseSize * scale}
+                />
+              ) : (
+                <SupplyStar
+                  ownerColor={
+                    p.owner ? palette.owners[p.owner].color : undefined
+                  }
+                  scale={spec.baseSize * scale}
+                />
+              )}
             </g>
           );
         })}

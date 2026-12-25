@@ -71,6 +71,11 @@ export type SoundWhen = (typeof SOUND_WHENS)[number];
 export interface DisplayPrefs {
   /** The theme package that styles the app around the map. */
   theme: Theme;
+  /**
+   * The map look the player picked, by its id in the map's manifest, or null to match their
+   * theme. A map without that look matches the theme too.
+   */
+  mapLook: string | null;
   pieceStyle: PieceStyle;
   unitMark: UnitMark;
   /** The marks drawn on a theme's own pieces, while a theme that has them is on. */
@@ -101,6 +106,7 @@ export interface DisplayPrefs {
 /** What a player sees until they choose: Piece at Classic size with separate stars. */
 export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = {
   theme: '1901',
+  mapLook: null,
   pieceStyle: 'compact',
   unitMark: 'icons',
   themeUnitMark: 'theme',
@@ -298,6 +304,10 @@ export const DISPLAY_PREFS_STORAGE_KEY = 'traitorous_display_prefs';
 const isTheme = (value: unknown): value is Theme =>
   THEMES.includes(value as Theme);
 
+/** Looks belong to maps, not to this file, so any id of the manifest's own shape is kept. */
+const isMapLook = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z][a-z0-9_-]{0,31}$/.test(value);
+
 const isPieceStyle = (value: unknown): value is PieceStyle =>
   PIECE_STYLES.includes(value as PieceStyle);
 
@@ -397,6 +407,9 @@ export function sanitizeDisplayPrefs(raw: unknown): DisplayPrefs {
     theme: isTheme(candidate.theme)
       ? candidate.theme
       : DEFAULT_DISPLAY_PREFS.theme,
+    mapLook: isMapLook(candidate.mapLook)
+      ? candidate.mapLook
+      : DEFAULT_DISPLAY_PREFS.mapLook,
     pieceStyle,
     unitMark: isUnitMark(candidate.unitMark)
       ? candidate.unitMark

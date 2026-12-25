@@ -1,4 +1,5 @@
 import type { Power, PowerMeta, ProvinceType } from './diplomacy';
+import type { MapTheme, NameTypography } from './mapLook';
 
 export interface Point {
   x: number;
@@ -23,6 +24,11 @@ export interface ArtLayerAlignment {
 export interface ArtLayerRef extends ArtLayerAlignment {
   kind: 'svg' | 'image';
   asset: string;
+  /**
+   * Set when the image also comes twice as sharp, in squares this many map units wide, for
+   * close-ups: `light.webp` in `light/<column>-<row>.webp`, counted from the top left.
+   */
+  tileSize?: number | null;
 }
 
 export interface MapArtLayers {
@@ -31,6 +37,14 @@ export interface MapArtLayers {
   /** Over the province fills, under `foreground`: paper grain and other textures. */
   overlay?: ArtLayerRef;
   foreground?: ArtLayerRef;
+  /** The light on the land, laid over the painted owners' colours (`theme.landPaint`). */
+  light?: ArtLayerRef;
+  /** Borders between land provinces, inked by who holds each side (`theme.landBorders`). */
+  borders?: ArtLayerRef;
+  /** Where snow lies in each season, as an image's transparency (`theme.landPaint`). */
+  snowSpring?: ArtLayerRef;
+  snowFall?: ArtLayerRef;
+  snowWinter?: ArtLayerRef;
 }
 
 export interface MapLayerRefs {
@@ -44,19 +58,20 @@ export interface MapLayerRefs {
 
 /**
  * What a look changes in `style.json`. Each entry is laid over the pack's own value
- * (`applySkinStyle`); province placements and coast tags never change with the look.
+ * (`applySkinStyle`); province placements, coast tags and the countries' colours never change with
+ * the look, though its `countryTones` say how light and how colourful they are drawn.
  */
 export interface MapSkinStylePatch {
   theme?: Partial<MapTheme>;
   typography?: Partial<Record<ProvinceType, Partial<NameTypography>>>;
-  powers?: Partial<Record<Power, Partial<PowerStyle>>>;
 }
 
 /** One look a player can pick for a map: art slots that replace the pack's, and a style patch. */
 export interface MapSkin {
   id: string;
   name: string;
-  /** Interface themes (`DisplayPrefs.theme`) that draw the map in this look. */
+  /** Interface themes (`DisplayPrefs.theme`) this look is made for. A theme draws the map in the
+   * first look that names it, until the player picks one (`DisplayPrefs.mapLook`). */
   themes?: string[];
   art?: MapArtLayers;
   style?: MapSkinStylePatch;
@@ -149,80 +164,15 @@ export interface GeometryLayer {
   crop?: MapCropSource | null;
 }
 
-export interface MapTheme {
-  parchment: string;
-  neutralFill: string;
-  neutralHoverFill: string;
-  seaFill: string;
-  voidFill?: string;
-  /** The open sea's colour in the look's background art, for drawings made without that art
-   * (the lobby's mini-maps). */
-  seaBackdrop?: string;
-  defaultFillOpacity: number;
-  defaultHoverOpacity: number;
-  defaultShiftOpacity: number;
-  renderNativeBorders?: boolean;
-  borderColor?: string;
-  borderWidth?: number;
-  seaBorderColor?: string;
-  seaBorderWidth?: number;
-  seaBorderDasharray?: string;
-  impassableStripeColor?: string;
-  impassableStripeOpacity?: number;
-  /**
-   * The flat stone a thumbnail (the lobby's mini map) paints land nobody can enter, where the
-   * board shows the look's art. Absent keeps the pale stone that suits Classic.
-   */
-  impassableFill?: string;
-  /** How order arrows are drawn; absent keeps the standard arrows. */
-  arrows?: ArrowStyleDef | null;
-  /** Colour washed inward from each power's frontier; absent keeps the plain tint. */
-  territoryWash?: TerritoryWashDef | null;
-}
-
-/** An old atlas's hand-tinted borders: a power's colour, strongest along its frontier. */
-export interface TerritoryWashDef {
-  /** How far the colour reaches in, in map units. */
-  width: number;
-  opacity: number;
-}
-
-/** A look's order arrows. Gameplay colours (errors, warnings, outcomes) never change. */
-export interface ArrowStyleDef {
-  widthScale?: number;
-  /** Largest sideways shift of a hand-drawn line, in map units (baked into the path). */
-  wobble?: number;
-  halo?: boolean;
-  opacity?: number;
-  supportDasharray?: string | null;
-}
-
 /** Lines laid over a power's territory fill. */
 export interface HatchPatternDef {
   kind?: 'hatch';
   angle?: number;
   spacing?: number;
   width?: number;
-  /** Defaults to the power's `borderColor`. */
+  /** Defaults to the power's `color`. */
   color?: string | null;
   opacity?: number;
-}
-
-export interface NameTypography {
-  fontStyle: 'normal' | 'italic';
-  fontWeight: number;
-  uppercase: boolean;
-  halo: boolean;
-  /** One size for every abbreviation of this type, whatever size its full name has. */
-  abbreviationSize?: number;
-  /** The letter spacing that goes with `abbreviationSize`. */
-  abbreviationSpacing?: number;
-  /** CSS font-family list for these names; absent keeps the app's map font. */
-  fontFamily?: string | null;
-  /** The names' ink; absent keeps black. A dark look sets a light one. */
-  color?: string | null;
-  /** The halo behind names that have one; absent keeps the paper-coloured halo. */
-  haloColor?: string | null;
 }
 
 export type FlagPattern =
@@ -246,23 +196,14 @@ export interface FlagDesign {
 }
 
 export interface PowerStyle {
+  /** The one colour a map gives a country. Its land, arrows and panel colour are worked out from
+   * it (`utils/countryTones.ts`), so no look can turn a country into another colour. */
   color: string;
-  fillColor: string;
-  borderColor: string;
-  lightBg: string;
-  uiColor?: string;
   flag?: ArtLayerRef;
   /** Drawn in place of `flag` when set. */
   flagDesign?: FlagDesign | null;
-  fillOpacity?: number;
-  hoverOpacity?: number;
-  shiftOpacity?: number;
   /** Lines drawn over the power's fill; absent is a plain tint. */
   pattern?: HatchPatternDef | null;
-  /** Colour of the power's move arrows; defaults to `color`. */
-  arrowColor?: string | null;
-  /** Colour of the power's `territoryWash`; defaults to `fillColor`. */
-  washColor?: string | null;
 }
 
 export interface MapNameWrap {
@@ -283,6 +224,11 @@ export interface MapNamePlacement {
   abbreviationOffset?: [number, number];
   /** Angle used in place of `angle` only when the abbreviation is shown. */
   abbreviationAngle?: number;
+  /** For names set on curves (`typography.curved`): how far the middle of the name falls below
+   * its ends, in map units (negative rises above them). */
+  bend?: number;
+  /** The letter spacing that goes with `bend`. */
+  bendSpacing?: number;
 }
 
 export interface ProvinceStyle {
@@ -371,7 +317,13 @@ export type MapLayout = Record<string, ProvinceLayout>;
 
 export type LoadedArtAsset =
   | { kind: 'svg'; svg: string; alignment?: ArtLayerAlignment }
-  | { kind: 'image'; url: string; alignment?: ArtLayerAlignment };
+  | {
+      kind: 'image';
+      url: string;
+      alignment?: ArtLayerAlignment;
+      /** Its close-up squares' width in map units (`ArtLayerRef.tileSize`). */
+      tileSize?: number;
+    };
 
 export type LoadedFlagAsset = LoadedArtAsset;
 
@@ -396,9 +348,16 @@ export interface LoadedMapPack {
     background?: LoadedArtAsset;
     overlay?: LoadedArtAsset;
     foreground?: LoadedArtAsset;
+    light?: LoadedArtAsset;
+    borders?: LoadedArtAsset;
+    snowSpring?: LoadedArtAsset;
+    snowFall?: LoadedArtAsset;
+    snowWinter?: LoadedArtAsset;
   };
   flags: Record<Power, LoadedFlagAsset>;
   openings: Opening[];
   /** The look this pack was loaded with (`MapSkin.id`), or null for the pack's own art and style. */
   activeSkin?: string | null;
+  /** The pack's own style, without the look's changes, to draw its other looks from. */
+  packStyle?: StyleLayer;
 }

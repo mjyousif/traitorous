@@ -34,7 +34,7 @@ def test_europes_looks_survive_a_seed_and_read_against_live_postgrest(live_postg
         read_back = SupabaseMapStore(ttl_seconds=0).get_manifest(LIVE_MAP_ID)
         assert read_back.skins == europe.skins
         assert read_back.default_skin == europe.default_skin
-        assert find_skin(read_back, "1901").id == "lamplit"
+        assert find_skin(read_back, "1901").id == "table"
         assert find_skin(read_back, "default").id == europe.default_skin
     finally:
         writer.delete_map_pack(LIVE_MAP_ID)

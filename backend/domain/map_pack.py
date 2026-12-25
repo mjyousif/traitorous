@@ -4,24 +4,20 @@ import re
 from typing import Any, Literal
 
 from domain.board import PowerId, ProvinceType, UnitType
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from pydantic.alias_generators import to_camel
+from domain.map_look import CamelModel, MapThemeDef, NameTypographyDef
+from pydantic import Field, model_validator
 
 _PROVINCE_ID_PATTERN = re.compile(r"^[A-Z0-9]{3}$")
 
 
-class _CamelModel(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
-
-
-class MapViewBox(_CamelModel):
+class MapViewBox(CamelModel):
     x: float = 0
     y: float = 0
     width: float
     height: float
 
 
-class ArtLayerRef(_CamelModel):
+class ArtLayerRef(CamelModel):
     kind: Literal["svg", "image"]
     asset: str
     offset_x: float = 0.0
@@ -29,18 +25,34 @@ class ArtLayerRef(_CamelModel):
     scale: float = 1.0
     opacity: float = 1.0
     blend_mode: str | None = None
+    # Set when the image also comes twice as sharp, in squares this many map units wide, for
+    # close-ups: `light.webp` in `light/<column>-<row>.webp`, counted from the top left.
+    tile_size: float | None = Field(default=None, ge=64)
 
 
-class MapArtLayers(_CamelModel):
+class MapArtLayers(CamelModel):
     defs: ArtLayerRef | None = None
     background: ArtLayerRef | None = None
     # Drawn over the province fills and under `foreground`, never hit by the pointer: paper grain,
     # wear and other textures that should tint the owners' colours too.
     overlay: ArtLayerRef | None = None
     foreground: ArtLayerRef | None = None
+    # The light on the land for a look with `theme.landPaint`: an image laid over the painted
+    # owners' colours in hard light, so mid grey changes nothing.
+    light: ArtLayerRef | None = None
+    # The borders between land provinces, one `<path data-between="BUR MAR">` for each run, inked
+    # by who holds the two sides (`theme.landBorders`).
+    borders: ArtLayerRef | None = None
+    # Where snow lies in each season, as an image's transparency, for a look with `theme.landPaint`.
+    snow_spring: ArtLayerRef | None = None
+    snow_fall: ArtLayerRef | None = None
+    snow_winter: ArtLayerRef | None = None
 
 
-class MapLayerRefs(_CamelModel):
+ART_SLOTS = tuple(MapArtLayers.model_fields)
+
+
+class MapLayerRefs(CamelModel):
     nodes: str
     geometry: str
     style: str
@@ -55,29 +67,30 @@ _THEME_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MAX_MAP_SKINS = 8
 
 
-class MapSkinStylePatch(_CamelModel):
-    """What a look changes in `style.json`: theme values, label styling and power colours.
+class MapSkinStylePatch(CamelModel):
+    """What a look changes in `style.json`: theme values and label styling.
 
-    Province placements and coast tags are never patched, so every look of a map keeps the
-    same layout. Each entry is merged over the pack's own `style.json` by
+    Province placements, coast tags and the countries' colours are never patched, so every look
+    of a map keeps the same layout and the same countries. A look sets how light and how
+    colourful it draws them in its theme's `countryTones`. Each entry is merged over the pack's own `style.json` by
     `domain.map_skins.apply_skin_style`, which also rejects keys the style layer does not have.
     """
 
     theme: dict[str, Any] = Field(default_factory=dict)
     typography: dict[ProvinceType, dict[str, Any]] = Field(default_factory=dict)
-    powers: dict[PowerId, dict[str, Any]] = Field(default_factory=dict)
 
 
-class MapSkinDef(_CamelModel):
+class MapSkinDef(CamelModel):
     """One look of a map: art slots that replace the pack's, plus a style patch.
 
-    An art slot the look leaves out keeps the pack's own art for that slot. The map is drawn in
-    a look when the player's interface theme is one of its `themes`.
+    An art slot the look leaves out keeps the pack's own art for that slot. A player can
+    pick any look in Display Settings; until they do, the map is drawn in the first look that
+    names their interface theme in its `themes`.
     """
 
     id: str
     name: str = Field(min_length=1, max_length=40)
-    # Interface themes (`DisplayPrefs.theme`, e.g. "1901") that draw this map in this look.
+    # Interface themes (`DisplayPrefs.theme`, e.g. "1901") this look is made for.
     themes: list[str] = Field(default_factory=list, max_length=8)
     art: MapArtLayers = Field(default_factory=MapArtLayers)
     style: MapSkinStylePatch = Field(default_factory=MapSkinStylePatch)
@@ -92,7 +105,7 @@ class MapSkinDef(_CamelModel):
         return self
 
 
-class MapManifest(_CamelModel):
+class MapManifest(CamelModel):
     schema_version: int = 1
     id: str
     version: str = "1.0.0"
@@ -102,7 +115,7 @@ class MapManifest(_CamelModel):
     start_season: str = "Spring"
     start_year: int = 1901
     layers: MapLayerRefs
-    # The map's looks, each drawn for the interface themes it names (never game state).
+    # The map's looks, each made for the interface themes it names (never game state).
     skins: list[MapSkinDef] = Field(default_factory=list)
     # The look for a theme no look names; None means the pack's own art and style.
     default_skin: str | None = None
@@ -116,20 +129,17 @@ class MapManifest(_CamelModel):
             raise ValueError("Map look ids must be unique.")
         if self.default_skin is not None and self.default_skin not in ids:
             raise ValueError(f"Default look '{self.default_skin}' is not one of the map's looks.")
-        themes = [theme for skin in self.skins for theme in skin.themes]
-        if len(set(themes)) != len(themes):
-            raise ValueError("Each theme may name only one of a map's looks.")
         return self
 
 
-class PowerIdentity(_CamelModel):
+class PowerIdentity(CamelModel):
     id: PowerId
     name: str
     short_name: str
     adjective: str
 
 
-class ProvinceNodeDef(_CamelModel):
+class ProvinceNodeDef(CamelModel):
     id: str
     name: str
     type: ProvinceType
@@ -140,7 +150,7 @@ class ProvinceNodeDef(_CamelModel):
     fleet_adj: dict[str, list[str]] = Field(default_factory=dict)
 
 
-class StartingUnitDef(_CamelModel):
+class StartingUnitDef(CamelModel):
     id: str
     power: PowerId
     unit_type: UnitType
@@ -148,7 +158,7 @@ class StartingUnitDef(_CamelModel):
     coast: str | None = None
 
 
-class NodeLayer(_CamelModel):
+class NodeLayer(CamelModel):
     powers: list[PowerIdentity]
     provinces: dict[str, ProvinceNodeDef]
     starting_units: list[StartingUnitDef]
@@ -185,20 +195,20 @@ class NodeLayer(_CamelModel):
         return self
 
 
-class ProvinceBorderGeometry(_CamelModel):
+class ProvinceBorderGeometry(CamelModel):
     path: str
     hit_path: str | None = None
     coast_paths: dict[str, str] | None = None
 
 
-class ImpassableShapeDef(_CamelModel):
+class ImpassableShapeDef(CamelModel):
     id: str
     kind: Literal["path", "polygon"]
     geometry: str
     transform: str | None = None
 
 
-class GeoBBoxDef(_CamelModel):
+class GeoBBoxDef(CamelModel):
     """A longitude and latitude box, in degrees."""
 
     min_lon: float = Field(ge=-180, le=180)
@@ -213,7 +223,7 @@ class GeoBBoxDef(_CamelModel):
         return self
 
 
-class MapCropDef(_CamelModel):
+class MapCropDef(CamelModel):
     """The Natural Earth crop a Map Studio map was drawn from.
 
     Studio rebuilds the locked coastline from it when the map is reopened. The game never reads it.
@@ -228,37 +238,14 @@ class MapCropDef(_CamelModel):
     )
 
 
-class GeometryLayer(_CamelModel):
+class GeometryLayer(CamelModel):
     provinces: dict[str, ProvinceBorderGeometry]
     impassable_shapes: list[ImpassableShapeDef] = Field(default_factory=list)
     # None for bundled maps and maps not made from a world crop.
     crop: MapCropDef | None = None
 
 
-class ArrowStyleDef(_CamelModel):
-    """A look's order arrows. Gameplay colours (errors, warnings, outcomes) are never changed."""
-
-    # Multiplies every arrow's stroke width (and so its head).
-    width_scale: float = Field(default=1.0, gt=0, le=4)
-    # Hand-drawn wobble: the largest sideways shift of the line, in map units. Baked into the
-    # path when it is built, never an SVG filter.
-    wobble: float = Field(default=0.0, ge=0, le=6)
-    # The pale outline under each arrow that keeps it readable over the fills.
-    halo: bool = True
-    opacity: float = Field(default=1.0, gt=0, le=1)
-    # Dash pattern for supports and convoys in place of the standard one.
-    support_dasharray: str | None = Field(default=None, max_length=40, pattern=r"^[0-9. ,]+$")
-
-
-class TerritoryWashDef(_CamelModel):
-    """An old atlas's hand-tinted borders: a power's colour, strongest along its frontier."""
-
-    # How far the colour reaches in, in map units.
-    width: float = Field(default=14.0, gt=0, le=64)
-    opacity: float = Field(default=0.8, gt=0, le=1)
-
-
-class HatchPatternDef(_CamelModel):
+class HatchPatternDef(CamelModel):
     """Lines laid over a power's territory fill ("hatching and tint")."""
 
     kind: Literal["hatch"] = "hatch"
@@ -266,61 +253,15 @@ class HatchPatternDef(_CamelModel):
     # Distance between lines and line width, in map units.
     spacing: float = Field(default=6.0, gt=0, le=64)
     width: float = Field(default=1.0, gt=0, le=32)
-    # Defaults to the power's `borderColor`.
+    # Defaults to the power's `color`.
     color: str | None = None
     opacity: float = Field(default=0.6, ge=0, le=1)
-
-
-class MapThemeDef(_CamelModel):
-    parchment: str = "#efd3b0"
-    neutral_fill: str = "#f4d7b5"
-    neutral_hover_fill: str = "#fffbeb"
-    sea_fill: str = "#9ec5d6"
-    void_fill: str | None = None
-    # The open sea's colour in the look's background art, for drawings made without that art
-    # (the lobby's mini-maps). None keeps the mini-map's own sage.
-    sea_backdrop: str | None = None
-    default_fill_opacity: float = 0.48
-    default_hover_opacity: float = 0.68
-    default_shift_opacity: float = 0.54
-    render_native_borders: bool | None = None
-    border_color: str = "#2f2a24"
-    border_width: float = 1.2
-    sea_border_color: str = "#4b6c80"
-    sea_border_width: float = 1.0
-    sea_border_dasharray: str = "5 4"
-    impassable_stripe_color: str = "#000000"
-    impassable_stripe_opacity: float = 0.14
-    # The flat stone a thumbnail paints impassable land in, where the board shows the look's
-    # art. None keeps the mini map's own pale stone.
-    impassable_fill: str | None = None
-    # How order arrows are drawn; None keeps the standard arrows.
-    arrows: ArrowStyleDef | None = None
-    # Colour washed inward from each power's frontier; None keeps the plain tint.
-    territory_wash: TerritoryWashDef | None = None
-
-
-class NameTypographyDef(_CamelModel):
-    font_style: Literal["normal", "italic"]
-    font_weight: int
-    uppercase: bool
-    halo: bool
-    # One size and letter spacing for every abbreviation of this type, so short
-    # codes read alike even where the full names are set at different sizes.
-    abbreviation_size: float | None = None
-    abbreviation_spacing: float | None = None
-    # A CSS font-family list for these names; None keeps the app's map font.
-    font_family: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9 ,'\"_-]+$")
-    # The names' ink and the halo behind them; None keeps the app's black ink and paper halo.
-    # A dark look sets light ink, or the names would vanish into its land.
-    color: str | None = None
-    halo_color: str | None = None
 
 
 _HEX_COLOR = r"^#[0-9a-fA-F]{6}$"
 
 
-class FlagDesignDef(_CamelModel):
+class FlagDesignDef(CamelModel):
     """A flag picked in Map Studio's designer, drawn by the client from these choices.
 
     The colours are written into SVG markup, so only plain hex colours are accepted.
@@ -341,34 +282,25 @@ class FlagDesignDef(_CamelModel):
     emblem_color: str = Field(pattern=_HEX_COLOR)
 
 
-class PowerStyleDef(_CamelModel):
+class PowerStyleDef(CamelModel):
+    # The one colour a map gives a country. Its land, arrows and panel colour are worked out from it
+    # in the browser (`MapThemeDef.country_tones`).
     color: str
-    fill_color: str
-    border_color: str
-    light_bg: str
     flag: ArtLayerRef | None = None
     # Drawn in place of `flag` when set.
     flag_design: FlagDesignDef | None = None
-    ui_color: str | None = None
-    fill_opacity: float | None = None
-    hover_opacity: float | None = None
-    shift_opacity: float | None = None
     # Lines drawn over the power's fill; None is a plain tint.
     pattern: HatchPatternDef | None = None
-    # Colour of the power's move arrows; defaults to `color`.
-    arrow_color: str | None = None
-    # Colour of the power's `territoryWash` along its frontier; defaults to `fill_color`.
-    wash_color: str | None = None
 
 
-class MapNameWrapDef(_CamelModel):
+class MapNameWrapDef(CamelModel):
     after: int
     leading: float
     size2: float | None = None
     spacing2: float | None = None
 
 
-class MapNamePlacementDef(_CamelModel):
+class MapNamePlacementDef(CamelModel):
     x: float
     y: float
     angle: float
@@ -380,9 +312,13 @@ class MapNamePlacementDef(_CamelModel):
     abbreviation_offset: tuple[float, float] | None = None
     # Angle used in place of `angle` only for the abbreviation.
     abbreviation_angle: float | None = None
+    # For a look that sets its names on curves (`typography.curved`): how far the middle of the
+    # name falls below its ends (negative rises above them), and its letter spacing there.
+    bend: float | None = None
+    bend_spacing: float | None = None
 
 
-class ProvinceStyleDef(_CamelModel):
+class ProvinceStyleDef(CamelModel):
     unit: tuple[float, float]
     star: tuple[float, float] | None = None
     dislodged: tuple[float, float] | None = None
@@ -391,13 +327,13 @@ class ProvinceStyleDef(_CamelModel):
     short_name: str | None = None
 
 
-class CoastTagDef(_CamelModel):
+class CoastTagDef(CamelModel):
     id: str
     text: str
     svg: str
 
 
-class StyleLayer(_CamelModel):
+class StyleLayer(CamelModel):
     theme: MapThemeDef
     typography: dict[ProvinceType, NameTypographyDef]
     powers: dict[PowerId, PowerStyleDef]
@@ -405,18 +341,18 @@ class StyleLayer(_CamelModel):
     coast_tags: list[CoastTagDef] = Field(default_factory=list)
 
 
-class OpeningSourceDef(_CamelModel):
+class OpeningSourceDef(CamelModel):
     title: str
     author: str
     url: str
 
 
-class OpeningRelationDef(_CamelModel):
+class OpeningRelationDef(CamelModel):
     kind: Literal["against", "with"]
     power: PowerId
 
 
-class OpeningDef(_CamelModel):
+class OpeningDef(CamelModel):
     id: str
     power: PowerId
     name: str
@@ -430,5 +366,5 @@ class OpeningDef(_CamelModel):
     sources: list[OpeningSourceDef] = Field(default_factory=list)
 
 
-class OpeningsLayer(_CamelModel):
+class OpeningsLayer(CamelModel):
     openings: list[OpeningDef] = Field(default_factory=list)

@@ -121,7 +121,7 @@ flowchart TD
 - [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Opening and saving sandboxes (New Sandbox, Save Sandbox), ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
 - [Admin & Creator Controls](features/admin-and-creator-controls.md): Turn rollback, set-turn, atomic `board-edit` batches, audit log, and player acknowledgements.
 - [Display Settings](features/display-settings.md): Every option in the Display Settings dialog (spacing, zoom controls, standings order, theme, piece style, marks, unit size, names, sounds) and how choices are saved on the device and the account.
-- [Map Looks](features/map-looks.md): Each player picks one of a map's looks (art and colours over the same provinces) in Display Settings; looks are declared as `skins` in the pack manifest.
+- [Map Looks](features/map-looks.md): A map's looks (art and colours over the same provinces): the player picks one, or the map matches the theme; painted land, each season's snow and close-ups; looks are declared as `skins` in the pack manifest.
 - [Spring 1901 Openings](features/openings.md): Book openings for the power being ordered on the first turn, with strengths, weaknesses and zine sources, a map preview, and one-click use as the player's orders.
 - [Spectating](features/spectating.md): Read-only observation of public or passcode-unlocked matches, spectator bar, public press, and claiming an open seat.
 - [Surrender, Leaving & Civil Disorder](features/surrender-and-civil-disorder.md): Surrendering (staying to watch or leaving), leaving before, during and after a match, what Civil Disorder does to a power's units, and who can bring it back.

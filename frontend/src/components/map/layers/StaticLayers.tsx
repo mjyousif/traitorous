@@ -8,6 +8,14 @@ import {
 } from '../../../map/splitLongStrokes';
 import type { LoadedArtAsset, MapViewBox } from '../../../types/mapPack';
 import { InlineSvg } from '../../ui/InlineSvg';
+import type { CloseUp } from '../hooks/useCloseUps';
+import type { LandPaintState } from '../hooks/useLandPaint';
+import { FadingPicture } from './FadingPicture';
+
+/** A turn's new land and snow coming up over the last turn's (also in `ProvincesLayer`'s CSS). */
+const TURN_FADE_MS = 500;
+/** A close-up is only sharper than what it covers. */
+const CLOSE_UP_FADE_MS = 200;
 
 function renderArtContent(
   asset: LoadedArtAsset | undefined,
@@ -69,28 +77,75 @@ function renderArtContent(
   );
 }
 
-export const StaticBackgroundLayer = memo(() => {
-  const { art, manifest, style } = useMapPack();
-  if (!art.background) {
+/**
+ * The look's background art, or the board's painted picture in its place (`useLandPaint`). A new
+ * picture fades in over the one it replaces, so a turn changes the whole board softly, at once.
+ * Close-ups of the squares on screen (`useCloseUps`) lie over the picture they belong to.
+ */
+export const StaticBackgroundLayer = memo(
+  ({
+    painted,
+    closeUps = [],
+  }: {
+    painted?: LandPaintState;
+    closeUps?: CloseUp[];
+  }) => {
+    const { art, manifest, style } = useMapPack();
+    const { viewBox } = manifest;
+    if (!art.background) {
+      return (
+        <g className="authentic-background-layer" pointerEvents="none">
+          <rect
+            x={viewBox.x}
+            y={viewBox.y}
+            width={viewBox.width}
+            height={viewBox.height}
+            fill={style.theme.voidFill ?? '#2c2926'}
+            data-testid="native-map-backdrop"
+          />
+        </g>
+      );
+    }
+    const { shown = null, coming = [], onCovered } = painted ?? {};
     return (
       <g className="authentic-background-layer" pointerEvents="none">
-        <rect
-          x={manifest.viewBox.x}
-          y={manifest.viewBox.y}
-          width={manifest.viewBox.width}
-          height={manifest.viewBox.height}
-          fill={style.theme.voidFill ?? '#2c2926'}
-          data-testid="native-map-backdrop"
-        />
+        {!shown && renderArtContent(art.background, viewBox)}
+        {/* One keyed list, so a picture that has faded in stays the same element under the next. */}
+        {[
+          shown && (
+            <FadingPicture
+              key={shown.id}
+              url={shown.url}
+              box={viewBox}
+              duration={TURN_FADE_MS}
+              instant
+              testId="painted-map"
+            />
+          ),
+          ...closeUps.map(({ url, box }) => (
+            <FadingPicture
+              key={url}
+              url={url}
+              box={box}
+              duration={CLOSE_UP_FADE_MS}
+              testId="painted-close-up"
+            />
+          )),
+          ...coming.map(({ id, url }) => (
+            <FadingPicture
+              key={id}
+              url={url}
+              box={viewBox}
+              duration={TURN_FADE_MS}
+              onUp={() => onCovered?.(id)}
+              testId="painted-map"
+            />
+          )),
+        ]}
       </g>
     );
-  }
-  return (
-    <g className="authentic-background-layer" pointerEvents="none">
-      {renderArtContent(art.background, manifest.viewBox)}
-    </g>
-  );
-});
+  },
+);
 
 /**
  * The pack's overlay texture (over the province fills, so it tints the owners' colours too),

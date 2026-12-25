@@ -1,9 +1,10 @@
 """Map looks (`MapSkinDef`): manifest checks and laying a look's style patch over a pack."""
 
 import json
+import math
 
 import pytest
-from domain.map_pack import MapManifest, MapSkinStylePatch, StyleLayer
+from domain.map_pack import ART_SLOTS, MapManifest, MapSkinStylePatch, StyleLayer
 from domain.map_skins import apply_skin_style, check_skins, find_skin
 from domain.studio import StudioMapBundle
 from pydantic import ValidationError
@@ -12,7 +13,11 @@ from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore, _default_maps_d
 REPO_ROOT = _default_maps_dir().parent
 # Looks whose background is painted in Python rather than baked from an SVG: the script is
 # the source the art is rebuilt from.
-PAINTED_LOOKS = {"pearl": "scripts/map_look_pearl.py"}
+PAINTED_LOOKS = {
+    "pearl": "scripts/map_look_pearl.py",
+    "table": "scripts/build_map_table.py",
+    "table-light": "scripts/build_map_table.py",
+}
 
 
 @pytest.fixture(scope="module")
@@ -35,11 +40,14 @@ def _manifest(**extra) -> MapManifest:
     )
 
 
-def test_europe_draws_lamplit_for_1901_pearl_for_aero_and_classic_otherwise(europe):
+def test_europe_draws_the_map_table_for_1901_pearl_for_aero_and_classic_otherwise(europe):
     manifest, style = europe
-    assert [skin.id for skin in manifest.skins] == ["classic", "lamplit", "pearl"]
+    ids = [skin.id for skin in manifest.skins]
+    assert ids == ["classic", "table", "table-light", "lamplit", "pearl"]
     assert manifest.default_skin == "classic"
-    assert find_skin(manifest, "1901").id == "lamplit"
+    assert find_skin(manifest, "1901").id == "table"
+    assert find_skin(manifest, "1901", "table-light").id == "table-light"
+    assert find_skin(manifest, "1901", "lamplit").id == "lamplit"
     assert find_skin(manifest, "aero").id == "pearl"
     assert find_skin(manifest, "default").id == "classic"
     check_skins(manifest, style)
@@ -60,7 +68,7 @@ def test_europe_look_art_is_in_the_pack():
         assert manifest.layers.art.foreground.kind == "svg"
         assert (pack / manifest.layers.art.foreground.asset).is_file()
         for skin in manifest.skins:
-            for slot in ("defs", "background", "overlay", "foreground"):
+            for slot in ART_SLOTS:
                 ref = getattr(skin.art, slot)
                 if ref is not None:
                     assert (pack / ref.asset).is_file(), f"{skin.id} {slot}: {ref.asset}"
@@ -75,23 +83,47 @@ def test_europe_look_art_is_in_the_pack():
                 assert skin.art.foreground.kind == "svg"
 
 
-def test_europe_looks_never_change_a_flag(europe):
-    """A look may recolour a power's land and pieces, but its flag is the same in every look."""
+def test_every_close_up_square_a_look_promises_is_in_the_pack():
+    """The browser works out the squares' names from the board's size, so none may be missing."""
+    maps_root = _default_maps_dir()
+    manifest = LocalFileMapStore().get_manifest(DEFAULT_MAP_ID)
+    checked = 0
+    for skin in manifest.skins:
+        light = skin.art.light if skin.art else None
+        if light is None or light.tile_size is None:
+            continue
+        folder = (maps_root / DEFAULT_MAP_ID / light.asset).with_suffix("")
+        columns = math.ceil(manifest.view_box.width / light.tile_size)
+        rows = math.ceil(manifest.view_box.height / light.tile_size)
+        wanted = {f"{column}-{row}.webp" for column in range(columns) for row in range(rows)}
+        assert {path.name for path in folder.iterdir()} == wanted, skin.id
+        checked += 1
+    assert checked == 2
+
+
+def test_what_a_painted_look_needs_reaches_the_browser(europe):
+    """The manifest is served from the model, so a field the model lacks would be dropped."""
+    served = europe[0].model_dump(by_alias=True, mode="json")
+    for look in (skin for skin in served["skins"] if skin["id"].startswith("table")):
+        assert look["art"]["light"]["tileSize"] == 256
+        for season in ("Spring", "Fall", "Winter"):
+            snow = look["art"][f"snow{season}"]["asset"]
+            assert snow.endswith(f"snow-{season.lower()}.webp")
+        assert look["art"]["borders"]["asset"].endswith("borders.svg")
+        assert look["style"]["theme"]["landPaint"]["snowInk"]
+
+
+def test_a_look_never_changes_a_country(europe):
+    """A country's one colour and its flag are the map's own, the same in every look."""
     manifest, style = europe
     for skin in manifest.skins:
-        merged = apply_skin_style(style, skin.style)
-        for power, base in style.powers.items():
-            assert merged.powers[power].flag == base.flag
+        assert apply_skin_style(style, skin.style).powers == style.powers
 
 
-def test_a_europe_look_that_recolours_a_piece_recolours_its_accents(europe):
-    """Borders, tints and panel accents follow the piece, or they would show the old colour."""
-    manifest, _ = europe
-    for skin in manifest.skins:
-        for power, patch in skin.style.powers.items() if skin.style else ():
-            if "color" in patch:
-                missing = {"borderColor", "lightBg", "uiColor", "arrowColor"} - patch.keys()
-                assert not missing, f"{skin.id} {power}: {missing}"
+def test_every_bundled_country_has_one_colour_and_nothing_else_to_keep_in_step():
+    for path in _default_maps_dir().glob("*/style.json"):
+        for power, style in json.loads(path.read_text(encoding="utf-8"))["powers"].items():
+            assert set(style) <= {"color", "flag"}, f"{path.parent.name} {power}"
 
 
 def test_patch_overrides_only_the_keys_it_names(europe):
@@ -100,7 +132,6 @@ def test_patch_overrides_only_the_keys_it_names(europe):
         {
             "theme": {"seaFill": "#a7b7b9", "borderWidth": 0.8},
             "typography": {"SEA": {"uppercase": False}},
-            "powers": {"FRANCE": {"fillColor": "#2f5a94"}},
         }
     )
     merged = apply_skin_style(style, patch)
@@ -109,10 +140,8 @@ def test_patch_overrides_only_the_keys_it_names(europe):
     assert merged.theme.parchment == style.theme.parchment
     assert merged.typography["SEA"].uppercase is False
     assert merged.typography["SEA"].font_style == style.typography["SEA"].font_style
-    assert merged.powers["FRANCE"].fill_color == "#2f5a94"
-    assert merged.powers["FRANCE"].color == style.powers["FRANCE"].color
-    assert merged.powers["ENGLAND"] == style.powers["ENGLAND"]
-    # Placements never change with the look
+    # Countries and placements never change with the look
+    assert merged.powers == style.powers
     assert merged.provinces == style.provinces
     assert merged.coast_tags == style.coast_tags
 
@@ -121,8 +150,7 @@ def test_patch_overrides_only_the_keys_it_names(europe):
     "patch, message",
     [
         ({"theme": {"seaFil": "#fff"}}, "unknown theme keys: seaFil"),
-        ({"powers": {"FRANCE": {"fill": "#fff"}}}, "unknown powers.FRANCE keys: fill"),
-        ({"powers": {"ATHENS": {"color": "#fff"}}}, "not one of the map's powers"),
+        ({"theme": {"countryTones": {"land": {"keep": 1}}}}, "lightness"),
         ({"typography": {"LAND": {"fontWeight": "heavy"}}}, "fontWeight"),
     ],
 )
@@ -153,15 +181,6 @@ def test_check_skins_names_the_broken_look(europe):
         ({"skins": [{"id": "a", "name": ""}]}, "at least 1 character"),
         ({"skins": [{"id": f"s{i}", "name": "S"} for i in range(9)]}, "at most 8 looks"),
         ({"skins": [{"id": "a", "name": "A", "themes": ["Not A Theme"]}]}, "invalid theme"),
-        (
-            {
-                "skins": [
-                    {"id": "a", "name": "A", "themes": ["1901"]},
-                    {"id": "b", "name": "B", "themes": ["1901"]},
-                ]
-            },
-            "only one of a map's looks",
-        ),
     ],
 )
 def test_manifest_rejects_bad_looks(extra, message):
@@ -179,6 +198,19 @@ def test_find_skin_picks_the_themes_look_then_the_default_then_none():
     assert find_skin(with_default, None).id == "b"
     assert find_skin(_manifest(skins=[{"id": "a", "name": "A"}]), "default") is None
     assert find_skin(_manifest(), None) is None
+
+
+def test_find_skin_draws_the_players_pick_whatever_the_theme():
+    manifest = _manifest(
+        skins=[
+            {"id": "a", "name": "A", "themes": ["1901"]},
+            {"id": "b", "name": "B", "themes": ["1901", "aero"]},
+        ]
+    )
+    assert find_skin(manifest, "1901").id == "a"
+    assert find_skin(manifest, "1901", "b").id == "b"
+    assert find_skin(manifest, "1901", "gone").id == "a"
+    assert find_skin(manifest, "aero", "a").id == "a"
 
 
 def test_studio_bundles_carry_no_looks(europe):

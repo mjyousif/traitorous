@@ -19,7 +19,7 @@ flowchart LR
     Hand -->|"MAP_STORE_BACKEND=local / no Supabase"| Store
     Store --> Topo["BoardTopology +<br/>diplomacy.Map (adjudication)"]
     Store --> API["/api/maps/&lt;id&gt;/*<br/>versioned (?v=) layers and art"]
-    API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by theme)"]
+    API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by theme and player)"]
 ```
 
 ## Contents
@@ -62,7 +62,18 @@ maps/<map_id>/
 
 ## 2. Layer Schemas & Validation Rules
 
-All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelModel` in [`backend/domain/map_pack.py`](../../backend/domain/map_pack.py) and TypeScript interfaces in [`frontend/src/types/mapPack.ts`](../../frontend/src/types/mapPack.ts).
+All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelModel` in [`backend/domain/map_pack.py`](../../backend/domain/map_pack.py) and TypeScript interfaces in [`frontend/src/types/mapPack.ts`](../../frontend/src/types/mapPack.ts). The Pydantic models are the schema: a field without a default there is needed, and a pack that misses one is refused when it loads.
+
+| Part | Needed | Optional |
+| :--- | :--- | :--- |
+| `manifest.json` | `id`, `name`, `viewBox` (`width`, `height`), `layers` (`nodes`, `geometry`, `style`) | `schemaVersion`, `version`, `victoryCenters`, `startSeason`, `startYear`, `layers.openings`, `layers.art`, `layers.flags`, `skins`, `defaultSkin` |
+| `nodes.json` | `powers` (at least 2), `provinces` (`id`, `name`, `type`), `startingUnits` | `isSupplyCenter`, `homePower`, `coasts`, `armyAdj`, `fleetAdj` of a province (without them no unit can move there) |
+| `geometry.json` | `provinces` | `impassableShapes`, `crop` |
+| `style.json` | `theme` (may be `{}`), `typography` (`fontStyle`, `fontWeight`, `uppercase`, `halo` of each type), `powers` (`color` of each), `provinces` (`unit` of each) | Everything else |
+| `art/`, `openings.json` | Nothing | All of it |
+| A look in `skins` | `id`, `name` | `themes`, `art`, `style` |
+
+A look that paints its land needs more: see [Painted land](../features/map-looks.md#painted-land). A misspelled key is an error in a look's `style`, but `style.json` itself ignores it, so check the spelling when an option seems to do nothing.
 
 ### `manifest.json` (`MapManifest`)
 
@@ -76,8 +87,8 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 | `victoryCenters` | `number` | Supply center threshold for a solo victory (default `18`). |
 | `startSeason` | `"Spring" \| "Fall"` | Starting season when a new game initializes on this map. |
 | `startYear` | `number` | Starting year (supports historical eras prior to 1000 AD; `adjudicator/translator.py` zero-pads keys as `f"{s_abbr}{year:04d}{p_abbr}"`). |
-| `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills). |
-| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, themes?, art?, style? }`, each drawn for the interface themes it names in `themes`. `art` slots replace the pack's; `style` patches `theme`, `typography` and `powers` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
+| `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills; `light`, `borders`, `snowSpring`, `snowFall` and `snowWinter` are for a look with [painted land](../features/map-looks.md#painted-land)). |
+| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, themes?, art?, style? }`, any of which the player can pick. `themes` names the interface themes a look is made for: a map matched to a theme uses the first look that names it. `art` slots replace the pack's; `style` patches `theme`, `typography` and `powers` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
 | `defaultSkin` | `string \| null` | The look for every theme no look names; must be one of `skins`. Omitted means the pack's own art and style. |
 
 ### Node Layer (`nodes.json` / `NodeLayer`)
@@ -108,10 +119,10 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 
 ### Style Layer (`style.json` / `StyleLayer`)
 
-- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), an optional `seaBackdrop`, `impassableFill` (the open sea's colour in the background art, which the lobby's mini maps draw under the sea in place of the art), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }`, and an optional `territoryWash: { width, opacity }` that washes each power's colour inward from its frontier (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
-- **`typography`**: Map keyed by `ProvinceType` (`LAND`, `COAST`, `SEA`, `IMPASSABLE`) specifying `{ fontStyle, fontWeight, uppercase, halo }`, plus optional `abbreviationSize`, `abbreviationSpacing`, `fontFamily` (a CSS font-family list), and `color` / `haloColor` (the names' ink and halo; the `COAST` values also restyle the coast tags).
-- **`powers`**: Map keyed by `PowerId` specifying `{ color, fillColor, borderColor, lightBg, flag?, flagDesign?, uiColor?, fillOpacity?, hoverOpacity?, shiftOpacity?, pattern?, arrowColor?, washColor? }`; `pattern` is hatching over the fill (`{ angle, spacing, width, color?, opacity }`) and `arrowColor` the colour of the power's move arrows, and `washColor` the colour of its territory wash (default `fillColor`). `flag` names an art file and `flagDesign` is a flag picked in Studio's designer, which wins when both are set.
-- **`provinces`**: Canonical coordinate layout keyed by province ID (`{ unit: [x, y], star?: [x, y], coasts?: { [coast]: [x, y] }, name?: { x, y, angle, size, spacing?, wrap? }, shortName?: string }`). `flagDirection` is derived dynamically at load time in `frontend/src/map/buildMapLayout.ts`.
+- **`theme`**: `parchment`, `neutralFill`, `neutralHoverFill`, `seaFill`, `defaultFillOpacity`, `defaultHoverOpacity`, `defaultShiftOpacity`, plus optional native border/stripe settings (`renderNativeBorders`, `borderColor`, `borderWidth`, `seaBorderColor`, `seaBorderWidth`, `seaBorderDasharray`, `impassableStripeColor`, `impassableStripeOpacity`), an optional `voidFill` (the colour behind the whole board when the pack has no `background` art), an optional `seaBackdrop`, `impassableFill` (the open sea's colour in the background art, which the lobby's mini maps draw under the sea in place of the art), and an optional arrow style `arrows: { widthScale, wobble, halo, opacity, supportDasharray }`, and an optional `territoryWash: { width, opacity }` that washes each power's colour inward from its frontier, and optional `countryTones: { land?, edge?, arrow? }` that set how light and how colourful each country is drawn (see [One colour for each country](../features/map-looks.md#one-colour-for-each-country)). `landPaint`, `landBorders`, `highlights` and `supplyPin` belong to painted looks (see [Style Options for Map Looks](../frontend/map-renderer.md#style-options-for-map-looks)).
+- **`typography`**: Map keyed by `ProvinceType` (`LAND`, `COAST`, `SEA`, `IMPASSABLE`) specifying `{ fontStyle, fontWeight, uppercase, halo }`, plus optional `abbreviationSize`, `abbreviationSpacing`, `fontFamily` (a CSS font-family list), and `color` / `haloColor` / `haloWidth` (the names' ink and halo; the `COAST` ink also restyles the coast tags), `sizeScale`, `letterSpacing`, `supplyCenter` (how supply centres' names differ) and `curved` (each name along its placement's `bend`).
+- **`powers`**: Map keyed by `PowerId` specifying `{ color, flag?, flagDesign?, pattern? }`. `color` (`#rrggbb`) is the one colour the country has: its land, arrows and panel colour are all worked out from it. `pattern` is hatching over its land (`{ angle, spacing, width, color?, opacity }`). `flag` names an art file and `flagDesign` is a flag picked in Studio's designer, which wins when both are set.
+- **`provinces`**: Canonical coordinate layout keyed by province ID (`{ unit: [x, y], star?: [x, y], coasts?: { [coast]: [x, y] }, name?: { x, y, angle, size, spacing?, wrap?: { after, leading, size2?, spacing2? } }, shortName?: string }`). `flagDirection` is derived dynamically at load time in `frontend/src/map/buildMapLayout.ts`.
 - **`coastTags`**: Optional `{ id, text, svg }[]`.
 
 ### Openings Layer (`openings.json`, Optional)
@@ -145,6 +156,37 @@ A minimal pack requires only JSON files under `maps/<map_id>/`—no custom artwo
 ```
 
 Ensure every declared power in `nodes.json` has a matching entry in `style.json`'s `powers`, every province in `nodes.json` has valid boundary paths in `geometry.json` and a `unit` anchor in `style.json`, and adjacencies are symmetric so `engine/topology/diplomacy_map.py` compiles cleanly without `map_obj.error`.
+
+### Give a map several looks
+
+Looks are pack data, so a map gets them from its `manifest.json` and `art/` alone, with no code change. Two looks are enough for the **Map style** choice to appear in Display Settings on that map's boards:
+
+```json
+"skins": [
+  {
+    "id": "night",
+    "name": "Bronze night",
+    "themes": ["1901"],
+    "art": { "light": { "kind": "image", "asset": "art/light.webp" } },
+    "style": {
+      "theme": {
+        "neutralFill": "#3f3226",
+        "landPaint": { "washWidth": 12 },
+        "countryTones": {
+          "land": { "lightness": 0.35, "keep": 0.18, "chroma": 0.74 },
+          "edge": { "lightness": 0.4, "keep": 0.2, "chroma": 0.84 }
+        }
+      }
+    }
+  },
+  { "id": "day", "name": "Marble day", "themes": ["1901"] }
+]
+```
+
+- **Tones, fonts, arrows, highlights and supply pins** need no art. Each country keeps the one `color` of `style.json` in every look.
+- **[Painted land](../features/map-looks.md#painted-land)** needs an image `background` and an image `light` (grey relief, where mid grey changes nothing). `borders`, the snow pictures and `light.tileSize` are optional.
+- **The art is the work.** `scripts/build_map_table.py` paints Europe only: its terrain is fitted to that board's provinces. Another map brings its own pictures.
+- **Not yet pack data**: the sample board on the Display Settings page (`PiecePreviewCard.tsx`) has its own colours for Europe's looks and shows the ones made for the theme for any other. A player has one saved pick for all maps, so choosing a look on one map replaces the pick made on another.
 
 ---
 

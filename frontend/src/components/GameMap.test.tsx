@@ -681,18 +681,8 @@ describe('Native border, backdrop, and impassable rendering', () => {
         },
         typography: { LAND: typo, COAST: typo, SEA: typo, IMPASSABLE: typo },
         powers: {
-          ATHENS: {
-            color: '#2563eb',
-            fillColor: '#60a5fa',
-            borderColor: '#1d4ed8',
-            lightBg: '#dbeafe',
-          },
-          SPARTA: {
-            color: '#b91c1c',
-            fillColor: '#f87171',
-            borderColor: '#991b1b',
-            lightBg: '#fee2e2',
-          },
+          ATHENS: { color: '#2563eb' },
+          SPARTA: { color: '#b91c1c' },
         },
         provinces: {
           ATH: { unit: [20, 20], star: [20, 10] },

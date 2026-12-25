@@ -54,10 +54,10 @@ export function getPieceFrame(style: BoardPieceStyle): PieceFrame {
     ringScale: isBlock ? 0.72 : s * 1.05,
     block: isBlock ? s : null,
     hitRadius: 11,
-    badgeLeft: isBlock ? { x: -12.5, y: -9.5 } : { x: -11, y: -11 },
-    badgeRight: isBlock ? { x: 12.5, y: -9.5 } : { x: 10.5, y: -10.5 },
-    bannerY: 17,
+    badgeLeft: isBlock ? { x: -12.5, y: -10.5 } : { x: -11, y: -11 },
+    badgeRight: isBlock ? { x: 12.5, y: -10.5 } : { x: 10.5, y: -10.5 },
+    bannerY: isBlock ? 18.5 : 17,
     dislodgeOffset: { x: 14.3, y: -11.7 },
-    steppedAsideBannerY: -17,
+    steppedAsideBannerY: isBlock ? -18.5 : -17,
   };
 }

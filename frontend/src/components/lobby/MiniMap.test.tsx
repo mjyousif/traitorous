@@ -49,6 +49,29 @@ describe('MiniMap', () => {
     expect(map.querySelectorAll('[fill^="url("]')).toHaveLength(0);
   });
 
+  it("leans to the edge's colour on a map whose land is painted, dim inside", () => {
+    const base = getLoadedMapPack();
+    const draw = (painted: boolean) => {
+      const pack = structuredClone(base);
+      Object.assign(pack.powerMeta.FRANCE, {
+        fillColor: '#203040',
+        edgeColor: '#2a6384',
+      });
+      if (painted) pack.style.theme.landPaint = { washWidth: 12 };
+      setLoadedMapPack(pack);
+      const { unmount } = render(<MiniMap board={BOARD} label="Board" />);
+      const fill = province('PAR')?.getAttribute('fill');
+      unmount();
+      return fill;
+    };
+    try {
+      expect(draw(true)).toBe('rgb(40, 86, 115)');
+      expect(draw(false)).not.toBe(draw(true));
+    } finally {
+      setLoadedMapPack(base);
+    }
+  });
+
   it('lays the board stripes over impassable land only when asked', () => {
     render(<MiniMap board={BOARD} stripedLand label="Board" />);
     const map = screen.getByTestId('mini-map');
@@ -280,18 +303,8 @@ describe('MiniMap', () => {
           },
           typography: { LAND: typo, COAST: typo, SEA: typo, IMPASSABLE: typo },
           powers: {
-            ATHENS: {
-              color: '#2563eb',
-              fillColor: '#60a5fa',
-              borderColor: '#1d4ed8',
-              lightBg: '#dbeafe',
-            },
-            SPARTA: {
-              color: '#b91c1c',
-              fillColor: '#f87171',
-              borderColor: '#991b1b',
-              lightBg: '#fee2e2',
-            },
+            ATHENS: { color: '#2563eb' },
+            SPARTA: { color: '#b91c1c' },
           },
           provinces: { ATH: { unit: [20, 20] } },
           coastTags: [],

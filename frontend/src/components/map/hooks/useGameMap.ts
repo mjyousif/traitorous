@@ -9,6 +9,7 @@ import type { OrderLayerContext } from '../layers/orders/orderLayerContext';
 import type { UnitLayerContext } from '../layers/units/unitLayerContext';
 import { useBuildHomes, useOpenBuildHomes } from './useBuildHomes';
 import { isWebKitStageBrowser, overscanViewBoxString } from './useCameraStage';
+import { useCloseView } from './useCloseView';
 import { useDirectEditClicks } from './useDirectEditClicks';
 import { useKeepSelectionInView, useMapCamera } from './useMapCamera';
 import { useMapGestures } from './useMapGestures';
@@ -125,8 +126,12 @@ export function useGameMap(
     onZoomChange,
     scrollAction,
     // The floating menu sits in screen space, so it follows every write (always after render).
-    onCameraSync: () => menuPlacement.syncFloatingMenu(),
+    onCameraSync: () => {
+      menuPlacement.syncFloatingMenu();
+      closeView.followCamera();
+    },
   });
+  const closeView = useCloseView(camera);
   const {
     cameraRef,
     bakedCameraRef,
@@ -431,6 +436,7 @@ export function useGameMap(
     describePiece,
     cameraRef,
     bakedCameraRef,
+    squaresInView: closeView.squares,
     scaleZoom,
     zoomLimit,
     resetCamera,

@@ -13,10 +13,10 @@ const paint = vi.mocked(paintTerritoryWash);
 const BASE = getLoadedMapPack();
 const WASH = { width: 12, opacity: 0.8 };
 
-function useWash(washColor?: string) {
+function useWash(edgeColor?: string) {
   const pack = structuredClone(BASE);
   pack.style.theme.territoryWash = WASH;
-  pack.powerStyles.FRANCE = { ...pack.powerStyles.FRANCE, washColor };
+  if (edgeColor) pack.powerMeta.FRANCE.edgeColor = edgeColor;
   setLoadedMapPack(pack);
 }
 
@@ -45,7 +45,7 @@ describe('TerritoryWashLayer', () => {
     expect(screen.queryByTestId('territory-wash')).toBeNull();
   });
 
-  it("paints each power's provinces together in its wash colour", async () => {
+  it("paints each power's provinces together in its edge colour", async () => {
     useWash('#123456');
     render(layer({ PAR: 'FRANCE', BUR: 'FRANCE' }));
     const image = await screen.findByTestId('territory-wash');
@@ -57,15 +57,6 @@ describe('TerritoryWashLayer', () => {
     expect(territories[0].paths).toHaveLength(2);
     expect(bounds).toEqual(BASE.manifest.viewBox);
     expect(wash).toEqual(WASH);
-  });
-
-  it("falls back to the power's land colour", async () => {
-    useWash();
-    render(layer({ PAR: 'FRANCE' }));
-    await screen.findByTestId('territory-wash');
-    expect(paint.mock.calls[0][0][0].color).toBe(
-      BASE.powerStyles.FRANCE.fillColor,
-    );
   });
 
   it('paints again only when land changes hands, and lets the old image go', async () => {

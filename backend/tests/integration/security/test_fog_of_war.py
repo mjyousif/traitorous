@@ -520,7 +520,7 @@ def test_custom_map_fog_of_war_masks_orders_and_press(
         encoding="utf-8",
     )
     typo = {"fontStyle": "normal", "fontWeight": 600, "uppercase": False, "halo": False}
-    pstyle = {"color": "#111", "fillColor": "#222", "borderColor": "#000", "lightBg": "#eee"}
+    pstyle = {"color": "#111"}
     (root / "geometry.json").write_text(
         json.dumps(
             {

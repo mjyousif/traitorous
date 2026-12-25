@@ -1,4 +1,5 @@
 import { PieceHoldOutline, PieceOutline } from '../../../../MapPiece';
+import { FACE_Y } from '../../../../pieces/blockShape';
 import { WalnutSlot } from '../../../../pieces/styles/WalnutSlot';
 import type {
   BuildBannerProps,
@@ -85,13 +86,13 @@ function Rings({
   );
 }
 
-/** A crack across a dislodged block; an X struck through a disbanding one. */
+/** A crack across a dislodged block and down its side; an X struck through a disbanding one. */
 function Over({ frame, dislodged, disbanding }: UnitRingsProps) {
   const scale = frame.block ?? frame.ringScale;
   if (disbanding) {
     return (
       <g
-        transform={`scale(${scale})`}
+        transform={`scale(${scale}) translate(0, ${FACE_Y})`}
         stroke={INK_RED}
         strokeLinecap="round"
         fill="none"
@@ -102,10 +103,11 @@ function Over({ frame, dislodged, disbanding }: UnitRingsProps) {
     );
   }
   if (!dislodged) return null;
-  const crack = 'M-11 -12.5L-7.5 -6.5L-9.5 -2.5L-3.5 1.5L-5 5L2 8.5L1 12.5';
+  const crack =
+    'M-11 -12.5L-7.5 -6.5L-9.5 -2.5L-3.5 1.5L-5 5L2 8.5L1 12.5L1.8 17.5';
   return (
     <g
-      transform={`scale(${scale})`}
+      transform={`scale(${scale}) translate(0, ${FACE_Y})`}
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"

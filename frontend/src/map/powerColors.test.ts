@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { blockPaint } from '../components/pieces/styles/BlockPiece';
 import type { MapManifest, StyleLayer } from '../types/mapPack';
 import { hexDeltaE } from '../utils/colorDifference';
+import { countryColors } from '../utils/countryTones';
 import { applySkinStyle } from './mapSkins';
 
 // Two powers' pieces must read apart at a glance on the board and in the sidebar (#550), so
@@ -72,11 +74,29 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
     },
   );
 
+  // The 1901 theme's blocks are painted deeper than the colour itself, which draws greens together.
+  it.each(
+    looks.filter(([id]) =>
+      manifest.skins?.some((s) => s.id === id && s.themes?.includes('1901')),
+    ),
+  )(
+    `keeps painted blocks at least ΔE00 ${PIECE_MIN} apart in the %s look`,
+    (_look, look) => {
+      const paints = Object.fromEntries(
+        Object.entries(look.powers).map(([p, s]) => [p, blockPaint(s.color)]),
+      );
+      expect(tooClose(paints, PIECE_MIN)).toEqual([]);
+    },
+  );
+
   it.each(looks)(
     `keeps territory fills apart, and off the land and sea, in the %s look`,
     (_look, look) => {
       const fills = Object.fromEntries(
-        Object.entries(look.powers).map(([p, s]) => [p, s.fillColor]),
+        Object.entries(look.powers).map(([p, s]) => [
+          p,
+          countryColors(s.color, look.theme.countryTones).fillColor,
+        ]),
       );
       expect(tooClose(fills, FILL_MIN)).toEqual([]);
       const ground = [look.theme.neutralFill, look.theme.seaFill];
