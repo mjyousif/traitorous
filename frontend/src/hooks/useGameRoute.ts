@@ -15,7 +15,7 @@ import {
 } from '../utils/gameRoute';
 import { myPowerIn } from '../utils/heroGame';
 import type { ViewMode } from '../utils/viewMode';
-import { watchRefusal } from './useSpectate';
+import { readWatchRefusal } from './useSpectate';
 
 export interface GameRouteOptions {
   viewMode: ViewMode;
@@ -115,7 +115,7 @@ export function useGameRoute(options: GameRouteOptions) {
     try {
       const res = await apiFetch(`/games/${encodeURIComponent(gameId)}`);
       if (!res.ok) {
-        o.triggerToast(watchRefusal(res.status));
+        o.triggerToast(await readWatchRefusal(res));
         return false;
       }
       summary = await res.json();

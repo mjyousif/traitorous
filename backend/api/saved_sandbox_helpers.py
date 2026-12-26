@@ -197,6 +197,14 @@ async def save_existing_game_as_sandbox(
         await broadcast_lobby_update()
         return sanitize_summary_for_viewer(existing_summary)
 
+    history = await collect_history(gid)
+    live_game = GAMES.get(gid)
+    if live_game is None:
+        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    require_view_access(gid, current_user, passcode, client=client)
+    live_summary = GAME_SUMMARIES.get(gid)
+    if live_summary and live_summary.is_sandbox:
+        require_saved_sandbox_owner(gid, current_user)
     visible = sanitize_game_state_for_viewer(
         live_game, viewer_power_for(live_game.game_id, current_user)
     )
@@ -204,7 +212,7 @@ async def save_existing_game_as_sandbox(
     cloned_state.game_id = new_saved_sandbox_id()
     return await file_saved_sandbox(
         cloned_state,
-        await collect_history(gid),
+        history,
         name=name,
         owner_id=effective_user_id,
         display_name=display_name,

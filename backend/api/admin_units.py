@@ -20,6 +20,7 @@ from security.auth import AuthUser, get_current_user
 from security.deps import require_host_access
 from security.secrecy import viewer_power_for
 from services.order_guards import reject_if_not_started
+from services.turn_service import publish_game_state
 from storage.profiles import ensure_profile_loaded
 from storage.store import is_multiplayer_match
 
@@ -66,6 +67,8 @@ async def admin_batch_board_edit(
     """Atomically apply staged Direct-Edit mutations with optimistic concurrency checking."""
     host = await require_host_access(game_id, current_user)
     gid = host.game.game_id
+    actor_id = resolve_admin_actor(gid, current_user)
+    await ensure_profile_loaded(actor_id)
     async with host.locked() as (game, _):
         reject_if_not_started(game)
         topo = get_topology(game.map_id)
@@ -180,6 +183,7 @@ async def admin_batch_board_edit(
                     is_explicit=False,
                 )
 
+        explicit_build_ids: set[str] = set()
         if game.phase == "Adjustments":
             builds_info = compute_current_builds(
                 validated_units, validated_ownership, game.year, topology=topo
@@ -194,6 +198,7 @@ async def admin_batch_board_edit(
                 for k, o in req.orders.items():
                     if k in valid_build_slots and k not in new_orders and o.is_explicit:
                         new_orders[k] = o
+                        explicit_build_ids.add(k)
             for k, o in before_state.orders.items():
                 if k in valid_build_slots and k not in new_orders:
                     new_orders[k] = o
@@ -204,7 +209,7 @@ async def admin_batch_board_edit(
             u.id
             for u in validated_units
             if is_live and u.id in explicit_order_ids and u.power != viewer_power
-        }
+        } | {k for k in explicit_build_ids if is_live and new_orders[k].power != viewer_power}
 
         # Always written here: players rely on the log to see what the host changed.
         summary_lines = compute_board_edit_summary(
@@ -223,10 +228,8 @@ async def admin_batch_board_edit(
             game.turn_history.insert(0, line)
 
         refresh_diagnostics_and_simulation(game)
-
-        actor_id = resolve_admin_actor(gid, current_user)
-        await ensure_profile_loaded(actor_id)
         await record_admin_history_and_log(
-            gid, before_state, game, summary_lines, actor_id=actor_id
+            gid, before_state, game, summary_lines, actor_id=actor_id, publish=False
         )
-        return host.sanitize_state()
+    await publish_game_state(game, refresh=False, lobby=True)
+    return host.sanitize_state()

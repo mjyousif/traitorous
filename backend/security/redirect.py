@@ -77,15 +77,15 @@ def bind_request_redirect_origin(request: Request | None) -> Iterator[None]:
 def allowed_redirect_origins(*, request: Request | None = None) -> set[tuple[str, str, int]]:
     """Origins allowed for auth email callbacks.
 
-    Accepts `FRONTEND_ORIGIN` and `PUBLIC_APP_URL` (comma-separated), local dev origins only when
-    `is_local_dev()` is true, and—when `FRONTEND_ORIGIN` is unset (the documented single-container
-    Cloud Run deployment)—the incoming request's own `Host` origin.
+    Accepts `FRONTEND_ORIGIN` and `PUBLIC_APP_URL` (comma-separated). Only when neither env var is
+    configured does a single-container deployment fall back to the incoming request's own `Host`
+    origin (never `X-Forwarded-Host`). Local dev origins are added only when `is_local_dev()` is
+    true.
     """
     origins: set[tuple[str, str, int]] = set()
-    frontend_origin = (os.getenv("FRONTEND_ORIGIN") or "").strip()
-    _add_configured_origins(origins, frontend_origin)
+    _add_configured_origins(origins, (os.getenv("FRONTEND_ORIGIN") or "").strip())
     _add_configured_origins(origins, (os.getenv("PUBLIC_APP_URL") or "").strip())
-    if not frontend_origin:
+    if not origins:
         req_key = _request_origin_key(request) if request is not None else _REQUEST_ORIGIN.get()
         if req_key is not None:
             origins.add(req_key)
@@ -97,6 +97,11 @@ def allowed_redirect_origins(*, request: Request | None = None) -> set[tuple[str
     return origins
 
 
+def _is_local_loopback_origin(key: tuple[str, str, int]) -> bool:
+    scheme, host, _port = key
+    return scheme == "http" and host in ("localhost", "127.0.0.1")
+
+
 def sanitize_redirect_to(redirect_to: str | None, *, request: Request | None = None) -> str | None:
     """Return a cleaned `redirect_to` URL if its origin is allowlisted, else None."""
     if not redirect_to:
@@ -105,7 +110,11 @@ def sanitize_redirect_to(redirect_to: str | None, *, request: Request | None = N
     if not cleaned:
         return None
     key = _origin_key(cleaned)
-    if key is None or key not in allowed_redirect_origins(request=request):
+    if key is None:
+        return None
+    if is_local_dev() and _is_local_loopback_origin(key):
+        return cleaned
+    if key not in allowed_redirect_origins(request=request):
         return None
     return cleaned
 

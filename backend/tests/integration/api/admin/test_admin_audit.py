@@ -583,3 +583,54 @@ def test_board_edit_logs_explicit_foreign_order_override_even_when_matching():
     assert res_match.json()["admin_log"][-1]["summary_lines"] == [
         "[ADMIN OVERRIDE] Updated order for Germany Army in Berlin."
     ]
+
+
+def test_board_edit_logs_explicit_foreign_build_order_even_when_matching():
+    from engine.order_utils import refresh_diagnostics_and_simulation
+    from storage.store import GAMES
+
+    game_id = _seated_game()
+    creator_headers = _auth_headers()
+    bob_headers = make_auth_headers("bob", "bob@test.com")
+    # Put game in Winter 1901 Adjustments with Germany owing 1 build (Berlin open).
+    game = GAMES[game_id]
+    game.season = "Winter"
+    game.phase = "Adjustments"
+    game.units = [u for u in game.units if u.id != "GER_A_BER"]
+    game.ownership["BER"] = "GERMANY"
+    game.orders = {}
+    refresh_diagnostics_and_simulation(game)
+
+    build_order = {
+        "unit_id": "BUILD_GERMANY_BER",
+        "power": "GERMANY",
+        "unit_type": "A",
+        "origin": "BER",
+        "order_type": "BUILD",
+        "is_explicit": True,
+    }
+    assert (
+        client.post(
+            f"/api/order?game_id={game_id}", json={"order": build_order}, headers=bob_headers
+        ).status_code
+        == 200
+    )
+
+    state = client.get(f"/api/game?game_id={game_id}", headers=creator_headers).json()["state"]
+    res = client.post(
+        f"/api/admin/board-edit?game_id={game_id}",
+        json={
+            "expected_revision": state["board_revision"],
+            "expected_season": state["season"],
+            "expected_year": state["year"],
+            "expected_phase": state["phase"],
+            "units": state["units"],
+            "ownership": state["ownership"],
+            "orders": {"BUILD_GERMANY_BER": build_order},
+        },
+        headers=creator_headers,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["admin_log"][-1]["summary_lines"] == [
+        "[ADMIN OVERRIDE] Updated build order for Germany in Berlin."
+    ]

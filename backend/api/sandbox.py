@@ -14,10 +14,9 @@ from engine.order_utils import (
 )
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from runtime_mode import guest_seats_allowed
 from scenarios.presets import SCENARIO_IDS, build_scenario
 from security.auth import AuthUser, get_current_user
-from security.deps import require_host_access
+from security.deps import reject_sandbox_action, require_host_access
 from security.map_access import require_map_read_access
 from security.passcode import client_address
 from security.secrecy import (
@@ -64,10 +63,10 @@ router = APIRouter(tags=["Sandbox"])
 
 
 def _reject_live_match_for_sandbox(game_id: str, current_user: AuthUser | None) -> None:
-    if is_multiplayer_match(game_id) and current_user is None and not guest_seats_allowed():
-        raise HTTPException(
-            status_code=401,
-            detail="Authentication required.",
+    if is_multiplayer_match(game_id):
+        reject_sandbox_action(
+            current_user,
+            "This is a live match. Hypothetical orders belong in a private sandbox.",
         )
     reject_on_multiplayer_match(game_id)
 
@@ -321,8 +320,11 @@ async def reset_hypothetical_branch(
     game = await resolve_game(game_id)
     gid = game.game_id
     if gid not in PRIVATE_SANDBOXES:
-        if is_multiplayer_match(gid) and current_user is None and not guest_seats_allowed():
-            raise HTTPException(status_code=401, detail="Authentication required.")
+        if is_multiplayer_match(gid):
+            reject_sandbox_action(
+                current_user,
+                "Only a multiplayer Hypothetical Mode branch can be reset.",
+            )
         raise HTTPException(
             status_code=409,
             detail="Only a multiplayer Hypothetical Mode branch can be reset.",
@@ -397,5 +399,5 @@ async def load_scenario(
         new_game.state_revision = current.state_revision + 1
         new_game.board_revision = current.board_revision + 1
         GAMES[gid] = new_game
-        await publish_game_state(GAMES[gid], refresh=False, lobby=True)
-        return host.sanitize_state()
+    await publish_game_state(new_game, refresh=False, lobby=True)
+    return host.sanitize_state()

@@ -22,12 +22,12 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
+from security.deps import require_game_viewer
 from security.passcode import client_address
 from security.press import can_read, feed_for, number_for, spectator_feed, view_of
 from security.secrecy import (
     caller_holds_seat,
     names_an_account,
-    require_view_access,
     viewer_power_for,
 )
 from services.moderation import moderate_message
@@ -196,28 +196,36 @@ async def read_press(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _press_match(game_id)
-    gid = game.game_id
+    if is_private_sandbox(game_id):
+        raise HTTPException(status_code=404, detail="A private sandbox has no press.")
     # Enforce view access (passcode + strict host ban) before parsing power or checking waiting room.
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    game = viewer.game
+    gid = game.game_id
+    if not is_multiplayer_match(gid):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Only multiplayer matches have press."
+        )
     topo = get_topology(game.map_id)
     from api.admin_utils import resolve_requested_power
 
     requested_power = resolve_requested_power(power, game.map_id, topo)
-    seat = viewer_power_for(gid, current_user, requested_power)
+    seat = viewer.viewer_power(requested_power)
     _refuse_unheld(requested_power, seat)
     messages = await _loaded_press(gid, topo.powers)
     if seat is None:
-        require_view_access(gid, current_user, x_passcode, client=client_address(request))
-        if in_waiting_room(GAME_SUMMARIES.get(gid)):
+        _, live_summary = viewer.reverify()
+        if in_waiting_room(live_summary):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="The waiting room's chat is for its seated players.",
             )
         return PressFeed(power=None, messages=spectator_feed(messages, after), last_read={})
     cursors = await _loaded_cursors(gid)
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
-    if not caller_holds_seat(GAME_SUMMARIES.get(gid), seat, current_user):
+    _, live_summary = viewer.reverify()
+    if not caller_holds_seat(live_summary, seat, current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Press is for the players seated in this match.",
@@ -253,6 +261,8 @@ async def mark_press_read(
 
     messages = await _loaded_press(gid, topo.powers)
     await _loaded_cursors(gid)
+    if gid not in GAMES:
+        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
     if not caller_holds_seat(GAME_SUMMARIES.get(gid), seat, current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -341,8 +351,11 @@ async def send_press(
     if body:
         await moderate_message(body)
 
-    # Re-verify seat, surrender state, and waiting-room/press rules after awaits (kick/ban/start race).
-    game = GAMES.get(gid, game)
+    # Re-verify game presence, seat, surrender, and press rules after awaits (kick/ban/delete/start).
+    live_game = GAMES.get(gid)
+    if live_game is None:
+        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    game = live_game
     summary = GAME_SUMMARIES.get(gid)
     if not caller_holds_seat(summary, seat, current_user):
         raise HTTPException(

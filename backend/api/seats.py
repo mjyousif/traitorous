@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from api.seat_helpers import join_seat_under_lock
 from domain.board import PowerId
-from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
+from domain.game_state import GameParticipant, GameState
 from domain.requests import (
     GameBootstrapResponse,
     HideGameRequest,
@@ -19,6 +19,7 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
+from security.deps import locked_live_game_with_summary
 from security.passcode import client_address
 from security.secrecy import (
     require_seat_holder,
@@ -40,7 +41,6 @@ from storage.store import (
     GAME_SUMMARIES,
     GAMES,
     SANDBOX_CHECKPOINTS,
-    adjudication_lock,
     delete_game_everywhere,
     is_multiplayer_match,
     persist_game,
@@ -92,12 +92,10 @@ async def release_seat(
         )
     effective_user_id = resolve_seat_user(current_user, req.user_id)
 
-    async with adjudication_lock(game_state.game_id):
-        gid = game_state.game_id
-        game_state = GAMES.get(gid)
-        summary = GAME_SUMMARIES.get(gid)
-        if game_state is None or summary is None:
-            raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    gid = game_state.game_id
+    deleted = False
+    sanitized_deleted: GameState | None = None
+    async with locked_live_game_with_summary(gid) as (game_state, summary):
         topo = get_topology(game_state.map_id)
 
         if summary.is_sandbox:
@@ -138,7 +136,7 @@ async def release_seat(
         leaver_is_host = is_creator(summary, effective_user_id)
         if len(summary.participants) == 0 and leaver_is_host:
             # Sanitize while GAME_SUMMARIES[gid] is still present so multiplayer masking runs.
-            sanitized_state = sanitize_game_state_for_viewer(game_state)
+            sanitized_deleted = sanitize_game_state_for_viewer(game_state)
             if not await delete_game_everywhere(gid):
                 for p_key, part in matching:
                     summary.participants[p_key] = part
@@ -146,23 +144,31 @@ async def release_seat(
                     status_code=503,
                     detail="Could not delete this lobby right now. Please try again.",
                 )
-            await manager.close_game_sockets(gid)
-            await broadcast_lobby_update()
-            return GameBootstrapResponse(
-                state=sanitized_state,
-                provinces=topo.provinces,
-                summary=None,
-            )
+            deleted = True
+        else:
+            if leaver_is_host:
+                waiting_room.pass_host_on(summary)
+            game_state.state_revision += 1
 
-        if leaver_is_host:
-            waiting_room.pass_host_on(summary)
-
-        await publish_game_state(game_state, lobby=True, bump_revision=True)
+    if deleted and sanitized_deleted is not None:
+        await manager.close_game_sockets(gid)
+        await broadcast_lobby_update()
         return GameBootstrapResponse(
-            state=sanitize_game_state_for_viewer(game_state),
+            state=sanitized_deleted,
             provinces=topo.provinces,
-            summary=sanitize_summary_for_viewer(summary),
+            summary=None,
         )
+
+    await publish_game_state(game_state, lobby=True, bump_revision=False)
+    live_game = GAMES.get(gid)
+    live_summary = GAME_SUMMARIES.get(gid)
+    if live_game is None or live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    return GameBootstrapResponse(
+        state=sanitize_game_state_for_viewer(live_game),
+        provinces=topo.provinces,
+        summary=sanitize_summary_for_viewer(live_summary),
+    )
 
 
 @router.post(
@@ -181,12 +187,8 @@ async def hide_finished_game(
         raise HTTPException(status_code=403, detail="Cannot hide a game for another player.")
     effective_user_id = resolve_seat_user(current_user, req.user_id)
 
-    async with adjudication_lock(game_state.game_id):
-        gid = game_state.game_id
-        game_state = GAMES.get(gid)
-        summary = GAME_SUMMARIES.get(gid)
-        if game_state is None or summary is None:
-            raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    gid = game_state.game_id
+    async with locked_live_game_with_summary(gid) as (game_state, summary):
         if summary.is_sandbox:
             raise HTTPException(status_code=409, detail="Delete a sandbox instead of hiding it.")
         if req.power:
@@ -208,28 +210,23 @@ async def hide_finished_game(
             raise HTTPException(
                 status_code=409, detail="Only finished matches can be hidden from My Games."
             )
-        return await _hide_finished_game(game_state, summary, all_seats)
-
-
-async def _hide_finished_game(
-    game_state: GameState,
-    summary: MultiplayerGameSummary,
-    all_seats: list[GameParticipant],
-) -> GameBootstrapResponse:
-    """Hiding a finished game only takes it out of the player's own list (#527)."""
-    seats = [part for part in all_seats if part.hidden_at is None]
-    if not seats:
-        raise HTTPException(
-            status_code=400, detail="User is not an active participant in this game."
-        )
-    now_iso = datetime.now(UTC).isoformat()
-    for part in seats:
-        part.hidden_at = now_iso
+        seats = [part for part in all_seats if part.hidden_at is None]
+        if not seats:
+            raise HTTPException(
+                status_code=400, detail="User is not an active participant in this game."
+            )
+        now_iso = datetime.now(UTC).isoformat()
+        for part in seats:
+            part.hidden_at = now_iso
     await publish_game_state(game_state, refresh=False, lobby=True)
+    live_game = GAMES.get(gid)
+    live_summary = GAME_SUMMARIES.get(gid)
+    if live_game is None or live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
     return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(game_state),
-        provinces=get_topology(game_state.map_id).provinces,
-        summary=sanitize_summary_for_viewer(summary),
+        state=sanitize_game_state_for_viewer(live_game),
+        provinces=get_topology(live_game.map_id).provinces,
+        summary=sanitize_summary_for_viewer(live_summary),
     )
 
 
@@ -244,14 +241,10 @@ async def surrender_power(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game_state, _ = await resolve_game_with_summary(game_id)
+    gid = game_state.game_id
     should_adjudicate = False
     expected_turn = ""
-    async with adjudication_lock(game_state.game_id):
-        gid = game_state.game_id
-        game_state = GAMES.get(gid)
-        summary = GAME_SUMMARIES.get(gid)
-        if game_state is None or summary is None:
-            raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    async with locked_live_game_with_summary(gid) as (game_state, summary):
         topo = get_topology(game_state.map_id)
 
         if summary.is_sandbox:
@@ -297,10 +290,10 @@ async def surrender_power(
             ),
             remove_participant=False,
         )
-
+        game_state.state_revision += 1
         expected_turn = turn_label(game_state)
-        await publish_game_state(game_state, lobby=True, bump_revision=True)
         should_adjudicate = everyone_is_ready(game_state)
+    await publish_game_state(game_state, lobby=True, bump_revision=False)
     if should_adjudicate:
         await execute_adjudication(game_state, expected_turn=expected_turn, require_ready=True)
     live_game = GAMES.get(gid)
@@ -358,11 +351,9 @@ async def acknowledge_game_over(
 ):
     game, _ = await resolve_game_with_summary(game_id)
     gid = game.game_id
-    async with adjudication_lock(gid):
-        game = GAMES.get(gid)
-        summary = GAME_SUMMARIES.get(gid)
-        if game is None or summary is None:
-            raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    seen_at: str | None = None
+    should_persist = False
+    async with locked_live_game_with_summary(gid) as (game, summary):
         if not current_user and not summary.is_sandbox:
             raise HTTPException(
                 status_code=401,
@@ -381,24 +372,28 @@ async def acknowledge_game_over(
             )
         if not is_game_over(game) and summary.status != "completed":
             raise HTTPException(status_code=409, detail="Game has not concluded yet.")
-        if not matched:
+        if matched:
+            now_iso = datetime.now(UTC).isoformat()
+            for part in matched:
+                if not part.game_over_seen_at:
+                    part.game_over_seen_at = now_iso
+                seen_at = part.game_over_seen_at
+            sync_summary(gid)
+            should_persist = True
+        else:
             return {
                 "ok": True,
                 "game_over_seen_at": None,
                 "summary": sanitize_summary_for_viewer(summary),
             }
 
-        now_iso = datetime.now(UTC).isoformat()
-        seen_at: str | None = None
-        for part in matched:
-            if not part.game_over_seen_at:
-                part.game_over_seen_at = now_iso
-            seen_at = part.game_over_seen_at
-
-        sync_summary(gid)
+    if should_persist:
         await persist_game(gid)
-        return {
-            "ok": True,
-            "game_over_seen_at": seen_at,
-            "summary": sanitize_summary_for_viewer(summary),
-        }
+    live_summary = GAME_SUMMARIES.get(gid)
+    if live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    return {
+        "ok": True,
+        "game_over_seen_at": seen_at,
+        "summary": sanitize_summary_for_viewer(live_summary),
+    }

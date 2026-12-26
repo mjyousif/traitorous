@@ -208,6 +208,8 @@ async def admin_rollback_turn(
     """Roll back to the previous turn snapshot in history (Creator Only)."""
     host = await require_host_access(game_id, current_user)
     gid = host.game.game_id
+    actor_id = resolve_admin_actor(gid, current_user)
+    await ensure_profile_loaded(actor_id)
     async with host.locked() as (game, _):
         reject_if_not_started(game)
 
@@ -243,10 +245,10 @@ async def admin_rollback_turn(
         summary_line = f"[ADMIN OVERRIDE] Rolled back turn to {turn_label(prev_state)} Phase."
         if current and current.admin_log:
             prev_state.admin_log = list(current.admin_log)
-        from api.admin_utils import append_admin_log
+        from api.admin_utils import append_admin_log_sync
         from engine.order_utils import bump_revisions
 
-        await append_admin_log(prev_state, [summary_line], current_user)
+        append_admin_log_sync(prev_state, [summary_line], actor_id)
         if current is not None:
             bump_revisions(prev_state, current)
         else:
@@ -254,9 +256,10 @@ async def admin_rollback_turn(
             prev_state.board_revision = max(prev_state.board_revision, 1) + 1
 
         clear_ephemeral_sandboxes_for(gid)
+        refresh_diagnostics_and_simulation(prev_state)
         GAMES[gid] = prev_state
-        await publish_game_state(prev_state, lobby=True)
-        return host.sanitize_state()
+    await publish_game_state(prev_state, refresh=False, lobby=True)
+    return host.sanitize_state()
 
 
 @router.post(
@@ -273,6 +276,8 @@ async def admin_set_turn(
     """Arbitrarily adjust season, year, or phase (Creator Only)."""
     host = await require_host_access(game_id, current_user)
     gid = host.game.game_id
+    actor_id = resolve_admin_actor(gid, current_user)
+    await ensure_profile_loaded(actor_id)
     async with host.locked() as (game, _):
         reject_if_not_started(game)
 
@@ -308,17 +313,16 @@ async def admin_set_turn(
         summary_line = f"[ADMIN OVERRIDE] Adjusted game clock to {turn_label(game)} Phase."
         game.turn_history.insert(0, summary_line)
         refresh_diagnostics_and_simulation(game)
-
-        actor_id = resolve_admin_actor(gid, current_user)
-        await ensure_profile_loaded(actor_id)
         await record_admin_history_and_log(
             gid,
             before_state,
             game,
             [summary_line],
             actor_id=actor_id,
+            publish=False,
         )
-        return host.sanitize_state()
+    await publish_game_state(game, refresh=False, lobby=True)
+    return host.sanitize_state()
 
 
 @router.post(

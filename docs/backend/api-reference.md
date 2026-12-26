@@ -509,7 +509,7 @@ The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server 
 ### `POST /api/account/magic-link` and `POST /api/account/login`
 Unauthenticated sign-in routes using either an email address or a username (`identifier`). Rate-limited (`429` when exceeded):
 
-- **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): validates `redirect_to` against `FRONTEND_ORIGIN` / `PUBLIC_APP_URL` (or the request's own `https` `Host` origin when `FRONTEND_ORIGIN` is unset in single-container deploys; `400` on disallowed origin) and sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
+- **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): validates `redirect_to` against `FRONTEND_ORIGIN` / `PUBLIC_APP_URL` (falling back to the request's own `https` `Host` origin only when both env vars are unset in single-container deploys; `400` on disallowed origin) and sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
 - **`login`** (`LoginRequest`: `{ "identifier", "password" }`): enforces per-`(IP, identifier)` and un-cleared per-IP failure buckets, returning `LoginResponse` (`{ "access_token", "refresh_token" }`), `401` on invalid credentials, and `503` if Auth is unavailable.
 
 ### `PATCH /api/account/profile`

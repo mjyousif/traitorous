@@ -10,9 +10,10 @@ clock stays with the players' clock routes in `turns.py` (`/api/games/{game_id}/
 """
 
 import time
+from collections.abc import Callable
 from datetime import datetime
 
-from api.admin_utils import log_and_publish_admin_action
+from api.admin_utils import append_admin_log_sync, resolve_admin_actor
 from domain.game_state import (
     MAX_CLOCK_MINUTES,
     ClockMode,
@@ -26,7 +27,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
 from security.deps import HostAccess, require_host_access
 from services.order_guards import reject_if_game_over, reject_if_not_started
-from services.turn_service import timer_players
+from services.turn_service import publish_game_state, timer_players
+from storage.profiles import ensure_profile_loaded
 
 router = APIRouter(tags=["Administrator & Creator Controls"])
 
@@ -55,9 +57,23 @@ def _require_clock(game: GameState) -> None:
         raise HTTPException(status_code=409, detail="This match has no clock running.")
 
 
-async def _log_and_publish(game: GameState, line: str, current_user: AuthUser | None) -> GameState:
-    """Record the override for the players to acknowledge, then save and broadcast."""
-    return await log_and_publish_admin_action(game, line, current_user)
+async def _run_host_timer_change(
+    game_id: str,
+    current_user: AuthUser | None,
+    mutate: Callable[[GameState], str],
+) -> GameState:
+    """Authorize host, preload profile, mutate & log under lock, then publish outside lock."""
+    host = await _host_match(game_id, current_user)
+    actor_id = resolve_admin_actor(host.game.game_id, current_user)
+    await ensure_profile_loaded(actor_id)
+    async with host.locked() as (game, _):
+        _check_active_timer_match(game)
+        line = mutate(game)
+        summary_line = line if line.startswith("[ADMIN OVERRIDE]") else f"[ADMIN OVERRIDE] {line}"
+        append_admin_log_sync(game, [summary_line], actor_id)
+        game.state_revision += 1
+    await publish_game_state(game, refresh=False, bump_revision=False)
+    return host.sanitize_state()
 
 
 def _describe_length(seconds: float) -> str:
@@ -99,14 +115,14 @@ async def host_pause_timer(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    host = await _host_match(game_id, current_user)
-    async with host.locked() as (game, _):
-        _check_active_timer_match(game)
+    def _mutate(game: GameState) -> str:
         _require_clock(game)
         if game.timer.stage == TimerStage.PAUSED and game.timer.host_paused:
             raise HTTPException(status_code=409, detail="The clock is already paused.")
         host_pause(game.timer, time.time())
-        return await _log_and_publish(game, "Paused the turn clock.", current_user)
+        return "Paused the turn clock."
+
+    return await _run_host_timer_change(game_id, current_user, _mutate)
 
 
 @router.post(
@@ -118,9 +134,7 @@ async def host_resume_timer(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    host = await _host_match(game_id, current_user)
-    async with host.locked() as (game, _):
-        _check_active_timer_match(game)
+    def _mutate(game: GameState) -> str:
         _require_clock(game)
         if game.timer.stage != TimerStage.PAUSED:
             raise HTTPException(status_code=409, detail="The clock is not paused.")
@@ -135,7 +149,9 @@ async def host_resume_timer(
             what = "gave the phase back the time it had left"
         else:
             what = "restarted the clock"
-        return await _log_and_publish(game, f"Resumed the turn clock and {what}.", current_user)
+        return f"Resumed the turn clock and {what}."
+
+    return await _run_host_timer_change(game_id, current_user, _mutate)
 
 
 @router.post(
@@ -148,9 +164,7 @@ async def host_set_timer_deadline(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    host = await _host_match(game_id, current_user)
-    async with host.locked() as (game, _):
-        _check_active_timer_match(game)
+    def _mutate(game: GameState) -> str:
         _require_clock(game)
         timer = game.timer
         now = time.time()
@@ -190,7 +204,9 @@ async def host_set_timer_deadline(
             line = f"Ended the vote. {line}"
         elif was == TimerStage.PAUSED:
             line = f"Lifted the pause. {line}"
-        return await _log_and_publish(game, line, current_user)
+        return line
+
+    return await _run_host_timer_change(game_id, current_user, _mutate)
 
 
 @router.post(
@@ -202,14 +218,12 @@ async def host_stop_timer(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    host = await _host_match(game_id, current_user)
-    async with host.locked() as (game, _):
-        _check_active_timer_match(game)
+    def _mutate(game: GameState) -> str:
         _require_clock(game)
         game.timer = None
-        return await _log_and_publish(
-            game, "Turned the turn clock off. The match is untimed.", current_user
-        )
+        return "Turned the turn clock off. The match is untimed."
+
+    return await _run_host_timer_change(game_id, current_user, _mutate)
 
 
 @router.put(
@@ -222,11 +236,10 @@ async def host_set_timer_settings(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    host = await _host_match(game_id, current_user)
-    async with host.locked() as (game, _):
-        _check_active_timer_match(game)
+    def _mutate(game: GameState) -> str:
         if req == game.timer_settings:
             raise HTTPException(status_code=409, detail="Those are already the clock lengths.")
         game.timer_settings = req
-        line = f"{describe_clock(req)} They apply from the next vote or phase."
-        return await _log_and_publish(game, line, current_user)
+        return f"{describe_clock(req)} They apply from the next vote or phase."
+
+    return await _run_host_timer_change(game_id, current_user, _mutate)

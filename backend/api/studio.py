@@ -33,7 +33,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.routing import APIRoute
 from features import is_map_studio_enabled
 from security.auth import AuthUser, get_current_user
-from security.auth_rate_limit import AuthRateLimited, SlidingWindowLimiter
+from security.auth_rate_limit import STUDIO_VALIDATE_LIMITER, AuthRateLimited
 from security.deps import require_authenticated_user
 from security.map_access import (
     handle_map_store_error,
@@ -77,9 +77,6 @@ router = APIRouter(
     tags=["Map Creator Studio"],
     route_class=_StudioFeatureRoute,
 )
-
-
-STUDIO_VALIDATE_LIMITER = SlidingWindowLimiter(limit=30, window=60.0)
 
 
 def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser) -> MapPackMeta:

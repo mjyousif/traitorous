@@ -192,6 +192,9 @@ async def adjudicate_and_advance(
     host = await require_host_access(game_id, current_user)
     game = host.game
     gid = game.game_id
+    reject_if_not_started(game)
+    reject_stale_turn(game, turn)
+    expected_turn = turn_label(game)
 
     admin_entry: AdminActionLogEntry | None = None
     summary = GAME_SUMMARIES.get(gid)
@@ -199,13 +202,13 @@ async def adjudicate_and_advance(
         from api.admin_utils import build_admin_log_entry
 
         admin_entry = await build_admin_log_entry(
-            game, [f"[ADMIN OVERRIDE] Force-resolved {turn_label(game)} Phase."], current_user
+            game, [f"[ADMIN OVERRIDE] Force-resolved {expected_turn} Phase."], current_user
         )
         game, _ = host.reverify()
+        reject_if_not_started(game)
+        reject_stale_turn(game, turn)
 
-    reject_if_not_started(game)
-    reject_stale_turn(game, turn)
-    await execute_adjudication(game, admin_entry=admin_entry, expected_turn=turn_label(game))
+    await execute_adjudication(game, admin_entry=admin_entry, expected_turn=expected_turn)
     return host.sanitize_state()
 
 
@@ -227,8 +230,8 @@ async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_
                 status_code=409, detail="The clock can only start in a match being played."
             )
         start_phase_clock(game, players, time.time())
-        await publish_game_state(game, refresh=False)
-        return host.sanitize_state()
+    await publish_game_state(game, refresh=False)
+    return host.sanitize_state()
 
 
 @router.post(
@@ -249,8 +252,8 @@ async def vote_on_timer(
             raise HTTPException(status_code=400, detail="This vote does not offer that length.")
         game.timer.votes[req.power] = req.choice
         settle_timer(game, timer_players(game), time.time())
-        await publish_game_state(game, refresh=False)
-        return seat_ctx.sanitize_state()
+    await publish_game_state(game, refresh=False)
+    return seat_ctx.sanitize_state()
 
 
 async def _toggle_timer_list(
@@ -273,8 +276,8 @@ async def _toggle_timer_list(
         elif not req.active and req.power in items:
             items.remove(req.power)
         settle_timer(game, timer_players(game), time.time())
-        await publish_game_state(game, refresh=False)
-        return seat_ctx.sanitize_state()
+    await publish_game_state(game, refresh=False)
+    return seat_ctx.sanitize_state()
 
 
 @router.post(

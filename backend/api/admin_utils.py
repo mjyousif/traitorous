@@ -273,6 +273,18 @@ def compute_board_edit_summary(
                         lines.append(
                             f"[ADMIN OVERRIDE] Updated order for {piece(u)} in {place(u.province)}."
                         )
+            elif uid.startswith("BUILD_"):
+                prev_order = before_state.orders.get(uid)
+                changed = (
+                    prev_order is None
+                    or prev_order.order_type != order.order_type
+                    or prev_order.unit_type != order.unit_type
+                    or prev_order.origin_coast != order.origin_coast
+                )
+                if uid in always_log or (order.is_explicit and changed):
+                    lines.append(
+                        f"[ADMIN OVERRIDE] Updated build order for {nation(order.power)} in {place(order.origin)}."
+                    )
 
     if not lines:
         lines.append("[ADMIN OVERRIDE] Applied board edit.")
@@ -376,35 +388,27 @@ async def build_admin_log_entry(
     )
 
 
-async def append_admin_log(
+def append_admin_log_sync(
     game: GameState,
     summary_lines: list[str],
-    current_user: AuthUser | None,
+    actor_id: str | None,
     *,
     prepend_history: bool = True,
 ) -> AdminActionLogEntry:
-    """Append an admin log entry (and optionally prepend to `turn_history`)."""
-    entry = await build_admin_log_entry(game, summary_lines, current_user)
+    """Synchronously append an admin log entry (caller preloaded `actor_id` before locking)."""
+    entry = create_admin_log_entry(
+        game.game_id,
+        season=game.season,
+        year=game.year,
+        phase=game.phase,
+        summary_lines=summary_lines,
+        actor_id=actor_id,
+    )
     game.admin_log.append(entry)
     if prepend_history:
         for line in reversed(summary_lines):
             game.turn_history.insert(0, line)
     return entry
-
-
-async def log_and_publish_admin_action(
-    game: GameState,
-    line: str,
-    current_user: AuthUser | None,
-    *,
-    refresh: bool = False,
-    bump_revision: bool = True,
-) -> GameState:
-    """Record an `[ADMIN OVERRIDE]` entry, save/broadcast state, and return the viewer copy."""
-    summary_line = line if line.startswith("[ADMIN OVERRIDE]") else f"[ADMIN OVERRIDE] {line}"
-    await append_admin_log(game, [summary_line], current_user)
-    await publish_game_state(game, refresh=refresh, bump_revision=bump_revision)
-    return sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user))
 
 
 async def record_admin_history_and_log(
@@ -413,21 +417,11 @@ async def record_admin_history_and_log(
     after_state: GameState,
     summary_lines: list[str],
     actor_id: str | None = None,
+    *,
+    publish: bool = True,
 ) -> None:
-    """Record an admin action in the audit log and consolidate into GAME_HISTORY.
-
-    - Increments after_state.state_revision and after_state.board_revision.
-    - Appends an AdminActionLogEntry with the actor already acknowledged.
-    - Consolidates consecutive admin actions within the same turn window (season + year) into
-      a single 'Admin' snapshot retaining pre-admin baseline units and ownership.
-    - Computes BUILD/DISBAND/MOVE diff orders so the turn history viewer clearly displays
-      created and deleted units using standard Adjustment/Movement UI elements.
-    - Marks HISTORY_UNSAVED and persists to Supabase.
-    - Broadcasts the update to all connected players.
-    """
+    """Record an admin action in the audit log, consolidate into GAME_HISTORY, and optionally publish."""
     bump_revisions(after_state, before_state)
-
-    # 1. Audit log entry
     entry = create_admin_log_entry(
         game_id,
         season=before_state.season,
@@ -438,7 +432,6 @@ async def record_admin_history_and_log(
     )
     after_state.admin_log.append(entry)
 
-    # 2. Consolidation in phase history (no 30-phase cap)
     history = await ensure_history_loaded(game_id)
     is_consecutive_admin = (
         bool(history)
@@ -459,7 +452,6 @@ async def record_admin_history_and_log(
             trailing.admin_resolution.builds = copy.deepcopy(after_state.builds)
             trailing.admin_resolution.retreats = copy.deepcopy(after_state.retreats)
             trailing.admin_resolution.winner = after_state.winner
-        # Recompute net orders between pre-admin baseline and new outcome
         trailing.orders = compute_admin_orders(trailing.units, after_state.units)
         upsert_phase_at(game_id, len(history) - 1, trailing)
     else:
@@ -483,7 +475,6 @@ async def record_admin_history_and_log(
         )
         append_resolved_phase(game_id, admin_snap)
 
-    # 3. Persistence and broadcast
     if (
         before_state.units != after_state.units
         or before_state.ownership != after_state.ownership
@@ -491,4 +482,5 @@ async def record_admin_history_and_log(
         != (after_state.season, after_state.year, after_state.phase)
     ):
         clear_ephemeral_sandboxes_for(game_id)
-    await publish_game_state(after_state, refresh=False, lobby=True)
+    if publish:
+        await publish_game_state(after_state, refresh=False, lobby=True)

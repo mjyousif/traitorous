@@ -95,5 +95,6 @@ async def start_game(
             refresh_timer(game)
         else:
             start_phase_clock(game, timer_players(game), time.time())
-        await publish_game_state(game, lobby=True, bump_revision=True)
+        game.state_revision += 1
+    await publish_game_state(game, lobby=True, bump_revision=False)
     return _response(game, summary, current_user)

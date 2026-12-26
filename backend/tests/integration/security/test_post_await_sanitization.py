@@ -370,3 +370,80 @@ def test_start_game_does_not_delete_press_when_start_fails(monkeypatch):
     assert start_res.status_code == 409
     assert delete_called is False
     GAME_PRESS.pop(gid, None)
+
+
+def test_read_press_spectator_returns_404_when_private_game_deleted_mid_await(monkeypatch):
+    import api.press as press_api
+    from storage.store import evict_game
+
+    gid = secret_plan_match(private=True)
+    # Post a public message so spectator_feed would return content if not blocked.
+    post_res = client.post(
+        f"/api/press?game_id={gid}",
+        json={"power": "FRANCE", "body": "Secret private public box"},
+        headers=alice_headers(),
+    )
+    assert post_res.status_code == 200, post_res.text
+
+    orig_load = press_api.press_of
+
+    async def load_with_delete(game_id: str, **kwargs):
+        result = await orig_load(game_id, **kwargs)
+        evict_game(game_id)
+        return result
+
+    monkeypatch.setattr(press_api, "press_of", load_with_delete)
+    res = client.get(
+        f"/api/press?game_id={gid}",
+        headers={**auth_headers(CAROL_ID, "carol@test.com"), "X-Passcode": "Secret1901"},
+    )
+    assert res.status_code == 404
+    assert "Secret private public box" not in res.text
+
+
+def test_save_sandbox_rejects_if_banned_during_history_collect(monkeypatch):
+    import api.games as games_api
+    from domain.game_state import GameBan
+
+    gid = secret_plan_match(private=True)
+    orig_collect = games_api.collect_export_history
+
+    async def collect_with_ban(game_id: str):
+        history = await orig_collect(game_id)
+        GAME_SUMMARIES[game_id].bans.append(
+            GameBan(
+                user_id=CAROL_ID,
+                display_name="Carol",
+                reason="host_ban",
+                banned_by=ALICE_ID,
+                banned_at="2026-01-01T00:00:00Z",
+            )
+        )
+        return history
+
+    monkeypatch.setattr(games_api, "collect_export_history", collect_with_ban)
+    res = client.post(
+        f"/api/games/save-sandbox?game_id={gid}",
+        json={"name": "Snuck Copy", "user_id": CAROL_ID},
+        headers={**auth_headers(CAROL_ID, "carol@test.com"), "X-Passcode": "Secret1901"},
+    )
+    assert res.status_code == 403
+
+
+def test_adjudicate_does_not_apply_stale_admin_entry_when_turn_advances_mid_await(monkeypatch):
+    import api.admin_utils as admin_utils
+
+    gid = secret_plan_match(private=False)
+    orig_build = admin_utils.build_admin_log_entry
+
+    async def build_while_turn_advances(game, summary_lines, current_user):
+        entry = await orig_build(game, summary_lines, current_user)
+        GAMES[gid].season = "Fall"
+        return entry
+
+    monkeypatch.setattr(admin_utils, "build_admin_log_entry", build_while_turn_advances)
+    res = client.post(f"/api/adjudicate?game_id={gid}", headers=alice_headers())
+    assert res.status_code == 200, res.text
+    # Fall was NOT adjudicated with Spring's stale admin entry.
+    assert GAMES[gid].season == "Fall"
+    assert not GAMES[gid].admin_log

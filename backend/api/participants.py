@@ -149,28 +149,28 @@ async def kick_participant(
 
         if waiting_room.in_waiting_room(summary):
             del summary.participants[req.power]
-            await publish_game_state(game, lobby=True, bump_revision=True)
-            return _response(gid, current_user)
-
-        disp = resolve_participant_name(seat)
-        history_line = (
-            f"{req.power} ({disp}) was kicked from the match by the host. "
-            "Forces have entered Civil Disorder."
-        )
-        vacate_seat_mid_match(game, summary, req.power, history_line=history_line)
-        game.admin_log.append(
-            create_admin_log_entry(
-                game_id,
-                season=game.season,
-                year=game.year,
-                phase=game.phase,
-                summary_lines=[f"[HOST] Kicked {req.power} from the match."],
-                actor_id=caller,
+            game.state_revision += 1
+        else:
+            disp = resolve_participant_name(seat)
+            history_line = (
+                f"{req.power} ({disp}) was kicked from the match by the host. "
+                "Forces have entered Civil Disorder."
             )
-        )
-        expected_turn = turn_label(game)
-        await publish_game_state(game, lobby=True, bump_revision=True)
-        should_adjudicate = everyone_is_ready(game)
+            vacate_seat_mid_match(game, summary, req.power, history_line=history_line)
+            game.admin_log.append(
+                create_admin_log_entry(
+                    game_id,
+                    season=game.season,
+                    year=game.year,
+                    phase=game.phase,
+                    summary_lines=[f"[HOST] Kicked {req.power} from the match."],
+                    actor_id=caller,
+                )
+            )
+            game.state_revision += 1
+            expected_turn = turn_label(game)
+            should_adjudicate = everyone_is_ready(game)
+    await publish_game_state(game, lobby=True, bump_revision=False)
     if should_adjudicate:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
     return _response(gid, current_user)
@@ -197,6 +197,7 @@ async def ban_participant(
         await ensure_profile_loaded(req.target_user_id.strip())
 
     should_adjudicate = False
+    should_refresh = False
     expected_turn = ""
     async with host.locked() as (game, live_summary):
         summary = _require_summary(live_summary)
@@ -258,13 +259,13 @@ async def ban_participant(
             reason="host_ban",
             banned_by=caller,
         )
+        game.state_revision += 1
 
         if not in_pregame and held_powers:
             expected_turn = turn_label(game)
-            await publish_game_state(game, lobby=True, bump_revision=True)
+            should_refresh = True
             should_adjudicate = everyone_is_ready(game)
-        else:
-            await publish_game_state(game, refresh=False, lobby=True, bump_revision=True)
+    await publish_game_state(game, refresh=should_refresh, lobby=True, bump_revision=False)
     if should_adjudicate:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
     return _response(gid, current_user)
@@ -305,6 +306,6 @@ async def unban_participant(
                     actor_id=caller,
                 )
             )
-
-        await publish_game_state(game, refresh=False, lobby=True, bump_revision=True)
+        game.state_revision += 1
+    await publish_game_state(game, refresh=False, lobby=True, bump_revision=False)
     return _response(gid, current_user)

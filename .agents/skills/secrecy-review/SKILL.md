@@ -11,13 +11,15 @@ Hidden orders (fog of war) and seat ownership have broken repeatedly (PRs #90, #
 
 | Responsibility | Module | Key Helpers |
 | :--- | :--- | :--- |
-| Viewer masking & seat guards | `backend/security/secrecy.py` | `sanitize_game_state_for_viewer`, `sanitize_summary_for_viewer`, `viewer_power_for`, `caller_holds_seat`, `require_own_seat`, `require_seat_holder`, `verify_power_authorization`, `verify_admin_access`, `require_view_access`, `with_sanitized_admin_log` |
+| Auth deps & match access handles | `backend/security/deps.py` | `require_authenticated_user`, `require_account_user`, `ViewerAccess`, `require_game_viewer`, `SeatAccess`, `require_seat_access`, `HostAccess`, `require_host_access`, `locked_live_game`, `locked_live_game_with_summary`, `reject_sandbox_action` |
+| Viewer masking & seat guards | `backend/security/secrecy.py` | `sanitize_game_state_for_viewer`, `sanitize_summary_for_viewer`, `viewer_power_for`, `caller_holds_seat`, `has_active_host_ban`, `user_has_active_host_ban`, `require_own_seat`, `require_seat_holder`, `verify_power_authorization`, `verify_admin_access`, `require_view_access`, `with_sanitized_admin_log` |
+| Sandbox & map access guards | `backend/security/sandbox_access.py`, `backend/security/map_access.py` | `caller_owns_saved_sandbox`, `require_saved_sandbox_owner`, `saved_sandbox_guard`, `require_map_read_access`, `require_public_map`, `scrub_pack_meta`, `scrub_studio_summary` |
+| Redirect allowlist & auth rate limits | `backend/security/redirect.py`, `backend/security/auth_rate_limit.py`, `backend/security/client_errors.py` | `validate_redirect_to`, `sanitize_redirect_to`, `bind_request_redirect_origin`, `SlidingWindowLimiter`, `LOGIN_IP_LIMITER`, `STUDIO_VALIDATE_LIMITER`, `client_error_payload` scrubbing |
 | Passcode & press secrecy | `backend/security/passcode.py`, `backend/security/press.py`, `backend/security/creator.py` | `require_passcode`, `check_passcode`, `can_read`, `view_of`, `spectator_feed`, `spectator_view`, `is_creator` |
 | Store & persistence | `backend/storage/store.py` | `resolve_game`, `resolve_game_with_summary`, `delete_game_everywhere`, `is_private_sandbox`, `is_multiplayer_match`, `lacks_summary`, `persist_game`, `sync_summary`, `evict_game` |
 | Turn lifecycle & publishing | `backend/services/turn_service.py`, `backend/api/turns.py` | `publish_game_state`, `execute_adjudication`, `tick_timer`, `refresh_timer`, `timer_players`, `require_timer_player` |
 | Order & turn guards | `backend/services/order_guards.py`, `backend/services/readiness.py`, `backend/engine/order_utils.py` | `reject_stale_turn`, `reject_if_game_over`, `reject_if_surrendered`, `validate_order_references`, `validate_build_slot`, `everyone_is_ready`, `turn_label`, `refresh_diagnostics_and_simulation`, `create_default_orders` |
-| Socket payloads & broadcasts | `backend/ws/connection_manager.py` | `build_game_update_payload`, `build_lobby_update_payload`, `broadcast_game_update`, `broadcast_lobby_update`, `socket_has_access`, `close_revoked`, `close_user_sockets` |
-| Auth rate limiting & client errors | `backend/security/auth_rate_limit.py`, `backend/security/client_errors.py` | `AuthRateLimiter`, `client_error_payload` scrubbing |
+| Socket payloads & broadcasts | `backend/ws/connection_manager.py` | `build_game_update_payload`, `build_lobby_update_payload`, `broadcast_game_update`, `broadcast_lobby_update`, `socket_has_access`, `close_revoked`, `close_game_sockets`, `close_user_sockets` |
 
 ## Reads: does anything return or broadcast state?
 

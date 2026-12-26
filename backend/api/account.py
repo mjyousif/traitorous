@@ -190,20 +190,20 @@ async def login_with_identifier(req: LoginRequest, request: Request):
         ) from ex
 
     # Counted before the await: attempts sent at once must not all pass `check` first.
-    LOGIN_IP_LIMITER.record(client_ip)
-    LOGIN_LIMITER.record(pair_key)
+    ip_token = LOGIN_IP_LIMITER.record(client_ip)
+    pair_token = LOGIN_LIMITER.record(pair_key)
     try:
         tokens = await supabase.sign_in_with_identifier(clean_identifier, req.password)
     except supabase.SupabaseUnavailable as ex:
-        LOGIN_IP_LIMITER.release(client_ip)
-        LOGIN_LIMITER.release(pair_key)
+        LOGIN_IP_LIMITER.release(client_ip, ip_token)
+        LOGIN_LIMITER.release(pair_key, pair_token)
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
 
     if not tokens:
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
-    # Release only this valid attempt from the IP bucket (preserving prior failures); clear the pair.
-    LOGIN_IP_LIMITER.release(client_ip)
+    # Release only this exact valid attempt from the IP bucket; clear the (IP, identifier) pair.
+    LOGIN_IP_LIMITER.release(client_ip, ip_token)
     LOGIN_LIMITER.clear(pair_key)
     return LoginResponse(access_token=tokens[0], refresh_token=tokens[1])
 

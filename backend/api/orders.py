@@ -15,7 +15,7 @@ from engine.order_utils import (
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from security.auth import AuthUser, get_current_user
-from security.deps import require_seat_access
+from security.deps import locked_live_game, require_seat_access
 from security.secrecy import (
     sanitize_game_state_for_viewer,
     verify_power_authorization,
@@ -33,8 +33,6 @@ from services.order_guards import (
 )
 from services.turn_service import publish_game_state
 from storage.store import (
-    GAMES,
-    adjudication_lock,
     is_multiplayer_match,
     resolve_game,
 )
@@ -88,10 +86,7 @@ async def update_single_order(
 ):
     game = await resolve_game(game_id)
     gid = game.game_id
-    async with adjudication_lock(gid):
-        game = GAMES.get(gid)
-        if game is None:
-            raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    async with locked_live_game(gid) as game:
         topo = get_topology(game.map_id)
         if is_multiplayer_match(gid) and viewer_power_for(gid, current_user) is None:
             verify_power_authorization(gid, req.order.power, current_user)

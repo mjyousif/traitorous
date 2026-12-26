@@ -793,8 +793,8 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
         assert res.status_code == 400, f"expected 400 for {bad_url}, got {res.status_code}"
         assert sanitize_redirect_to(bad_url) is None
 
-    # Documented single-container Cloud Run deploy leaves FRONTEND_ORIGIN empty and uses
-    # PUBLIC_APP_URL plus the request's own https Host origin.
+    # Documented single-container Cloud Run deploy with PUBLIC_APP_URL set constrains redirects to
+    # PUBLIC_APP_URL and does NOT trust an arbitrary Host header.
     reset_auth_rate_limits()
     monkeypatch.delenv("FRONTEND_ORIGIN", raising=False)
     monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us")
@@ -811,7 +811,7 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
             headers={"Host": "www.traitoro.us"},
             json={"identifier": "m@example.com", "redirect_to": "https://www.traitoro.us"},
         ).status_code
-        == 200
+        == 400
     )
     # Cross-origin and plain http downgrade remain rejected even on single-container deploy.
     assert (
@@ -840,7 +840,7 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
         ).status_code
         == 400
     )
-    # Matching single-container Host still succeeds without env vars.
+    # Matching single-container Host still succeeds when neither env var is set.
     assert (
         client.post(
             path,
@@ -859,4 +859,86 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
         ).status_code
         == 400
     )
+
+    # Local dev allows localhost loopback ports (e.g. Vite fallback port 5174).
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert (
+        client.post(
+            path,
+            json={"identifier": "m@example.com", "redirect_to": "http://localhost:5174/"},
+        ).status_code
+        == 200
+    )
     reset_auth_rate_limits()
+
+
+def test_login_concurrent_valid_signin_does_not_pop_rival_failure():
+    """Interleaved concurrent valid logins must release only their own IP entry, never a failure."""
+    import asyncio
+
+    from security.auth_rate_limit import LOGIN_IP_LIMITER, reset_auth_rate_limits
+
+    reset_auth_rate_limits()
+    ip = "203.0.113.42"
+    good_tok = LOGIN_IP_LIMITER.record(ip)
+    fail_tok_1 = LOGIN_IP_LIMITER.record(ip)
+    fail_tok_2 = LOGIN_IP_LIMITER.record(ip)
+    assert good_tok != fail_tok_1 != fail_tok_2
+
+    # Valid login finishes after two concurrent failures were recorded.
+    LOGIN_IP_LIMITER.release(ip, good_tok)
+    remaining = [tok for _, tok in LOGIN_IP_LIMITER._attempts[ip]]
+    assert remaining == [fail_tok_1, fail_tok_2]
+
+    # Also verify through the async login endpoint with interleaved awaits.
+    reset_auth_rate_limits()
+    started_good = asyncio.Event()
+    proceed_good = asyncio.Event()
+
+    async def run():
+        from api.account import login_with_identifier
+        from domain.requests import LoginRequest
+        from fastapi import HTTPException
+        from starlette.requests import Request
+        from storage import supabase
+
+        orig_sign_in = supabase.sign_in_with_identifier
+
+        async def fake_sign_in(identifier: str, password: str):
+            if identifier == "attacker@example.com" and password == "goodpass":
+                started_good.set()
+                await proceed_good.wait()
+                return ("acc_ok", "ref_ok")
+            return None
+
+        supabase.sign_in_with_identifier = fake_sign_in
+        try:
+            scope = {
+                "type": "http",
+                "method": "POST",
+                "path": "/api/account/login",
+                "headers": [],
+                "client": (ip, 12345),
+            }
+            req = Request(scope)
+            good_task = asyncio.create_task(
+                login_with_identifier(
+                    LoginRequest(identifier="attacker@example.com", password="goodpass"), req
+                )
+            )
+            await started_good.wait()
+            with pytest.raises(HTTPException) as exc:
+                await login_with_identifier(
+                    LoginRequest(identifier="victim@example.com", password="wrong"), req
+                )
+            assert exc.value.status_code == 401
+            proceed_good.set()
+            res = await good_task
+            assert res.access_token == "acc_ok"
+            # Exactly one failure (the victim's) must remain in LOGIN_IP_LIMITER.
+            assert len(LOGIN_IP_LIMITER._attempts.get(ip, ())) == 1
+        finally:
+            supabase.sign_in_with_identifier = orig_sign_in
+            reset_auth_rate_limits()
+
+    asyncio.run(run())

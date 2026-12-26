@@ -11,6 +11,7 @@ from engine.topology.registry import get_topology
 from fastapi import HTTPException
 from security.auth import AuthUser
 from security.creator import is_creator
+from security.deps import locked_live_game_with_summary
 from security.passcode import require_passcode
 from security.secrecy import (
     has_active_host_ban,
@@ -32,7 +33,6 @@ from storage.profiles import (
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
-    adjudication_lock,
     resolve_game_with_summary,
 )
 
@@ -94,12 +94,9 @@ async def join_seat_under_lock(
     await ensure_profile_loaded(effective_user_id)
     display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
 
-    async with adjudication_lock(game_state.game_id):
-        gid = game_state.game_id
-        game_state = GAMES.get(gid, game_state)
-        summary = GAME_SUMMARIES.get(gid)
-        if summary is None:
-            raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    gid = game_state.game_id
+    should_reset_cursors = False
+    async with locked_live_game_with_summary(gid) as (game_state, summary):
         topo = get_topology(game_state.map_id)
 
         # Re-check bans inside the lock in case the host banned the caller during profile fetch.
@@ -168,8 +165,7 @@ async def join_seat_under_lock(
             power=req.power,
             joined_at=existing.joined_at if existing is not None else datetime.now(UTC).isoformat(),
         )
-        if existing is None and not summary.is_sandbox:
-            await reset_press_cursors_for_power(gid, req.power)
+        should_reset_cursors = existing is None and not summary.is_sandbox
         became_active = False
         if len(summary.participants) >= 2 and summary.status == "waiting":
             summary.status = "active"
@@ -192,15 +188,20 @@ async def join_seat_under_lock(
 
         if summary.is_sandbox:
             game_state.active_power = req.power
-        await publish_game_state(game_state, lobby=True)
-        viewer_power = viewer_power_for(gid, current_user, req.power)
-        return GameBootstrapResponse(
-            state=sanitize_game_state_for_viewer(
-                game_state.model_copy(
-                    update={"active_power": viewer_power or game_state.active_power}
-                ),
-                viewer_power,
-            ),
-            provinces=topo.provinces,
-            summary=sanitize_summary_for_viewer(summary),
-        )
+
+    if should_reset_cursors:
+        await reset_press_cursors_for_power(gid, req.power)
+    await publish_game_state(game_state, lobby=True)
+    live_game = GAMES.get(gid)
+    live_summary = GAME_SUMMARIES.get(gid)
+    if live_game is None or live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
+    viewer_power = viewer_power_for(gid, current_user, req.power, summary=live_summary)
+    return GameBootstrapResponse(
+        state=sanitize_game_state_for_viewer(
+            live_game.model_copy(update={"active_power": viewer_power or live_game.active_power}),
+            viewer_power,
+        ),
+        provinces=topo.provinces,
+        summary=sanitize_summary_for_viewer(live_summary),
+    )

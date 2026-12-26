@@ -42,6 +42,39 @@ def _require_live_game(gid: str) -> GameState:
     return live_game
 
 
+def reject_sandbox_action(current_user: AuthUser | None, detail: str) -> None:
+    """Fail with 401 for unauthenticated hosted callers before exposing sandbox/live-match 409."""
+    if current_user is None and not guest_seats_allowed():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+@asynccontextmanager
+async def locked_live_game(gid: str) -> AsyncIterator[GameState]:
+    """Acquire `adjudication_lock(gid)` and re-fetch live `GameState` (404 if deleted)."""
+    async with adjudication_lock(gid):
+        yield _require_live_game(gid)
+
+
+@asynccontextmanager
+async def locked_live_game_with_summary(
+    gid: str,
+) -> AsyncIterator[tuple[GameState, MultiplayerGameSummary]]:
+    """Acquire `adjudication_lock(gid)` and re-fetch live `(GameState, Summary)` (404 if missing)."""
+    async with adjudication_lock(gid):
+        live_game = GAMES.get(gid)
+        live_summary = GAME_SUMMARIES.get(gid)
+        if live_game is None or live_summary is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Game lobby '{gid}' not found.",
+            )
+        yield live_game, live_summary
+
+
 def require_authenticated_user(
     current_user: AuthUser | None = Depends(get_current_user),
 ) -> AuthUser:
@@ -189,15 +222,7 @@ def _verify_seat(
 ) -> None:
     if not is_multiplayer_match(gid):
         if not allow_sandbox:
-            if current_user is None and not guest_seats_allowed():
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Authentication required.",
-                )
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=sandbox_error_detail,
-            )
+            reject_sandbox_action(current_user, sandbox_error_detail)
         return
     verify_power_authorization(gid, power, current_user)
 
@@ -292,15 +317,7 @@ def _verify_host(
         raise _missing_summary_error(gid)
     if not summary or summary.is_sandbox:
         if not allow_sandbox:
-            if current_user is None and not guest_seats_allowed():
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Authentication required.",
-                )
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=sandbox_error_detail,
-            )
+            reject_sandbox_action(current_user, sandbox_error_detail)
         return current_user.user_id if current_user else (guest_user_id or "guest")
     if allow_guest_host:
         caller = resolve_seat_user(current_user, guest_user_id)
