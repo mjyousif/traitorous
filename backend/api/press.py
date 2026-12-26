@@ -20,10 +20,16 @@ from domain.press import (
 from engine.game_over import is_game_over
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
+from security.deps import require_game_viewer
 from security.passcode import client_address
 from security.press import can_read, feed_for, number_for, spectator_feed, view_of
-from security.secrecy import require_view_access, viewer_power_for
+from security.secrecy import (
+    caller_holds_seat,
+    names_an_account,
+    viewer_power_for,
+)
 from services.moderation import moderate_message
 from services.press_suggestions import build_suggested_orders
 from services.waiting_room import in_waiting_room
@@ -36,6 +42,7 @@ from storage.press_cursors import (
 )
 from storage.store import (
     GAME_SUMMARIES,
+    GAMES,
     is_multiplayer_match,
     is_private_sandbox,
     resolve_game,
@@ -76,8 +83,20 @@ async def _press_seat(
     game_id: str | None, requested: PowerId | None, current_user: AuthUser | None
 ) -> tuple[GameState, PowerId]:
     """The match and the seat the caller writes press from. Only seated players send press: a
-    spectator or a host without a seat is refused."""
+    spectator or a host without a seat is refused (401 when unauthenticated on hosted/account seat)."""
     game = await _press_match(game_id)
+    if current_user is None:
+        summary = GAME_SUMMARIES.get(game.game_id)
+        part = summary.participants.get(requested) if (summary and requested) else None
+        if (
+            not guest_seats_allowed()
+            or requested is None
+            or (part and part.user_id and names_an_account(part.user_id))
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required to send press.",
+            )
     power = viewer_power_for(game.game_id, current_user, requested)
     _refuse_unheld(requested, power)
     if power is None:
@@ -177,25 +196,40 @@ async def read_press(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _press_match(game_id)
+    if is_private_sandbox(game_id):
+        raise HTTPException(status_code=404, detail="A private sandbox has no press.")
+    # Enforce view access (passcode + strict host ban) before parsing power or checking waiting room.
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    game = viewer.game
     gid = game.game_id
+    if not is_multiplayer_match(gid):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Only multiplayer matches have press."
+        )
     topo = get_topology(game.map_id)
     from api.admin_utils import resolve_requested_power
 
     requested_power = resolve_requested_power(power, game.map_id, topo)
-    seat = viewer_power_for(gid, current_user, requested_power)
+    seat = viewer.viewer_power(requested_power)
     _refuse_unheld(requested_power, seat)
+    messages = await _loaded_press(gid, topo.powers)
     if seat is None:
-        if in_waiting_room(GAME_SUMMARIES.get(gid)):
+        _, live_summary = viewer.reverify()
+        if in_waiting_room(live_summary):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="The waiting room's chat is for its seated players.",
             )
-        require_view_access(gid, current_user, x_passcode, client=client_address(request))
-        messages = await _loaded_press(gid, topo.powers)
         return PressFeed(power=None, messages=spectator_feed(messages, after), last_read={})
-    messages = await _loaded_press(gid, topo.powers)
     cursors = await _loaded_cursors(gid)
+    _, live_summary = viewer.reverify()
+    if not caller_holds_seat(live_summary, seat, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Press is for the players seated in this match.",
+        )
     return PressFeed(
         power=seat,
         messages=feed_for(messages, seat, after),
@@ -227,6 +261,13 @@ async def mark_press_read(
 
     messages = await _loaded_press(gid, topo.powers)
     await _loaded_cursors(gid)
+    if gid not in GAMES:
+        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    if not caller_holds_seat(GAME_SUMMARIES.get(gid), seat, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Press is for the players seated in this match.",
+        )
     max_seq = max((number_for(m, seat) for m in messages if can_read(m, seat)), default=0)
     clamped = min(req.seq, max_seq)
     if advance_press_cursor(gid, seat, channel, clamped):
@@ -309,6 +350,29 @@ async def send_press(
         reply_to_id = target.id
     if body:
         await moderate_message(body)
+
+    # Re-verify game presence, seat, surrender, and press rules after awaits (kick/ban/delete/start).
+    live_game = GAMES.get(gid)
+    if live_game is None:
+        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    game = live_game
+    summary = GAME_SUMMARIES.get(gid)
+    if not caller_holds_seat(summary, seat, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Press is for the players seated in this match.",
+        )
+    if seat in game.surrendered_powers:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{seat} has surrendered and can no longer send press.",
+        )
+    waiting_room = in_waiting_room(summary)
+    if waiting_room:
+        _refuse_in_waiting_room(req, recipients)
+    else:
+        _refuse_by_press_rule(game, recipients)
+
     # Checked after the last await, so the orders are for the turn the message is stamped with.
     orders = build_suggested_orders(game, seat, recipients, req, topo)
     # No await between reading the next number and adding the message, so no two share one.

@@ -29,14 +29,8 @@ from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
+from security.deps import require_game_viewer, require_host_access, require_seat_access
 from security.passcode import client_address
-from security.secrecy import (
-    require_view_access,
-    sanitize_game_state_for_viewer,
-    verify_admin_access,
-    verify_power_authorization,
-    viewer_power_for,
-)
 from services.notifications.feed import clear_orders_due
 from services.order_guards import (
     reject_if_game_over,
@@ -50,36 +44,18 @@ from services.turn_service import (
     publish_game_state,
     timer_players,
 )
-from storage.store import (
-    GAME_SUMMARIES,
-    lacks_summary,
-    resolve_game,
-)
+from storage.store import GAME_SUMMARIES
 
 router = APIRouter()
 
 
-async def require_timer_player(
-    game_id: str,
-    power: PowerId,
-    stage: TimerStage,
-    current_user: AuthUser | None = None,
-) -> GameState:
-    game = await resolve_game(game_id)
-    if lacks_summary(game.game_id):
-        raise HTTPException(
-            status_code=403,
-            detail=f"Game '{game.game_id}' is unavailable: its record is incomplete.",
-        )
-    verify_power_authorization(game.game_id, power, current_user)
+def _check_timer_stage(game: GameState, power: PowerId, stage: TimerStage) -> None:
     if game.timer is None:
         raise HTTPException(status_code=409, detail="This match has no clock running.")
     if power not in game.timer.players:
         raise HTTPException(status_code=403, detail=f"{power} is not playing in this match.")
     if game.timer.stage != stage:
         raise HTTPException(status_code=409, detail=f"The clock is not {stage.value} any more.")
-
-    return game
 
 
 @router.post(
@@ -93,50 +69,56 @@ async def finalize_power_orders(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
-    reject_if_game_over(game)
-    reject_if_not_started(game)
-    reject_stale_turn(game, req.turn)
-    verify_power_authorization(game.game_id, req.power, current_user)
-    reject_if_surrendered(game, req.power)
-    power_issues = validate_orders(
-        game.units,
-        game.orders,
-        include_unassigned_warnings=True,
-        target_power=req.power,
-        phase=game.phase,
-        builds=game.builds,
-        retreats=game.retreats,
-        topology=get_topology(game.map_id),
-        year=game.year,
-    )
-
-    blocking_issues = [i for i in power_issues if i.severity != IssueSeverity.INFO]
-    if blocking_issues and not req.force:
-        refresh_diagnostics_and_simulation(game)
-        return FinalizeResponse(
-            finalized=False,
-            requires_confirmation=True,
-            issues=power_issues,
-            state=sanitize_game_state_for_viewer(
-                game, viewer_power_for(game.game_id, current_user, req.power)
-            ),
+    seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    gid = seat_ctx.game.game_id
+    ready = False
+    expected_turn = ""
+    power_issues = []
+    async with seat_ctx.locked() as (game, _):
+        reject_if_game_over(game)
+        reject_if_not_started(game)
+        reject_stale_turn(game, req.turn)
+        reject_if_surrendered(game, req.power)
+        power_issues = validate_orders(
+            game.units,
+            game.orders,
+            include_unassigned_warnings=True,
+            target_power=req.power,
+            phase=game.phase,
+            builds=game.builds,
+            retreats=game.retreats,
+            topology=get_topology(game.map_id),
+            year=game.year,
         )
 
-    topo = get_topology(game.map_id)
-    if is_setup_turn(game.season, game.year, game.phase, topo):
-        game.orders = fill_unpicked_setup_slots(game.orders, topo, power=req.power)
-    confirm_orders(game, req.power)
+        blocking_issues = [i for i in power_issues if i.severity != IssueSeverity.INFO]
+        if blocking_issues and not req.force:
+            refresh_diagnostics_and_simulation(game)
+            return FinalizeResponse(
+                finalized=False,
+                requires_confirmation=True,
+                issues=power_issues,
+                state=seat_ctx.sanitize_state(),
+            )
 
-    if req.power not in game.finalized_powers:
-        game.finalized_powers.append(req.power)
+        topo = get_topology(game.map_id)
+        if is_setup_turn(game.season, game.year, game.phase, topo):
+            game.orders = fill_unpicked_setup_slots(game.orders, topo, power=req.power)
+        confirm_orders(game, req.power)
 
-    refresh_diagnostics_and_simulation(game)
-    ready = everyone_is_ready(game)
-    expected_turn = turn_label(game)
-    await publish_game_state(game, refresh=False, lobby=True, persist=not ready, bump_revision=True)
+        if req.power not in game.finalized_powers:
+            game.finalized_powers.append(req.power)
+
+        refresh_diagnostics_and_simulation(game)
+        game.state_revision += 1
+        ready = everyone_is_ready(game)
+        expected_turn = turn_label(game)
+
+    await publish_game_state(
+        game, refresh=False, lobby=True, persist=not ready, bump_revision=False
+    )
     if not ready:
-        await clear_orders_due(game.game_id, current_user.user_id if current_user else None)
+        await clear_orders_due(gid, current_user.user_id if current_user else None)
 
     if ready:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
@@ -144,9 +126,7 @@ async def finalize_power_orders(
         finalized=True,
         requires_confirmation=False,
         issues=power_issues,
-        state=sanitize_game_state_for_viewer(
-            game, viewer_power_for(game.game_id, current_user, req.power)
-        ),
+        state=seat_ctx.sanitize_state(),
     )
 
 
@@ -161,17 +141,16 @@ async def unfinalize_power_orders(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
-    reject_if_game_over(game)
-    reject_if_not_started(game)
-    verify_power_authorization(game.game_id, req.power, current_user)
-    reject_if_surrendered(game, req.power)
-    if req.power in game.finalized_powers:
-        game.finalized_powers.remove(req.power)
-    await publish_game_state(game, lobby=True, bump_revision=True)
-    return sanitize_game_state_for_viewer(
-        game, viewer_power_for(game.game_id, current_user, req.power)
-    )
+    seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    async with seat_ctx.locked() as (game, _):
+        reject_if_game_over(game)
+        reject_if_not_started(game)
+        reject_if_surrendered(game, req.power)
+        if req.power in game.finalized_powers:
+            game.finalized_powers.remove(req.power)
+        game.state_revision += 1
+    await publish_game_state(game, lobby=True, bump_revision=False)
+    return seat_ctx.sanitize_state()
 
 
 @router.post(
@@ -186,11 +165,13 @@ async def simulate_current_orders(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
-    require_view_access(game.game_id, current_user, x_passcode, client=client_address(request))
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    game = viewer.game
     reject_if_game_over(game)
     refresh_diagnostics_and_simulation(game)
-    visible = sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user))
+    visible = viewer.sanitize_state()
     if visible.preview is None:
         raise HTTPException(status_code=500, detail="Tactical preview could not be computed.")
     return visible.preview
@@ -208,26 +189,27 @@ async def adjudicate_and_advance(
     turn: str | None = Query(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
+    host = await require_host_access(game_id, current_user)
+    game = host.game
     gid = game.game_id
+    reject_if_not_started(game)
+    reject_stale_turn(game, turn)
+    expected_turn = turn_label(game)
 
     admin_entry: AdminActionLogEntry | None = None
-    # A game with no summary is refused here too.
-    verify_admin_access(gid, current_user)
     summary = GAME_SUMMARIES.get(gid)
     if summary and not summary.is_sandbox:
         from api.admin_utils import build_admin_log_entry
 
         admin_entry = await build_admin_log_entry(
-            game, [f"[ADMIN OVERRIDE] Force-resolved {turn_label(game)} Phase."], current_user
+            game, [f"[ADMIN OVERRIDE] Force-resolved {expected_turn} Phase."], current_user
         )
+        game, _ = host.reverify()
+        reject_if_not_started(game)
+        reject_stale_turn(game, turn)
 
-    reject_if_not_started(game)
-    reject_stale_turn(game, turn)
-    result = await execute_adjudication(
-        game, admin_entry=admin_entry, expected_turn=turn_label(game)
-    )
-    return sanitize_game_state_for_viewer(result, viewer_power_for(gid, current_user))
+    await execute_adjudication(game, admin_entry=admin_entry, expected_turn=expected_turn)
+    return host.sanitize_state()
 
 
 @router.post(
@@ -237,19 +219,19 @@ async def adjudicate_and_advance(
     summary="Start Phase Clock",
 )
 async def start_timer(game_id: str, current_user: AuthUser | None = Depends(get_current_user)):
-    game = await resolve_game(game_id)
-    verify_admin_access(game.game_id, current_user)
-    reject_if_not_started(game)
-    if game.timer:
-        raise HTTPException(status_code=409, detail="The clock is already running.")
-    players = timer_players(game)
-    if not players or is_game_over(game):
-        raise HTTPException(
-            status_code=409, detail="The clock can only start in a match being played."
-        )
-    start_phase_clock(game, players, time.time())
+    host = await require_host_access(game_id, current_user)
+    async with host.locked() as (game, _):
+        reject_if_not_started(game)
+        if game.timer:
+            raise HTTPException(status_code=409, detail="The clock is already running.")
+        players = timer_players(game)
+        if not players or is_game_over(game):
+            raise HTTPException(
+                status_code=409, detail="The clock can only start in a match being played."
+            )
+        start_phase_clock(game, players, time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user))
+    return host.sanitize_state()
 
 
 @router.post(
@@ -263,15 +245,15 @@ async def vote_on_timer(
     req: TimerVoteRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await require_timer_player(game_id, req.power, TimerStage.VOTING, current_user)
-    if req.choice not in vote_choices(game.timer):
-        raise HTTPException(status_code=400, detail="This vote does not offer that length.")
-    game.timer.votes[req.power] = req.choice
-    settle_timer(game, timer_players(game), time.time())
+    seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    async with seat_ctx.locked() as (game, _):
+        _check_timer_stage(game, req.power, TimerStage.VOTING)
+        if req.choice not in vote_choices(game.timer):
+            raise HTTPException(status_code=400, detail="This vote does not offer that length.")
+        game.timer.votes[req.power] = req.choice
+        settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(
-        game, viewer_power_for(game.game_id, current_user, req.power)
-    )
+    return seat_ctx.sanitize_state()
 
 
 async def _toggle_timer_list(
@@ -283,19 +265,19 @@ async def _toggle_timer_list(
     *,
     pre_check=None,
 ) -> GameState:
-    game = await require_timer_player(game_id, req.power, stage, current_user)
-    if pre_check is not None:
-        pre_check(game)
-    items = getattr(game.timer, attr)
-    if req.active and req.power not in items:
-        items.append(req.power)
-    elif not req.active and req.power in items:
-        items.remove(req.power)
-    settle_timer(game, timer_players(game), time.time())
+    seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    async with seat_ctx.locked() as (game, _):
+        _check_timer_stage(game, req.power, stage)
+        if pre_check is not None:
+            pre_check(game)
+        items = getattr(game.timer, attr)
+        if req.active and req.power not in items:
+            items.append(req.power)
+        elif not req.active and req.power in items:
+            items.remove(req.power)
+        settle_timer(game, timer_players(game), time.time())
     await publish_game_state(game, refresh=False)
-    return sanitize_game_state_for_viewer(
-        game, viewer_power_for(game.game_id, current_user, req.power)
-    )
+    return seat_ctx.sanitize_state()
 
 
 @router.post(

@@ -1,7 +1,7 @@
 """Host moderation over match participants: kick, ban, unban, and ban list."""
 
 from api.admin_utils import create_admin_log_entry
-from domain.game_state import GameBan, GameState, MultiplayerGameSummary
+from domain.game_state import GameBan, MultiplayerGameSummary
 from domain.requests import (
     BanParticipantRequest,
     GameBansResponse,
@@ -14,9 +14,7 @@ from engine.order_utils import turn_label
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
-from security.secrecy import (
-    resolve_seat_user,
-)
+from security.deps import HostAccess, require_host_access
 from services import waiting_room
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import lift_game_ban, record_game_ban, vacate_seat_mid_match
@@ -28,7 +26,7 @@ from storage.profiles import (
     resolve_display_name,
     resolve_participant_name,
 )
-from storage.store import hydrate_summary_profiles, resolve_game_with_summary
+from storage.store import GAME_SUMMARIES, GAMES, hydrate_summary_profiles
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -37,26 +35,32 @@ async def _require_host(
     game_id: str,
     current_user: AuthUser | None,
     guest_user_id: str | None = None,
-) -> tuple[GameState, MultiplayerGameSummary, str]:
-    """Resolve the match and verify the caller is its host."""
-    game, summary = await resolve_game_with_summary(game_id)
-    if summary.is_sandbox:
-        raise HTTPException(
-            status_code=409,
-            detail="Sandboxes do not have participant moderation.",
-        )
-    caller = resolve_seat_user(current_user, guest_user_id)
-    if not is_creator(summary, caller):
-        raise HTTPException(status_code=403, detail="Only the host can do this.")
-    return game, summary, caller
+) -> HostAccess:
+    """Resolve the match and verify the caller is its host (auth before sandbox 409)."""
+    return await require_host_access(
+        game_id,
+        current_user,
+        guest_user_id=guest_user_id,
+        allow_sandbox=False,
+        allow_guest_host=True,
+        sandbox_error_detail="Sandboxes do not have participant moderation.",
+    )
 
 
-def _response(
-    game: GameState, summary: MultiplayerGameSummary, current_user: AuthUser | None
-) -> GameBootstrapResponse:
+def _response(game_id: str, current_user: AuthUser | None) -> GameBootstrapResponse:
     from api.admin_utils import bootstrap_response
 
-    return bootstrap_response(game, summary, current_user)
+    live_game = GAMES.get(game_id)
+    live_summary = GAME_SUMMARIES.get(game_id)
+    if live_game is None or live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game '{game_id}' not found.")
+    return bootstrap_response(live_game, live_summary, current_user)
+
+
+def _require_summary(summary: MultiplayerGameSummary | None) -> MultiplayerGameSummary:
+    if summary is None:
+        raise HTTPException(status_code=403, detail="Only the host can do this.")
+    return summary
 
 
 @router.get(
@@ -69,8 +73,11 @@ async def list_game_bans(
     game_id: str,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    _, summary, _ = await _require_host(game_id, current_user)
+    host = await _require_host(game_id, current_user)
+    summary = _require_summary(host.summary)
     await ensure_profiles_loaded(collect_summary_user_ids([summary]))
+    _, live_summary = host.reverify()
+    summary = _require_summary(live_summary)
     hydrate_summary_profiles(summary)
     active: list[GameBan] = []
     seen: set[str] = set()
@@ -121,43 +128,52 @@ async def kick_participant(
     req: KickParticipantRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary, caller = await _require_host(game_id, current_user, req.user_id)
-    if is_game_over(game) or summary.status == "completed":
-        raise HTTPException(status_code=409, detail="Cannot kick a player from a finished match.")
+    host = await _require_host(game_id, current_user, req.user_id)
+    gid = host.game.game_id
+    await ensure_profile_loaded(host.caller_id)
+    should_adjudicate = False
+    expected_turn = ""
+    async with host.locked() as (game, live_summary):
+        summary = _require_summary(live_summary)
+        caller = host.caller_id
+        if is_game_over(game) or summary.status == "completed":
+            raise HTTPException(
+                status_code=409, detail="Cannot kick a player from a finished match."
+            )
 
-    seat = summary.participants.get(req.power)
-    if seat is None:
-        raise HTTPException(status_code=404, detail=f"Nobody holds {req.power}'s seat.")
-    if is_creator(summary, seat.user_id):
-        raise HTTPException(status_code=400, detail="The host cannot kick their own seat.")
+        seat = summary.participants.get(req.power)
+        if seat is None:
+            raise HTTPException(status_code=404, detail=f"Nobody holds {req.power}'s seat.")
+        if is_creator(summary, seat.user_id):
+            raise HTTPException(status_code=400, detail="The host cannot kick their own seat.")
 
-    if waiting_room.in_waiting_room(summary):
-        del summary.participants[req.power]
-        await publish_game_state(game, lobby=True, bump_revision=True)
-        return _response(game, summary, current_user)
-
-    disp = resolve_participant_name(seat)
-    history_line = (
-        f"{req.power} ({disp}) was kicked from the match by the host. "
-        "Forces have entered Civil Disorder."
-    )
-    vacate_seat_mid_match(game, summary, req.power, history_line=history_line)
-    await ensure_profile_loaded(caller)
-    game.admin_log.append(
-        create_admin_log_entry(
-            game_id,
-            season=game.season,
-            year=game.year,
-            phase=game.phase,
-            summary_lines=[f"[HOST] Kicked {req.power} from the match."],
-            actor_id=caller,
-        )
-    )
-    expected_turn = turn_label(game)
-    await publish_game_state(game, lobby=True, bump_revision=True)
-    if everyone_is_ready(game):
+        if waiting_room.in_waiting_room(summary):
+            del summary.participants[req.power]
+            game.state_revision += 1
+        else:
+            disp = resolve_participant_name(seat)
+            history_line = (
+                f"{req.power} ({disp}) was kicked from the match by the host. "
+                "Forces have entered Civil Disorder."
+            )
+            vacate_seat_mid_match(game, summary, req.power, history_line=history_line)
+            game.admin_log.append(
+                create_admin_log_entry(
+                    game_id,
+                    season=game.season,
+                    year=game.year,
+                    phase=game.phase,
+                    summary_lines=[f"[HOST] Kicked {req.power} from the match."],
+                    actor_id=caller,
+                )
+            )
+            game.state_revision += 1
+            expected_turn = turn_label(game)
+            should_adjudicate = everyone_is_ready(game)
+    await publish_game_state(game, lobby=True, bump_revision=False)
+    if should_adjudicate:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-    return _response(game, summary, current_user)
+    return _response(gid, current_user)
 
 
 @router.post(
@@ -174,71 +190,85 @@ async def ban_participant(
     req: BanParticipantRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary, caller = await _require_host(game_id, current_user, req.user_id)
-    if is_game_over(game) or summary.status == "completed":
-        raise HTTPException(status_code=409, detail="Cannot ban a player from a finished match.")
+    host = await _require_host(game_id, current_user, req.user_id)
+    gid = host.game.game_id
+    await ensure_profile_loaded(host.caller_id)
+    if req.power is None and req.target_user_id and req.target_user_id.strip():
+        await ensure_profile_loaded(req.target_user_id.strip())
 
-    if req.power is not None:
-        seat = summary.participants.get(req.power)
-        if seat is None:
-            raise HTTPException(status_code=404, detail=f"Nobody holds {req.power}'s seat.")
-        target_user_id = seat.user_id
-        target_name = resolve_participant_name(seat)
-    elif req.target_user_id and req.target_user_id.strip():
-        target_user_id = req.target_user_id.strip()
-        await ensure_profile_loaded(target_user_id)
-        target_name = resolve_display_name(target_user_id)
-    else:
-        raise HTTPException(status_code=422, detail="Specify a power or target_user_id to ban.")
-
-    if is_creator(summary, target_user_id):
-        raise HTTPException(status_code=400, detail="The host cannot ban themselves.")
-
-    held_powers = [p for p, part in summary.participants.items() if part.user_id == target_user_id]
-    in_pregame = waiting_room.in_waiting_room(summary)
-    if in_pregame:
-        for power in held_powers:
-            del summary.participants[power]
-    else:
-        for power in held_powers:
-            history_line = (
-                f"{power} ({target_name}) was banned from the match by the host. "
-                "Forces have entered Civil Disorder."
+    should_adjudicate = False
+    should_refresh = False
+    expected_turn = ""
+    async with host.locked() as (game, live_summary):
+        summary = _require_summary(live_summary)
+        caller = host.caller_id
+        if is_game_over(game) or summary.status == "completed":
+            raise HTTPException(
+                status_code=409, detail="Cannot ban a player from a finished match."
             )
-            vacate_seat_mid_match(game, summary, power, history_line=history_line)
-        await ensure_profile_loaded(caller)
-        log_line = (
-            f"[HOST] Banned {', '.join(held_powers)} from the match."
-            if held_powers
-            else "[HOST] Banned a former participant from rejoining the match."
-        )
-        game.admin_log.append(
-            create_admin_log_entry(
-                game_id,
-                season=game.season,
-                year=game.year,
-                phase=game.phase,
-                summary_lines=[log_line],
-                actor_id=caller,
+
+        if req.power is not None:
+            seat = summary.participants.get(req.power)
+            if seat is None:
+                raise HTTPException(status_code=404, detail=f"Nobody holds {req.power}'s seat.")
+            target_user_id = seat.user_id
+            target_name = resolve_participant_name(seat)
+        elif req.target_user_id and req.target_user_id.strip():
+            target_user_id = req.target_user_id.strip()
+            target_name = resolve_display_name(target_user_id)
+        else:
+            raise HTTPException(status_code=422, detail="Specify a power or target_user_id to ban.")
+
+        if is_creator(summary, target_user_id):
+            raise HTTPException(status_code=400, detail="The host cannot ban themselves.")
+
+        held_powers = [
+            p for p, part in summary.participants.items() if part.user_id == target_user_id
+        ]
+        in_pregame = waiting_room.in_waiting_room(summary)
+        if in_pregame:
+            for power in held_powers:
+                del summary.participants[power]
+        else:
+            for power in held_powers:
+                history_line = (
+                    f"{power} ({target_name}) was banned from the match by the host. "
+                    "Forces have entered Civil Disorder."
+                )
+                vacate_seat_mid_match(game, summary, power, history_line=history_line)
+            log_line = (
+                f"[HOST] Banned {', '.join(held_powers)} from the match."
+                if held_powers
+                else "[HOST] Banned a former participant from rejoining the match."
             )
+            game.admin_log.append(
+                create_admin_log_entry(
+                    game_id,
+                    season=game.season,
+                    year=game.year,
+                    phase=game.phase,
+                    summary_lines=[log_line],
+                    actor_id=caller,
+                )
+            )
+
+        record_game_ban(
+            summary,
+            user_id=target_user_id,
+            display_name=target_name,
+            reason="host_ban",
+            banned_by=caller,
         )
+        game.state_revision += 1
 
-    record_game_ban(
-        summary,
-        user_id=target_user_id,
-        display_name=target_name,
-        reason="host_ban",
-        banned_by=caller,
-    )
-
-    if not in_pregame and held_powers:
-        expected_turn = turn_label(game)
-        await publish_game_state(game, lobby=True, bump_revision=True)
-        if everyone_is_ready(game):
-            await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-    else:
-        await publish_game_state(game, refresh=False, lobby=True, bump_revision=True)
-    return _response(game, summary, current_user)
+        if not in_pregame and held_powers:
+            expected_turn = turn_label(game)
+            should_refresh = True
+            should_adjudicate = everyone_is_ready(game)
+    await publish_game_state(game, refresh=should_refresh, lobby=True, bump_revision=False)
+    if should_adjudicate:
+        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
+    return _response(gid, current_user)
 
 
 @router.post(
@@ -252,26 +282,30 @@ async def unban_participant(
     req: UnbanParticipantRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary, caller = await _require_host(game_id, current_user, req.user_id)
-    lifted = lift_game_ban(summary, user_id=req.target_user_id, lifted_by=caller)
-    if lifted is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No active ban found for that player in this match.",
-        )
-
-    if not waiting_room.in_waiting_room(summary):
-        await ensure_profile_loaded(caller)
-        game.admin_log.append(
-            create_admin_log_entry(
-                game_id,
-                season=game.season,
-                year=game.year,
-                phase=game.phase,
-                summary_lines=["[HOST] Lifted a player's ban from this match."],
-                actor_id=caller,
+    host = await _require_host(game_id, current_user, req.user_id)
+    gid = host.game.game_id
+    await ensure_profile_loaded(host.caller_id)
+    async with host.locked() as (game, live_summary):
+        summary = _require_summary(live_summary)
+        caller = host.caller_id
+        lifted = lift_game_ban(summary, user_id=req.target_user_id, lifted_by=caller)
+        if lifted is None:
+            raise HTTPException(
+                status_code=404,
+                detail="No active ban found for that player in this match.",
             )
-        )
 
-    await publish_game_state(game, refresh=False, lobby=True, bump_revision=True)
-    return _response(game, summary, current_user)
+        if not waiting_room.in_waiting_room(summary):
+            game.admin_log.append(
+                create_admin_log_entry(
+                    game_id,
+                    season=game.season,
+                    year=game.year,
+                    phase=game.phase,
+                    summary_lines=["[HOST] Lifted a player's ban from this match."],
+                    actor_id=caller,
+                )
+            )
+        game.state_revision += 1
+    await publish_game_state(game, refresh=False, lobby=True, bump_revision=False)
+    return _response(gid, current_user)

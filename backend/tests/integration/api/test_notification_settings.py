@@ -97,7 +97,7 @@ def test_signed_out_callers_cannot_read_or_change_settings():
 
 
 def test_with_supabase_only_a_real_account_has_a_setting(monkeypatch):
-    monkeypatch.setattr("api.notifications.is_persistence_enabled", lambda: True)
+    monkeypatch.setattr("security.deps.is_persistence_enabled", lambda: True)
     guest = make_auth_headers("guest_abc", "g@example.com")
     assert client.get("/api/notifications/settings", headers=guest).status_code == 401
     res = client.put(

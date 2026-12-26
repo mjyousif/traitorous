@@ -222,3 +222,12 @@ def test_get_current_user_does_not_block_event_loop_during_jwks_fetch(configured
     tick_elapsed, status_code = asyncio.run(run())
     assert status_code == 503
     assert tick_elapsed < 0.1
+
+
+def test_missing_exp_returns_401(configured_hs256):
+    token = _hs256_token({"sub": "player_1", "aud": "authenticated"})
+
+    with pytest.raises(HTTPException) as exc:
+        auth._verify_token(token)
+
+    assert exc.value.status_code == 401

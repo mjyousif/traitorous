@@ -19,9 +19,7 @@ OUTSIDER_ID = "00000000-0000-0000-0000-000000000d0d"
 def _h(user_id: str, email: str) -> dict[str, str]:
     from tests.auth_helpers import auth_headers
 
-    return auth_headers(
-        user_id, email, secret=os.getenv("SUPABASE_JWT_SECRET", "k" * 32), exp_offset=None
-    )
+    return auth_headers(user_id, email, secret=os.getenv("SUPABASE_JWT_SECRET", "k" * 32))
 
 
 def _create_match(*, passcode: str | None = None) -> str:
@@ -219,15 +217,23 @@ def test_mid_match_ban_blocks_rejoin_revokes_private_passcode_bypass_and_unban_r
     assert bob_view["summary"]["viewer_banned"] is False
     assert CAROL_ID not in str(bob_view["summary"])
 
-    # Private match passcode bypass is revoked for banned player without passcode.
+    # Private match access is completely revoked for host-banned player, even with the passcode.
     assert client.get(f"/api/game?game_id={gid}", headers=carol_h).status_code == 403
-    # With the passcode, Carol can still spectate (and sees viewer_banned=True), but cannot join.
-    carol_view = client.get(
-        f"/api/game?game_id={gid}",
-        headers={**carol_h, "X-Passcode": "secret42"},
+    assert (
+        client.get(
+            f"/api/game?game_id={gid}",
+            headers={**carol_h, "X-Passcode": "secret42"},
+        ).status_code
+        == 403
     )
-    assert carol_view.status_code == 200
-    assert carol_view.json()["summary"]["viewer_banned"] is True
+    assert client.get(f"/api/games/{gid}", headers=carol_h).status_code == 403
+    assert (
+        client.post(
+            f"/api/games/{gid}/unlock",
+            headers={**carol_h, "X-Passcode": "secret42"},
+        ).status_code
+        == 403
+    )
 
     assert (
         client.post(
@@ -306,3 +312,54 @@ def test_single_ban_record_reused_across_surrender_unban_and_host_ban():
     assert len(GAME_SUMMARIES[gid].bans) == 1
     assert GAME_SUMMARIES[gid].bans[0].reason == "host_ban"
     assert GAME_SUMMARIES[gid].bans[0].lifted_at is None
+
+
+def test_surrendered_player_keeps_private_match_http_access():
+    gid = _create_match(passcode="secret42")
+    carol_h = _h(CAROL_ID, "carol@test.com")
+    assert (
+        client.post(
+            f"/api/games/{gid}/surrender",
+            json={"power": "ENGLAND", "user_id": CAROL_ID},
+            headers=carol_h,
+        ).status_code
+        == 200
+    )
+    assert client.get(f"/api/game?game_id={gid}", headers=carol_h).status_code == 200
+    assert client.get(f"/api/games/{gid}", headers=carol_h).status_code == 200
+
+
+def test_surrendered_then_host_banned_player_cannot_see_private_match_in_profiles():
+    from services.profile_service import build_shared_games
+
+    gid = _create_match(passcode="secret42")
+    host_h = _h(HOST_ID, "host@test.com")
+    carol_h = _h(CAROL_ID, "carol@test.com")
+
+    assert (
+        client.post(
+            f"/api/games/{gid}/surrender",
+            json={"power": "ENGLAND", "user_id": CAROL_ID},
+            headers=carol_h,
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/games/{gid}/ban",
+            json={"target_user_id": CAROL_ID},
+            headers=host_h,
+        ).status_code
+        == 200
+    )
+
+    # Mark completed so historical_games would normally list it too.
+    GAME_SUMMARIES[gid].status = "completed"
+    GAME_SUMMARIES[gid].winner = "AUSTRIA"
+
+    assert all(e.game_id != gid for e in build_shared_games(CAROL_ID, HOST_ID, GAME_SUMMARIES))
+    res = client.get(f"/api/users/{HOST_ID}/games", headers=carol_h)
+    assert res.status_code == 200
+    body = res.json()
+    assert all(e["game_id"] != gid for e in body["shared_games"])
+    assert all(e["game_id"] != gid for e in body["historical_games"]["items"])

@@ -221,7 +221,7 @@ def _verify_token(token: str) -> AuthUser:
             detail="Insecure 'none' algorithm token rejected in production.",
         )
 
-    decode_options = {"require": ["sub"]}
+    decode_options = {"require": ["sub", "exp"]}
 
     try:
         if alg == "ES256":

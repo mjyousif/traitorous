@@ -131,7 +131,8 @@ def test_a_spectator_reads_only_the_public_box_and_sends_nothing(match):
             client.get(f"/api/press?game_id={match}&power=FRANCE", headers=headers).status_code
             == 403
         )
-        assert send(match, headers, "FRANCE", "I am France").status_code == 403
+        expected_send = 403 if headers else 401
+        assert send(match, headers, "FRANCE", "I am France").status_code == expected_send
 
 
 def test_a_player_cannot_send_as_another_power(match):

@@ -17,6 +17,7 @@ import { initialProfileUsername } from '../utils/gameRoute';
 import { myPowerIn } from '../utils/heroGame';
 import { isBoardView, type ViewMode } from '../utils/viewMode';
 import type { PasscodeRequest } from './useGameRoute';
+import { readWatchRefusal } from './useSpectate';
 
 export interface SearchAndProfileOptions {
   viewMode: ViewMode;
@@ -159,7 +160,7 @@ export function useSearchAndProfile({
     try {
       const res = await apiFetch(`/games/${encodeURIComponent(gameId)}`);
       if (!res.ok) {
-        triggerToast('Could not open this campaign.');
+        triggerToast(await readWatchRefusal(res));
         return;
       }
       summary = await res.json();

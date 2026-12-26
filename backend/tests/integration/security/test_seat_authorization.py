@@ -440,7 +440,7 @@ def test_delete_private_sandbox_requires_seat_owner():
     assert enter.status_code == 200
     sbx_id = enter.json()["game_id"]
 
-    assert client.delete(f"/api/games/{sbx_id}").status_code == 403
+    assert client.delete(f"/api/games/{sbx_id}").status_code == 401
     assert client.delete(f"/api/games/{sbx_id}", headers=bob_headers()).status_code == 403
     assert sbx_id in GAMES
 

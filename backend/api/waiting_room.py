@@ -11,31 +11,29 @@ from domain.requests import GameBootstrapResponse, StartGameRequest
 from engine.phase_timer import start_phase_clock
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
-from security.creator import is_creator
-from security.secrecy import (
-    resolve_seat_user,
-)
+from security.deps import HostAccess, require_host_access
 from services import waiting_room
 from services.turn_service import publish_game_state, refresh_timer, timer_players
 from storage.press import delete_press
-from storage.store import resolve_game_with_summary
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
 
 async def _hosted_waiting_room(
     game_id: str, current_user: AuthUser | None, guest_user_id: str | None
-) -> tuple[GameState, MultiplayerGameSummary]:
+) -> HostAccess:
     """The match, once the caller is shown to be its host and it is still in its waiting room."""
-    game, summary = await resolve_game_with_summary(game_id)
-    if summary.is_sandbox:
-        raise HTTPException(status_code=409, detail="A sandbox has no waiting room.")
-    caller = resolve_seat_user(current_user, guest_user_id)
-    if not is_creator(summary, caller):
-        raise HTTPException(status_code=403, detail="Only the host can do this.")
-    if not waiting_room.in_waiting_room(summary):
+    host = await require_host_access(
+        game_id,
+        current_user,
+        guest_user_id=guest_user_id,
+        allow_sandbox=False,
+        allow_guest_host=True,
+        sandbox_error_detail="A sandbox has no waiting room.",
+    )
+    if not waiting_room.in_waiting_room(host.summary):
         raise HTTPException(status_code=409, detail="This game has already started.")
-    return game, summary
+    return host
 
 
 def _response(
@@ -63,29 +61,40 @@ async def start_game(
     req: StartGameRequest | None = None,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await _hosted_waiting_room(game_id, current_user, req.user_id if req else None)
-    if problem := waiting_room.start_problem(summary):
-        raise HTTPException(status_code=409, detail=problem)
-    if not game.rules.any_press_allowed():
-        # The waiting room's chat becomes the game's public press, except in a match with no
-        # press, where it ends here.
-        if not await delete_press(game.game_id):
-            raise HTTPException(
-                status_code=503,
-                detail="The game could not be started right now. Please try again shortly.",
-            )
+    host = await _hosted_waiting_room(game_id, current_user, req.user_id if req else None)
+    if host.summary is None:
+        raise HTTPException(status_code=403, detail="Only the host can do this.")
+
+    async with host.locked() as (game, summary):
+        if summary is None:
+            raise HTTPException(status_code=403, detail="Only the host can do this.")
         if not waiting_room.in_waiting_room(summary):
             raise HTTPException(status_code=409, detail="This game has already started.")
         if problem := waiting_room.start_problem(summary):
             raise HTTPException(status_code=409, detail=problem)
-
-    if waiting_room.draw_pending(summary):
-        waiting_room.draw_countries(summary)
-    summary.status = "active"
-    # The clock starts with the game, unless the host chose no clock (#436).
-    if game.timer_settings.mode == ClockMode.OFF:
-        refresh_timer(game)
-    else:
-        start_phase_clock(game, timer_players(game), time.time())
-    await publish_game_state(game, lobby=True, bump_revision=True)
+        if not game.rules.any_press_allowed():
+            # The waiting room's chat becomes the game's public press, except in a match with no
+            # press, where it ends here—only once the lock guarantees the start will proceed.
+            if not await delete_press(game.game_id):
+                raise HTTPException(
+                    status_code=503,
+                    detail="The game could not be started right now. Please try again shortly.",
+                )
+            game, summary = host.reverify()
+            if summary is None:
+                raise HTTPException(status_code=403, detail="Only the host can do this.")
+            if not waiting_room.in_waiting_room(summary):
+                raise HTTPException(status_code=409, detail="This game has already started.")
+            if problem := waiting_room.start_problem(summary):
+                raise HTTPException(status_code=409, detail=problem)
+        if waiting_room.draw_pending(summary):
+            waiting_room.draw_countries(summary)
+        summary.status = "active"
+        # The clock starts with the game, unless the host chose no clock (#436).
+        if game.timer_settings.mode == ClockMode.OFF:
+            refresh_timer(game)
+        else:
+            start_phase_clock(game, timer_players(game), time.time())
+        game.state_revision += 1
+    await publish_game_state(game, lobby=True, bump_revision=False)
     return _response(game, summary, current_user)

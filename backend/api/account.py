@@ -19,15 +19,18 @@ from domain.requests import (
     UpdateProfileResponse,
 )
 from fastapi import APIRouter, Depends, HTTPException, Request
-from security.auth import AuthUser, get_current_user
+from security.auth import AuthUser
 from security.auth_rate_limit import (
+    LOGIN_IP_LIMITER,
     LOGIN_LIMITER,
     MAGIC_LINK_LIMITER,
     PASSWORD_RESET_LIMITER,
     AuthRateLimited,
 )
 from security.creator import is_creator
+from security.deps import require_authenticated_user
 from security.passcode import client_address
+from security.redirect import bind_request_redirect_origin, validate_redirect_to
 from services.account_deletion import delete_account
 from storage import supabase
 from storage.lobby import is_public_listing
@@ -114,13 +117,17 @@ async def send_account_magic_link(req: MagicLinkRequest, request: Request):
         ) from ex
 
     clean_identifier = _normalize_email_or_username(req.identifier)
-    MAGIC_LINK_LIMITER.record(client_ip)
-    try:
-        await supabase.send_magic_link_for_identifier(clean_identifier, req.redirect_to)
-    except supabase.SupabaseRateLimited as ex:
-        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
-    except supabase.SupabaseUnavailable as ex:
-        raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
+    with bind_request_redirect_origin(request):
+        safe_redirect = validate_redirect_to(req.redirect_to, request=request)
+        MAGIC_LINK_LIMITER.record(client_ip)
+        try:
+            await supabase.send_magic_link_for_identifier(clean_identifier, safe_redirect)
+        except supabase.SupabaseRateLimited as ex:
+            raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
+        except supabase.SupabaseUnavailable as ex:
+            raise HTTPException(
+                status_code=503, detail="Authentication service unavailable."
+            ) from ex
     return MagicLinkResponse(sent=True)
 
 
@@ -140,13 +147,17 @@ async def send_account_password_reset(req: PasswordResetRequest, request: Reques
         ) from ex
 
     clean_identifier = _normalize_email_or_username(req.identifier)
-    PASSWORD_RESET_LIMITER.record(client_ip)
-    try:
-        await supabase.send_password_reset_for_identifier(clean_identifier, req.redirect_to)
-    except supabase.SupabaseRateLimited as ex:
-        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
-    except supabase.SupabaseUnavailable as ex:
-        raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
+    with bind_request_redirect_origin(request):
+        safe_redirect = validate_redirect_to(req.redirect_to, request=request)
+        PASSWORD_RESET_LIMITER.record(client_ip)
+        try:
+            await supabase.send_password_reset_for_identifier(clean_identifier, safe_redirect)
+        except supabase.SupabaseRateLimited as ex:
+            raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
+        except supabase.SupabaseUnavailable as ex:
+            raise HTTPException(
+                status_code=503, detail="Authentication service unavailable."
+            ) from ex
     return PasswordResetResponse(sent=True)
 
 
@@ -158,7 +169,7 @@ async def send_account_password_reset(req: PasswordResetRequest, request: Reques
 async def login_with_identifier(req: LoginRequest, request: Request):
     client_ip = client_address(request)
     try:
-        LOGIN_LIMITER.check(client_ip)
+        LOGIN_IP_LIMITER.check(client_ip)
     except AuthRateLimited as ex:
         raise HTTPException(
             status_code=429,
@@ -169,18 +180,31 @@ async def login_with_identifier(req: LoginRequest, request: Request):
     if not clean_identifier or not req.password:
         raise HTTPException(status_code=422, detail="Identifier and password are required.")
 
+    pair_key = f"{client_ip}\0{clean_identifier.lower()}"
+    try:
+        LOGIN_LIMITER.check(pair_key)
+    except AuthRateLimited as ex:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed login attempts. Please wait a few minutes and try again.",
+        ) from ex
+
     # Counted before the await: attempts sent at once must not all pass `check` first.
-    LOGIN_LIMITER.record(client_ip)
+    ip_token = LOGIN_IP_LIMITER.record(client_ip)
+    pair_token = LOGIN_LIMITER.record(pair_key)
     try:
         tokens = await supabase.sign_in_with_identifier(clean_identifier, req.password)
     except supabase.SupabaseUnavailable as ex:
-        LOGIN_LIMITER.release(client_ip)
+        LOGIN_IP_LIMITER.release(client_ip, ip_token)
+        LOGIN_LIMITER.release(pair_key, pair_token)
         raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
 
     if not tokens:
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
-    LOGIN_LIMITER.clear(client_ip)
+    # Release only this exact valid attempt from the IP bucket; clear the (IP, identifier) pair.
+    LOGIN_IP_LIMITER.release(client_ip, ip_token)
+    LOGIN_LIMITER.clear(pair_key)
     return LoginResponse(access_token=tokens[0], refresh_token=tokens[1])
 
 
@@ -191,11 +215,8 @@ async def login_with_identifier(req: LoginRequest, request: Request):
 )
 async def update_account_profile(
     req: UpdateProfileRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_authenticated_user),
 ):
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     clean_name = normalize_display_name(req.display_name)
     if clean_name.lower() == DEFAULT_DISPLAY_NAME.lower():
         raise HTTPException(status_code=409, detail=USERNAME_TAKEN_DETAIL)
@@ -254,10 +275,7 @@ async def update_account_profile(
     response_model=UpdateFullNameResponse,
     summary="Get the caller's private full name",
 )
-async def get_account_full_name(current_user: AuthUser | None = Depends(get_current_user)):
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
+async def get_account_full_name(current_user: AuthUser = Depends(require_authenticated_user)):
     full_name: str | None = PROFILE_META.get(current_user.user_id, {}).get("full_name")
     if (
         full_name is None
@@ -281,11 +299,8 @@ async def get_account_full_name(current_user: AuthUser | None = Depends(get_curr
 )
 async def update_account_full_name(
     req: UpdateFullNameRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_authenticated_user),
 ):
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     clean_name = normalize_full_name(req.full_name)
     saved = await supabase.update_profile_full_name(current_user.user_id, clean_name)
     if not saved and supabase.is_persistence_enabled() and is_valid_uuid(current_user.user_id):
@@ -305,11 +320,8 @@ async def update_account_full_name(
 )
 async def update_account_portrait(
     req: UpdatePortraitRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_authenticated_user),
 ):
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
     avatar_url: str | None = None
     if req.portrait_id is not None:
         if not PORTRAIT_ID_RE.match(req.portrait_id):
@@ -332,14 +344,12 @@ async def update_account_portrait(
     response_model=DeleteAccountResponse,
     summary="Delete the caller's account",
 )
-async def delete_own_account(current_user: AuthUser | None = Depends(get_current_user)):
+async def delete_own_account(current_user: AuthUser = Depends(require_authenticated_user)):
     """Delete the signed-in caller's account. Who is deleted comes only from the token.
 
     Live matches carry on with the caller's powers in civil disorder, finished games keep the seat
     under a name that points at no account, and sandboxes the caller owns are deleted.
     """
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
     tally = await delete_account(current_user.user_id)
     return DeleteAccountResponse(
         status="deleted",

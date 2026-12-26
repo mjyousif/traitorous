@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, datetime
 
 from domain.board import PowerId
-from domain.game_state import GameState, MultiplayerGameSummary
+from domain.game_state import GameState
 from domain.press import PressMessage
 from domain.requests import DrawProposeRequest, DrawResponseRequest
 from engine.draws import (
@@ -23,7 +23,7 @@ from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
-from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
+from security.deps import require_seat_access
 from services.draw_guards import require_draw_table, require_drawable
 from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
@@ -32,28 +32,12 @@ from storage.completed_stats import record_completion
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.store import (
     GAME_SUMMARIES,
-    adjudication_lock,
     clear_ephemeral_sandboxes_for,
-    resolve_game_with_summary,
 )
 from storage.supabase import SupabaseUnavailable
 from ws.connection_manager import manager
 
 router = APIRouter(tags=["Draws"])
-
-
-def _require_seat(
-    summary: MultiplayerGameSummary, power: PowerId, current_user: AuthUser | None
-) -> None:
-    if not caller_holds_seat(summary, power, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"You do not hold {power}'s seat in this match.",
-        )
-
-
-def _view(game: GameState, power: PowerId, current_user: AuthUser | None) -> GameState:
-    return sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user, power))
 
 
 def _member_proposal(game: GameState, power: PowerId):
@@ -78,9 +62,14 @@ async def propose_draw(
     req: DrawProposeRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await resolve_game_with_summary(game_id)
-    _require_seat(summary, req.power, current_user)
-    async with adjudication_lock(game.game_id):
+    seat_ctx = await require_seat_access(
+        game_id,
+        req.power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
+    async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         if active_proposal(game) is not None:
             raise HTTPException(
@@ -94,9 +83,10 @@ async def propose_draw(
             named.append(req.power)
         powers = require_drawable(game, summary, named)
         open_proposal(game, req.power, powers)
-        await publish_game_state(game, refresh=False, bump_revision=True)
-        await _announce_draw_in_press(game, req.power, powers, "propose")
-    return _view(game, req.power, current_user)
+        game.state_revision += 1
+    await publish_game_state(game, refresh=False, bump_revision=False)
+    await _announce_draw_in_press(game, req.power, powers, "propose")
+    return seat_ctx.sanitize_state()
 
 
 def _find_proposal_message_id(
@@ -171,44 +161,62 @@ async def accept_draw(
     req: DrawResponseRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await resolve_game_with_summary(game_id)
-    _require_seat(summary, req.power, current_user)
-    async with adjudication_lock(game.game_id):
+    seat_ctx = await require_seat_access(
+        game_id,
+        req.power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
+    pending_only = False
+    withdrawn_problem: str | None = None
+    newly_accepted = False
+    proposal_powers: list[PowerId] = []
+    proposer: PowerId | None = None
+    resolved = ""
+    async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
+        proposal_powers = list(proposal.powers)
+        proposer = proposal.proposer
         newly_accepted = req.power not in proposal.accepted
         if newly_accepted:
             proposal.accepted.append(req.power)
         if any(p not in proposal.accepted for p in proposal.powers):
-            await publish_game_state(game, refresh=False, bump_revision=True)
-            if newly_accepted:
-                await _announce_draw_in_press(
-                    game, req.power, list(proposal.powers), "accept", proposal.proposer
-                )
-            return _view(game, req.power, current_user)
+            game.state_revision += 1
+            pending_only = True
+        else:
+            # Everyone has accepted: the draw must still be shared by exactly the powers in the game.
+            withdrawn_problem = draw_problem(game, summary, proposal.powers)
+            if withdrawn_problem:
+                game.draw_proposal = None
+                game.state_revision += 1
+            else:
+                conclude_draw(game, summary, proposal.powers)
+                clear_ephemeral_sandboxes_for(game.game_id)
+                resolved = turn_label(game)
 
-        # Everyone has accepted: the draw must still be shared by exactly the powers in the game.
-        problem = draw_problem(game, summary, proposal.powers)
-        if problem:
-            game.draw_proposal = None
-            await publish_game_state(game, refresh=False, bump_revision=True)
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"The draw no longer holds and was withdrawn: {problem}",
-            )
-        conclude_draw(game, summary, proposal.powers)
-        # Stored once, like a solo win (best effort).
-        await record_completion(game)
-        clear_ephemeral_sandboxes_for(game.game_id)
-        await publish_game_state(game, lobby=True)
-        resolved = turn_label(game)
-        written = await record_turn_notices(game, resolved)
+    if pending_only:
+        await publish_game_state(game, refresh=False, bump_revision=False)
         if newly_accepted:
-            await _announce_draw_in_press(
-                game, req.power, list(proposal.powers), "accept", proposal.proposer
-            )
+            await _announce_draw_in_press(game, req.power, proposal_powers, "accept", proposer)
+        return seat_ctx.sanitize_state()
+
+    if withdrawn_problem:
+        await publish_game_state(game, refresh=False, bump_revision=False)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"The draw no longer holds and was withdrawn: {withdrawn_problem}",
+        )
+
+    # Stored once, like a solo win (best effort).
+    await record_completion(game)
+    await publish_game_state(game, lobby=True)
+    written = await record_turn_notices(game, resolved)
+    if newly_accepted:
+        await _announce_draw_in_press(game, req.power, proposal_powers, "accept", proposer)
     await notify_turn_resolved(game, resolved, written)
-    return _view(game, req.power, current_user)
+    return seat_ctx.sanitize_state()
 
 
 @router.post(
@@ -221,14 +229,20 @@ async def decline_draw(
     req: DrawResponseRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await resolve_game_with_summary(game_id)
-    _require_seat(summary, req.power, current_user)
-    async with adjudication_lock(game.game_id):
+    seat_ctx = await require_seat_access(
+        game_id,
+        req.power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
+    async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
+        proposal_powers = list(proposal.powers)
+        proposer = proposal.proposer
         withdraw_proposal(game, req.power)
-        await publish_game_state(game, refresh=False, bump_revision=True)
-        await _announce_draw_in_press(
-            game, req.power, list(proposal.powers), "decline", proposal.proposer
-        )
-    return _view(game, req.power, current_user)
+        game.state_revision += 1
+    await publish_game_state(game, refresh=False, bump_revision=False)
+    await _announce_draw_in_press(game, req.power, proposal_powers, "decline", proposer)
+    return seat_ctx.sanitize_state()

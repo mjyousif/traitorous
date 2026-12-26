@@ -17,19 +17,15 @@ from domain.notifications import (
     NotificationKind,
 )
 from fastapi import APIRouter, Depends, HTTPException, Query
-from security.auth import AuthUser, get_current_user
+from security.auth import AuthUser
+from security.deps import require_account_user
 from storage.notification_feed import holds_notices, list_notices, mark_read, unread_summary
 
 router = APIRouter(tags=["Notifications"])
 
 
-def _account_id(current_user: AuthUser | None) -> str:
-    if (
-        not current_user
-        or not current_user.is_authenticated
-        or not current_user.user_id
-        or not holds_notices(current_user.user_id)
-    ):
+def _notice_account_id(current_user: AuthUser) -> str:
+    if not holds_notices(current_user.user_id):
         raise HTTPException(status_code=401, detail="Sign in to see your notifications.")
     return current_user.user_id
 
@@ -75,9 +71,9 @@ async def _count(user_id: str) -> NotificationCountResponse:
 )
 async def get_notifications(
     offset: int = Query(default=0, ge=0, le=10_000),
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_account_user),
 ):
-    user_id = _account_id(current_user)
+    user_id = _notice_account_id(current_user)
     rows, summary = await asyncio.gather(
         list_notices(user_id, NOTIFICATION_PAGE_SIZE + 1, offset),
         unread_summary(user_id),
@@ -99,8 +95,8 @@ async def get_notifications(
     response_model=NotificationCountResponse,
     summary="How many of the caller's notifications are unread",
 )
-async def get_unread_notifications(current_user: AuthUser | None = Depends(get_current_user)):
-    return await _count(_account_id(current_user))
+async def get_unread_notifications(current_user: AuthUser = Depends(require_account_user)):
+    return await _count(_notice_account_id(current_user))
 
 
 @router.post(
@@ -110,9 +106,9 @@ async def get_unread_notifications(current_user: AuthUser | None = Depends(get_c
 )
 async def mark_notifications_read(
     req: MarkNotificationsReadRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_account_user),
 ):
-    user_id = _account_id(current_user)
+    user_id = _notice_account_id(current_user)
     ok = await mark_read(
         user_id,
         ids=req.ids or None,

@@ -17,6 +17,7 @@ from domain.profile import (
 )
 from engine.game_over import is_game_over
 from engine.topology.registry import get_topology
+from security.secrecy import user_has_active_host_ban
 
 
 def _when_ts(stamp: str | None) -> float:
@@ -62,6 +63,10 @@ def build_shared_games(
     rows: list[tuple[tuple[int, float], SharedGameEntry]] = []
     for summary in summaries.values():
         if summary.is_sandbox or summary.is_draft:
+            continue
+        if (summary.is_private or summary.has_passcode) and user_has_active_host_ban(
+            summary, viewer_id
+        ):
             continue
         viewer_part, _ = _find_participant(summary, viewer_id)
         target_part, target_surrendered = _find_participant(summary, target_id)
@@ -189,8 +194,14 @@ def aggregate_career_stats_and_history(
         else:
             result = "Survived"
 
-        viewer_in_game = bool(viewer_id and _find_participant(summary, viewer_id)[0] is not None)
-        if not summary.is_private or is_self or viewer_in_game:
+        private_match = summary.is_private or summary.has_passcode
+        viewer_banned = bool(
+            private_match and viewer_id and user_has_active_host_ban(summary, viewer_id)
+        )
+        viewer_in_game = bool(
+            viewer_id and _find_participant(summary, viewer_id)[0] is not None and not viewer_banned
+        )
+        if not private_match or (not viewer_banned and (is_self or viewer_in_game)):
             entry = HistoricalGameEntry(
                 game_id=summary.game_id,
                 name=summary.name,

@@ -186,3 +186,162 @@ def test_sandbox_exit_blocks_private_match_for_non_seat_holder_without_passcode(
     )
     assert bob_exit.status_code == 200
     assert bob_exit.json()["game_id"] == gid
+
+
+def test_pre_auth_state_guards_do_not_leak_private_match_state(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    gid = secret_plan_match(private=True)
+    GAME_SUMMARIES[gid].rules.inactive_powers = ["ITALY"]
+    GAMES[gid].rules.inactive_powers = ["ITALY"]
+    GAMES[gid].season = "Fall"
+    GAMES[gid].year = 1903
+    GAMES[gid].winner = "FRANCE"
+    GAME_SUMMARIES[gid].status = "completed"
+    GAME_SUMMARIES[gid].winner = "FRANCE"
+
+    dummy_order = {
+        "unit_id": "FAKE_UNIT",
+        "power": "AUSTRIA",
+        "unit_type": "A",
+        "origin": "VIE",
+        "order_type": "HOLD",
+        "is_explicit": True,
+    }
+
+    # Unauthenticated callers always get 401 regardless of winner, stale turn, empty seat, or unit id.
+    for path, body in (
+        (f"/api/order?game_id={gid}", {"order": dummy_order, "turn": "Spring 1901 Movement"}),
+        (
+            f"/api/order?game_id={gid}",
+            {"order": {**dummy_order, "unit_id": "FRA_A_PAR"}, "turn": "Spring 1901 Movement"},
+        ),
+        (
+            f"/api/orders/batch?game_id={gid}",
+            {"power": "AUSTRIA", "orders": [], "turn": "Spring 1901 Movement"},
+        ),
+        (f"/api/orders/clear-all?game_id={gid}", {"power": "AUSTRIA"}),
+        (f"/api/finalize?game_id={gid}", {"power": "AUSTRIA", "turn": "Spring 1901 Movement"}),
+        (f"/api/unfinalize?game_id={gid}", {"power": "AUSTRIA"}),
+        (f"/api/games/{gid}/surrender", {"power": "AUSTRIA"}),
+        (f"/api/games/{gid}/acknowledge-game-over", {}),
+        (f"/api/admin/rollback?game_id={gid}", {}),
+    ):
+        res = client.post(path, json=body)
+        assert res.status_code == 401, f"{path} returned {res.status_code}: {res.text}"
+        assert "FRANCE" not in res.text
+        assert "Fall 1903" not in res.text
+
+    # Signed-in outsider Carol gets 403 before winner/turn/inactive-power/pregame details.
+    for path, body in (
+        (f"/api/order?game_id={gid}", {"order": dummy_order, "turn": "Spring 1901 Movement"}),
+        (f"/api/orders/batch?game_id={gid}", {"power": "AUSTRIA", "orders": []}),
+        (f"/api/orders/clear-all?game_id={gid}", {"power": "AUSTRIA"}),
+        (f"/api/finalize?game_id={gid}", {"power": "AUSTRIA", "turn": "Spring 1901 Movement"}),
+        (f"/api/unfinalize?game_id={gid}", {"power": "AUSTRIA"}),
+        (f"/api/games/{gid}/join", {"power": "ITALY"}),
+        (f"/api/games/{gid}/surrender", {"power": "AUSTRIA"}),
+        (f"/api/games/{gid}/acknowledge-game-over", {}),
+        (f"/api/admin/rollback?game_id={gid}", {}),
+    ):
+        res = client.post(path, json=body, headers=_carol_headers())
+        assert res.status_code == 403, f"{path} returned {res.status_code}: {res.text}"
+        assert "FRANCE" not in res.text
+        assert "Fall 1903" not in res.text
+        assert "sits out" not in res.text
+
+
+def test_private_waiting_room_press_and_hosted_sandbox_clear_foreign_do_not_leak(monkeypatch):
+    gid = secret_plan_match(private=True)
+    GAME_SUMMARIES[gid].status = "pregame"
+
+    press_res = client.get(f"/api/press?game_id={gid}")
+    assert press_res.status_code == 403
+    assert "waiting room" not in press_res.json()["detail"].lower()
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    for path in ("/api/sandbox/clear-foreign", "/api/sandbox/exit"):
+        sbx_res = client.post(f"{path}?game_id={gid}", json={"power": "FRANCE"})
+        assert sbx_res.status_code == 401, f"{path} returned {sbx_res.status_code}: {sbx_res.text}"
+    rewind_res = client.post(f"/api/sandbox/rewind?game_id={gid}", json={"snapshot_index": 0})
+    assert rewind_res.status_code == 401
+
+
+def test_search_hides_private_match_from_host_banned_user_and_masks_open_seat_action():
+    from domain.game_state import GameBan, GameParticipant
+
+    gid = secret_plan_match(private=True)
+    summary = GAME_SUMMARIES[gid]
+    # Fill all 7 seats so open_powers is empty; redacted action for active matches must stay "join".
+    for power in ("AUSTRIA", "ENGLAND", "ITALY", "RUSSIA", "TURKEY"):
+        summary.participants[power] = GameParticipant(
+            user_id=f"00000000-0000-0000-0000-00000000f{power[:3].lower()}",
+            display_name=power.title(),
+            power=power,
+            joined_at="2026-01-01T00:00:00Z",
+        )
+    full_hit = client.get(f"/api/search?q={gid}&type=games", headers=_carol_headers()).json()[
+        "games"
+    ]
+    assert len(full_hit) == 1
+    assert full_hit[0]["action"] == "join"
+
+    # Host-banned user must not discover the private match even by exact code.
+    summary.bans.append(
+        GameBan(
+            user_id=CAROL_ID,
+            display_name="Carol",
+            reason="host_ban",
+            banned_by=ALICE_ID,
+            banned_at="2026-01-01T00:00:00Z",
+        )
+    )
+    banned_hits = client.get(f"/api/search?q={gid}&type=games", headers=_carol_headers()).json()[
+        "games"
+    ]
+    assert banned_hits == []
+
+    # Completed redacted match shows "spectate".
+    summary.status = "completed"
+    summary.winner = "FRANCE"
+    GAMES[gid].winner = "FRANCE"
+    done_hit = client.get(f"/api/search?q={gid}&type=games").json()["games"]
+    assert len(done_hit) == 1
+    assert done_hit[0]["action"] == "spectate"
+
+
+def test_third_pass_auth_ordering_for_seats_power_reset_and_save_sandbox(monkeypatch):
+    gid = secret_plan_match(private=True)
+    # Non-participant Carol gets 403 on release-seat / hide before lifecycle 409.
+    assert (
+        client.post(
+            f"/api/games/{gid}/release-seat",
+            json={"user_id": CAROL_ID},
+            headers=_carol_headers(),
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            f"/api/games/{gid}/hide",
+            json={"user_id": CAROL_ID},
+            headers=_carol_headers(),
+        ).status_code
+        == 403
+    )
+
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    # Unauthenticated POST /api/power returns 401 before invalid-power 422 leaks map_id.
+    pwr_res = client.post(f"/api/power?game_id={gid}", json={"power": "NOT_A_POWER"})
+    assert pwr_res.status_code == 401
+    assert "europe_1901" not in pwr_res.text
+
+    # Unauthenticated hosted POST /api/sandbox/reset returns 401 before live-match 409.
+    reset_res = client.post(f"/api/sandbox/reset?game_id={gid}")
+    assert reset_res.status_code == 401
+
+    # Unauthenticated hosted POST /api/games/save-sandbox returns 401 before missing-game 404.
+    save_res = client.post(
+        "/api/games/save-sandbox?game_id=does_not_exist",
+        json={"name": "Peek", "user_id": CAROL_ID},
+    )
+    assert save_res.status_code == 401

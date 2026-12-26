@@ -167,6 +167,22 @@ describe('useGameRoute on load', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('shows the host-ban message when a private direct link returns a banned 403', async () => {
+    loadAt('/game/mp_banned');
+    plainFetch.mockReturnValueOnce(
+      reply(403, {
+        detail: 'You have been banned from this match by the host.',
+      }),
+    );
+    const { calls } = renderRoute();
+    await waitFor(() =>
+      expect(calls.triggerToast).toHaveBeenCalledWith(
+        'You have been banned from this match by the host.',
+      ),
+    );
+    expect(calls.watchGame).not.toHaveBeenCalled();
+  });
+
   it('takes a seated player into their seat', async () => {
     loadAt('/game/mp_1');
     plainFetch.mockReturnValueOnce(

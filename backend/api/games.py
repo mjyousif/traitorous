@@ -6,7 +6,10 @@ from datetime import UTC, datetime
 
 from api.game_guards import load_game_summary, require_can_delete_game
 from api.match_ids import new_match_id
-from api.saved_sandbox_helpers import file_saved_sandbox, fresh_sandbox_board, new_saved_sandbox_id
+from api.saved_sandbox_helpers import (
+    build_new_saved_sandbox,
+    save_existing_game_as_sandbox,
+)
 from api.solo_sandbox_helpers import collect_export_history, create_or_resume_solo_sandbox
 from domain.game_state import GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
@@ -23,14 +26,14 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
+from security.deps import require_authenticated_user, require_game_viewer
 from security.passcode import client_address, require_passcode
 from security.secrecy import (
+    has_active_host_ban,
     redact_private_summary,
     require_view_access,
     resolve_seat_user,
-    sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
-    viewer_power_for,
 )
 from services import game_setup, turn_service
 from services.waiting_room import PREGAME
@@ -48,6 +51,7 @@ from storage.store import (
     GAME_SUMMARIES,
     GAMES,
     SANDBOX_CHECKPOINTS,
+    adjudication_lock,
     check_game_capacity,
     delete_game_everywhere,
     evict_game,
@@ -56,7 +60,6 @@ from storage.store import (
     lacks_summary,
     load_saved_game,
     persist_game,
-    resolve_game,
     sync_summary,
 )
 from storage.supabase import SupabaseUnavailable
@@ -208,7 +211,11 @@ async def get_game_details(
     try:
         require_view_access(game_id, current_user, x_passcode, client=client_address(request))
     except HTTPException as ex:
-        if ex.status_code != 403 or not summary.has_passcode:
+        if (
+            ex.status_code != 403
+            or not summary.has_passcode
+            or has_active_host_ban(summary, current_user)
+        ):
             raise
         # A link to a private match still needs to know it asks for a passcode, but nothing more.
         return redact_private_summary(summary)
@@ -224,10 +231,15 @@ async def unlock_game(
     game_id: str,
     request: Request,
     x_passcode: str | None = Header(default=None),
+    current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Verify the lobby passcode without bypassing for hosts or seated players."""
     summary = await load_game_summary(game_id)
     if summary.has_passcode:
+        if has_active_host_ban(summary, current_user):
+            raise HTTPException(
+                status_code=403, detail="You have been banned from this match by the host."
+            )
         require_passcode(game_id, x_passcode, client_address(request))
     return sanitize_summary_for_viewer(summary)
 
@@ -240,31 +252,36 @@ async def delete_game(
     game_id: str,
     user: AuthUser | None = Depends(get_current_user),
 ):
-    summary = GAME_SUMMARIES.get(game_id)
-    game = GAMES.get(game_id)
-    if not summary and supabase.is_persistence_enabled():
-        loaded = await load_saved_game(game_id)
-        if loaded:
-            summary = loaded.summary
-            game = game or loaded.state
+    async with adjudication_lock(game_id):
+        summary = GAME_SUMMARIES.get(game_id)
+        game = GAMES.get(game_id)
+        if not summary and supabase.is_persistence_enabled():
+            loaded = await load_saved_game(game_id)
+            if loaded:
+                summary = loaded.summary
+                game = game or loaded.state
+            else:
+                summary = GAME_SUMMARIES.get(game_id)
+                game = GAMES.get(game_id)
 
-    if not summary and game_id not in GAMES:
-        return {"status": "deleted", "game_id": game_id}
+        if not summary and game_id not in GAMES:
+            return {"status": "deleted", "game_id": game_id}
 
-    if lacks_summary(game_id):
-        raise HTTPException(
-            status_code=403,
-            detail=f"Game '{game_id}' is unavailable: its record is incomplete.",
-        )
+        if lacks_summary(game_id):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Game '{game_id}' is unavailable: its record is incomplete.",
+            )
 
-    require_can_delete_game(game_id, summary, game, user, allow_guest=guest_seats_allowed())
+        require_can_delete_game(game_id, summary, game, user, allow_guest=guest_seats_allowed())
 
-    if not await delete_game_everywhere(game_id):
-        raise HTTPException(
-            status_code=503,
-            detail="Could not delete this game right now. Please try again.",
-        )
+        if not await delete_game_everywhere(game_id):
+            raise HTTPException(
+                status_code=503,
+                detail="Could not delete this game right now. Please try again.",
+            )
 
+    await manager.close_game_sockets(game_id)
     await manager.broadcast_lobby()
     return {"status": "deleted", "game_id": game_id}
 
@@ -371,52 +388,15 @@ async def save_sandbox_to_account(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    check_game_capacity()
-    source_game = await resolve_game(game_id)
-    gid = source_game.game_id
-    now_iso = datetime.now(UTC).isoformat()
-
-    effective_user_id = resolve_seat_user(current_user, req.user_id)
-    # A copy shows the board and its history, so it needs the same access as viewing the source.
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
-    await ensure_profile_loaded(effective_user_id)
-    display_name = resolve_display_name(effective_user_id, fallback=req.display_name)
-
-    existing_summary = GAME_SUMMARIES.get(gid)
-    if existing_summary and existing_summary.is_sandbox and existing_summary.is_draft:
-        chosen_name = (
-            req.name.strip()
-            or existing_summary.name
-            or f"Saved Tactical Sandbox ({source_game.season} {source_game.year})"
-        )
-        existing_summary.name = chosen_name
-        existing_summary.is_draft = False
-        existing_summary.creator_id = effective_user_id
-        existing_summary.created_by = ""
-        existing_summary.participants = {
-            source_game.active_power: GameParticipant(
-                user_id=effective_user_id,
-                display_name=display_name,
-                power=source_game.active_power,
-                joined_at=now_iso,
-            )
-        }
-        sync_summary(gid)
-        await persist_game(gid)
-        await broadcast_lobby_update()
-        return sanitize_summary_for_viewer(existing_summary)
-
-    visible = sanitize_game_state_for_viewer(
-        source_game, viewer_power_for(source_game.game_id, current_user)
-    )
-    cloned_state = visible.model_copy(deep=True)
-    cloned_state.game_id = new_saved_sandbox_id()
-    return await file_saved_sandbox(
-        cloned_state,
-        await collect_export_history(gid),
+    return await save_existing_game_as_sandbox(
+        game_id,
         name=req.name,
-        owner_id=effective_user_id,
-        display_name=display_name,
+        claimed_user_id=req.user_id,
+        claimed_display_name=req.display_name,
+        passcode=x_passcode,
+        current_user=current_user,
+        client=client_address(request),
+        collect_history=collect_export_history,
     )
 
 
@@ -427,33 +407,13 @@ async def save_sandbox_to_account(
 )
 async def create_new_sandbox(
     req: NewSandboxRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_authenticated_user),
 ):
     """Save a fresh standard board as a sandbox owned by the caller (the lobby's New Sandbox).
 
     The board is built here, so it always starts on Spring 1901.
     """
-    if current_user is None:
-        raise HTTPException(status_code=401, detail="Sign in to create a sandbox.")
-    check_game_capacity()
-    await ensure_profile_loaded(current_user.user_id)
-    display_name = resolve_display_name(current_user.user_id, fallback=req.display_name)
-    gid = new_saved_sandbox_id()
-    try:
-        board = fresh_sandbox_board(
-            gid,
-            map_id=req.map_id,
-            inactive_powers=req.inactive_powers,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return await file_saved_sandbox(
-        board,
-        [],
-        name=req.name,
-        owner_id=current_user.user_id,
-        display_name=display_name,
-    )
+    return await build_new_saved_sandbox(req, current_user)
 
 
 @router.get(
@@ -468,23 +428,22 @@ async def get_game(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
-    gid = game.game_id
+    # Enforce view access (passcode + strict host ban) before parsing power or ticking the clock.
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    game = viewer.game
     topo = get_topology(game.map_id)
     from api.admin_utils import resolve_requested_power
 
     requested_power = resolve_requested_power(power, game.map_id, topo)
-    # Before the clock is ticked, so a caller who may not see the match cannot resolve its turn.
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
     await turn_service.tick_timer(game)
+    game, _ = viewer.reverify()
     refresh_diagnostics_and_simulation(game)
-    sync_summary(gid)
-    summary = GAME_SUMMARIES.get(gid)
-
-    viewer_power = viewer_power_for(gid, current_user, requested_power)
+    sync_summary(game.game_id)
 
     return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(game, viewer_power),
+        state=viewer.sanitize_state(requested_power),
         provinces=topo.provinces,
-        summary=sanitize_summary_for_viewer(summary) if summary else None,
+        summary=viewer.sanitize_summary(),
     )

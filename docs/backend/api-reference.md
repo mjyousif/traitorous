@@ -71,7 +71,7 @@ flowchart LR
 | `GET` | `/api/studio/maps/{map_id}` | Fetch full 4-layer bundle + ownership metadata (`rulesLocked` populated only for the owner; private drafts require author auth) | *None* | `StudioMapDetailResponse` |
 | `POST` | `/api/studio/maps` | Create a new private custom Map Pack draft (`401` if guest, `409` on ID collision) | `StudioMapBundle` | `StudioMapDetailResponse` |
 | `PUT` | `/api/studio/maps/{map_id}` | Update an existing custom Map Pack (`403` on bundled or non-owner maps; `409` `RULES_LOCKED` on rule/node edits once multiplayer matches exist; `422` if invalid while published; `503` if usage check unavailable) | `StudioMapBundle` | `StudioMapDetailResponse` |
-| `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation | `StudioMapBundle` | `MapValidationReport` |
+| `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation (`401` if guest) | `StudioMapBundle` | `MapValidationReport` |
 | `POST` | `/api/studio/maps/{map_id}/publish` | Validate and publish a custom Map Pack to public Lobby listings (owner only; `422` if invalid) | *None* | `StudioPublishResponse` |
 | `POST` | `/api/studio/maps/{map_id}/unpublish` | Revert a published custom Map Pack to private draft (owner only) | *None* | `StudioPublishResponse` |
 | `DELETE` | `/api/studio/maps/{map_id}` | Delete a custom Map Pack (`403` on bundled or non-owner maps; `409` `MAP_IN_USE` while multiplayer matches reference it; `503` if usage check unavailable) | *None* | `{ status, id }` |
@@ -100,9 +100,9 @@ flowchart LR
 | `POST` | `/api/games/{game_id}/draw/decline` | Decline (or, as the proposer, withdraw) the draw on the table | `DrawResponseRequest` | `GameState` |
 | `POST` | `/api/games/{game_id}/acknowledge-game-over` | Stamp `game_over_seen_at` for the calling seated participant | *None* | `{ ok, game_over_seen_at, summary }` |
 | `POST` | `/api/games/solo-sandbox` | Mint or resume an isolated draft sandbox (`solo_<8-hex>`), or export `?source_game_id=` into a fresh draft (backs Studio playtest; the lobby no longer calls it) | JWT (hosted) / *None* (local) | `GameBootstrapResponse` |
-| `POST` | `/api/account/magic-link` | Send a Supabase magic sign-in link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past rate limit or email cooldown) | `MagicLinkRequest` | `MagicLinkResponse` |
-| `POST` | `/api/account/login` | Sign in with email or username and password (unauthenticated; `401` on invalid credentials, `429` past failed-attempt limit) | `LoginRequest` | `LoginResponse` |
-| `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
+| `POST` | `/api/account/magic-link` | Send a Supabase magic sign-in link by email or username without revealing the email or whether the account exists (unauthenticated; `400` on disallowed `redirect_to` origin, `429` past rate limit or email cooldown) | `MagicLinkRequest` | `MagicLinkResponse` |
+| `POST` | `/api/account/login` | Sign in with email or username and password (unauthenticated; `401` on invalid credentials, `429` past per-pair or per-IP failure limit) | `LoginRequest` | `LoginResponse` |
+| `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `400` on disallowed `redirect_to` origin, `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token, `409` if the username is taken) | `UpdateProfileRequest` | `UpdateProfileResponse` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
@@ -507,10 +507,10 @@ The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server 
 ```
 
 ### `POST /api/account/magic-link` and `POST /api/account/login`
-Unauthenticated sign-in routes using either an email address or a username (`identifier`). Both are rate-limited per client IP (`429` when exceeded):
+Unauthenticated sign-in routes using either an email address or a username (`identifier`). Rate-limited (`429` when exceeded):
 
-- **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
-- **`login`** (`LoginRequest`: `{ "identifier", "password" }`): returns `LoginResponse` (`{ "access_token", "refresh_token" }`), answering `401` on invalid credentials and `503` if Auth is unavailable.
+- **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): validates `redirect_to` against `FRONTEND_ORIGIN` / `PUBLIC_APP_URL` and their HTTPS `www`/apex sibling (falling back to the request's own `https` `Host` origin only when both env vars are unset in single-container deploys; `400` on disallowed origin) and sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
+- **`login`** (`LoginRequest`: `{ "identifier", "password" }`): enforces per-`(IP, identifier)` and un-cleared per-IP failure buckets, returning `LoginResponse` (`{ "access_token", "refresh_token" }`), `401` on invalid credentials, and `503` if Auth is unavailable.
 
 ### `PATCH /api/account/profile`
 Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase **before** updating the in-memory `PROFILE_NAMES` cache (`409` when another account has the name, ignoring case and spacing; `503` on DB failure), syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.

@@ -16,6 +16,8 @@ from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from scenarios.presets import SCENARIO_IDS, build_scenario
 from security.auth import AuthUser, get_current_user
+from security.deps import reject_sandbox_action, require_host_access
+from security.map_access import require_map_read_access
 from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
@@ -25,7 +27,6 @@ from security.secrecy import (
     require_view_access,
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
-    verify_admin_access,
     viewer_ack_ids,
     viewer_power_for,
     with_sanitized_admin_log,
@@ -33,6 +34,7 @@ from security.secrecy import (
 from services.game_setup import leave_out_inactive_powers, prepare_starting_board
 from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state
+from storage import map_store
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import (
     ensure_history_loaded,
@@ -58,6 +60,15 @@ from storage.store import (
 )
 
 router = APIRouter(tags=["Sandbox"])
+
+
+def _reject_live_match_for_sandbox(game_id: str, current_user: AuthUser | None) -> None:
+    if is_multiplayer_match(game_id):
+        reject_sandbox_action(
+            current_user,
+            "This is a live match. Hypothetical orders belong in a private sandbox.",
+        )
+    reject_on_multiplayer_match(game_id)
 
 
 def _populate_private_sandbox(
@@ -175,14 +186,19 @@ async def exit_sandbox_mode(
         summary = GAME_SUMMARIES.get(match_id)
         if caller_holds_seat(summary, power, current_user):
             match = await close_private_sandbox(game)
-            return sanitize_game_state_for_viewer(match, power)
+            live_power = viewer_power_for(match_id, current_user, power)
+            if live_power is None:
+                require_view_access(
+                    match_id, current_user, x_passcode, client=client_address(request)
+                )
+            return sanitize_game_state_for_viewer(match, live_power)
         match = await resolve_game(match_id)
         require_view_access(match_id, current_user, x_passcode, client=client_address(request))
         summary = GAME_SUMMARIES.get(match_id)
         if not summary or power not in summary.participants:
             evict_game(gid)
         return sanitize_game_state_for_viewer(match, viewer_power_for(match_id, current_user))
-    reject_on_multiplayer_match(gid)
+    _reject_live_match_for_sandbox(gid, current_user)
 
     checkpoint = SANDBOX_CHECKPOINTS.get(gid)
     if checkpoint is not None:
@@ -219,7 +235,7 @@ async def clear_foreign_pre_moves(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     game = await resolve_game(game_id)
-    reject_on_multiplayer_match(game.game_id)
+    _reject_live_match_for_sandbox(game.game_id, current_user)
     reset_foreign_orders(game, req.power)
     await publish_game_state(game)
     return with_sanitized_admin_log(game, current_user)
@@ -243,15 +259,25 @@ async def rewind_hypothetical_turn(
         match_id, power = PRIVATE_SANDBOXES[gid]
         require_own_seat(match_id, power, current_user)
     else:
-        reject_on_multiplayer_match(gid)
+        _reject_live_match_for_sandbox(gid, current_user)
         require_saved_sandbox_owner(gid, current_user)
         reject_if_not_started(game)
 
     async with adjudication_lock(gid):
+        if is_private:
+            if gid not in PRIVATE_SANDBOXES:
+                raise HTTPException(status_code=404, detail="Hypothetical branch no longer exists.")
+            match_id, power = PRIVATE_SANDBOXES[gid]
+            require_own_seat(match_id, power, current_user)
+        else:
+            _reject_live_match_for_sandbox(gid, current_user)
+            require_saved_sandbox_owner(gid, current_user)
         current = GAMES.get(gid, game)
         history_stack = (
             GAME_HISTORY.get(gid, []) if is_private else await ensure_history_loaded(gid)
         )
+        if not is_private:
+            require_saved_sandbox_owner(gid, current_user)
         if req.snapshot_index < 0 or req.snapshot_index >= len(history_stack):
             label = "hypothetical" if is_private else "sandbox"
             raise HTTPException(
@@ -294,16 +320,28 @@ async def reset_hypothetical_branch(
     game = await resolve_game(game_id)
     gid = game.game_id
     if gid not in PRIVATE_SANDBOXES:
+        if is_multiplayer_match(gid):
+            reject_sandbox_action(
+                current_user,
+                "Only a multiplayer Hypothetical Mode branch can be reset.",
+            )
         raise HTTPException(
             status_code=409,
             detail="Only a multiplayer Hypothetical Mode branch can be reset.",
         )
     match_id, power = PRIVATE_SANDBOXES[gid]
     require_own_seat(match_id, power, current_user)
-    match = await resolve_game(match_id)
-    reject_if_not_started(match)
+    await resolve_game(match_id)
 
     async with adjudication_lock(gid):
+        if gid not in PRIVATE_SANDBOXES:
+            raise HTTPException(status_code=404, detail="Hypothetical branch no longer exists.")
+        match_id, power = PRIVATE_SANDBOXES[gid]
+        require_own_seat(match_id, power, current_user)
+        match = GAMES.get(match_id)
+        if match is None:
+            raise HTTPException(status_code=404, detail=f"Match '{match_id}' not found.")
+        reject_if_not_started(match)
         current = GAMES.get(gid, game)
         return _populate_private_sandbox(gid, match, power, current_user, prev_state=current)
 
@@ -320,9 +358,11 @@ async def load_scenario(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    current = await resolve_game(game_id)
+    host = await require_host_access(game_id, current_user)
+    current = host.game
     gid = current.game_id
     target_map_id = (req.map_id or current.map_id or DEFAULT_MAP_ID).strip()
+    require_map_read_access(map_store.get_map_store(), target_map_id, current_user)
     try:
         topo = get_topology(target_map_id)
     except MapNotFoundError as ex:
@@ -338,24 +378,26 @@ async def load_scenario(
     ):
         raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
 
-    verify_admin_access(gid, current_user)
-    reject_if_not_started(current)
-    clear_ephemeral_sandboxes_for(gid)
-    replace_all_phases(gid, [])
-    power = (
-        req.active_power
-        if req.active_power in topo.power_set
-        else (current.active_power if current.active_power in topo.power_set else topo.powers[0])
-    )
-    new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
-    # The rules, the pace and the players' surrenders belong to the match: a new board keeps them.
-    keep_match_fields(new_game, current)
-    if req.scenario_id in ("standard_1901", f"{target_map_id}_start"):
-        prepare_starting_board(new_game)
-    else:
-        leave_out_inactive_powers(new_game)
-    new_game.state_revision = current.state_revision + 1
-    new_game.board_revision = current.board_revision + 1
-    GAMES[gid] = new_game
-    await publish_game_state(GAMES[gid], refresh=False, lobby=True)
-    return with_sanitized_admin_log(GAMES[gid], current_user)
+    async with host.locked() as (current, _):
+        reject_if_not_started(current)
+        clear_ephemeral_sandboxes_for(gid)
+        replace_all_phases(gid, [])
+        power = (
+            req.active_power
+            if req.active_power in topo.power_set
+            else (
+                current.active_power if current.active_power in topo.power_set else topo.powers[0]
+            )
+        )
+        new_game = build_scenario(req.scenario_id, power, gid, map_id=target_map_id)
+        # The rules, the pace and the players' surrenders belong to the match: a new board keeps them.
+        keep_match_fields(new_game, current)
+        if req.scenario_id in ("standard_1901", f"{target_map_id}_start"):
+            prepare_starting_board(new_game)
+        else:
+            leave_out_inactive_powers(new_game)
+        new_game.state_revision = current.state_revision + 1
+        new_game.board_revision = current.board_revision + 1
+        GAMES[gid] = new_game
+    await publish_game_state(new_game, refresh=False, lobby=True)
+    return host.sanitize_state()

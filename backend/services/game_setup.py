@@ -23,11 +23,14 @@ from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
 from fastapi import HTTPException
 from scenarios.presets import build_scenario
+from security.map_access import require_public_map
+from storage import map_store
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 
 
 def topology_for_new_game(map_id: str) -> BoardTopology:
-    """The map a new match is played on: 404 when there is no such map, 400 when it is broken."""
+    """The map a new match is played on: 404 when missing or unpublished draft, 400 when broken."""
+    require_public_map(map_store.get_map_store(), map_id)
     try:
         return get_topology(map_id)
     except MapNotFoundError as ex:
