@@ -54,6 +54,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from runtime_mode import is_hosted
 from scenarios.presets import seed_dev_games
+from security.canonical_host import CanonicalHostMiddleware
 from security.secrecy import saved_sandbox_guard
 from services.moderation import close_moderation_client
 from storage import supabase
@@ -228,6 +229,7 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, send_with_headers)
 
 
+app.add_middleware(CanonicalHostMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(TelemetryMiddleware)
 

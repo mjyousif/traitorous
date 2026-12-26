@@ -13,7 +13,8 @@ Middleware added last runs first (Starlette), so a request passes through them i
 flowchart LR
     Req([HTTP request]) --> Tel["TelemetryMiddleware<br/>api_request log: route template, status, latency"]
     Tel --> Sec["SecurityHeadersMiddleware<br/>nosniff · X-Frame-Options DENY · Referrer- and Permissions-Policy (pure ASGI)"]
-    Sec --> Gz["GZipMiddleware<br/>≥ 1000 bytes"]
+    Sec --> Host["CanonicalHostMiddleware<br/>hosted www.apex -> PUBLIC_APP_URL (301/308, pure ASGI)"]
+    Host --> Gz["GZipMiddleware<br/>≥ 1000 bytes"]
     Gz --> Cors["CORSMiddleware<br/>local origins, or FRONTEND_ORIGIN when hosted"]
     Cors --> Route{router}
     Route -->|"/api/* (all others)"| Guard["saved_sandbox_guard<br/>401 / 403 on someone else's sandbox"]
