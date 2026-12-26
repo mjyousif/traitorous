@@ -32,7 +32,6 @@ from storage.completed_stats import record_completion
 from storage.press import add_press, next_press_seq, persist_press, press_of
 from storage.store import (
     GAME_SUMMARIES,
-    adjudication_lock,
     clear_ephemeral_sandboxes_for,
 )
 from storage.supabase import SupabaseUnavailable
@@ -70,8 +69,7 @@ async def propose_draw(
         allow_sandbox=False,
         sandbox_error_detail="Draws are only available in multiplayer matches.",
     )
-    async with adjudication_lock(seat_ctx.game.game_id):
-        game, summary = seat_ctx.reverify()
+    async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         if active_proposal(game) is not None:
             raise HTTPException(
@@ -169,8 +167,7 @@ async def accept_draw(
         allow_sandbox=False,
         sandbox_error_detail="Draws are only available in multiplayer matches.",
     )
-    async with adjudication_lock(seat_ctx.game.game_id):
-        game, summary = seat_ctx.reverify()
+    async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
         newly_accepted = req.power not in proposal.accepted
@@ -225,8 +222,7 @@ async def decline_draw(
         allow_sandbox=False,
         sandbox_error_detail="Draws are only available in multiplayer matches.",
     )
-    async with adjudication_lock(seat_ctx.game.game_id):
-        game, summary = seat_ctx.reverify()
+    async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
         withdraw_proposal(game, req.power)

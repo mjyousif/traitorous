@@ -3,7 +3,6 @@
 import json
 
 from api.games import sync_lobby_with_db
-from api.maps import _handle_store_error
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
 from api.studio_guards import (
     collect_studio_live_svgs,
@@ -34,8 +33,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.routing import APIRoute
 from features import is_map_studio_enabled
 from security.auth import AuthUser, get_current_user
+from security.auth_rate_limit import AuthRateLimited, SlidingWindowLimiter
 from security.deps import require_authenticated_user
-from security.map_access import require_map_read_access, scrub_pack_meta, scrub_studio_summary
+from security.map_access import (
+    handle_map_store_error,
+    require_map_read_access,
+    scrub_pack_meta,
+    scrub_studio_summary,
+)
 from security.map_assets import sanitize_art_asset_path, sanitize_svg_fragment
 from security.passcode import client_address
 from services.map_validator import validate_map_pack
@@ -74,11 +79,14 @@ router = APIRouter(
 )
 
 
+STUDIO_VALIDATE_LIMITER = SlidingWindowLimiter(limit=30, window=60.0)
+
+
 def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser) -> MapPackMeta:
     try:
         meta = store.get_pack_meta(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
+        raise handle_map_store_error(ex) from ex
     if meta.is_bundled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -212,7 +220,7 @@ def get_studio_map(
         meta = store.get_pack_meta(map_id)
         manifest, nodes, geometry, style, openings = _load_bundle(store, map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
+        raise handle_map_store_error(ex) from ex
     return StudioMapDetailResponse(
         manifest=manifest,
         nodes=nodes,
@@ -319,8 +327,19 @@ def update_studio_map(
 @router.post("/validate", response_model=MapValidationReport)
 def validate_studio_map(
     bundle: StudioMapBundle,
-    _user: AuthUser = Depends(require_authenticated_user),
+    request: Request,
+    current_user: AuthUser | None = Depends(get_current_user),
 ):
+    if current_user is None:
+        client = client_address(request)
+        try:
+            STUDIO_VALIDATE_LIMITER.check(client)
+        except AuthRateLimited as ex:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many validation requests. Sign in or wait a moment before trying again.",
+            ) from ex
+        STUDIO_VALIDATE_LIMITER.record(client)
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
 
 

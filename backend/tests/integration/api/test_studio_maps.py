@@ -228,8 +228,14 @@ def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
         == 200
     )
 
-    # Validate requires authentication
-    assert client.post("/api/studio/maps/validate", json=bundle).status_code == 401
+    # Signed-out Studio users can still validate drafts (rate-limited per IP against anonymous bursts)
+    import api.studio as studio_api
+
+    studio_api.STUDIO_VALIDATE_LIMITER.reset()
+    anon_val = client.post("/api/studio/maps/validate", json=bundle)
+    assert anon_val.status_code == 200
+    assert anon_val.json()["valid"] is True
+
     val_res = client.post("/api/studio/maps/validate", json=bundle, headers=alice_headers())
     assert val_res.status_code == 200
     assert val_res.json()["valid"] is True
@@ -582,3 +588,23 @@ def test_unauthenticated_playtest_returns_404_for_draft_and_missing(isolated_map
     missing_res = client.post("/api/studio/maps/does_not_exist_slug/playtest")
     assert draft_res.status_code == 404
     assert missing_res.status_code == 404
+
+
+def test_unauthenticated_validate_is_rate_limited(isolated_map_store):
+    import api.studio as studio_api
+
+    bundle = _sample_studio_bundle("studio_rate_check")
+    studio_api.STUDIO_VALIDATE_LIMITER.reset()
+    try:
+        for _ in range(studio_api.STUDIO_VALIDATE_LIMITER.limit):
+            assert client.post("/api/studio/maps/validate", json=bundle).status_code == 200
+        assert client.post("/api/studio/maps/validate", json=bundle).status_code == 429
+        # Signed-in creators are not blocked by the anonymous per-IP validation cap.
+        assert (
+            client.post(
+                "/api/studio/maps/validate", json=bundle, headers=alice_headers()
+            ).status_code
+            == 200
+        )
+    finally:
+        studio_api.STUDIO_VALIDATE_LIMITER.reset()

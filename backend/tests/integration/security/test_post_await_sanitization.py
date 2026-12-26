@@ -249,3 +249,124 @@ def test_sandbox_exit_masks_orders_if_seat_lost_during_close(monkeypatch):
     ger_order = res.json()["orders"]["GER_A_BER"]
     assert ger_order["order_type"] == "HOLD"
     assert ger_order["target"] is None
+
+
+def test_get_game_rechecks_access_and_deletion_after_tick_timer(monkeypatch):
+    from domain.game_state import GameBan
+    from services import turn_service
+    from storage.store import evict_game
+
+    gid = secret_plan_match(private=True)
+    orig_tick = turn_service.tick_timer
+
+    async def tick_with_ban(game):
+        await orig_tick(game)
+        GAME_SUMMARIES[gid].bans.append(
+            GameBan(
+                user_id=CAROL_ID,
+                display_name="Carol",
+                reason="host_ban",
+                banned_by=ALICE_ID,
+                banned_at="2026-01-01T00:00:00Z",
+            )
+        )
+
+    monkeypatch.setattr(turn_service, "tick_timer", tick_with_ban)
+    banned_res = client.get(
+        f"/api/game?game_id={gid}",
+        headers={**auth_headers(CAROL_ID, "carol@test.com"), "X-Passcode": "Secret1901"},
+    )
+    assert banned_res.status_code == 403
+
+    async def tick_with_delete(game):
+        await orig_tick(game)
+        evict_game(gid)
+
+    monkeypatch.setattr(turn_service, "tick_timer", tick_with_delete)
+    deleted_res = client.get(f"/api/game?game_id={gid}", headers=alice_headers())
+    assert deleted_res.status_code == 404
+    assert "orders" not in deleted_res.text
+
+
+def test_host_reverify_returns_404_and_does_not_resurrect_deleted_game(monkeypatch):
+    import api.admin as admin_api
+    from storage.store import evict_game
+
+    gid = secret_plan_match(private=False)
+    assert client.post(f"/api/adjudicate?game_id={gid}", headers=alice_headers()).status_code == 200
+    orig_ensure = admin_api.ensure_history_loaded
+
+    async def ensure_with_delete(game_id: str):
+        history = await orig_ensure(game_id)
+        evict_game(game_id)
+        return history
+
+    monkeypatch.setattr(admin_api, "ensure_history_loaded", ensure_with_delete)
+    res = client.post(
+        f"/api/admin/rollback?game_id={gid}",
+        json={"snapshot_index": 0},
+        headers=alice_headers(),
+    )
+    assert res.status_code == 404
+    assert gid not in GAMES
+
+
+def test_history_rechecks_access_after_loading_entries(monkeypatch):
+    import api.history as history_api
+    from domain.game_state import GameBan
+
+    gid = secret_plan_match(private=True)
+    orig_list = history_api.list_phase_entries
+
+    async def list_with_ban(game_id: str):
+        entries = await orig_list(game_id)
+        GAME_SUMMARIES[gid].bans.append(
+            GameBan(
+                user_id=CAROL_ID,
+                display_name="Carol",
+                reason="host_ban",
+                banned_by=ALICE_ID,
+                banned_at="2026-01-01T00:00:00Z",
+            )
+        )
+        return entries
+
+    monkeypatch.setattr(history_api, "list_phase_entries", list_with_ban)
+    res = client.get(
+        f"/api/history?game_id={gid}",
+        headers={**auth_headers(CAROL_ID, "carol@test.com"), "X-Passcode": "Secret1901"},
+    )
+    assert res.status_code == 403
+
+
+def test_start_game_does_not_delete_press_when_start_fails(monkeypatch):
+    import api.waiting_room as waiting_room_api
+    from storage.press import GAME_PRESS
+
+    res = client.post(
+        "/api/games",
+        json={
+            "name": "No-Press Lobby",
+            "creator_power": "FRANCE",
+            "user_id": ALICE_ID,
+            "is_private": False,
+            "rules": {"press": "none"},
+        },
+        headers=alice_headers(),
+    )
+    assert res.status_code == 200, res.text
+    gid = res.json()["game_id"]
+
+    delete_called = False
+
+    async def spy_delete_press(game_id: str) -> bool:
+        nonlocal delete_called
+        delete_called = True
+        return True
+
+    monkeypatch.setattr(waiting_room_api, "delete_press", spy_delete_press)
+    # Only 1 player seated -> start_problem returns 409 without deleting waiting-room press.
+    start_res = client.post(f"/api/games/{gid}/start", json={}, headers=alice_headers())
+    assert start_res.status_code == 409
+    assert delete_called is False
+    GAME_PRESS.pop(gid, None)

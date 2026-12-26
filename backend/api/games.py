@@ -438,6 +438,7 @@ async def get_game(
 
     requested_power = resolve_requested_power(power, game.map_id, topo)
     await turn_service.tick_timer(game)
+    game, _ = viewer.reverify()
     refresh_diagnostics_and_simulation(game)
     sync_summary(game.game_id)
 

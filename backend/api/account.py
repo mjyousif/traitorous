@@ -30,7 +30,7 @@ from security.auth_rate_limit import (
 from security.creator import is_creator
 from security.deps import require_authenticated_user
 from security.passcode import client_address
-from security.redirect import validate_redirect_to
+from security.redirect import bind_request_redirect_origin, validate_redirect_to
 from services.account_deletion import delete_account
 from storage import supabase
 from storage.lobby import is_public_listing
@@ -117,14 +117,17 @@ async def send_account_magic_link(req: MagicLinkRequest, request: Request):
         ) from ex
 
     clean_identifier = _normalize_email_or_username(req.identifier)
-    safe_redirect = validate_redirect_to(req.redirect_to)
-    MAGIC_LINK_LIMITER.record(client_ip)
-    try:
-        await supabase.send_magic_link_for_identifier(clean_identifier, safe_redirect)
-    except supabase.SupabaseRateLimited as ex:
-        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
-    except supabase.SupabaseUnavailable as ex:
-        raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
+    with bind_request_redirect_origin(request):
+        safe_redirect = validate_redirect_to(req.redirect_to, request=request)
+        MAGIC_LINK_LIMITER.record(client_ip)
+        try:
+            await supabase.send_magic_link_for_identifier(clean_identifier, safe_redirect)
+        except supabase.SupabaseRateLimited as ex:
+            raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
+        except supabase.SupabaseUnavailable as ex:
+            raise HTTPException(
+                status_code=503, detail="Authentication service unavailable."
+            ) from ex
     return MagicLinkResponse(sent=True)
 
 
@@ -144,14 +147,17 @@ async def send_account_password_reset(req: PasswordResetRequest, request: Reques
         ) from ex
 
     clean_identifier = _normalize_email_or_username(req.identifier)
-    safe_redirect = validate_redirect_to(req.redirect_to)
-    PASSWORD_RESET_LIMITER.record(client_ip)
-    try:
-        await supabase.send_password_reset_for_identifier(clean_identifier, safe_redirect)
-    except supabase.SupabaseRateLimited as ex:
-        raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
-    except supabase.SupabaseUnavailable as ex:
-        raise HTTPException(status_code=503, detail="Authentication service unavailable.") from ex
+    with bind_request_redirect_origin(request):
+        safe_redirect = validate_redirect_to(req.redirect_to, request=request)
+        PASSWORD_RESET_LIMITER.record(client_ip)
+        try:
+            await supabase.send_password_reset_for_identifier(clean_identifier, safe_redirect)
+        except supabase.SupabaseRateLimited as ex:
+            raise HTTPException(status_code=429, detail=EMAIL_COOLDOWN_DETAIL) from ex
+        except supabase.SupabaseUnavailable as ex:
+            raise HTTPException(
+                status_code=503, detail="Authentication service unavailable."
+            ) from ex
     return PasswordResetResponse(sent=True)
 
 

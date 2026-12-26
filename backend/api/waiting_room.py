@@ -15,7 +15,6 @@ from security.deps import HostAccess, require_host_access
 from services import waiting_room
 from services.turn_service import publish_game_state, refresh_timer, timer_players
 from storage.press import delete_press
-from storage.store import adjudication_lock
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -65,25 +64,29 @@ async def start_game(
     host = await _hosted_waiting_room(game_id, current_user, req.user_id if req else None)
     if host.summary is None:
         raise HTTPException(status_code=403, detail="Only the host can do this.")
-    if problem := waiting_room.start_problem(host.summary):
-        raise HTTPException(status_code=409, detail=problem)
-    if not host.game.rules.any_press_allowed():
-        # The waiting room's chat becomes the game's public press, except in a match with no
-        # press, where it ends here.
-        if not await delete_press(host.game.game_id):
-            raise HTTPException(
-                status_code=503,
-                detail="The game could not be started right now. Please try again shortly.",
-            )
 
-    async with adjudication_lock(host.game.game_id):
-        game, summary = host.reverify()
+    async with host.locked() as (game, summary):
         if summary is None:
             raise HTTPException(status_code=403, detail="Only the host can do this.")
         if not waiting_room.in_waiting_room(summary):
             raise HTTPException(status_code=409, detail="This game has already started.")
         if problem := waiting_room.start_problem(summary):
             raise HTTPException(status_code=409, detail=problem)
+        if not game.rules.any_press_allowed():
+            # The waiting room's chat becomes the game's public press, except in a match with no
+            # press, where it ends here—only once the lock guarantees the start will proceed.
+            if not await delete_press(game.game_id):
+                raise HTTPException(
+                    status_code=503,
+                    detail="The game could not be started right now. Please try again shortly.",
+                )
+            game, summary = host.reverify()
+            if summary is None:
+                raise HTTPException(status_code=403, detail="Only the host can do this.")
+            if not waiting_room.in_waiting_room(summary):
+                raise HTTPException(status_code=409, detail="This game has already started.")
+            if problem := waiting_room.start_problem(summary):
+                raise HTTPException(status_code=409, detail=problem)
         if waiting_room.draw_pending(summary):
             waiting_room.draw_countries(summary)
         summary.status = "active"

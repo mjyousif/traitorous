@@ -12,7 +12,7 @@ import json
 from collections.abc import Callable
 
 from domain.map_pack import ArtLayerRef, MapArtLayers, MapLayerRefs, MapManifest
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import ValidationError
 from security.auth import AuthUser, get_current_user
 from security.map_access import handle_map_store_error, require_map_read_access
@@ -106,15 +106,6 @@ def _resolve_manifest_urls(
     return manifest.model_copy(update={"layers": resolved_layers, "skins": resolved_skins})
 
 
-def _handle_store_error(ex: Exception) -> HTTPException:
-    return handle_map_store_error(ex)
-
-
-def _require_map_read_access(store: MapStore, map_id: str, current_user: AuthUser | None) -> bool:
-    """Ensure draft maps are readable only by their author; returns `is_public`."""
-    return require_map_read_access(store, map_id, current_user)
-
-
 def _resource_cache_headers(request: Request, version: str, is_public: bool) -> dict[str, str]:
     if not is_public:
         return _PRIVATE_CACHE_HEADERS
@@ -147,13 +138,13 @@ def _serve_resource(
         payload, media_type = read(store)
         version = store.get_pack_version(map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
+        raise handle_map_store_error(ex) from ex
     headers = _resource_cache_headers(request, version, is_public)
     return _etag_response(request, payload, media_type, headers)
 
 
 def _readable(map_id: str, current_user: AuthUser | None) -> bool:
-    return _require_map_read_access(get_map_store(), map_id, current_user)
+    return require_map_read_access(get_map_store(), map_id, current_user)
 
 
 @router.get("")
@@ -169,13 +160,13 @@ def get_map_manifest(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     store = get_map_store()
-    is_public = _require_map_read_access(store, map_id, current_user)
+    is_public = require_map_read_access(store, map_id, current_user)
     try:
         manifest = store.get_manifest(map_id)
         version = store.get_pack_version(map_id)
         style_flags = _extract_style_flags(store, map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
+        raise handle_map_store_error(ex) from ex
     payload = json.dumps(
         _resolve_manifest_urls(manifest, version, style_flags).model_dump(by_alias=True),
         separators=(",", ":"),

@@ -137,6 +137,8 @@ async def release_seat(
 
         leaver_is_host = is_creator(summary, effective_user_id)
         if len(summary.participants) == 0 and leaver_is_host:
+            # Sanitize while GAME_SUMMARIES[gid] is still present so multiplayer masking runs.
+            sanitized_state = sanitize_game_state_for_viewer(game_state)
             if not await delete_game_everywhere(gid):
                 for p_key, part in matching:
                     summary.participants[p_key] = part
@@ -147,7 +149,7 @@ async def release_seat(
             await manager.close_game_sockets(gid)
             await broadcast_lobby_update()
             return GameBootstrapResponse(
-                state=sanitize_game_state_for_viewer(game_state),
+                state=sanitized_state,
                 provinces=topo.provinces,
                 summary=None,
             )
@@ -301,10 +303,14 @@ async def surrender_power(
         should_adjudicate = everyone_is_ready(game_state)
     if should_adjudicate:
         await execute_adjudication(game_state, expected_turn=expected_turn, require_ready=True)
+    live_game = GAMES.get(gid)
+    live_summary = GAME_SUMMARIES.get(gid)
+    if live_game is None or live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
     return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(game_state),
+        state=sanitize_game_state_for_viewer(live_game),
         provinces=topo.provinces,
-        summary=sanitize_summary_for_viewer(summary),
+        summary=sanitize_summary_for_viewer(live_summary),
     )
 
 

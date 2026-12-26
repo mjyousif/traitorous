@@ -1,5 +1,7 @@
 """Composable FastAPI auth dependencies and match/seat/host access contexts."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from domain.board import PowerId
@@ -10,7 +12,6 @@ from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.secrecy import (
     _missing_summary_error,
-    require_seat_holder,
     require_view_access,
     resolve_seat_user,
     sanitize_game_state_for_viewer,
@@ -22,12 +23,23 @@ from security.secrecy import (
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
+    adjudication_lock,
     is_multiplayer_match,
     lacks_summary,
     resolve_game,
 )
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import is_persistence_enabled
+
+
+def _require_live_game(gid: str) -> GameState:
+    live_game = GAMES.get(gid)
+    if live_game is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Game '{gid}' not found.",
+        )
+    return live_game
 
 
 def require_authenticated_user(
@@ -66,11 +78,23 @@ def require_account_user(
 
 @dataclass
 class ViewerAccess:
-    """Authorized view handle for a game, binding sanitization to live `GAMES`/`GAME_SUMMARIES`."""
+    """Authorized view handle for a game, binding re-verification and sanitization to live store."""
 
     game: GameState
     summary: MultiplayerGameSummary | None
     user: AuthUser | None
+    passcode: str | None = None
+    client: str = ""
+
+    def reverify(self) -> tuple[GameState, MultiplayerGameSummary | None]:
+        """Re-check live game presence and view access after an `await`."""
+        gid = self.game.game_id
+        live_game = _require_live_game(gid)
+        require_view_access(gid, self.user, self.passcode, client=self.client)
+        live_summary = GAME_SUMMARIES.get(gid)
+        self.game = live_game
+        self.summary = live_summary
+        return live_game, live_summary
 
     def viewer_power(self, requested: PowerId | None = None) -> PowerId | None:
         return viewer_power_for(
@@ -82,13 +106,14 @@ class ViewerAccess:
 
     def sanitize_state(self, requested: PowerId | None = None) -> GameState:
         gid = self.game.game_id
+        live_game = _require_live_game(gid)
         return sanitize_game_state_for_viewer(
-            GAMES.get(gid, self.game),
+            live_game,
             self.viewer_power(requested),
         )
 
     def sanitize_summary(self, *, keep_board: bool = False) -> MultiplayerGameSummary | None:
-        summary = GAME_SUMMARIES.get(self.game.game_id) or self.summary
+        summary = GAME_SUMMARIES.get(self.game.game_id)
         return sanitize_summary_for_viewer(summary, keep_board=keep_board) if summary else None
 
 
@@ -103,34 +128,35 @@ async def require_game_viewer(
     game = await resolve_game(game_id)
     gid = game.game_id
     require_view_access(gid, current_user, passcode, client=client)
-    return ViewerAccess(game=game, summary=GAME_SUMMARIES.get(gid), user=current_user)
+    return ViewerAccess(
+        game=game,
+        summary=GAME_SUMMARIES.get(gid),
+        user=current_user,
+        passcode=passcode,
+        client=client,
+    )
 
 
 @dataclass
 class SeatAccess:
-    """Authorized seat handle supporting post-await / in-lock re-verification and sanitization."""
+    """Authorized seat handle supporting locked post-await re-verification and sanitization."""
 
     game: GameState
     summary: MultiplayerGameSummary | None
     power: PowerId
     user: AuthUser | None
-    guest_user_id: str | None = None
-    action: str | None = None
     allow_sandbox: bool = True
     sandbox_error_detail: str = "This action is only available in multiplayer matches."
 
     def reverify(self) -> tuple[GameState, MultiplayerGameSummary | None]:
-        """Re-check live seat ownership after an `await` or upon entering `adjudication_lock`."""
+        """Re-check live game existence and seat ownership after an `await` or inside the lock."""
         gid = self.game.game_id
-        live_game = GAMES.get(gid, self.game)
+        live_game = _require_live_game(gid)
         live_summary = GAME_SUMMARIES.get(gid)
         _verify_seat(
             gid,
-            live_summary,
             self.power,
             self.user,
-            guest_user_id=self.guest_user_id,
-            action=self.action,
             allow_sandbox=self.allow_sandbox,
             sandbox_error_detail=self.sandbox_error_detail,
         )
@@ -138,22 +164,26 @@ class SeatAccess:
         self.summary = live_summary
         return live_game, live_summary
 
+    @asynccontextmanager
+    async def locked(self) -> AsyncIterator[tuple[GameState, MultiplayerGameSummary | None]]:
+        """Acquire `adjudication_lock` and re-verify live game presence and seat ownership."""
+        async with adjudication_lock(self.game.game_id):
+            yield self.reverify()
+
     def sanitize_state(self) -> GameState:
         gid = self.game.game_id
+        live_game = _require_live_game(gid)
         return sanitize_game_state_for_viewer(
-            GAMES.get(gid, self.game),
+            live_game,
             viewer_power_for(gid, self.user, self.power, summary=GAME_SUMMARIES.get(gid)),
         )
 
 
 def _verify_seat(
     gid: str,
-    summary: MultiplayerGameSummary | None,
     power: PowerId,
     current_user: AuthUser | None,
     *,
-    guest_user_id: str | None,
-    action: str | None,
     allow_sandbox: bool,
     sandbox_error_detail: str,
 ) -> None:
@@ -170,14 +200,6 @@ def _verify_seat(
             )
         return
     verify_power_authorization(gid, power, current_user)
-    if current_user is None and guest_user_id is not None:
-        require_seat_holder(
-            summary,
-            power,
-            None,
-            guest_user_id=guest_user_id,
-            action=action,
-        )
 
 
 async def require_seat_access(
@@ -185,8 +207,6 @@ async def require_seat_access(
     power: PowerId,
     current_user: AuthUser | None,
     *,
-    guest_user_id: str | None = None,
-    action: str | None = None,
     allow_sandbox: bool = True,
     sandbox_error_detail: str = "This action is only available in multiplayer matches.",
 ) -> SeatAccess:
@@ -196,11 +216,8 @@ async def require_seat_access(
     summary = GAME_SUMMARIES.get(gid)
     _verify_seat(
         gid,
-        summary,
         power,
         current_user,
-        guest_user_id=guest_user_id,
-        action=action,
         allow_sandbox=allow_sandbox,
         sandbox_error_detail=sandbox_error_detail,
     )
@@ -209,8 +226,6 @@ async def require_seat_access(
         summary=summary,
         power=power,
         user=current_user,
-        guest_user_id=guest_user_id,
-        action=action,
         allow_sandbox=allow_sandbox,
         sandbox_error_detail=sandbox_error_detail,
     )
@@ -218,7 +233,7 @@ async def require_seat_access(
 
 @dataclass
 class HostAccess:
-    """Authorized host/admin handle supporting post-await / in-lock re-verification."""
+    """Authorized host/admin handle supporting locked post-await re-verification."""
 
     game: GameState
     summary: MultiplayerGameSummary | None
@@ -230,9 +245,9 @@ class HostAccess:
     sandbox_error_detail: str = "Only multiplayer matches support this host control."
 
     def reverify(self) -> tuple[GameState, MultiplayerGameSummary | None]:
-        """Re-check live host authority after an `await` or upon entering `adjudication_lock`."""
+        """Re-check live game existence and host authority after an `await` or inside the lock."""
         gid = self.game.game_id
-        live_game = GAMES.get(gid, self.game)
+        live_game = _require_live_game(gid)
         live_summary = GAME_SUMMARIES.get(gid)
         caller_id = _verify_host(
             gid,
@@ -248,10 +263,17 @@ class HostAccess:
         self.caller_id = caller_id
         return live_game, live_summary
 
+    @asynccontextmanager
+    async def locked(self) -> AsyncIterator[tuple[GameState, MultiplayerGameSummary | None]]:
+        """Acquire `adjudication_lock` and re-verify live game presence and host authority."""
+        async with adjudication_lock(self.game.game_id):
+            yield self.reverify()
+
     def sanitize_state(self) -> GameState:
         gid = self.game.game_id
+        live_game = _require_live_game(gid)
         return sanitize_game_state_for_viewer(
-            GAMES.get(gid, self.game),
+            live_game,
             viewer_power_for(gid, self.user, summary=GAME_SUMMARIES.get(gid)),
         )
 

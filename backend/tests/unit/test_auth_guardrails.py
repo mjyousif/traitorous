@@ -24,7 +24,6 @@ AUTH_REQUIRED_ROUTES: set[tuple[str, str]] = {
     ("PUT", "/api/notifications/settings"),
     ("POST", "/api/studio/maps"),
     ("PUT", "/api/studio/maps/{map_id}"),
-    ("POST", "/api/studio/maps/validate"),
     ("POST", "/api/studio/maps/{map_id}/publish"),
     ("POST", "/api/studio/maps/{map_id}/unpublish"),
     ("DELETE", "/api/studio/maps/{map_id}"),
@@ -99,6 +98,7 @@ CONTEXT_AUTH_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/search"),
     ("GET", "/api/studio/maps"),
     ("GET", "/api/studio/maps/{map_id}"),
+    ("POST", "/api/studio/maps/validate"),
     ("POST", "/api/studio/maps/{map_id}/playtest"),
     ("GET", "/api/users/{username}/profile"),
     ("GET", "/api/users/{username}/games"),
@@ -126,15 +126,20 @@ PUBLIC_ROUTES: set[tuple[str, str]] = {
 }
 
 
-def _collect_dep_names(dependant) -> set[str]:
+def _collect_endpoint_dep_names(dependant) -> set[str]:
+    """Collect dependency names declared on the endpoint itself, excluding router-level
+    `saved_sandbox_guard` (which otherwise injects `get_current_user` onto every HTTP route)."""
     names: set[str] = set()
     if dependant is None:
         return names
     for dep in getattr(dependant, "dependencies", ()):
         call = getattr(dep, "call", None)
-        if call is not None and hasattr(call, "__name__"):
-            names.add(call.__name__)
-        names |= _collect_dep_names(dep)
+        name = getattr(call, "__name__", None)
+        if name == "saved_sandbox_guard":
+            continue
+        if name is not None:
+            names.add(name)
+        names |= _collect_endpoint_dep_names(dep)
     return names
 
 
@@ -154,7 +159,7 @@ def test_every_api_and_ws_route_has_explicit_auth_classification():
         if not path.startswith(("/api", "/ws")):
             continue
         methods = sorted(getattr(route, "methods", {"WS"}))
-        deps = _collect_dep_names(getattr(route, "dependant", None))
+        deps = _collect_endpoint_dep_names(getattr(route, "dependant", None))
         for method in methods:
             seen[(method, path)] = deps
 
@@ -174,12 +179,26 @@ def test_every_api_and_ws_route_has_explicit_auth_classification():
         )
     for key in CONTEXT_AUTH_ROUTES:
         assert "get_current_user" in seen[key], (
-            f"{key} must declare get_current_user, got {seen[key]}"
+            f"{key} must declare get_current_user on the endpoint, got {seen[key]}"
         )
     for key in INTERNAL_AUTH_ROUTES:
         assert "_require_internal_tick_auth" in seen[key], (
             f"{key} must declare _require_internal_tick_auth, got {seen[key]}"
         )
+    # Sanity check: router-level saved_sandbox_guard must NOT leak get_current_user onto public routes.
+    assert "get_current_user" not in seen[("GET", "/api/features")]
+
+
+def _is_raw_games_expr(node: ast.AST) -> bool:
+    if isinstance(node, ast.Subscript):
+        return isinstance(node.value, ast.Name) and node.value.id == "GAMES"
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        return (
+            isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "GAMES"
+            and node.func.attr == "get"
+        )
+    return False
 
 
 def test_api_handlers_never_return_raw_games_dict_entry():
@@ -192,11 +211,15 @@ def test_api_handlers_never_return_raw_games_dict_entry():
                 if py_file.name == "admin.py" and node.name == "seed_test_scenario":
                     continue
                 for child in ast.walk(node):
-                    if isinstance(child, ast.Return) and isinstance(child.value, ast.Subscript):
-                        val = child.value.value
-                        if isinstance(val, ast.Name) and val.id == "GAMES":
-                            offenders.append(f"{py_file.name}:{child.lineno} in {node.name}")
-    assert not offenders, f"Handlers returning raw GAMES[...]: {offenders}"
+                    if not isinstance(child, ast.Return) or child.value is None:
+                        continue
+                    if _is_raw_games_expr(child.value):
+                        offenders.append(f"{py_file.name}:{child.lineno} in {node.name}")
+                    elif isinstance(child.value, ast.Call):
+                        for kw in child.value.keywords:
+                            if kw.arg == "state" and _is_raw_games_expr(kw.value):
+                                offenders.append(f"{py_file.name}:{child.lineno} in {node.name}")
+    assert not offenders, f"Handlers returning raw GAMES[...] state: {offenders}"
 
 
 def test_host_ban_checks_live_only_in_security_package():

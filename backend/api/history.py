@@ -1,16 +1,19 @@
 """FastAPI router for turn history: every resolved phase of a game, with all orders and outcomes."""
 
+from collections.abc import Callable
+
 from domain.game_state import GameState, TurnHistoryEntry, TurnRecord
 from domain.stats import CampaignStatsResponse
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
+from security.deps import require_game_viewer
 from security.passcode import client_address
-from security.secrecy import require_own_seat, require_view_access
+from security.secrecy import require_own_seat
 from storage.completed_stats import campaign_stats
 from storage.phases import get_phase_snapshot, list_phase_entries
-from storage.store import PRIVATE_SANDBOXES, is_private_sandbox, resolve_game
+from storage.store import GAMES, PRIVATE_SANDBOXES, is_private_sandbox, resolve_game
 
 router = APIRouter(tags=["Turn History"])
 
@@ -22,17 +25,29 @@ async def _resolve_accessible_game(
     client: str,
     *,
     allow_private_sandbox_owner: bool = False,
-) -> GameState:
-    """Resolve the current game after verifying view access."""
+) -> tuple[GameState, Callable[[], None]]:
+    """Resolve the current game after verifying view access, returning a post-await reverifier."""
     if is_private_sandbox(game_id):
         if not allow_private_sandbox_owner or game_id not in PRIVATE_SANDBOXES:
             raise HTTPException(status_code=404, detail="A private sandbox has no shared history.")
         match_id, seat_power = PRIVATE_SANDBOXES[game_id]
         require_own_seat(match_id, seat_power, current_user)
-        return await resolve_game(game_id)
-    game = await resolve_game(game_id)
-    require_view_access(game.game_id, current_user, passcode, client=client)
-    return game
+        game = await resolve_game(game_id)
+
+        def _reverify_private() -> None:
+            if game.game_id not in PRIVATE_SANDBOXES or game.game_id not in GAMES:
+                raise HTTPException(
+                    status_code=404, detail="A private sandbox has no shared history."
+                )
+            live_match_id, live_power = PRIVATE_SANDBOXES[game.game_id]
+            require_own_seat(live_match_id, live_power, current_user)
+
+        return game, _reverify_private
+
+    if game_id is None:
+        raise HTTPException(status_code=422, detail="game_id is required.")
+    viewer = await require_game_viewer(game_id, current_user, passcode, client=client)
+    return viewer.game, lambda: viewer.reverify() and None
 
 
 @router.get(
@@ -47,14 +62,16 @@ async def list_turn_history(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _resolve_accessible_game(
+    game, reverify = await _resolve_accessible_game(
         game_id,
         current_user,
         x_passcode,
         client_address(request),
         allow_private_sandbox_owner=True,
     )
-    return await list_phase_entries(game.game_id)
+    entries = await list_phase_entries(game.game_id)
+    reverify()
+    return entries
 
 
 @router.get(
@@ -72,13 +89,15 @@ async def get_campaign_stats(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _resolve_accessible_game(
+    game, reverify = await _resolve_accessible_game(
         game_id,
         current_user,
         x_passcode,
         client_address(request),
     )
-    return await campaign_stats(game)
+    stats = await campaign_stats(game)
+    reverify()
+    return stats
 
 
 @router.get(
@@ -94,7 +113,7 @@ async def get_turn_record(
     x_passcode: str | None = Header(default=None),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _resolve_accessible_game(
+    game, reverify = await _resolve_accessible_game(
         game_id,
         current_user,
         x_passcode,
@@ -102,6 +121,7 @@ async def get_turn_record(
         allow_private_sandbox_owner=True,
     )
     snap = await get_phase_snapshot(game.game_id, index)
+    reverify()
     if snap is None:
         raise HTTPException(status_code=404, detail=f"No resolved turn at index {index}.")
     if snap.phase == "Admin" and snap.admin_resolution is not None:

@@ -1,7 +1,7 @@
 """Host moderation over match participants: kick, ban, unban, and ban list."""
 
 from api.admin_utils import create_admin_log_entry
-from domain.game_state import GameBan, GameState, MultiplayerGameSummary
+from domain.game_state import GameBan, MultiplayerGameSummary
 from domain.requests import (
     BanParticipantRequest,
     GameBansResponse,
@@ -26,7 +26,7 @@ from storage.profiles import (
     resolve_display_name,
     resolve_participant_name,
 )
-from storage.store import adjudication_lock, hydrate_summary_profiles
+from storage.store import GAME_SUMMARIES, GAMES, hydrate_summary_profiles
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -47,12 +47,14 @@ async def _require_host(
     )
 
 
-def _response(
-    game: GameState, summary: MultiplayerGameSummary, current_user: AuthUser | None
-) -> GameBootstrapResponse:
+def _response(game_id: str, current_user: AuthUser | None) -> GameBootstrapResponse:
     from api.admin_utils import bootstrap_response
 
-    return bootstrap_response(game, summary, current_user)
+    live_game = GAMES.get(game_id)
+    live_summary = GAME_SUMMARIES.get(game_id)
+    if live_game is None or live_summary is None:
+        raise HTTPException(status_code=404, detail=f"Game '{game_id}' not found.")
+    return bootstrap_response(live_game, live_summary, current_user)
 
 
 def _require_summary(summary: MultiplayerGameSummary | None) -> MultiplayerGameSummary:
@@ -127,11 +129,11 @@ async def kick_participant(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _require_host(game_id, current_user, req.user_id)
+    gid = host.game.game_id
     await ensure_profile_loaded(host.caller_id)
     should_adjudicate = False
     expected_turn = ""
-    async with adjudication_lock(host.game.game_id):
-        game, live_summary = host.reverify()
+    async with host.locked() as (game, live_summary):
         summary = _require_summary(live_summary)
         caller = host.caller_id
         if is_game_over(game) or summary.status == "completed":
@@ -148,7 +150,7 @@ async def kick_participant(
         if waiting_room.in_waiting_room(summary):
             del summary.participants[req.power]
             await publish_game_state(game, lobby=True, bump_revision=True)
-            return _response(game, summary, current_user)
+            return _response(gid, current_user)
 
         disp = resolve_participant_name(seat)
         history_line = (
@@ -171,7 +173,7 @@ async def kick_participant(
         should_adjudicate = everyone_is_ready(game)
     if should_adjudicate:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-    return _response(game, summary, current_user)
+    return _response(gid, current_user)
 
 
 @router.post(
@@ -189,14 +191,14 @@ async def ban_participant(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _require_host(game_id, current_user, req.user_id)
+    gid = host.game.game_id
     await ensure_profile_loaded(host.caller_id)
     if req.power is None and req.target_user_id and req.target_user_id.strip():
         await ensure_profile_loaded(req.target_user_id.strip())
 
     should_adjudicate = False
     expected_turn = ""
-    async with adjudication_lock(host.game.game_id):
-        game, live_summary = host.reverify()
+    async with host.locked() as (game, live_summary):
         summary = _require_summary(live_summary)
         caller = host.caller_id
         if is_game_over(game) or summary.status == "completed":
@@ -265,7 +267,7 @@ async def ban_participant(
             await publish_game_state(game, refresh=False, lobby=True, bump_revision=True)
     if should_adjudicate:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-    return _response(game, summary, current_user)
+    return _response(gid, current_user)
 
 
 @router.post(
@@ -280,9 +282,9 @@ async def unban_participant(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _require_host(game_id, current_user, req.user_id)
+    gid = host.game.game_id
     await ensure_profile_loaded(host.caller_id)
-    async with adjudication_lock(host.game.game_id):
-        game, live_summary = host.reverify()
+    async with host.locked() as (game, live_summary):
         summary = _require_summary(live_summary)
         caller = host.caller_id
         lifted = lift_game_ban(summary, user_id=req.target_user_id, lifted_by=caller)
@@ -305,4 +307,4 @@ async def unban_participant(
             )
 
         await publish_game_state(game, refresh=False, lobby=True, bump_revision=True)
-    return _response(game, summary, current_user)
+    return _response(gid, current_user)

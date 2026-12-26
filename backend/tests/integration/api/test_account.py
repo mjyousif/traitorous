@@ -764,20 +764,22 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
     mock_send = AsyncMock()
     monkeypatch.setattr(f"storage.supabase.{sender}", mock_send)
 
-    # Hosted mode allows only FRONTEND_ORIGIN and rejects others (including userinfo & unset env).
+    # Hosted mode allows FRONTEND_ORIGIN (comma-separated) and rejects others.
     monkeypatch.setenv("ENVIRONMENT", "production")
-    monkeypatch.setenv("FRONTEND_ORIGIN", "https://traitoro.us")
+    monkeypatch.delenv("PUBLIC_APP_URL", raising=False)
+    monkeypatch.setenv("FRONTEND_ORIGIN", "https://traitoro.us, https://www.traitoro.us")
     assert client.post(path, json={"identifier": "m@example.com"}).status_code == 200
     assert mock_send.await_args.args == ("m@example.com", None)
 
-    assert (
-        client.post(
-            path,
-            json={"identifier": "m@example.com", "redirect_to": "https://traitoro.us/reset"},
-        ).status_code
-        == 200
-    )
-    assert mock_send.await_args.args == ("m@example.com", "https://traitoro.us/reset")
+    for allowed_url in ("https://traitoro.us/reset", "https://www.traitoro.us"):
+        assert (
+            client.post(
+                path,
+                json={"identifier": "m@example.com", "redirect_to": allowed_url},
+            ).status_code
+            == 200
+        )
+        assert mock_send.await_args.args == ("m@example.com", allowed_url)
 
     for bad_url in (
         "https://evil.example/phish",
@@ -791,14 +793,61 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
         assert res.status_code == 400, f"expected 400 for {bad_url}, got {res.status_code}"
         assert sanitize_redirect_to(bad_url) is None
 
-    # Hosted with FRONTEND_ORIGIN unset fails closed for any client redirect_to.
+    # Documented single-container Cloud Run deploy leaves FRONTEND_ORIGIN empty and uses
+    # PUBLIC_APP_URL plus the request's own https Host origin.
+    reset_auth_rate_limits()
     monkeypatch.delenv("FRONTEND_ORIGIN", raising=False)
+    monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us")
+    assert (
+        client.post(
+            path,
+            json={"identifier": "m@example.com", "redirect_to": "https://traitoro.us"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            path,
+            headers={"Host": "www.traitoro.us"},
+            json={"identifier": "m@example.com", "redirect_to": "https://www.traitoro.us"},
+        ).status_code
+        == 200
+    )
+    # Cross-origin and plain http downgrade remain rejected even on single-container deploy.
+    assert (
+        client.post(
+            path,
+            headers={"Host": "www.traitoro.us"},
+            json={"identifier": "m@example.com", "redirect_to": "https://evil.example"},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            path,
+            headers={"Host": "www.traitoro.us"},
+            json={"identifier": "m@example.com", "redirect_to": "http://www.traitoro.us"},
+        ).status_code
+        == 400
+    )
+
+    # Hosted with both FRONTEND_ORIGIN and PUBLIC_APP_URL unset rejects mismatched origins.
+    monkeypatch.delenv("PUBLIC_APP_URL", raising=False)
     assert (
         client.post(
             path,
             json={"identifier": "m@example.com", "redirect_to": "https://traitoro.us"},
         ).status_code
         == 400
+    )
+    # Matching single-container Host still succeeds without env vars.
+    assert (
+        client.post(
+            path,
+            headers={"Host": "traitoro.us"},
+            json={"identifier": "m@example.com", "redirect_to": "https://traitoro.us"},
+        ).status_code
+        == 200
     )
 
     # Unset ENVIRONMENT also fails closed and must not allow local dev origins.

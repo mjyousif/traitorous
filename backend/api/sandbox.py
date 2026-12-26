@@ -376,8 +376,7 @@ async def load_scenario(
     ):
         raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")
 
-    async with adjudication_lock(gid):
-        current, _ = host.reverify()
+    async with host.locked() as (current, _):
         reject_if_not_started(current)
         clear_ephemeral_sandboxes_for(gid)
         replace_all_phases(gid, [])

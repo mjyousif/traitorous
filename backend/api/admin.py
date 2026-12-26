@@ -35,12 +35,11 @@ from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
-from security.deps import require_host_access
+from security.deps import require_game_viewer, require_host_access
 from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
     require_saved_sandbox_owner,
-    require_view_access,
 )
 from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state, timer_players
@@ -55,14 +54,12 @@ from storage.profiles import ensure_profile_loaded
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
-    adjudication_lock,
     cache_loaded_game,
     check_game_capacity,
     clear_ephemeral_sandboxes_for,
     is_multiplayer_match,
     load_saved_game,
     persist_game,
-    resolve_game,
     sync_summary,
 )
 from storage.supabase_codec import is_valid_uuid
@@ -164,11 +161,12 @@ async def get_admin_status(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Check creator/admin privileges and rollback history depth for the given game."""
-    gid = game_id
-    await resolve_game(gid)
-    summary = GAME_SUMMARIES.get(gid)
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    gid = viewer.game.game_id
     entries = await list_phase_entries(gid)
+    _, summary = viewer.reverify()
 
     if not summary or summary.is_sandbox:
         return AdminStatusResponse(
@@ -210,8 +208,7 @@ async def admin_rollback_turn(
     """Roll back to the previous turn snapshot in history (Creator Only)."""
     host = await require_host_access(game_id, current_user)
     gid = host.game.game_id
-    async with adjudication_lock(gid):
-        game, _ = host.reverify()
+    async with host.locked() as (game, _):
         reject_if_not_started(game)
 
         history_stack = await ensure_history_loaded(gid)
@@ -276,8 +273,7 @@ async def admin_set_turn(
     """Arbitrarily adjust season, year, or phase (Creator Only)."""
     host = await require_host_access(game_id, current_user)
     gid = host.game.game_id
-    async with adjudication_lock(gid):
-        game, _ = host.reverify()
+    async with host.locked() as (game, _):
         reject_if_not_started(game)
 
         valid_seasons = ["Spring", "Fall", "Winter"]
@@ -338,15 +334,17 @@ async def acknowledge_admin_actions(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Persist per-player dismissal of admin action warning modals."""
-    gid = game_id
-    game = await resolve_game(gid)
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    game = viewer.game
+    gid = game.game_id
 
     # Who is acknowledging comes from the token, and from the seats that token holds. A body
     # field naming another user, email or power is never believed: it would dismiss that
     # player's warning for them. A caller without a token is a guest, who can only speak for a
     # seat claimed without an account.
-    summary = GAME_SUMMARIES.get(gid)
+    summary = viewer.summary
     named_power = req.power if req else None
     if current_user:
         ack_id = current_user.user_id

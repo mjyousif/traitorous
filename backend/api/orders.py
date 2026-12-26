@@ -15,6 +15,7 @@ from engine.order_utils import (
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from security.auth import AuthUser, get_current_user
+from security.deps import require_seat_access
 from security.secrecy import (
     sanitize_game_state_for_viewer,
     verify_power_authorization,
@@ -146,14 +147,10 @@ async def update_batch_orders(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
-    gid = game.game_id
-    async with adjudication_lock(gid):
-        game = GAMES.get(gid)
-        if game is None:
-            raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    gid = seat_ctx.game.game_id
+    async with seat_ctx.locked() as (game, _):
         topo = get_topology(game.map_id)
-        verify_power_authorization(gid, req.power, current_user)
         reject_if_game_over(game)
         reject_if_not_started(game)
         reject_stale_turn(game, req.turn)
@@ -205,7 +202,7 @@ async def update_batch_orders(
         await publish_game_state(
             game, lobby=True, background_tasks=background_tasks, bump_revision=True
         )
-        return sanitize_game_state_for_viewer(game, viewer_power_for(gid, current_user, req.power))
+        return seat_ctx.sanitize_state()
 
 
 @router.post(
@@ -221,13 +218,8 @@ async def clear_all_power_orders(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await resolve_game(game_id)
-    gid = game.game_id
-    async with adjudication_lock(gid):
-        game = GAMES.get(gid)
-        if game is None:
-            raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
-        verify_power_authorization(gid, req.power, current_user)
+    seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    async with seat_ctx.locked() as (game, _):
         reject_if_game_over(game)
         reject_if_not_started(game)
         reject_if_surrendered(game, req.power)
@@ -244,4 +236,4 @@ async def clear_all_power_orders(
         await publish_game_state(
             game, lobby=True, background_tasks=background_tasks, bump_revision=True
         )
-        return sanitize_game_state_for_viewer(game, viewer_power_for(gid, current_user, req.power))
+        return seat_ctx.sanitize_state()

@@ -27,7 +27,6 @@ from security.auth import AuthUser, get_current_user
 from security.deps import HostAccess, require_host_access
 from services.order_guards import reject_if_game_over, reject_if_not_started
 from services.turn_service import timer_players
-from storage.store import adjudication_lock
 
 router = APIRouter(tags=["Administrator & Creator Controls"])
 
@@ -46,11 +45,9 @@ async def _host_match(game_id: str, current_user: AuthUser | None) -> HostAccess
     )
 
 
-def _active_timer_match(host: HostAccess) -> GameState:
-    game, _ = host.reverify()
+def _check_active_timer_match(game: GameState) -> None:
     reject_if_game_over(game)
     reject_if_not_started(game)
-    return game
 
 
 def _require_clock(game: GameState) -> None:
@@ -103,8 +100,8 @@ async def host_pause_timer(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _host_match(game_id, current_user)
-    async with adjudication_lock(host.game.game_id):
-        game = _active_timer_match(host)
+    async with host.locked() as (game, _):
+        _check_active_timer_match(game)
         _require_clock(game)
         if game.timer.stage == TimerStage.PAUSED and game.timer.host_paused:
             raise HTTPException(status_code=409, detail="The clock is already paused.")
@@ -122,8 +119,8 @@ async def host_resume_timer(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _host_match(game_id, current_user)
-    async with adjudication_lock(host.game.game_id):
-        game = _active_timer_match(host)
+    async with host.locked() as (game, _):
+        _check_active_timer_match(game)
         _require_clock(game)
         if game.timer.stage != TimerStage.PAUSED:
             raise HTTPException(status_code=409, detail="The clock is not paused.")
@@ -152,8 +149,8 @@ async def host_set_timer_deadline(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _host_match(game_id, current_user)
-    async with adjudication_lock(host.game.game_id):
-        game = _active_timer_match(host)
+    async with host.locked() as (game, _):
+        _check_active_timer_match(game)
         _require_clock(game)
         timer = game.timer
         now = time.time()
@@ -206,8 +203,8 @@ async def host_stop_timer(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _host_match(game_id, current_user)
-    async with adjudication_lock(host.game.game_id):
-        game = _active_timer_match(host)
+    async with host.locked() as (game, _):
+        _check_active_timer_match(game)
         _require_clock(game)
         game.timer = None
         return await _log_and_publish(
@@ -226,8 +223,8 @@ async def host_set_timer_settings(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     host = await _host_match(game_id, current_user)
-    async with adjudication_lock(host.game.game_id):
-        game = _active_timer_match(host)
+    async with host.locked() as (game, _):
+        _check_active_timer_match(game)
         if req == game.timer_settings:
             raise HTTPException(status_code=409, detail="Those are already the clock lengths.")
         game.timer_settings = req
