@@ -11,6 +11,7 @@ from engine.game_over import is_game_over
 from engine.game_record import is_stats_eligible, power_lines_from_ledger
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
+from security.deps import require_authenticated_user
 from services.profile_service import aggregate_career_stats_and_history, build_shared_games
 from storage import supabase
 from storage.completed_stats import COMPLETED_STATS_CACHE, get_completed_game_stats
@@ -170,10 +171,7 @@ def _find_target_in_memory(
     return matches[0]
 
 
-async def _resolve_me_target(current_user: AuthUser | None) -> ProfileRecord:
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
-
+async def _resolve_me_target(current_user: AuthUser) -> ProfileRecord:
     try:
         await ensure_profile_meta_loaded(current_user.user_id)
         if current_user.user_id not in PROFILE_NAMES:
@@ -293,7 +291,7 @@ def _build_user_games(
     response_model=UserProfileResponse,
     summary="Get Current Signed-In User's Profile Header",
 )
-async def get_my_profile(current_user: AuthUser | None = Depends(get_current_user)):
+async def get_my_profile(current_user: AuthUser = Depends(require_authenticated_user)):
     target = await _resolve_me_target(current_user)
     return _build_profile_header(target, current_user)
 
@@ -320,10 +318,8 @@ async def get_user_profile(
 async def get_my_games(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=50),
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_authenticated_user),
 ):
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
     target, _ = await asyncio.gather(
         _resolve_me_target(current_user),
         _ensure_user_games_loaded(current_user.user_id),
@@ -355,9 +351,7 @@ async def get_user_games(
     response_model=CareerStats,
     summary="Get Current Signed-In User's Career Statistics",
 )
-async def get_my_stats(current_user: AuthUser | None = Depends(get_current_user)):
-    if not current_user or not current_user.is_authenticated:
-        raise HTTPException(status_code=401, detail="Authentication required.")
+async def get_my_stats(current_user: AuthUser = Depends(require_authenticated_user)):
     target, _ = await asyncio.gather(
         _resolve_me_target(current_user),
         _ensure_user_games_loaded(current_user.user_id),

@@ -124,4 +124,52 @@ describe('LobbyView joining with a code', () => {
       'Not affiliated with Hasbro, Inc. or Renegade Game Studios.',
     );
   });
+
+  it('surfaces a host-ban 403 message on unlock while keeping wrong-passcode copy', async () => {
+    const { browseFetch, browsePage } = await import('./lobby/lobby.testkit');
+    const fallbackBrowse = browseFetch(() => browsePage([]));
+    const unlockResponses = [
+      {
+        ok: false,
+        status: 403,
+        json: async () => ({
+          detail: 'You have been banned from this match by the host.',
+        }),
+      },
+      {
+        ok: false,
+        status: 403,
+        json: async () => ({
+          detail: 'Passcode required or incorrect for this private campaign.',
+        }),
+      },
+    ];
+    let unlockCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        if (url.includes('/unlock')) {
+          const next = unlockResponses[unlockCalls];
+          unlockCalls += 1;
+          return next;
+        }
+        return fallbackBrowse();
+      }),
+    );
+    const { user } = setup();
+    openJoin();
+    await user.type(idField(), 'mp_banned');
+    await user.type(screen.getByLabelText('Passcode'), 'pw');
+    await user.click(screen.getByTestId('join-code-unlock'));
+    expect(
+      await screen.findByText(
+        'You have been banned from this match by the host.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('join-code-unlock'));
+    expect(await screen.findByText('Incorrect passcode.')).toBeInTheDocument();
+    expect(unlockCalls).toBe(2);
+  });
 });

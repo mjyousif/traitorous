@@ -9,11 +9,20 @@ from engine.game_over import is_game_over
 from engine.order_utils import create_default_orders
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology, seat_count
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import HTTPException, status
 from runtime_mode import guest_seats_allowed
-from security.auth import AuthUser, get_current_user
+from security.auth import AuthUser
 from security.creator import is_creator
 from security.passcode import require_passcode
+from security.sandbox_access import (
+    caller_owns_saved_sandbox as caller_owns_saved_sandbox,
+)
+from security.sandbox_access import (
+    require_saved_sandbox_owner as require_saved_sandbox_owner,
+)
+from security.sandbox_access import (
+    saved_sandbox_guard as saved_sandbox_guard,
+)
 from storage.profiles import (
     resolve_actor_name,
     resolve_host_name,
@@ -22,10 +31,8 @@ from storage.profiles import (
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
-    PRIVATE_SANDBOXES,
     is_multiplayer_match,
     lacks_summary,
-    resolve_game,
 )
 from storage.supabase_codec import is_valid_uuid
 
@@ -38,6 +45,21 @@ def _missing_summary_error(game_id: str) -> HTTPException:
     )
 
 
+def user_has_active_host_ban(summary: MultiplayerGameSummary | None, user_id: str | None) -> bool:
+    """True when `user_id` has an unlifted `host_ban` on `summary` (never true for surrender bans)."""
+    if not (summary and user_id):
+        return False
+    return any(
+        b.user_id == user_id and b.reason == "host_ban" and b.lifted_at is None
+        for b in summary.bans
+    )
+
+
+def has_active_host_ban(summary: MultiplayerGameSummary | None, user: AuthUser | None) -> bool:
+    """True when `user` has an unlifted `host_ban` on `summary` (never true for surrender bans)."""
+    return user_has_active_host_ban(summary, user.user_id if user else None)
+
+
 def require_view_access(
     game_id: str,
     current_user: AuthUser | None,
@@ -47,14 +69,19 @@ def require_view_access(
 ) -> None:
     """Refuse to show a private match to anyone who is neither seated in it nor has its passcode.
 
-    `client` is the caller's address (`security.passcode.client_address`), against which a wrong
-    passcode is counted.
+    An active `host_ban` denies viewing a private match even with the passcode. `client` is the
+    caller's address (`security.passcode.client_address`), against which a wrong passcode is counted.
     """
     summary = GAME_SUMMARIES.get(game_id)
     if lacks_summary(game_id):
         raise _missing_summary_error(game_id)
     if not (summary and summary.has_passcode and is_multiplayer_match(game_id)):
         return
+    if has_active_host_ban(summary, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You have been banned from this match by the host.",
+        )
     if seated_or_host(summary, current_user):
         return
     require_passcode(game_id, passcode, client)
@@ -67,9 +94,9 @@ def seated_or_host(summary: MultiplayerGameSummary | None, user: AuthUser | None
     uid = user.user_id
     if is_creator(summary, uid) or any(p.user_id == uid for p in summary.participants.values()):
         return True
-    return not any(
-        b.user_id == uid and b.reason == "host_ban" and b.lifted_at is None for b in summary.bans
-    ) and any(p.user_id == uid for p in summary.surrendered_participants)
+    return not has_active_host_ban(summary, user) and any(
+        p.user_id == uid for p in summary.surrendered_participants
+    )
 
 
 def verify_admin_access(game_id: str, user: AuthUser | None = None) -> None:
@@ -114,6 +141,12 @@ def verify_power_authorization(
     if not summary:
         raise _missing_summary_error(game_id)
 
+    if current_user is None and not guest_seats_allowed():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required: Provide a valid Bearer token to command a power.",
+        )
+
     part = summary.participants.get(power)
     if not part:
         raise HTTPException(
@@ -129,7 +162,7 @@ def verify_power_authorization(
             detail=f"Authorization denied: You do not command {power} in this match.",
         )
 
-    if not guest_seats_allowed() or (part.user_id and names_an_account(part.user_id)):
+    if part.user_id and names_an_account(part.user_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Authentication required: Provide a valid Bearer token to command {power}.",
@@ -237,13 +270,22 @@ def require_seat_holder(
 
 def require_own_seat(game_id: str, power: PowerId, current_user: AuthUser | None) -> None:
     """Refuse anything that would show `power`'s hidden orders to someone not in that seat."""
-    if is_multiplayer_match(game_id) and not caller_holds_seat(
-        GAME_SUMMARIES.get(game_id), power, current_user
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"You do not hold {power}'s seat in this match.",
-        )
+    if not is_multiplayer_match(game_id):
+        return
+    summary = GAME_SUMMARIES.get(game_id)
+    if caller_holds_seat(summary, power, current_user):
+        return
+    if current_user is None:
+        part = summary.participants.get(power) if summary else None
+        if not guest_seats_allowed() or (part and part.user_id and names_an_account(part.user_id)):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required to access this seat.",
+            )
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=f"You do not hold {power}'s seat in this match.",
+    )
 
 
 def sanitize_summary_for_viewer(
@@ -449,52 +491,3 @@ def reject_on_multiplayer_match(game_id: str) -> None:
             status_code=409,
             detail="This is a live match. Hypothetical orders belong in a private sandbox.",
         )
-
-
-def caller_owns_saved_sandbox(
-    summary: MultiplayerGameSummary, current_user: AuthUser | None
-) -> bool:
-    """True when the caller saved this sandbox. A guest's sandbox stays open, like a guest's seat."""
-    if not is_valid_uuid(summary.creator_id):
-        return True
-    return bool(current_user and is_creator(summary, current_user.user_id))
-
-
-def require_saved_sandbox_owner(game_id: str, current_user: AuthUser | None) -> None:
-    """Refuse anyone but its owner on a saved or private sandbox (one player's study board)."""
-    if game_id in PRIVATE_SANDBOXES:
-        match_id, seat_power = PRIVATE_SANDBOXES[game_id]
-        require_own_seat(match_id, seat_power, current_user)
-        return
-    summary = GAME_SUMMARIES.get(game_id)
-    if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN if current_user else status.HTTP_401_UNAUTHORIZED,
-            detail="This saved sandbox belongs to another player.",
-        )
-
-
-async def saved_sandbox_guard(
-    request: Request,
-    current_user: AuthUser | None = Depends(get_current_user),
-) -> None:
-    """Router dependency: any HTTP route naming a saved sandbox (path or `?game_id=`) is owner-only.
-
-    It runs for every route, so a new endpoint cannot forget the check.
-    """
-    bind_viewer(current_user)
-    gid = request.path_params.get("game_id") or request.query_params.get("game_id")
-    if not gid:
-        return
-    if gid not in GAME_SUMMARIES:
-        try:
-            await resolve_game(
-                gid
-            )  # Loads a saved game's summary; the route reports a missing one.
-        except HTTPException:
-            return
-    if gid in PRIVATE_SANDBOXES and (
-        request.url.path.startswith("/api/history") or request.url.path == "/api/sandbox/exit"
-    ):
-        return
-    require_saved_sandbox_owner(gid, current_user)

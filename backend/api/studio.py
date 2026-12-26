@@ -34,6 +34,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.routing import APIRoute
 from features import is_map_studio_enabled
 from security.auth import AuthUser, get_current_user
+from security.deps import require_authenticated_user
+from security.map_access import require_map_read_access, scrub_pack_meta, scrub_studio_summary
 from security.map_assets import sanitize_art_asset_path, sanitize_svg_fragment
 from security.passcode import client_address
 from services.map_validator import validate_map_pack
@@ -70,15 +72,6 @@ router = APIRouter(
     tags=["Map Creator Studio"],
     route_class=_StudioFeatureRoute,
 )
-
-
-def _require_authenticated_user(current_user: AuthUser | None) -> AuthUser:
-    if not current_user or not current_user.user_id or current_user.user_id == "guest":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Sign in to create, edit, or publish custom maps.",
-        )
-    return current_user
 
 
 def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser) -> MapPackMeta:
@@ -204,6 +197,7 @@ def list_studio_maps(current_user: AuthUser | None = Depends(get_current_user)):
     if author_id and my_maps:
         locked_ids = require_map_usage(map_ids_with_multiplayer_games, [m.id for m in my_maps])
         my_maps = [m.model_copy(update={"rules_locked": m.id in locked_ids}) for m in my_maps]
+    templates = [scrub_studio_summary(t, current_user) for t in templates]
     return StudioMapListResponse(my_maps=my_maps, templates=templates)
 
 
@@ -213,14 +207,9 @@ def get_studio_map(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     store = get_map_store()
+    require_map_read_access(store, map_id, current_user)
     try:
         meta = store.get_pack_meta(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    if not meta.is_public:
-        if not current_user or not meta.author_id or current_user.user_id != meta.author_id:
-            raise HTTPException(status_code=404, detail=f"Map pack '{map_id}' not found.")
-    try:
         manifest, nodes, geometry, style, openings = _load_bundle(store, map_id)
     except (MapNotFoundError, InvalidMapAssetError) as ex:
         raise _handle_store_error(ex) from ex
@@ -230,16 +219,15 @@ def get_studio_map(
         geometry=geometry,
         style=style,
         openings=openings,
-        meta=with_lock_state(meta, map_id, current_user),
+        meta=scrub_pack_meta(with_lock_state(meta, map_id, current_user), current_user),
     )
 
 
 @router.post("", response_model=StudioMapDetailResponse, status_code=status.HTTP_201_CREATED)
 def create_studio_map(
     bundle: StudioMapBundle,
-    current_user: AuthUser | None = Depends(get_current_user),
+    user: AuthUser = Depends(require_authenticated_user),
 ):
-    user = _require_authenticated_user(current_user)
     store = get_map_store()
     map_id = bundle.manifest.id
     try:
@@ -289,9 +277,8 @@ def create_studio_map(
 def update_studio_map(
     map_id: str,
     bundle: StudioMapBundle,
-    current_user: AuthUser | None = Depends(get_current_user),
+    user: AuthUser = Depends(require_authenticated_user),
 ):
-    user = _require_authenticated_user(current_user)
     if bundle.manifest.id != map_id:
         raise HTTPException(
             status_code=400,
@@ -330,16 +317,18 @@ def update_studio_map(
 
 
 @router.post("/validate", response_model=MapValidationReport)
-def validate_studio_map(bundle: StudioMapBundle):
+def validate_studio_map(
+    bundle: StudioMapBundle,
+    _user: AuthUser = Depends(require_authenticated_user),
+):
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
 
 
 @router.post("/{map_id}/publish", response_model=StudioPublishResponse)
 def publish_studio_map(
     map_id: str,
-    current_user: AuthUser | None = Depends(get_current_user),
+    user: AuthUser = Depends(require_authenticated_user),
 ):
-    user = _require_authenticated_user(current_user)
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     manifest = store.get_manifest(map_id)
@@ -368,9 +357,8 @@ def publish_studio_map(
 @router.post("/{map_id}/unpublish", response_model=StudioPublishResponse)
 def unpublish_studio_map(
     map_id: str,
-    current_user: AuthUser | None = Depends(get_current_user),
+    user: AuthUser = Depends(require_authenticated_user),
 ):
-    user = _require_authenticated_user(current_user)
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     manifest = store.get_manifest(map_id)
@@ -389,9 +377,8 @@ def unpublish_studio_map(
 @router.delete("/{map_id}")
 def delete_studio_map(
     map_id: str,
-    current_user: AuthUser | None = Depends(get_current_user),
+    user: AuthUser = Depends(require_authenticated_user),
 ):
-    user = _require_authenticated_user(current_user)
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     enforce_delete_guard(map_id)
@@ -407,14 +394,7 @@ async def playtest_studio_map(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     store = get_map_store()
-    try:
-        meta = store.get_pack_meta(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    if not meta.is_public:
-        user = _require_authenticated_user(current_user)
-        if not meta.author_id or meta.author_id != user.user_id:
-            raise HTTPException(status_code=404, detail=f"Map pack '{map_id}' not found.")
+    require_map_read_access(store, map_id, current_user)
 
     manifest = store.get_manifest(map_id)
     nodes = store.get_nodes(map_id)

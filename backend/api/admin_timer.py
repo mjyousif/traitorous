@@ -24,10 +24,10 @@ from domain.requests import TimerDeadlineRequest
 from engine.phase_timer import host_pause, host_resume, host_set_deadline
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
-from security.secrecy import verify_admin_access
+from security.deps import HostAccess, require_host_access
 from services.order_guards import reject_if_game_over, reject_if_not_started
 from services.turn_service import timer_players
-from storage.store import GAME_SUMMARIES, resolve_game
+from storage.store import adjudication_lock
 
 router = APIRouter(tags=["Administrator & Creator Controls"])
 
@@ -36,13 +36,18 @@ MIN_SECONDS_LEFT = 10
 MAX_SECONDS_LEFT = MAX_CLOCK_MINUTES * 60
 
 
-async def _host_match(game_id: str, current_user: AuthUser | None) -> GameState:
-    """The match, once the caller is shown to be its host. Only a multiplayer match has a clock."""
-    game = await resolve_game(game_id)
-    verify_admin_access(game.game_id, current_user)
-    summary = GAME_SUMMARIES.get(game.game_id)
-    if not summary or summary.is_sandbox:
-        raise HTTPException(status_code=409, detail="Only a multiplayer match has a turn clock.")
+async def _host_match(game_id: str, current_user: AuthUser | None) -> HostAccess:
+    """The match, once the caller is shown to be its host (auth before sandbox/status 409)."""
+    return await require_host_access(
+        game_id,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Only a multiplayer match has a turn clock.",
+    )
+
+
+def _active_timer_match(host: HostAccess) -> GameState:
+    game, _ = host.reverify()
     reject_if_game_over(game)
     reject_if_not_started(game)
     return game
@@ -97,12 +102,14 @@ async def host_pause_timer(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _host_match(game_id, current_user)
-    _require_clock(game)
-    if game.timer.stage == TimerStage.PAUSED and game.timer.host_paused:
-        raise HTTPException(status_code=409, detail="The clock is already paused.")
-    host_pause(game.timer, time.time())
-    return await _log_and_publish(game, "Paused the turn clock.", current_user)
+    host = await _host_match(game_id, current_user)
+    async with adjudication_lock(host.game.game_id):
+        game = _active_timer_match(host)
+        _require_clock(game)
+        if game.timer.stage == TimerStage.PAUSED and game.timer.host_paused:
+            raise HTTPException(status_code=409, detail="The clock is already paused.")
+        host_pause(game.timer, time.time())
+        return await _log_and_publish(game, "Paused the turn clock.", current_user)
 
 
 @router.post(
@@ -114,22 +121,24 @@ async def host_resume_timer(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _host_match(game_id, current_user)
-    _require_clock(game)
-    if game.timer.stage != TimerStage.PAUSED:
-        raise HTTPException(status_code=409, detail="The clock is not paused.")
-    players = timer_players(game)
-    if not players:
-        raise HTTPException(status_code=409, detail="Nobody is left playing in this match.")
-    had_left = game.timer.seconds_left
-    host_resume(game, players, time.time())
-    if game.timer.stage == TimerStage.VOTING:
-        what = "opened a new vote"
-    elif game.timer_settings.mode == ClockMode.LONG and had_left:
-        what = "gave the phase back the time it had left"
-    else:
-        what = "restarted the clock"
-    return await _log_and_publish(game, f"Resumed the turn clock and {what}.", current_user)
+    host = await _host_match(game_id, current_user)
+    async with adjudication_lock(host.game.game_id):
+        game = _active_timer_match(host)
+        _require_clock(game)
+        if game.timer.stage != TimerStage.PAUSED:
+            raise HTTPException(status_code=409, detail="The clock is not paused.")
+        players = timer_players(game)
+        if not players:
+            raise HTTPException(status_code=409, detail="Nobody is left playing in this match.")
+        had_left = game.timer.seconds_left
+        host_resume(game, players, time.time())
+        if game.timer.stage == TimerStage.VOTING:
+            what = "opened a new vote"
+        elif game.timer_settings.mode == ClockMode.LONG and had_left:
+            what = "gave the phase back the time it had left"
+        else:
+            what = "restarted the clock"
+        return await _log_and_publish(game, f"Resumed the turn clock and {what}.", current_user)
 
 
 @router.post(
@@ -142,46 +151,49 @@ async def host_set_timer_deadline(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _host_match(game_id, current_user)
-    _require_clock(game)
-    timer = game.timer
-    now = time.time()
-    if req.adjust_seconds is not None:
-        if timer.stage != TimerStage.RUNNING or timer.deadline is None:
+    host = await _host_match(game_id, current_user)
+    async with adjudication_lock(host.game.game_id):
+        game = _active_timer_match(host)
+        _require_clock(game)
+        timer = game.timer
+        now = time.time()
+        if req.adjust_seconds is not None:
+            if timer.stage != TimerStage.RUNNING or timer.deadline is None:
+                raise HTTPException(
+                    status_code=409, detail="Only a running clock can be moved forward or back."
+                )
+            deadline = timer.deadline + req.adjust_seconds
+        elif req.seconds_left is not None:
+            deadline = now + req.seconds_left
+        else:
+            deadline = req.deadline
+        left = deadline - now
+        if left < MIN_SECONDS_LEFT:
             raise HTTPException(
-                status_code=409, detail="Only a running clock can be moved forward or back."
+                status_code=400,
+                detail=f"The clock must have at least {MIN_SECONDS_LEFT} seconds left.",
             )
-        deadline = timer.deadline + req.adjust_seconds
-    elif req.seconds_left is not None:
-        deadline = now + req.seconds_left
-    else:
-        deadline = req.deadline
-    left = deadline - now
-    if left < MIN_SECONDS_LEFT:
-        raise HTTPException(
-            status_code=400, detail=f"The clock must have at least {MIN_SECONDS_LEFT} seconds left."
-        )
-    if left > MAX_SECONDS_LEFT:
-        raise HTTPException(
-            status_code=400, detail="The clock cannot be set more than 30 days out."
-        )
+        if left > MAX_SECONDS_LEFT:
+            raise HTTPException(
+                status_code=400, detail="The clock cannot be set more than 30 days out."
+            )
 
-    was = timer.stage
-    host_set_deadline(timer, deadline, now)
-    if req.adjust_seconds is not None:
-        sign = "Added" if req.adjust_seconds >= 0 else "Took"
-        word = "to" if req.adjust_seconds >= 0 else "off"
-        line = f"{sign} {_describe_length(abs(req.adjust_seconds))} {word} the turn clock."
-    elif req.deadline is not None:
-        stamp = datetime.fromtimestamp(deadline).astimezone().strftime("%Y-%m-%d %H:%M %Z")
-        line = f"Set the turn clock to run out at {stamp}."
-    else:
-        line = f"Set the turn clock to {_describe_length(left)} left."
-    if was == TimerStage.VOTING:
-        line = f"Ended the vote. {line}"
-    elif was == TimerStage.PAUSED:
-        line = f"Lifted the pause. {line}"
-    return await _log_and_publish(game, line, current_user)
+        was = timer.stage
+        host_set_deadline(timer, deadline, now)
+        if req.adjust_seconds is not None:
+            sign = "Added" if req.adjust_seconds >= 0 else "Took"
+            word = "to" if req.adjust_seconds >= 0 else "off"
+            line = f"{sign} {_describe_length(abs(req.adjust_seconds))} {word} the turn clock."
+        elif req.deadline is not None:
+            stamp = datetime.fromtimestamp(deadline).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+            line = f"Set the turn clock to run out at {stamp}."
+        else:
+            line = f"Set the turn clock to {_describe_length(left)} left."
+        if was == TimerStage.VOTING:
+            line = f"Ended the vote. {line}"
+        elif was == TimerStage.PAUSED:
+            line = f"Lifted the pause. {line}"
+        return await _log_and_publish(game, line, current_user)
 
 
 @router.post(
@@ -193,12 +205,14 @@ async def host_stop_timer(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _host_match(game_id, current_user)
-    _require_clock(game)
-    game.timer = None
-    return await _log_and_publish(
-        game, "Turned the turn clock off. The match is untimed.", current_user
-    )
+    host = await _host_match(game_id, current_user)
+    async with adjudication_lock(host.game.game_id):
+        game = _active_timer_match(host)
+        _require_clock(game)
+        game.timer = None
+        return await _log_and_publish(
+            game, "Turned the turn clock off. The match is untimed.", current_user
+        )
 
 
 @router.put(
@@ -211,9 +225,11 @@ async def host_set_timer_settings(
     game_id: str = Query(),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game = await _host_match(game_id, current_user)
-    if req == game.timer_settings:
-        raise HTTPException(status_code=409, detail="Those are already the clock lengths.")
-    game.timer_settings = req
-    line = f"{describe_clock(req)} They apply from the next vote or phase."
-    return await _log_and_publish(game, line, current_user)
+    host = await _host_match(game_id, current_user)
+    async with adjudication_lock(host.game.game_id):
+        game = _active_timer_match(host)
+        if req == game.timer_settings:
+            raise HTTPException(status_code=409, detail="Those are already the clock lengths.")
+        game.timer_settings = req
+        line = f"{describe_clock(req)} They apply from the next vote or phase."
+        return await _log_and_publish(game, line, current_user)

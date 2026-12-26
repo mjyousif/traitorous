@@ -14,6 +14,7 @@ from security.passcode import PasscodeRateLimited, check_passcode, client_addres
 from security.secrecy import (
     caller_holds_seat,
     caller_owns_saved_sandbox,
+    has_active_host_ban,
     seated_or_host,
     viewer_ack_ids,
     viewer_power_for,
@@ -26,6 +27,7 @@ from storage.store import (
     PRIVATE_SANDBOXES,
     cache_loaded_game,
     is_multiplayer_match,
+    lacks_summary,
     sync_summary,
 )
 from storage.supabase import SupabaseUnavailable
@@ -113,27 +115,29 @@ async def ws_game_endpoint(
             await websocket.close(code=CLOSE_FORBIDDEN)
             return
 
+    if lacks_summary(game_id):
+        await websocket.close(code=CLOSE_FORBIDDEN)
+        return
+
     summary = GAME_SUMMARIES.get(game_id)
     if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
         await websocket.close(code=CLOSE_FORBIDDEN)
         return
     passcode_verified = False
-    if (
-        summary
-        and summary.has_passcode
-        and is_multiplayer_match(game_id)
-        and power_enum is None
-        and not seated_or_host(summary, current_user)
-    ):
-        try:
-            allowed = check_passcode(game_id, passcode, client_address(websocket))
-        except PasscodeRateLimited:
-            await websocket.close(code=CLOSE_TOO_MANY_PASSCODES)
-            return
-        if not allowed:
+    if summary and summary.has_passcode and is_multiplayer_match(game_id):
+        if has_active_host_ban(summary, current_user):
             await websocket.close(code=CLOSE_FORBIDDEN)
             return
-        passcode_verified = True
+        if power_enum is None and not seated_or_host(summary, current_user):
+            try:
+                allowed = check_passcode(game_id, passcode, client_address(websocket))
+            except PasscodeRateLimited:
+                await websocket.close(code=CLOSE_TOO_MANY_PASSCODES)
+                return
+            if not allowed:
+                await websocket.close(code=CLOSE_FORBIDDEN)
+                return
+            passcode_verified = True
 
     viewer_ids = viewer_ack_ids(current_user)
     manager.register_game(
@@ -150,7 +154,13 @@ async def ws_game_endpoint(
     game = GAMES[game_id]
     try:
         await turn_service.tick_timer(game)
+        game = GAMES.get(game_id)
         summary = GAME_SUMMARIES.get(game_id)
+        if game is None or not manager.socket_has_access(game_id, websocket, summary):
+            manager.disconnect_game(game_id, websocket)
+            with contextlib.suppress(Exception):
+                await websocket.close(code=CLOSE_FORBIDDEN)
+            return
         current_power = viewer_power_for(game_id, current_user, requested, summary=summary)
         await websocket.send_json(
             build_game_update_payload(game_id, game, summary, current_power, viewer_ids)
@@ -179,6 +189,13 @@ async def ws_game_endpoint(
                     last_refresh_at = now
                     if g:
                         await turn_service.tick_timer(g)
+                        g = GAMES.get(game_id)
+                        s = GAME_SUMMARIES.get(game_id)
+                        if g is None or not manager.socket_has_access(game_id, websocket, s):
+                            manager.disconnect_game(game_id, websocket)
+                            with contextlib.suppress(Exception):
+                                await websocket.close(code=CLOSE_FORBIDDEN)
+                            return
                         current_power = viewer_power_for(
                             game_id, current_user, requested, summary=s
                         )

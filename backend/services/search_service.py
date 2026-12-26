@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from domain.game_state import MultiplayerGameSummary
 from domain.search import SearchGameHit, SearchMapHit, SearchUserHit
 from engine.topology.registry import find_topology
+from security.secrecy import user_has_active_host_ban
 from storage.lobby import open_powers
 from storage.profiles import ProfileRecord, resolve_username_slug
 
@@ -68,6 +69,10 @@ def search_games(
     for summary in summaries.values():
         if summary.is_sandbox or summary.is_draft:
             continue
+        if (summary.is_private or summary.has_passcode) and user_has_active_host_ban(
+            summary, viewer_id
+        ):
+            continue
 
         my_part = next(
             (p for p in summary.participants.values() if viewer_id and p.user_id == viewer_id),
@@ -96,9 +101,15 @@ def search_games(
         redact = summary.has_passcode and not (is_participant or is_host)
         open_seats = open_powers(summary)
         action = (
-            "open"
-            if is_participant
-            else ("join" if summary.status != "completed" and len(open_seats) > 0 else "spectate")
+            ("spectate" if summary.status == "completed" else "join")
+            if redact
+            else (
+                "open"
+                if is_participant
+                else (
+                    "join" if summary.status != "completed" and len(open_seats) > 0 else "spectate"
+                )
+            )
         )
         hit = SearchGameHit(
             game_id=summary.game_id,

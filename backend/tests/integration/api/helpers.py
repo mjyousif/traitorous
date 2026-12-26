@@ -28,7 +28,7 @@ def _new_game(power="FRANCE"):
 def _auth_headers(user_id="host", email="host@test.com"):
     from tests.auth_helpers import auth_headers
 
-    return auth_headers(user_id, email, exp_offset=None)
+    return auth_headers(user_id, email)
 
 
 def _order_payload(**overrides):

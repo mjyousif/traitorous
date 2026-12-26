@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from scenarios.presets import build_scenario
 from security.auth import AuthUser
 from security.creator import is_creator
+from security.map_access import require_map_read_access
 from security.secrecy import (
     caller_owns_saved_sandbox,
     require_own_seat,
@@ -26,7 +27,7 @@ from security.secrecy import (
     viewer_power_for,
     with_sanitized_admin_log,
 )
-from storage import supabase
+from storage import map_store, supabase
 from storage.map_store import InvalidMapAssetError, MapNotFoundError
 from storage.phases import ensure_history_loaded, replace_all_phases
 from storage.profiles import ensure_profile_loaded, resolve_display_name
@@ -252,6 +253,7 @@ async def create_or_resume_solo_sandbox(
 
     check_game_capacity()
     resolved_map_id = requested_map or DEFAULT_MAP_ID
+    require_map_read_access(map_store.get_map_store(), resolved_map_id, current_user)
     try:
         topo = get_topology(resolved_map_id)
     except MapNotFoundError as ex:

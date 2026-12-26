@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from main import app
 from storage import map_store as map_store_mod
 from storage.map_store import LocalFileMapStore
-from tests.integration.security.helpers import alice_headers, bob_headers
+from tests.integration.security.helpers import ALICE_ID, alice_headers, bob_headers
 
 client = TestClient(app)
 
@@ -228,9 +228,54 @@ def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
         == 200
     )
 
-    val_res = client.post("/api/studio/maps/validate", json=bundle)
+    # Validate requires authentication
+    assert client.post("/api/studio/maps/validate", json=bundle).status_code == 401
+    val_res = client.post("/api/studio/maps/validate", json=bundle, headers=alice_headers())
     assert val_res.status_code == 200
     assert val_res.json()["valid"] is True
+
+    # Draft cannot be used by non-authors via sandboxes/scenarios or hosted as a match by anyone
+    bob_eu = client.post(
+        "/api/games/new-sandbox",
+        json={"map_id": DEFAULT_MAP_ID, "name": "bob_eu"},
+        headers=bob_headers(),
+    )
+    assert bob_eu.status_code == 200
+    bob_sbx = bob_eu.json()["game_id"]
+    assert (
+        client.post(
+            "/api/games/new-sandbox",
+            json={"map_id": "studio_aegean", "name": "probe"},
+            headers=bob_headers(),
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            "/api/games/solo-sandbox",
+            params={"map_id": "studio_aegean"},
+            headers=bob_headers(),
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(
+            "/api/scenario",
+            params={"game_id": bob_sbx},
+            json={"scenario_id": "studio_aegean_start", "map_id": "studio_aegean"},
+            headers=bob_headers(),
+        ).status_code
+        == 404
+    )
+    for hdrs in (alice_headers(), bob_headers()):
+        assert (
+            client.post(
+                "/api/games",
+                json={"name": "Draft Match", "map_id": "studio_aegean", "creator_power": "ATHENS"},
+                headers=hdrs,
+            ).status_code
+            == 404
+        )
 
     # Playtest in Sandbox and adjudicate a real move on the custom draft
     pt_res = client.post("/api/studio/maps/studio_aegean/playtest", headers=alice_headers())
@@ -271,6 +316,15 @@ def test_studio_two_user_lifecycle_playtest_and_multiplayer_host(
     assert pub_res.status_code == 200
     assert pub_res.json()["summary"]["isPublic"] is True
     assert any(m["id"] == "studio_aegean" for m in client.get("/api/maps").json())
+
+    # Raw authorId UUID is visible only to the owner, scrubbed for everyone else
+    anon_templates = client.get("/api/studio/maps").json()["templates"]
+    aegean_anon = next(t for t in anon_templates if t["id"] == "studio_aegean")
+    assert aegean_anon["authorId"] is None
+    bob_detail = client.get("/api/studio/maps/studio_aegean", headers=bob_headers()).json()
+    assert bob_detail["meta"]["authorId"] is None
+    alice_detail = client.get("/api/studio/maps/studio_aegean", headers=alice_headers()).json()
+    assert alice_detail["meta"]["authorId"] == ALICE_ID
 
     # Bob can now read the published map and join Alice's custom-map game
     assert client.get("/api/maps/studio_aegean", headers=bob_headers()).status_code == 200
@@ -518,3 +572,13 @@ def test_studio_refuses_unsafe_flag_designs_and_crops(isolated_map_store, layer:
         }
     res = client.post("/api/studio/maps", json=bundle, headers=alice_headers())
     assert res.status_code == 422
+
+
+def test_unauthenticated_playtest_returns_404_for_draft_and_missing(isolated_map_store):
+    bundle = _sample_studio_bundle("studio_secret_draft")
+    assert client.post("/api/studio/maps", json=bundle, headers=alice_headers()).status_code == 201
+
+    draft_res = client.post("/api/studio/maps/studio_secret_draft/playtest")
+    missing_res = client.post("/api/studio/maps/does_not_exist_slug/playtest")
+    assert draft_res.status_code == 404
+    assert missing_res.status_code == 404

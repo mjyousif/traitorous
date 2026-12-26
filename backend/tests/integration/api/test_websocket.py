@@ -165,7 +165,7 @@ def test_ws_lobby_hears_about_resolved_turns():
         secret = os.getenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
         res = client.post(
             f"/api/adjudicate?game_id={game_id}",
-            headers=auth_headers("host", "host@test.com", secret=secret, exp_offset=None),
+            headers=auth_headers("host", "host@test.com", secret=secret),
         )
         assert res.status_code == 200
 

@@ -516,3 +516,70 @@ def test_board_edit_summary_skips_order_update_line_when_unit_power_changes():
     )
     assert not any("Updated order" in line for line in summary)
     assert GAMES[game_id].orders["GER_A_BER"].order_type.value == "HOLD"
+
+
+def test_board_edit_logs_explicit_foreign_order_override_even_when_matching():
+    game_id = _seated_game()
+    creator_headers = _auth_headers()
+    bob_headers = make_auth_headers("bob", "bob@test.com")
+    bob_move = {
+        "unit_id": "GER_A_BER",
+        "power": "GERMANY",
+        "unit_type": "A",
+        "origin": "BER",
+        "order_type": "MOVE",
+        "target": "SIL",
+        "is_explicit": True,
+    }
+    assert (
+        client.post(
+            f"/api/order?game_id={game_id}", json={"order": bob_move}, headers=bob_headers
+        ).status_code
+        == 200
+    )
+
+    state = client.get(f"/api/game?game_id={game_id}", headers=creator_headers).json()["state"]
+    non_matching = {**bob_move, "target": "PRU"}
+    res_diff = client.post(
+        f"/api/admin/board-edit?game_id={game_id}",
+        json={
+            "expected_revision": state["board_revision"],
+            "expected_season": state["season"],
+            "expected_year": state["year"],
+            "expected_phase": state["phase"],
+            "units": state["units"],
+            "ownership": state["ownership"],
+            "orders": {"GER_A_BER": non_matching},
+        },
+        headers=creator_headers,
+    )
+    assert res_diff.status_code == 200
+    assert res_diff.json()["admin_log"][-1]["summary_lines"] == [
+        "[ADMIN OVERRIDE] Updated order for Germany Army in Berlin."
+    ]
+
+    # Restore Bob's move and submit the exact matching move: summary must be identical.
+    assert (
+        client.post(
+            f"/api/order?game_id={game_id}", json={"order": bob_move}, headers=bob_headers
+        ).status_code
+        == 200
+    )
+    after = res_diff.json()
+    res_match = client.post(
+        f"/api/admin/board-edit?game_id={game_id}",
+        json={
+            "expected_revision": after["board_revision"],
+            "expected_season": after["season"],
+            "expected_year": after["year"],
+            "expected_phase": after["phase"],
+            "units": after["units"],
+            "ownership": after["ownership"],
+            "orders": {"GER_A_BER": bob_move},
+        },
+        headers=creator_headers,
+    )
+    assert res_match.status_code == 200
+    assert res_match.json()["admin_log"][-1]["summary_lines"] == [
+        "[ADMIN OVERRIDE] Updated order for Germany Army in Berlin."
+    ]

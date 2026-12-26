@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 import httpx
 from domain.ids import DEFAULT_DISPLAY_NAME
+from security.redirect import sanitize_redirect_to
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
     SupabaseRateLimited,
@@ -153,8 +154,9 @@ async def _send_identifier_auth_email(
             return
 
         url = f"{base}{endpoint}"
-        if redirect_to and redirect_to.startswith(("http://", "https://")):
-            url = f"{url}?redirect_to={quote(redirect_to, safe='')}"
+        safe_redirect = sanitize_redirect_to(redirect_to)
+        if safe_redirect:
+            url = f"{url}?redirect_to={quote(safe_redirect, safe='')}"
         resp = await _execute_http(
             "post",
             url,

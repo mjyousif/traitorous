@@ -15,6 +15,7 @@ from domain.map_pack import ArtLayerRef, MapArtLayers, MapLayerRefs, MapManifest
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import ValidationError
 from security.auth import AuthUser, get_current_user
+from security.map_access import handle_map_store_error, require_map_read_access
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore, get_map_store
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
@@ -106,23 +107,12 @@ def _resolve_manifest_urls(
 
 
 def _handle_store_error(ex: Exception) -> HTTPException:
-    if isinstance(ex, MapNotFoundError):
-        return HTTPException(status_code=404, detail=str(ex))
-    if isinstance(ex, InvalidMapAssetError):
-        return HTTPException(status_code=400, detail=str(ex))
-    raise ex
+    return handle_map_store_error(ex)
 
 
 def _require_map_read_access(store: MapStore, map_id: str, current_user: AuthUser | None) -> bool:
     """Ensure draft maps are readable only by their author; returns `is_public`."""
-    try:
-        meta = store.get_pack_meta(map_id)
-    except (MapNotFoundError, InvalidMapAssetError) as ex:
-        raise _handle_store_error(ex) from ex
-    if not meta.is_public:
-        if not current_user or not meta.author_id or current_user.user_id != meta.author_id:
-            raise HTTPException(status_code=404, detail=f"Map pack '{map_id}' not found.")
-    return meta.is_public
+    return require_map_read_access(store, map_id, current_user)
 
 
 def _resource_cache_headers(request: Request, version: str, is_public: bool) -> dict[str, str]:

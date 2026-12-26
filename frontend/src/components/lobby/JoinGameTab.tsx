@@ -103,7 +103,9 @@ export const JoinGameTab: React.FC<JoinGameTabProps> = ({
         } | null;
         setUnlockError(
           res.status === 403
-            ? 'Incorrect passcode.'
+            ? body?.detail && /banned/i.test(body.detail)
+              ? body.detail
+              : 'Incorrect passcode.'
             : (body?.detail ??
                 (res.status === 404
                   ? 'Game not found. Check the Game ID.'

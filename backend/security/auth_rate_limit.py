@@ -4,6 +4,7 @@ import time
 from collections import deque
 
 MAX_AUTH_ATTEMPTS = 10
+MAX_LOGIN_IP_FAILURES = 25
 AUTH_WINDOW_SECONDS = 600.0
 _SWEEP_ABOVE = 5000
 
@@ -66,6 +67,7 @@ class SlidingWindowLimiter:
 
 MAGIC_LINK_LIMITER = SlidingWindowLimiter()
 LOGIN_LIMITER = SlidingWindowLimiter()
+LOGIN_IP_LIMITER = SlidingWindowLimiter(limit=MAX_LOGIN_IP_FAILURES, window=AUTH_WINDOW_SECONDS)
 PASSWORD_RESET_LIMITER = SlidingWindowLimiter()
 
 
@@ -73,4 +75,5 @@ def reset_auth_rate_limits() -> None:
     """Clear all tracked auth rate-limit buckets (for tests)."""
     MAGIC_LINK_LIMITER.reset()
     LOGIN_LIMITER.reset()
+    LOGIN_IP_LIMITER.reset()
     PASSWORD_RESET_LIMITER.reset()

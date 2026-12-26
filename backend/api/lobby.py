@@ -7,7 +7,8 @@ from domain.board import PowerId, validate_power_id
 from domain.game_state import MultiplayerGameSummary
 from domain.requests import LobbyBrowsePage
 from fastapi import APIRouter, Depends, HTTPException, Query
-from security.auth import AuthUser, get_current_user
+from security.auth import AuthUser
+from security.deps import require_authenticated_user
 from security.secrecy import sanitize_summary_for_viewer
 from storage import supabase
 from storage.lobby import browse, public_summaries, summaries_for_user
@@ -81,13 +82,11 @@ async def _hydrate_board_previews(summaries: list[MultiplayerGameSummary]) -> No
     response_model=list[MultiplayerGameSummary],
     summary="List My Games",
 )
-async def list_my_games(current_user: AuthUser | None = Depends(get_current_user)):
+async def list_my_games(current_user: AuthUser = Depends(require_authenticated_user)):
     """Every game the signed-in caller holds a seat in or saved, private campaigns included.
 
     Each carries its board preview, which no other summary response does.
     """
-    if not current_user:
-        raise HTTPException(status_code=401, detail="Sign in to list your games.")
     await refresh_lobby_summaries()
     mine = summaries_for_user(current_user.user_id)
     await _hydrate_board_previews(mine)

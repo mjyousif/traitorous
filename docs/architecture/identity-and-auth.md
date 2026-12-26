@@ -19,7 +19,7 @@ This document explains who a caller is to the Traitorous backend: how Supabase J
 
 ## Identity tiers
 
-Authentication is optional on most routes. The `get_current_user` dependency returns an `AuthUser` (`user_id`, `is_authenticated`) or `None`, and the rest of the backend treats `None` as a guest. Emails are never read from JWTs, stored in game/admin blobs, or used for identity matching.
+Authentication is optional on most routes. The `get_current_user` dependency returns an `AuthUser` (`user_id`, `is_authenticated`) or `None`, and the rest of the backend treats `None` as a guest. Routes that require a sign-in or a real Supabase account UUID declare `Depends(require_authenticated_user)` or `Depends(require_account_user)` from `backend/security/deps.py` directly on the route. Emails are never read from JWTs, stored in game/admin blobs, or used for identity matching.
 
 | Tier | Token | How the backend treats it |
 | :--- | :--- | :--- |
@@ -50,7 +50,7 @@ flowchart TD
 
 - **ES256** (asymmetric): verified with `SUPABASE_JWT_PUBLIC_KEY` when set, otherwise against the project's JWKS endpoint derived from `SUPABASE_URL` (the JWKS client is cached with a short 5 s timeout). Verification runs off the event loop via `run_in_threadpool`, so a slow or unreachable JWKS endpoint does not stall other requests; connection failures (`PyJWKClientConnectionError`) log a warning and return **503** ("Authentication service is temporarily unavailable. Try again.").
 - **HS256** (symmetric): verified with `SUPABASE_JWT_SECRET`.
-- A non-string or missing `alg` header, `alg: "none"`, or any other algorithm is rejected with 401. PyJWT natively enforces `audience="authenticated"` (tokens missing `aud` or carrying another audience are rejected) and `require: ["sub"]`, and `sub` must be a non-empty string. Expired or otherwise invalid tokens give 401.
+- A non-string or missing `alg` header, `alg: "none"`, or any other algorithm is rejected with 401. PyJWT natively enforces `audience="authenticated"` (tokens missing `aud` or carrying another audience are rejected) and `require: ["sub", "exp"]`, and `sub` must be a non-empty string. Expired or otherwise invalid tokens give 401.
 - If no key, secret or Supabase URL is configured at all, a production server answers 500 ("authentication provider is not configured") rather than trusting anything.
 
 **Identity comes only from the token.** No route reads an `X-User-Id` or `X-User-Email` header, and request bodies carry no `user_id` / `email` for admin actions. A `user_id` in a create, join, leave, surrender or save-sandbox body is read only through `resolve_seat_user`: a signed-in caller is their token's id whatever the body says, and a caller with no token may name a guest seat id only in local mode, and never an account (UUID) id (401), so nobody can sit down, or skip a private match's passcode, as another player.
@@ -123,6 +123,7 @@ A creator can make a match private with a passcode. The passcode is held in memo
 - **Wrong-guess limit**: wrong passcodes are counted per client address and match. After 10 wrong tries within 10 minutes the client gets 429 on HTTP (or WebSocket close `4429`) until the oldest try ages out, and the check happens *before* comparing, so a right guess cannot be found by continuing. A correct passcode clears the count; a missing one is refused but not counted, so a page that loads a private match before prompting does not burn a try.
 - The client address is the **last** entry in `X-Forwarded-For` (the one Cloud Run's front end appends and a client cannot forge), falling back to the peer address.
 - Counts live in memory, which is adequate because the service runs one instance.
+- **Sign-in and auth-email hardening**: `POST /api/account/login` enforces dual sliding-window buckets—per `(client_ip, identifier)` (10 failures / 10 min, cleared only for that pair on success) and an un-cleared per-IP failure cap (25 failures / 10 min, releasing only the single valid attempt on success). `POST /api/account/magic-link` and `POST /api/account/password-reset` validate `redirect_to` against `FRONTEND_ORIGIN` (plus local dev origins only when `is_local_dev()` is true, failing closed if `ENVIRONMENT` is unset) via `security.redirect`, rejecting mismatches with `400` and omitting invalid values in `storage.supabase_accounts` as defense-in-depth.
 
 ```mermaid
 sequenceDiagram

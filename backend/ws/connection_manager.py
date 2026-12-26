@@ -12,6 +12,9 @@ from fastapi import WebSocket
 from security.auth import DELETED_ACCOUNT_IDS, AuthUser
 from security.press import can_read, spectator_view, view_of
 from security.secrecy import (
+    caller_holds_seat,
+    caller_owns_saved_sandbox,
+    has_active_host_ban,
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
@@ -20,7 +23,14 @@ from security.secrecy import (
 )
 from starlette.websockets import WebSocketDisconnect
 from storage.lobby import public_summaries
-from storage.store import GAME_SUMMARIES, GAMES, is_multiplayer_match, sync_summary
+from storage.store import (
+    GAME_SUMMARIES,
+    GAMES,
+    PRIVATE_SANDBOXES,
+    is_multiplayer_match,
+    lacks_summary,
+    sync_summary,
+)
 
 logger = logging.getLogger("diplomacy.ws")
 
@@ -148,23 +158,33 @@ class ConnectionManager:
         ws: WebSocket,
         summary: MultiplayerGameSummary | None = None,
     ) -> bool:
-        """Return False when an open game socket's user was deleted or lost private-match access."""
+        """Return False when an open game socket's user was deleted or lost access."""
         binding = self.socket_bindings.get(ws)
         if binding is None:
             return True
         user = binding.current_user
         if user and (user.user_id in DELETED_ACCOUNT_IDS or user.user_id == DELETED_ACCOUNT_ID):
             return False
+        if game_id in PRIVATE_SANDBOXES:
+            match_id, seat_power = PRIVATE_SANDBOXES[game_id]
+            return caller_holds_seat(GAME_SUMMARIES.get(match_id), seat_power, user)
+        if lacks_summary(game_id):
+            return False
         resolved_summary = summary if summary is not None else GAME_SUMMARIES.get(game_id)
+        if game_id not in GAMES and resolved_summary is None:
+            return False
+        if resolved_summary and resolved_summary.is_sandbox:
+            return caller_owns_saved_sandbox(resolved_summary, user)
         if resolved_summary and resolved_summary.has_passcode and is_multiplayer_match(game_id):
-            if user and any(
-                b.user_id == user.user_id and b.reason == "host_ban" and b.lifted_at is None
-                for b in resolved_summary.bans
-            ):
+            if has_active_host_ban(resolved_summary, user):
                 return False
             if not binding.passcode_verified and not seated_or_host(resolved_summary, user):
                 return False
         return True
+
+    async def close_game_sockets(self, game_id: str, code: int = CLOSE_FORBIDDEN) -> None:
+        """Disconnect and close every open game socket connected to `game_id`."""
+        await self.close_revoked(game_id, list(self.game_connections.get(game_id, ())), code=code)
 
     async def close_revoked(
         self, game_id: str, sockets: Collection[WebSocket], code: int = CLOSE_FORBIDDEN

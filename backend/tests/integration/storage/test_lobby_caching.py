@@ -35,7 +35,7 @@ pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
 def _auth_headers(user_id: str) -> dict[str, str]:
     from tests.auth_helpers import auth_headers
 
-    return auth_headers(user_id, secret=TEST_JWT_SECRET, exp_offset=None, role="authenticated")
+    return auth_headers(user_id, secret=TEST_JWT_SECRET, role="authenticated")
 
 
 def test_warm_lobby_browse_skips_supabase_until_ttl_expires(supabase):

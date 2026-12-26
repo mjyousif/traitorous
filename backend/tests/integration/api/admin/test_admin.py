@@ -242,7 +242,11 @@ def test_rollback_hands_every_player_their_orders_back():
 
     assert state["season"] == "Spring"
     assert state["finalized_powers"] == []
-    assert state["orders"]["GER_A_BER"]["target"] == "SIL"
+    # Fog of war: France's rollback response masks Germany's restored move.
+    assert state["orders"]["GER_A_BER"]["order_type"] == "HOLD"
+    assert state["orders"]["GER_A_BER"]["target"] is None
+    # Germany's order is restored on the authoritative board.
+    assert GAMES[game_id].orders["GER_A_BER"].target == "SIL"
     # The turn does not resolve again until the players say so.
     assert GAMES[game_id].season == "Spring"
 

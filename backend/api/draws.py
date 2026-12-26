@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, datetime
 
 from domain.board import PowerId
-from domain.game_state import GameState, MultiplayerGameSummary
+from domain.game_state import GameState
 from domain.press import PressMessage
 from domain.requests import DrawProposeRequest, DrawResponseRequest
 from engine.draws import (
@@ -23,7 +23,7 @@ from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
-from security.secrecy import caller_holds_seat, sanitize_game_state_for_viewer, viewer_power_for
+from security.deps import require_seat_access
 from services.draw_guards import require_draw_table, require_drawable
 from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
@@ -34,26 +34,11 @@ from storage.store import (
     GAME_SUMMARIES,
     adjudication_lock,
     clear_ephemeral_sandboxes_for,
-    resolve_game_with_summary,
 )
 from storage.supabase import SupabaseUnavailable
 from ws.connection_manager import manager
 
 router = APIRouter(tags=["Draws"])
-
-
-def _require_seat(
-    summary: MultiplayerGameSummary, power: PowerId, current_user: AuthUser | None
-) -> None:
-    if not caller_holds_seat(summary, power, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"You do not hold {power}'s seat in this match.",
-        )
-
-
-def _view(game: GameState, power: PowerId, current_user: AuthUser | None) -> GameState:
-    return sanitize_game_state_for_viewer(game, viewer_power_for(game.game_id, current_user, power))
 
 
 def _member_proposal(game: GameState, power: PowerId):
@@ -78,9 +63,15 @@ async def propose_draw(
     req: DrawProposeRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await resolve_game_with_summary(game_id)
-    _require_seat(summary, req.power, current_user)
-    async with adjudication_lock(game.game_id):
+    seat_ctx = await require_seat_access(
+        game_id,
+        req.power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
+    async with adjudication_lock(seat_ctx.game.game_id):
+        game, summary = seat_ctx.reverify()
         require_draw_table(game, summary)
         if active_proposal(game) is not None:
             raise HTTPException(
@@ -96,7 +87,7 @@ async def propose_draw(
         open_proposal(game, req.power, powers)
         await publish_game_state(game, refresh=False, bump_revision=True)
         await _announce_draw_in_press(game, req.power, powers, "propose")
-    return _view(game, req.power, current_user)
+    return seat_ctx.sanitize_state()
 
 
 def _find_proposal_message_id(
@@ -171,9 +162,15 @@ async def accept_draw(
     req: DrawResponseRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await resolve_game_with_summary(game_id)
-    _require_seat(summary, req.power, current_user)
-    async with adjudication_lock(game.game_id):
+    seat_ctx = await require_seat_access(
+        game_id,
+        req.power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
+    async with adjudication_lock(seat_ctx.game.game_id):
+        game, summary = seat_ctx.reverify()
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
         newly_accepted = req.power not in proposal.accepted
@@ -185,7 +182,7 @@ async def accept_draw(
                 await _announce_draw_in_press(
                     game, req.power, list(proposal.powers), "accept", proposal.proposer
                 )
-            return _view(game, req.power, current_user)
+            return seat_ctx.sanitize_state()
 
         # Everyone has accepted: the draw must still be shared by exactly the powers in the game.
         problem = draw_problem(game, summary, proposal.powers)
@@ -208,7 +205,7 @@ async def accept_draw(
                 game, req.power, list(proposal.powers), "accept", proposal.proposer
             )
     await notify_turn_resolved(game, resolved, written)
-    return _view(game, req.power, current_user)
+    return seat_ctx.sanitize_state()
 
 
 @router.post(
@@ -221,9 +218,15 @@ async def decline_draw(
     req: DrawResponseRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    game, summary = await resolve_game_with_summary(game_id)
-    _require_seat(summary, req.power, current_user)
-    async with adjudication_lock(game.game_id):
+    seat_ctx = await require_seat_access(
+        game_id,
+        req.power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
+    async with adjudication_lock(seat_ctx.game.game_id):
+        game, summary = seat_ctx.reverify()
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)
         withdraw_proposal(game, req.power)
@@ -231,4 +234,4 @@ async def decline_draw(
         await _announce_draw_in_press(
             game, req.power, list(proposal.powers), "decline", proposal.proposer
         )
-    return _view(game, req.power, current_user)
+    return seat_ctx.sanitize_state()

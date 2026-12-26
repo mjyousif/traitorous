@@ -12,11 +12,17 @@ def test_scenario_refuses_unknown_scenarios_and_unknown_games():
     game_id = _new_game()
     games_before = len(GAMES)
 
-    bad_scenario = client.post(
+    unauth_scenario = client.post(
         f"/api/scenario?game_id={game_id}", json={"scenario_id": "not-a-scenario"}
+    )
+    bad_scenario = client.post(
+        f"/api/scenario?game_id={game_id}",
+        json={"scenario_id": "not-a-scenario"},
+        headers=_auth_headers(),
     )
     bad_game = client.post("/api/scenario?game_id=junk_game", json={"scenario_id": "standard_1901"})
 
+    assert unauth_scenario.status_code == 401
     assert bad_scenario.status_code == 400
     assert bad_game.status_code == 404
     assert len(GAMES) == games_before

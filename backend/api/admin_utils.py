@@ -2,6 +2,7 @@
 
 import copy
 import uuid
+from collections.abc import Collection
 from datetime import UTC, datetime
 
 from domain.board import PowerId, Unit, UnitType
@@ -190,6 +191,8 @@ def compute_board_edit_summary(
     after_units: list[Unit],
     after_ownership: dict[str, PowerId],
     after_orders: dict[str, Order] | None = None,
+    *,
+    explicit_foreign_order_ids: Collection[str] | None = None,
 ) -> list[str]:
     """Generate human-readable [ADMIN OVERRIDE] summary lines for a batch board edit."""
     topo = get_topology(before_state.map_id)
@@ -245,6 +248,7 @@ def compute_board_edit_summary(
                 lines.append(f"[ADMIN OVERRIDE] Reset ownership of {place(prov)} to Neutral.")
 
     if after_orders:
+        always_log = set(explicit_foreign_order_ids or ())
         for uid, order in after_orders.items():
             if uid in before_by_id and uid in after_by_id:
                 bu = before_by_id[uid]
@@ -255,6 +259,11 @@ def compute_board_edit_summary(
                     and bu.power == u.power
                     and bu.unit_type == u.unit_type
                 ):
+                    if uid in always_log:
+                        lines.append(
+                            f"[ADMIN OVERRIDE] Updated order for {piece(u)} in {place(u.province)}."
+                        )
+                        continue
                     prev_order = before_state.orders.get(uid)
                     if prev_order and (
                         prev_order.order_type != order.order_type
