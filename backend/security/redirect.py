@@ -37,6 +37,18 @@ def _origin_key(url: str) -> tuple[str, str, int] | None:
     return (scheme, parsed.hostname.lower(), resolved_port)
 
 
+def _www_sibling_key(key: tuple[str, str, int]) -> tuple[str, str, int] | None:
+    """Return the `www.` / apex sibling for an HTTPS apex domain (e.g. `traitoro.us` <-> `www.traitoro.us`)."""
+    scheme, host, port = key
+    if scheme != "https" or host in ("localhost", "127.0.0.1"):
+        return None
+    if host.startswith("www.") and host.count(".") == 2:
+        return (scheme, host[4:], port)
+    if not host.startswith("www.") and host.count(".") == 1:
+        return (scheme, f"www.{host}", port)
+    return None
+
+
 def _add_configured_origins(origins: set[tuple[str, str, int]], raw: str) -> None:
     for entry in raw.split(","):
         cleaned = entry.strip()
@@ -45,6 +57,9 @@ def _add_configured_origins(origins: set[tuple[str, str, int]], raw: str) -> Non
         key = _origin_key(cleaned)
         if key is not None:
             origins.add(key)
+            sibling = _www_sibling_key(key)
+            if sibling is not None:
+                origins.add(sibling)
 
 
 def _request_origin_key(request: Request | None) -> tuple[str, str, int] | None:

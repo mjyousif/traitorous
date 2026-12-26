@@ -793,8 +793,8 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
         assert res.status_code == 400, f"expected 400 for {bad_url}, got {res.status_code}"
         assert sanitize_redirect_to(bad_url) is None
 
-    # Documented single-container Cloud Run deploy with PUBLIC_APP_URL set constrains redirects to
-    # PUBLIC_APP_URL and does NOT trust an arbitrary Host header.
+    # Documented single-container Cloud Run deploy with PUBLIC_APP_URL set allows the configured
+    # origin and its HTTPS www/apex sibling, while rejecting arbitrary Host headers and subdomains.
     reset_auth_rate_limits()
     monkeypatch.delenv("FRONTEND_ORIGIN", raising=False)
     monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us")
@@ -811,9 +811,24 @@ def test_auth_email_endpoints_validate_redirect_to_origin(monkeypatch, path, sen
             headers={"Host": "www.traitoro.us"},
             json={"identifier": "m@example.com", "redirect_to": "https://www.traitoro.us"},
         ).status_code
+        == 200
+    )
+    # Spoofed Host headers, other subdomains, cross-origin, and plain http downgrade are rejected.
+    assert (
+        client.post(
+            path,
+            headers={"Host": "spoofed.example"},
+            json={"identifier": "m@example.com", "redirect_to": "https://spoofed.example"},
+        ).status_code
         == 400
     )
-    # Cross-origin and plain http downgrade remain rejected even on single-container deploy.
+    assert (
+        client.post(
+            path,
+            json={"identifier": "m@example.com", "redirect_to": "https://other.traitoro.us"},
+        ).status_code
+        == 400
+    )
     assert (
         client.post(
             path,
