@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from domain.board import PowerId, ProvinceType, Unit, UnitType
-from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
+from domain.game_state import GameParticipant, GameState
 from domain.ids import DEFAULT_MAP_ID
 from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import adjudicate_turn
@@ -216,9 +216,11 @@ def _apply_order_specs(
 ) -> dict[str, Order]:
     orders = create_default_orders(units, phase)
     if phase == "Adjustments" and build_specs:
+        from engine.adjustments import build_slot_id
+
         for power, locs in build_specs.items():
             for idx, (unit_type, prov) in enumerate(locs):
-                oid = f"{power[:3]}_BUILD_{prov}_{idx}"
+                oid = build_slot_id(power, prov)
                 orders[oid] = Order(
                     unit_id=oid,
                     power=power,
@@ -227,6 +229,7 @@ def _apply_order_specs(
                     order_type=OrderType.BUILD,
                     target=prov,
                     is_explicit=True,
+                    picked_seq=len(locs) - idx,
                 )
         return orders
 
@@ -399,12 +402,11 @@ def build_all_pieces_units(map_id: str = DEFAULT_MAP_ID) -> list[Unit]:
 
 async def seed_dev_games() -> None:
     """Ensure local dev starts with both 'one_turn_from_win' and 'all_pieces' in RAM/DB."""
+    from scenarios.helpers import register_seeded_game
     from scenarios.presets import build_scenario
-    from storage.phases import replace_all_phases, set_loaded_phase_state
     from storage.store import (
         GAME_SUMMARIES,
         GAMES,
-        SANDBOX_CHECKPOINTS,
         UNSAVED_GAMES,
         persist_game,
     )
@@ -413,20 +415,15 @@ async def seed_dev_games() -> None:
 
     if "dev_one_turn_win" not in GAME_SUMMARIES and "dev_one_turn_win" not in GAMES:
         gid = "dev_one_turn_win"
-        state = build_one_turn_from_win_scenario("FRANCE", gid)
+        history, state = _simulate_one_turn_from_win_campaign(gid)
+        state.active_power = "FRANCE"
+        refresh_diagnostics_and_simulation(state)
         state.finalized_powers = ["TURKEY"]
-        GAMES[gid] = state
-        SANDBOX_CHECKPOINTS[gid] = None
-        replace_all_phases(gid, build_one_turn_from_win_history(gid))
-        GAME_SUMMARIES[gid] = MultiplayerGameSummary(
-            game_id=gid,
+        register_seeded_game(
+            gid,
+            state,
             name="Final Push to 18 SCs (1 Turn from Victory)",
-            map_id=state.map_id,
             status="waiting",
-            season=state.season,
-            year=state.year,
-            phase=state.phase,
-            created_by="",
             creator_id="bot_sultan",
             created_at=now_iso,
             participants={
@@ -437,8 +434,7 @@ async def seed_dev_games() -> None:
                     joined_at=now_iso,
                 )
             },
-            finalized_powers=list(state.finalized_powers),
-            is_sandbox=False,
+            history=history,
         )
         UNSAVED_GAMES.add(gid)
         await persist_game(gid)
@@ -451,18 +447,11 @@ async def seed_dev_games() -> None:
         state.orders = create_default_orders(units, state.phase)
         state.scenario_id = "all_pieces"
         refresh_diagnostics_and_simulation(state)
-        GAMES[gid] = state
-        SANDBOX_CHECKPOINTS[gid] = None
-        set_loaded_phase_state(gid, phase_count=0, history=[])
-        GAME_SUMMARIES[gid] = MultiplayerGameSummary(
-            game_id=gid,
+        register_seeded_game(
+            gid,
+            state,
             name="All 75 Units Stress Board",
-            map_id=state.map_id,
             status="waiting",
-            season=state.season,
-            year=state.year,
-            phase=state.phase,
-            created_by="",
             creator_id="bot_cartographer",
             created_at=now_iso,
             participants={
@@ -473,8 +462,6 @@ async def seed_dev_games() -> None:
                     joined_at=now_iso,
                 )
             },
-            finalized_powers=[],
-            is_sandbox=False,
         )
         UNSAVED_GAMES.add(gid)
         await persist_game(gid)

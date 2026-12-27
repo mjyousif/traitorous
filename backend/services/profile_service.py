@@ -2,11 +2,10 @@
 
 from collections import Counter
 from collections.abc import Mapping
-from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_record import PowerLine
-from domain.game_state import GameParticipant, MultiplayerGameSummary
+from domain.game_state import MultiplayerGameSummary
 from domain.ids import DEFAULT_MAP_ID
 from domain.profile import (
     CareerStats,
@@ -15,40 +14,14 @@ from domain.profile import (
     HistoricalGamesPage,
     SharedGameEntry,
 )
+from domain.time_utils import iso_timestamp as _when_ts
 from engine.game_over import is_game_over
 from engine.topology.registry import get_topology
-from security.secrecy import user_has_active_host_ban
-
-
-def _when_ts(stamp: str | None) -> float:
-    if not stamp:
-        return 0.0
-    try:
-        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=UTC)
-        return parsed.timestamp()
-    except ValueError:
-        return 0.0
-
-
-def _find_participant(
-    summary: MultiplayerGameSummary, user_id: str
-) -> tuple[GameParticipant | None, bool]:
-    """Return `(participant, surrendered)` for `user_id` across active and surrendered seats."""
-    active = next(
-        (p for p in summary.participants.values() if p.user_id == user_id),
-        None,
-    )
-    if active is not None:
-        return active, bool(active.surrendered)
-    former = next(
-        (p for p in reversed(summary.surrendered_participants) if p.user_id == user_id),
-        None,
-    )
-    if former is not None:
-        return former, True
-    return None, False
+from security.secrecy import (
+    can_view_private_summary_metadata,
+    user_has_active_host_ban,
+)
+from security.secrecy import find_participant_for_user as _find_participant
 
 
 def build_shared_games(
@@ -195,13 +168,7 @@ def aggregate_career_stats_and_history(
             result = "Survived"
 
         private_match = summary.is_private or summary.has_passcode
-        viewer_banned = bool(
-            private_match and viewer_id and user_has_active_host_ban(summary, viewer_id)
-        )
-        viewer_in_game = bool(
-            viewer_id and _find_participant(summary, viewer_id)[0] is not None and not viewer_banned
-        )
-        if not private_match or (not viewer_banned and (is_self or viewer_in_game)):
+        if not private_match or can_view_private_summary_metadata(summary, viewer_id):
             entry = HistoricalGameEntry(
                 game_id=summary.game_id,
                 name=summary.name,

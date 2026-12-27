@@ -3,7 +3,7 @@
 from domain.board import Unit, UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
-from engine.reachability.sea_graph import connected_seas
+from engine.reachability.sea_graph import has_stationed_convoy_path
 from engine.topology.board import BoardTopology
 from engine.topology.graph import (
     can_army_be_convoyed_theoretically,
@@ -11,13 +11,6 @@ from engine.topology.graph import (
     can_unit_support_province,
 )
 from engine.validator.issues import IssueCollector
-
-
-def _has_convoy_route(origin: str, target: str, carriers: set[str], topo: BoardTopology) -> bool:
-    """Whether fleets in the sea zones `carriers` link coast `origin` to coast `target`."""
-    starts = topo.seas_by_coast.get(origin, frozenset()) & carriers
-    ends = topo.seas_by_coast.get(target, frozenset()) & carriers
-    return bool(starts and ends and connected_seas(starts, carriers, topology=topo) & ends)
 
 
 def supported_move_problem(
@@ -42,10 +35,12 @@ def supported_move_problem(
         supported.province, target, topology=topo
     ):
         return reason
-    if _has_convoy_route(supported.province, target, sea_fleets - {supporter.province}, topo):
+    if has_stationed_convoy_path(
+        supported.province, target, sea_fleets - {supporter.province}, topology=topo
+    ):
         return None
-    if supporter.province in sea_fleets and _has_convoy_route(
-        supported.province, target, sea_fleets, topo
+    if supporter.province in sea_fleets and has_stationed_convoy_path(
+        supported.province, target, sea_fleets, topology=topo
     ):
         return (
             f"{reason} The only convoy route runs through the supporting fleet itself, "

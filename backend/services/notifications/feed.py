@@ -13,14 +13,15 @@ their bell updates without a reload.
 
 import logging
 
-from domain.game_state import GameState, TimerStage
+from domain.game_state import GameState
 from domain.notifications import NotificationKind
-from engine.game_over import is_game_over
 from engine.order_utils import turn_label
-from engine.topology.registry import get_topology
-from services.notifications.adjudication import turn_recipients
+from services.notifications.common import (
+    build_turn_snapshot,
+    is_notifiable_match,
+    turn_recipients,
+)
 from storage.notification_feed import NoticeDraft, holds_notices, mark_read, record_notices
-from storage.store import GAME_SUMMARIES
 from ws.connection_manager import manager
 
 logger = logging.getLogger("diplomacy.notifications")
@@ -30,14 +31,7 @@ MAX_GAME_NAME = 80
 
 def notices_turns(game: GameState) -> bool:
     """Whether a resolution in this match writes notices at all: a real match, at any pace."""
-    summary = GAME_SUMMARIES.get(game.game_id)
-    return bool(
-        summary
-        and game.game_id.startswith("mp_")
-        and not summary.is_sandbox
-        and not summary.is_draft
-        and summary.status in ("active", "completed")
-    )
+    return is_notifiable_match(game)
 
 
 def build_drafts(game: GameState) -> tuple[NotificationKind, list[NoticeDraft]]:
@@ -46,26 +40,22 @@ def build_drafts(game: GameState) -> tuple[NotificationKind, list[NoticeDraft]]:
     A draft says only what a turn email may say: the match's name, the reader's own power, the
     deadline and the winner.
     """
-    summary = GAME_SUMMARIES[game.game_id]
-    topo = get_topology(game.map_id)
-    over = is_game_over(game)
-    timer = game.timer
-    deadline = timer.deadline if timer and timer.stage == TimerStage.RUNNING else None
-    base = {"game_name": (summary.name or "")[:MAX_GAME_NAME]}
-    if over:
-        if game.winner:
-            base["winner_name"] = topo.power_name(game.winner)
+    snap = build_turn_snapshot(game)
+    base: dict[str, object] = {"game_name": (snap.summary.name or "")[:MAX_GAME_NAME]}
+    if snap.game_over:
+        if snap.winner_name:
+            base["winner_name"] = snap.winner_name
         else:
             base["winner_name"] = None
-            if game.draw_powers:
-                base["draw_powers"] = [topo.power_name(p) for p in game.draw_powers]
+            if snap.draw_powers:
+                base["draw_powers"] = list(snap.draw_powers)
     else:
-        base["deadline"] = deadline
+        base["deadline"] = snap.deadline
     drafts = [
-        NoticeDraft(uid, {**base, "power_name": topo.power_name(power)})
+        NoticeDraft(uid, {**base, "power_name": snap.topology.power_name(power)})
         for uid, power in sorted(turn_recipients(game, holds_notices).items())
     ]
-    return (NotificationKind.GAME_OVER if over else NotificationKind.ORDERS_DUE), drafts
+    return (NotificationKind.GAME_OVER if snap.game_over else NotificationKind.ORDERS_DUE), drafts
 
 
 async def record_turn_notices(game: GameState, resolved: str) -> set[str]:

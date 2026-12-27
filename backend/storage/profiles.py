@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from domain.game_state import AdminActionLogEntry, GameParticipant, MultiplayerGameSummary
 from domain.ids import DEFAULT_DISPLAY_NAME
 from storage import supabase
-from storage.supabase_codec import is_valid_uuid
+from storage.identity_codec import is_valid_uuid, sanitize_public_name
 
 PROFILE_NAMES: dict[str, str] = {}
 PROFILE_META: dict[str, dict[str, str | None]] = {}
@@ -25,14 +25,6 @@ class ProfileRecord:
     display_name: str
     avatar_url: str | None = None
     created_at: str | None = None
-
-
-def sanitize_public_name(raw: str | None) -> str | None:
-    """Collapse whitespace and reject empty strings, UUIDs, or email addresses (never slice `@`)."""
-    clean = " ".join((raw or "").split())
-    if not clean or "@" in clean or is_valid_uuid(clean):
-        return None
-    return clean
 
 
 def participant_name_for_id(
@@ -117,20 +109,52 @@ def mark_profile_fresh(user_id: str | None) -> None:
         PROFILE_FETCHED_AT[user_id] = time.monotonic()
 
 
+def _is_profile_fresh(user_id: str) -> bool:
+    fetched = PROFILE_FETCHED_AT.get(user_id)
+    if fetched is None:
+        return True
+    return (time.monotonic() - fetched) < PROFILE_TTL_SECONDS
+
+
+def cache_profile_row(
+    user_id: str,
+    row: Mapping[str, str | None],
+    *,
+    overwrite_name: bool = True,
+) -> None:
+    """Populate `PROFILE_NAMES` and `PROFILE_META` from a loaded `public.profiles` row."""
+    if not user_id or not is_valid_uuid(user_id):
+        return
+    clean = sanitize_public_name(row.get("display_name"))
+    if clean:
+        if overwrite_name:
+            PROFILE_NAMES[user_id] = clean
+        else:
+            PROFILE_NAMES.setdefault(user_id, clean)
+    meta = dict(PROFILE_META.get(user_id, {}))
+    for field in ("full_name", "avatar_url", "created_at"):
+        if field in row:
+            meta[field] = row.get(field)
+    if meta:
+        PROFILE_META[user_id] = meta
+    mark_profile_fresh(user_id)
+
+
 async def ensure_profile_loaded(user_id: str | None) -> None:
     """Populate `PROFILE_NAMES[user_id]` on demand from `public.profiles` for a registered UUID."""
     if (
-        not is_valid_uuid(user_id)
-        or user_id in PROFILE_NAMES
+        not user_id
+        or not is_valid_uuid(user_id)
+        or (user_id in PROFILE_NAMES and _is_profile_fresh(user_id))
         or not supabase.is_persistence_enabled()
     ):
         return
     try:
-        name = await supabase.load_profile_name_from_db(user_id)  # type: ignore[arg-type]
+        name = await supabase.load_profile_name_from_db(user_id)
     except supabase.SupabaseUnavailable:
         return
     clean = sanitize_public_name(name)
-    if clean and user_id:
+    if clean:
         PROFILE_NAMES[user_id] = clean
     mark_profile_fresh(user_id)
 
@@ -140,20 +164,12 @@ async def ensure_profile_meta_loaded(user_id: str | None) -> None:
     if not user_id or not is_valid_uuid(user_id) or not supabase.is_persistence_enabled():
         return
     cached = PROFILE_META.get(user_id)
-    if cached is not None and "created_at" in cached:
+    if cached is not None and "created_at" in cached and _is_profile_fresh(user_id):
         return
     row = await supabase.load_profile_row_from_db(user_id)
     if not row:
         return
-    PROFILE_META[user_id] = {
-        "full_name": row.get("full_name"),
-        "avatar_url": row.get("avatar_url"),
-        "created_at": row.get("created_at"),
-    }
-    clean = sanitize_public_name(row.get("display_name"))
-    if clean:
-        PROFILE_NAMES.setdefault(user_id, clean)
-    mark_profile_fresh(user_id)
+    cache_profile_row(user_id, row, overwrite_name=False)
 
 
 def collect_summary_user_ids(summaries: Iterable[MultiplayerGameSummary | None]) -> set[str]:

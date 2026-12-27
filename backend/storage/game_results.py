@@ -30,8 +30,6 @@ from storage.supabase_http import (
     _execute_write_op,
     get_headers,
     get_supabase_url,
-    is_persistence_enabled,
-    is_valid_room_code,
 )
 from telemetry import record_supabase_query
 
@@ -76,11 +74,9 @@ def _bump_generation() -> None:
 
 
 def _uses_db(game_id: str) -> bool:
-    return (
-        is_persistence_enabled()
-        and game_id.startswith(MATCH_PREFIX)
-        and is_valid_room_code(game_id)
-    )
+    from storage.write_coalescer import is_persisted_game_id
+
+    return is_persisted_game_id(game_id, require_match_prefix=True)
 
 
 def _from_record(record: GameRecord) -> StoredLedger:
@@ -326,31 +322,24 @@ async def load_power_lines(
     """The career-stats lines of every stored record on the given game rows: game row id ->
     power -> line. A game with no record is left out. One request per `_POWER_LINES_CHUNK` ids;
     raises `SupabaseUnavailable` when the database cannot say."""
-    ids = sorted({i for i in db_ids if is_valid_uuid(i)})
+    from storage.postgrest import chunked_read_in
+
+    rows = await chunked_read_in(
+        "load_power_lines",
+        "game_results",
+        "game_id",
+        sorted(set(db_ids)),
+        select=f"game_id,game_power_results!inner({_POWER_LINE_COLUMNS})",
+        validator=is_valid_uuid,
+        chunk_size=_POWER_LINES_CHUNK,
+        raise_on_error=True,
+        label="power lines read",
+        client=client,
+    )
     found: dict[str, dict[PowerId, PowerLine]] = {}
-    for at in range(0, len(ids), _POWER_LINES_CHUNK):
-        chunk = ",".join(ids[at : at + _POWER_LINES_CHUNK])
-        url = (
-            f"{get_supabase_url()}/rest/v1/game_results"
-            f"?game_id=in.({chunk})"
-            f"&select=game_id,game_power_results!inner({_POWER_LINE_COLUMNS})"
-        )
-        start, status_code = time.perf_counter(), 0
-        try:
-            resp = await _execute_http("get", url, get_headers(), client=client)
-            status_code = resp.status_code
-            if resp.status_code != 200:
-                raise SupabaseUnavailable(f"HTTP {resp.status_code} {resp.text}")
-            rows = resp.json()
-            if not isinstance(rows, list):
-                raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
-            for row in rows:
-                lines = [PowerLine.model_validate(p) for p in row["game_power_results"]]
-                found[str(row["game_id"])] = {line.power: line for line in lines}
-            record_supabase_query("load_power_lines", "ok", status_code, _elapsed_ms(start))
-        except Exception as ex:
-            record_supabase_query("load_power_lines", "error", status_code, _elapsed_ms(start))
-            raise SupabaseUnavailable(str(ex)) from ex
+    for row in rows or []:
+        lines = [PowerLine.model_validate(p) for p in row["game_power_results"]]
+        found[str(row["game_id"])] = {line.power: line for line in lines}
     return found
 
 

@@ -1,6 +1,7 @@
 """Host moderation over match participants: kick, ban, unban, and ban list."""
 
-from api.admin_utils import create_admin_log_entry
+from api.admin_utils import append_admin_log_sync
+from api.game_responses import live_bootstrap_response
 from domain.game_state import GameBan, MultiplayerGameSummary
 from domain.requests import (
     BanParticipantRequest,
@@ -9,16 +10,16 @@ from domain.requests import (
     KickParticipantRequest,
     UnbanParticipantRequest,
 )
-from engine.game_over import is_game_over
 from engine.order_utils import turn_label
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
 from security.deps import HostAccess, require_host_access
 from services import waiting_room
+from services.order_guards import is_match_finished
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import lift_game_ban, record_game_ban, vacate_seat_mid_match
-from services.turn_service import execute_adjudication, publish_game_state
+from services.turn_service import publish_and_maybe_adjudicate, publish_game_state
 from storage.profiles import (
     collect_summary_user_ids,
     ensure_profile_loaded,
@@ -26,7 +27,7 @@ from storage.profiles import (
     resolve_display_name,
     resolve_participant_name,
 )
-from storage.store import GAME_SUMMARIES, GAMES, hydrate_summary_profiles
+from storage.store import hydrate_summary_profiles
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -45,16 +46,6 @@ async def _require_host(
         allow_guest_host=True,
         sandbox_error_detail="Sandboxes do not have participant moderation.",
     )
-
-
-def _response(game_id: str, current_user: AuthUser | None) -> GameBootstrapResponse:
-    from api.admin_utils import bootstrap_response
-
-    live_game = GAMES.get(game_id)
-    live_summary = GAME_SUMMARIES.get(game_id)
-    if live_game is None or live_summary is None:
-        raise HTTPException(status_code=404, detail=f"Game '{game_id}' not found.")
-    return bootstrap_response(live_game, live_summary, current_user)
 
 
 def _require_summary(summary: MultiplayerGameSummary | None) -> MultiplayerGameSummary:
@@ -133,10 +124,9 @@ async def kick_participant(
     await ensure_profile_loaded(host.caller_id)
     should_adjudicate = False
     expected_turn = ""
-    async with host.locked() as (game, live_summary):
-        summary = _require_summary(live_summary)
+    async with host.locked_with_summary() as (game, summary):
         caller = host.caller_id
-        if is_game_over(game) or summary.status == "completed":
+        if is_match_finished(game, summary):
             raise HTTPException(
                 status_code=409, detail="Cannot kick a player from a finished match."
             )
@@ -157,23 +147,23 @@ async def kick_participant(
                 "Forces have entered Civil Disorder."
             )
             vacate_seat_mid_match(game, summary, req.power, history_line=history_line)
-            game.admin_log.append(
-                create_admin_log_entry(
-                    game_id,
-                    season=game.season,
-                    year=game.year,
-                    phase=game.phase,
-                    summary_lines=[f"[HOST] Kicked {req.power} from the match."],
-                    actor_id=caller,
-                )
+            append_admin_log_sync(
+                game,
+                [f"[HOST] Kicked {req.power} from the match."],
+                caller,
+                prepend_history=False,
             )
             game.state_revision += 1
             expected_turn = turn_label(game)
             should_adjudicate = everyone_is_ready(game)
-    await publish_game_state(game, lobby=True, bump_revision=False)
-    if should_adjudicate:
-        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-    return _response(gid, current_user)
+    await publish_and_maybe_adjudicate(
+        game,
+        expected_turn=expected_turn,
+        should_adjudicate=should_adjudicate,
+        lobby=True,
+        bump_revision=False,
+    )
+    return live_bootstrap_response(gid, current_user, not_found_detail=f"Game '{gid}' not found.")
 
 
 @router.post(
@@ -199,10 +189,9 @@ async def ban_participant(
     should_adjudicate = False
     should_refresh = False
     expected_turn = ""
-    async with host.locked() as (game, live_summary):
-        summary = _require_summary(live_summary)
+    async with host.locked_with_summary() as (game, summary):
         caller = host.caller_id
-        if is_game_over(game) or summary.status == "completed":
+        if is_match_finished(game, summary):
             raise HTTPException(
                 status_code=409, detail="Cannot ban a player from a finished match."
             )
@@ -241,16 +230,7 @@ async def ban_participant(
                 if held_powers
                 else "[HOST] Banned a former participant from rejoining the match."
             )
-            game.admin_log.append(
-                create_admin_log_entry(
-                    game_id,
-                    season=game.season,
-                    year=game.year,
-                    phase=game.phase,
-                    summary_lines=[log_line],
-                    actor_id=caller,
-                )
-            )
+            append_admin_log_sync(game, [log_line], caller, prepend_history=False)
 
         record_game_ban(
             summary,
@@ -265,10 +245,15 @@ async def ban_participant(
             expected_turn = turn_label(game)
             should_refresh = True
             should_adjudicate = everyone_is_ready(game)
-    await publish_game_state(game, refresh=should_refresh, lobby=True, bump_revision=False)
-    if should_adjudicate:
-        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-    return _response(gid, current_user)
+    await publish_and_maybe_adjudicate(
+        game,
+        expected_turn=expected_turn,
+        should_adjudicate=should_adjudicate,
+        refresh=should_refresh,
+        lobby=True,
+        bump_revision=False,
+    )
+    return live_bootstrap_response(gid, current_user, not_found_detail=f"Game '{gid}' not found.")
 
 
 @router.post(
@@ -285,8 +270,7 @@ async def unban_participant(
     host = await _require_host(game_id, current_user, req.user_id)
     gid = host.game.game_id
     await ensure_profile_loaded(host.caller_id)
-    async with host.locked() as (game, live_summary):
-        summary = _require_summary(live_summary)
+    async with host.locked_with_summary() as (game, summary):
         caller = host.caller_id
         lifted = lift_game_ban(summary, user_id=req.target_user_id, lifted_by=caller)
         if lifted is None:
@@ -296,16 +280,12 @@ async def unban_participant(
             )
 
         if not waiting_room.in_waiting_room(summary):
-            game.admin_log.append(
-                create_admin_log_entry(
-                    game_id,
-                    season=game.season,
-                    year=game.year,
-                    phase=game.phase,
-                    summary_lines=["[HOST] Lifted a player's ban from this match."],
-                    actor_id=caller,
-                )
+            append_admin_log_sync(
+                game,
+                ["[HOST] Lifted a player's ban from this match."],
+                caller,
+                prepend_history=False,
             )
         game.state_revision += 1
     await publish_game_state(game, refresh=False, lobby=True, bump_revision=False)
-    return _response(gid, current_user)
+    return live_bootstrap_response(gid, current_user, not_found_detail=f"Game '{gid}' not found.")

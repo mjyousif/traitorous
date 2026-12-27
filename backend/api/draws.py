@@ -4,9 +4,6 @@ The rules are in `engine/draws.py` and the request guards in `services/draw_guar
 `power` a request names only picks among the caller's seats (`caller_holds_seat`).
 """
 
-import uuid
-from datetime import UTC, datetime
-
 from domain.board import PowerId
 from domain.game_state import GameState
 from domain.press import PressMessage
@@ -23,21 +20,30 @@ from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, status
 from security.auth import AuthUser, get_current_user
-from security.deps import require_seat_access
+from security.deps import SeatAccess, require_seat_access
 from services.draw_guards import require_draw_table, require_drawable
 from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
+from services.press_service import append_and_broadcast_press
 from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
-from storage.press import add_press, next_press_seq, persist_press, press_of
-from storage.store import (
-    GAME_SUMMARIES,
-    clear_ephemeral_sandboxes_for,
-)
+from storage.press import press_of
+from storage.store import clear_ephemeral_sandboxes_for
 from storage.supabase import SupabaseUnavailable
-from ws.connection_manager import manager
 
 router = APIRouter(tags=["Draws"])
+
+
+async def _require_draw_seat(
+    game_id: str, power: PowerId, current_user: AuthUser | None
+) -> SeatAccess:
+    return await require_seat_access(
+        game_id,
+        power,
+        current_user,
+        allow_sandbox=False,
+        sandbox_error_detail="Draws are only available in multiplayer matches.",
+    )
 
 
 def _member_proposal(game: GameState, power: PowerId):
@@ -62,13 +68,7 @@ async def propose_draw(
     req: DrawProposeRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    seat_ctx = await require_seat_access(
-        game_id,
-        req.power,
-        current_user,
-        allow_sandbox=False,
-        sandbox_error_detail="Draws are only available in multiplayer matches.",
-    )
+    seat_ctx = await _require_draw_seat(game_id, req.power, current_user)
     async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         if active_proposal(game) is not None:
@@ -126,29 +126,15 @@ async def _announce_draw_in_press(
     reply_to_id = (
         None if action == "propose" else _find_proposal_message_id(messages, game, powers, proposer)
     )
-    recipients = [p for p in powers if p != actor]
-    summary = GAME_SUMMARIES.get(game.game_id)
-    message = PressMessage(
-        id=str(uuid.uuid4()),
-        seq=next_press_seq(game.game_id),
+    await append_and_broadcast_press(
+        game,
         sender=actor,
-        anonymous=False,
-        recipients=recipients,
-        body="",
-        sent_at=datetime.now(UTC).isoformat(),
-        season=game.season,
-        year=game.year,
-        phase=game.phase,
+        recipients=[p for p in powers if p != actor],
+        all_powers=topo.powers,
         draw_powers=list(powers),
         draw_action=action,
         reply_to_id=reply_to_id,
-        seat_since=summary.participants[actor].joined_at
-        if summary and actor in summary.participants
-        else None,
     )
-    add_press(game.game_id, message, all_powers=topo.powers)
-    await manager.broadcast_press(game.game_id, message)
-    await persist_press(game.game_id)
 
 
 @router.post(
@@ -161,13 +147,7 @@ async def accept_draw(
     req: DrawResponseRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    seat_ctx = await require_seat_access(
-        game_id,
-        req.power,
-        current_user,
-        allow_sandbox=False,
-        sandbox_error_detail="Draws are only available in multiplayer matches.",
-    )
+    seat_ctx = await _require_draw_seat(game_id, req.power, current_user)
     pending_only = False
     withdrawn_problem: str | None = None
     newly_accepted = False
@@ -229,13 +209,7 @@ async def decline_draw(
     req: DrawResponseRequest,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    seat_ctx = await require_seat_access(
-        game_id,
-        req.power,
-        current_user,
-        allow_sandbox=False,
-        sandbox_error_detail="Draws are only available in multiplayer matches.",
-    )
+    seat_ctx = await _require_draw_seat(game_id, req.power, current_user)
     async with seat_ctx.locked() as (game, summary):
         require_draw_table(game, summary)
         proposal = _member_proposal(game, req.power)

@@ -33,9 +33,9 @@ from security.deps import require_game_viewer, require_host_access, require_seat
 from security.passcode import client_address
 from services.notifications.feed import clear_orders_due
 from services.order_guards import (
+    guard_active_power_turn,
     reject_if_game_over,
     reject_if_not_started,
-    reject_if_surrendered,
     reject_stale_turn,
 )
 from services.readiness import everyone_is_ready
@@ -75,10 +75,7 @@ async def finalize_power_orders(
     expected_turn = ""
     power_issues = []
     async with seat_ctx.locked() as (game, _):
-        reject_if_game_over(game)
-        reject_if_not_started(game)
-        reject_stale_turn(game, req.turn)
-        reject_if_surrendered(game, req.power)
+        guard_active_power_turn(game, req.power, turn=req.turn)
         power_issues = validate_orders(
             game.units,
             game.orders,
@@ -143,9 +140,7 @@ async def unfinalize_power_orders(
 ):
     seat_ctx = await require_seat_access(game_id, req.power, current_user)
     async with seat_ctx.locked() as (game, _):
-        reject_if_game_over(game)
-        reject_if_not_started(game)
-        reject_if_surrendered(game, req.power)
+        guard_active_power_turn(game, req.power)
         if req.power in game.finalized_powers:
             game.finalized_powers.remove(req.power)
         game.state_revision += 1

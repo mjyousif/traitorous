@@ -26,6 +26,15 @@ from storage.supabase_codec import is_valid_uuid
 router = APIRouter(tags=["Notifications"])
 
 
+def _settings_response(setting) -> NotificationSettingsResponse:
+    return NotificationSettingsResponse(
+        email_on_adjudication=setting.enabled if setting else True,
+        push_on_adjudication=setting.push_enabled if setting else False,
+        timezone=setting.timezone if setting else None,
+        delivery_enabled=email_config() is not None,
+    )
+
+
 @router.get(
     "/api/notifications/settings",
     response_model=NotificationSettingsResponse,
@@ -38,13 +47,7 @@ async def get_notification_settings(current_user: AuthUser = Depends(require_acc
         raise HTTPException(
             status_code=503, detail="Notification settings are unavailable right now."
         )
-    setting = settings.get(user_id)
-    return NotificationSettingsResponse(
-        email_on_adjudication=setting.enabled if setting else True,
-        push_on_adjudication=setting.push_enabled if setting else False,
-        timezone=setting.timezone if setting else None,
-        delivery_enabled=email_config() is not None,
-    )
+    return _settings_response(settings.get(user_id))
 
 
 @router.put(
@@ -66,12 +69,7 @@ async def update_notification_settings(
     )
     if saved is None:
         raise HTTPException(status_code=503, detail="Could not save your notification settings.")
-    return NotificationSettingsResponse(
-        email_on_adjudication=saved.enabled,
-        push_on_adjudication=saved.push_enabled,
-        timezone=saved.timezone,
-        delivery_enabled=email_config() is not None,
-    )
+    return _settings_response(saved)
 
 
 def _page(title: str, body: str, status_code: int = 200) -> HTMLResponse:

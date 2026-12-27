@@ -78,6 +78,34 @@ async def publish_game_state(
     return game
 
 
+async def publish_and_maybe_adjudicate(
+    game: GameState,
+    *,
+    expected_turn: str,
+    should_adjudicate: bool,
+    refresh: bool = True,
+    lobby: bool = True,
+    bump_revision: bool = False,
+) -> GameState:
+    """Publish state and trigger readiness adjudication if all remaining powers are finalized.
+
+    Skips redundant persistence before adjudication when `should_adjudicate` is True, falling back
+    to persisting if a concurrent edit cancels adjudication before the turn advances.
+    """
+    await publish_game_state(
+        game,
+        refresh=refresh,
+        lobby=lobby,
+        persist=not should_adjudicate,
+        bump_revision=bump_revision,
+    )
+    if should_adjudicate:
+        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
+        if turn_label(game) == expected_turn:
+            await store.persist_game(game.game_id)
+    return game
+
+
 def timer_players(game: GameState) -> list[PowerId]:
     """The powers that vote on and share the clock: everyone seated and still in the game."""
     summary = GAME_SUMMARIES.get(game.game_id)

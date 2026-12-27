@@ -6,18 +6,17 @@ the map locked so historical turns remain valid.
 """
 
 from collections.abc import Iterable
-from urllib.parse import quote
 
-import httpx
 from storage import store as game_store
+from storage.postgrest import encode_in_list, sync_postgrest_get_list
 from storage.supabase_http import (
     SupabaseUnavailable,
-    get_headers,
     get_supabase_url,
     is_persistence_enabled,
 )
 
-_QUERY_TIMEOUT_SECONDS = 5.0
+_QUERY_TIMEOUT_SECONDS = 10.0
+_MAP_USAGE_CHUNK_SIZE = 100
 
 
 def _in_memory_locked_ids(map_ids: set[str]) -> set[str]:
@@ -33,23 +32,26 @@ def _in_memory_locked_ids(map_ids: set[str]) -> set[str]:
 def _db_locked_ids(map_ids: set[str]) -> set[str]:
     if not map_ids or not is_persistence_enabled():
         return set()
-    encoded = ",".join(quote(mid, safe="") for mid in sorted(map_ids))
-    url = (
-        f"{get_supabase_url()}/rest/v1/multiplayer_games"
-        f"?select=map_id&map_id=in.({encoded})&game_type=in.(PUBLIC,PRIVATE)"
-    )
-    try:
-        resp = httpx.get(url, headers=get_headers(), timeout=_QUERY_TIMEOUT_SECONDS)
-    except httpx.HTTPError as ex:
-        raise SupabaseUnavailable(f"Failed to check map usage: {ex}") from ex
-    if resp.status_code != 200:
-        raise SupabaseUnavailable(
-            f"multiplayer_games map usage query failed (HTTP {resp.status_code})."
+    ordered = sorted(map_ids)
+    base_url = f"{get_supabase_url()}/rest/v1/multiplayer_games"
+    locked: set[str] = set()
+    for i in range(0, len(ordered), _MAP_USAGE_CHUNK_SIZE):
+        chunk = ordered[i : i + _MAP_USAGE_CHUNK_SIZE]
+        url = (
+            f"{base_url}?select=map_id"
+            f"&map_id=in.{encode_in_list(chunk)}"
+            f"&game_type=in.(PUBLIC,PRIVATE)"
         )
-    rows = resp.json()
-    if not isinstance(rows, list):
-        raise SupabaseUnavailable("Unexpected response checking map usage.")
-    return {str(row["map_id"]) for row in rows if isinstance(row, dict) and row.get("map_id")}
+        rows = sync_postgrest_get_list(
+            "map_usage_locked_ids",
+            url,
+            timeout=_QUERY_TIMEOUT_SECONDS,
+            error_cls=SupabaseUnavailable,
+        )
+        for row in rows:
+            if isinstance(row, dict) and row.get("map_id"):
+                locked.add(str(row["map_id"]))
+    return locked
 
 
 def map_ids_with_multiplayer_games(map_ids: Iterable[str]) -> set[str]:

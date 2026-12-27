@@ -7,10 +7,10 @@ from engine.reachability.sea_graph import (
     build_sea_path_checker,
     coasts_touching,
     connected_seas,
+    has_active_convoy_chain,
 )
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
-from engine.validator.convoys import has_active_convoy_chain
 
 
 def _is_coastal(province: str, topology: BoardTopology) -> bool:
@@ -94,10 +94,7 @@ def own_fleet_convoy_destinations(
         and u.power == army.power
         and u.province in sea_fleets
     }
-    starts = set(topo.seas_by_coast.get(army.province, frozenset()))
-    reachable = coasts_touching(connected_seas(starts, own_seas, topology=topo), topology=topo)
-    reachable.discard(army.province)
-    return sorted(reachable)
+    return sorted(army_convoy_reach(army, own_seas, topology=topo))
 
 
 def fleet_convoy_options(

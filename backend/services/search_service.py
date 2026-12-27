@@ -2,12 +2,16 @@
 
 from collections import defaultdict
 from collections.abc import Mapping
-from datetime import UTC, datetime
 
 from domain.game_state import MultiplayerGameSummary
 from domain.search import SearchGameHit, SearchMapHit, SearchUserHit
+from domain.time_utils import iso_timestamp as _when_ts
 from engine.topology.registry import find_topology
-from security.secrecy import user_has_active_host_ban
+from security.creator import is_creator
+from security.visibility import (
+    redact_private_summary,
+    user_has_active_host_ban,
+)
 from storage.lobby import open_powers
 from storage.profiles import ProfileRecord, resolve_username_slug
 
@@ -40,18 +44,6 @@ def _fuzzy_rank(query_lower: str, candidate_lower: str) -> int | None:
     return None
 
 
-def _when_ts(stamp: str | None) -> float:
-    if not stamp:
-        return 0.0
-    try:
-        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=UTC)
-        return parsed.timestamp()
-    except ValueError:
-        return 0.0
-
-
 def search_games(
     query: str,
     summaries: Mapping[str, MultiplayerGameSummary],
@@ -79,7 +71,7 @@ def search_games(
             None,
         )
         is_participant = my_part is not None
-        is_host = bool(viewer_id and summary.creator_id == viewer_id)
+        is_host = is_creator(summary, viewer_id)
         exact_code = q_lower == summary.game_id.lower()
 
         if summary.is_private and not (is_participant or is_host or exact_code):
@@ -99,6 +91,7 @@ def search_games(
             continue
 
         redact = summary.has_passcode and not (is_participant or is_host)
+        shown = redact_private_summary(summary) if redact else summary
         open_seats = open_powers(summary)
         action = (
             ("spectate" if summary.status == "completed" else "join")
@@ -112,30 +105,30 @@ def search_games(
             )
         )
         hit = SearchGameHit(
-            game_id=summary.game_id,
-            name="Private campaign" if redact else summary.name,
-            map_id=summary.map_id,
+            game_id=shown.game_id,
+            name=shown.name,
+            map_id=shown.map_id,
             map_name=topo.manifest.name,
-            status=summary.status,
-            season="Spring" if redact else summary.season,
-            year=1901 if redact else summary.year,
-            phase="Movement" if redact else summary.phase,
-            player_count=0 if redact else len(summary.participants),
+            status=shown.status,
+            season=shown.season,
+            year=shown.year,
+            phase=shown.phase,
+            player_count=len(shown.participants),
             max_players=len(summary.rules.powers_in_play(topo.powers)),
-            is_private=summary.is_private,
-            has_passcode=summary.has_passcode,
+            is_private=shown.is_private,
+            has_passcode=shown.has_passcode,
             is_participant=is_participant,
             my_power=my_part.power if my_part else None,
             open_powers=[] if redact else open_seats,
             action=action,
-            winner=None if redact else summary.winner,
+            winner=shown.winner,
         )
         sort_key = (
             rank,
             0 if is_participant else 1,
             -_when_ts(summary.last_moved_at or summary.created_at),
             -_when_ts(summary.created_at),
-            ("Private campaign" if redact else summary.name).lower(),
+            shown.name.lower(),
         )
         scored.append((sort_key, hit))
 
@@ -162,7 +155,13 @@ def search_users(
         for summary in summaries.values():
             if summary.is_sandbox or summary.is_draft:
                 continue
-            participant_ids = {p.user_id for p in summary.participants.values() if p.user_id}
+            if (summary.is_private or summary.has_passcode) and user_has_active_host_ban(
+                summary, viewer_id
+            ):
+                continue
+            participant_ids = {p.user_id for p in summary.participants.values() if p.user_id} | {
+                p.user_id for p in summary.surrendered_participants if p.user_id
+            }
             if viewer_id in participant_ids:
                 for uid in participant_ids:
                     if uid != viewer_id:

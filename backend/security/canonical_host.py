@@ -12,21 +12,13 @@ origin rather than from client-supplied headers.
 
 from __future__ import annotations
 
-import ipaddress
 import os
 from functools import lru_cache
 from typing import Any
 from urllib.parse import quote, urlsplit
 
 from runtime_mode import is_hosted
-
-
-def _is_ip_address(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host)
-        return True
-    except ValueError:
-        return False
+from security.origins import extract_single_host, is_ip_address
 
 
 @lru_cache(maxsize=16)
@@ -56,31 +48,14 @@ def parse_canonical_www_redirect(public_app_url: str) -> tuple[str, str] | None:
     host = (parsed.hostname or "").lower()
     if not host or "." not in host or host == "localhost" or host.startswith("www."):
         return None
-    if _is_ip_address(host):
+    if is_ip_address(host):
         return None
     return (f"www.{host}", f"https://{host}")
 
 
 def _extract_single_host(headers: list[tuple[bytes, bytes]]) -> str | None:
     """Read the sole `Host` header (normalized lowercase, stripping optional `:443`), or None."""
-    found: bytes | None = None
-    for name, value in headers:
-        if name.lower() == b"host":
-            if found is not None:
-                # Multiple Host headers are ambiguous; never redirect on them.
-                return None
-            found = value
-    if found is None:
-        return None
-    try:
-        host = found.decode("ascii").strip().lower()
-    except UnicodeDecodeError:
-        return None
-    if not host or "/" in host or "@" in host or any(ch.isspace() for ch in host):
-        return None
-    if host.endswith(":443"):
-        host = host[:-4]
-    return host
+    return extract_single_host(headers, strip_https_port=True)
 
 
 def _is_safe_ascii_uri_bytes(data: bytes) -> bool:

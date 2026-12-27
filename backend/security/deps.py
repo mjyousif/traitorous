@@ -118,12 +118,19 @@ class ViewerAccess:
     user: AuthUser | None
     passcode: str | None = None
     client: str = ""
+    allow_private_sandbox_owner: bool = False
 
     def reverify(self) -> tuple[GameState, MultiplayerGameSummary | None]:
         """Re-check live game presence and view access after an `await`."""
         gid = self.game.game_id
         live_game = _require_live_game(gid)
-        require_view_access(gid, self.user, self.passcode, client=self.client)
+        _verify_viewer_access(
+            gid,
+            self.user,
+            self.passcode,
+            client=self.client,
+            allow_private_sandbox_owner=self.allow_private_sandbox_owner,
+        )
         live_summary = GAME_SUMMARIES.get(gid)
         self.game = live_game
         self.summary = live_summary
@@ -150,23 +157,49 @@ class ViewerAccess:
         return sanitize_summary_for_viewer(summary, keep_board=keep_board) if summary else None
 
 
+def _verify_viewer_access(
+    gid: str,
+    current_user: AuthUser | None,
+    passcode: str | None,
+    *,
+    client: str,
+    allow_private_sandbox_owner: bool,
+) -> None:
+    if allow_private_sandbox_owner:
+        from security.sandbox_access import require_saved_sandbox_owner
+        from storage.store import PRIVATE_SANDBOXES
+
+        if gid in PRIVATE_SANDBOXES:
+            require_saved_sandbox_owner(gid, current_user)
+            return
+    require_view_access(gid, current_user, passcode, client=client)
+
+
 async def require_game_viewer(
     game_id: str,
     current_user: AuthUser | None,
     passcode: str | None,
     *,
     client: str,
+    allow_private_sandbox_owner: bool = False,
 ) -> ViewerAccess:
     """Resolve `game_id` and enforce view access (passcode + strict host ban) before state checks."""
     game = await resolve_game(game_id)
     gid = game.game_id
-    require_view_access(gid, current_user, passcode, client=client)
+    _verify_viewer_access(
+        gid,
+        current_user,
+        passcode,
+        client=client,
+        allow_private_sandbox_owner=allow_private_sandbox_owner,
+    )
     return ViewerAccess(
         game=game,
         summary=GAME_SUMMARIES.get(gid),
         user=current_user,
         passcode=passcode,
         client=client,
+        allow_private_sandbox_owner=allow_private_sandbox_owner,
     )
 
 
@@ -293,6 +326,15 @@ class HostAccess:
         """Acquire `adjudication_lock` and re-verify live game presence and host authority."""
         async with adjudication_lock(self.game.game_id):
             yield self.reverify()
+
+    @asynccontextmanager
+    async def locked_with_summary(self) -> AsyncIterator[tuple[GameState, MultiplayerGameSummary]]:
+        """Acquire `adjudication_lock`, re-verify host authority, and guarantee a live summary."""
+        async with adjudication_lock(self.game.game_id):
+            live_game, live_summary = self.reverify()
+            if live_summary is None:
+                raise _missing_summary_error(live_game.game_id)
+            yield live_game, live_summary
 
     def sanitize_state(self) -> GameState:
         gid = self.game.game_id

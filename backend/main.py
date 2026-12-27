@@ -52,11 +52,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from runtime_mode import is_hosted
+from features import parse_bool_env
+from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import seed_dev_games
 from security.canonical_host import CanonicalHostMiddleware
+from security.origins import LOCAL_DEV_ORIGINS
 from security.secrecy import saved_sandbox_guard
-from services.moderation import close_moderation_client
 from storage import supabase
 from storage.map_store import MapNotFoundError
 from storage.profiles import collect_summary_user_ids, ensure_profiles_loaded
@@ -87,8 +88,9 @@ async def lifespan(app: FastAPI):
         except Exception as ex:
             logger.warning("Could not synchronize games on startup: %s", ex)
     if (
-        os.getenv("ENVIRONMENT", "").lower() == "development"
-        and os.getenv("SEED_DEV_GAMES", "1") != "0"
+        is_local_dev()
+        and os.getenv("ENVIRONMENT", "").lower() == "development"
+        and parse_bool_env("SEED_DEV_GAMES", default=True)
     ):
         await seed_dev_games()
     try:
@@ -100,7 +102,6 @@ async def lifespan(app: FastAPI):
             except Exception as ex:
                 logger.warning("Could not flush unsaved game '%s' on shutdown: %s", gid, ex)
         await supabase.close_http_client()
-        await close_moderation_client()
 
 
 # The interactive docs describe every route to anyone, so a hosted server does not serve them.
@@ -117,10 +118,11 @@ app = FastAPI(
 
 # CORS Middleware
 if is_hosted():
-    allowed_origin = os.getenv("FRONTEND_ORIGIN")
+    raw_origins = (os.getenv("FRONTEND_ORIGIN") or "").strip()
+    allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[allowed_origin] if allowed_origin else [],
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -128,12 +130,7 @@ if is_hosted():
 else:
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:8000",
-            "http://127.0.0.1:8000",
-        ],
+        allow_origins=list(LOCAL_DEV_ORIGINS),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

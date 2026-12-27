@@ -2,7 +2,6 @@
 
 import logging
 import re
-import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -17,9 +16,16 @@ from domain.game_state import (
     MultiplayerGameSummary,
     PreviewUnit,
 )
-from domain.ids import DEFAULT_MAP_ID, DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
+from domain.ids import DEFAULT_MAP_ID
+from domain.time_utils import epoch_to_iso_timestamp as epoch_to_iso_timestamp
+from domain.time_utils import parse_iso_timestamp_to_epoch
 from engine.adjudicator.territory import displayed_owners
 from engine.topology.registry import find_topology
+from storage.identity_codec import (
+    decode_actor_identity,
+    is_valid_uuid,
+    serialize_actor_identity,
+)
 from storage.supabase_ban_codec import build_game_bans_payload, decode_game_bans
 
 logger = logging.getLogger("diplomacy.database")
@@ -71,17 +77,6 @@ class LoadedGame:
     db_id: str | None = None
 
 
-def is_valid_uuid(val: str | None) -> bool:
-    """Return True when `val` is a valid UUID string."""
-    if not val:
-        return False
-    try:
-        uuid.UUID(str(val))
-        return True
-    except (ValueError, AttributeError):
-        return False
-
-
 def to_db_status(app_status: str) -> str:
     return APP_TO_DB_STATUS.get(app_status, "waiting")
 
@@ -122,33 +117,6 @@ def flags_from_game_type(game_type: str) -> tuple[bool, bool, bool]:
     if gt == "PRIVATE":
         return (True, False, False)
     return (False, False, False)
-
-
-def parse_iso_timestamp_to_epoch(val: Any) -> float | None:
-    """Convert an ISO8601 timestamp string or numeric epoch to a Unix float."""
-    if val is None:
-        return None
-    if isinstance(val, int | float):
-        return float(val)
-    if isinstance(val, str):
-        raw = val.strip()
-        if not raw:
-            return None
-        try:
-            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=UTC)
-            return dt.timestamp()
-        except ValueError:
-            return None
-    return None
-
-
-def epoch_to_iso_timestamp(val: float | None) -> str | None:
-    """Convert a Unix epoch float to an ISO8601 UTC timestamp string."""
-    if val is None:
-        return None
-    return datetime.fromtimestamp(float(val), tz=UTC).isoformat()
 
 
 def build_board_preview_from_raw(
@@ -212,20 +180,11 @@ def _decode_normalized_participants(
         if is_left and not is_surrendered:
             continue
         pwr = validate_power_id(str(item["power"]))
-        uid_val = item.get("user_id")
-        gid_val = item.get("guest_id")
-        if uid_val and is_valid_uuid(str(uid_val)):
-            effective_uid = str(uid_val)
-            display_name = "Envoy"
-        elif not uid_val and not gid_val:
-            # Both ids are null only once the seat's account was deleted (`on delete set null`).
-            effective_uid = DELETED_ACCOUNT_ID
-            display_name = DELETED_ACCOUNT_NAME
-        else:
-            effective_uid = str(gid_val or "guest")
-            raw_guest_name = item.get("guest_display_name")
-            clean_name = raw_guest_name.strip() if isinstance(raw_guest_name, str) else ""
-            display_name = clean_name if clean_name and "@" not in clean_name else "Envoy"
+        effective_uid, display_name = decode_actor_identity(
+            item.get("user_id"),
+            item.get("guest_id"),
+            item.get("guest_display_name"),
+        )
         part = GameParticipant(
             user_id=effective_uid,
             display_name=display_name,
@@ -342,20 +301,9 @@ def build_summary_from_row(row: dict[str, Any]) -> MultiplayerGameSummary | None
 
 def serialize_participant_for_rpc(part: GameParticipant, *, is_finalized: bool) -> dict[str, Any]:
     """Serialize one seat for `public.sync_game_participants`, stripping PII."""
-    raw_uid = (part.user_id or "").strip()
-    user_id: str | None = None
-    guest_id: str | None = None
-    guest_display_name: str | None = None
-    if raw_uid == DELETED_ACCOUNT_ID:
-        # A deleted account's seat names nobody: both ids stay null, as the foreign key left them.
-        pass
-    elif is_valid_uuid(raw_uid):
-        user_id = raw_uid
-    else:
-        user_id = None
-        guest_id = "guest" if (not raw_uid or "@" in raw_uid) else raw_uid
-        raw_name = (part.display_name or "").strip()
-        guest_display_name = raw_name if raw_name and "@" not in raw_name else None
+    user_id, guest_id, guest_display_name = serialize_actor_identity(
+        part.user_id, part.display_name
+    )
 
     return {
         "power": part.power,

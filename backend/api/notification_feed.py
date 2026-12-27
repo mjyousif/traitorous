@@ -24,7 +24,7 @@ from storage.notification_feed import holds_notices, list_notices, mark_read, un
 router = APIRouter(tags=["Notifications"])
 
 
-def _notice_account_id(current_user: AuthUser) -> str:
+def require_notice_user_id(current_user: AuthUser = Depends(require_account_user)) -> str:
     if not holds_notices(current_user.user_id):
         raise HTTPException(status_code=401, detail="Sign in to see your notifications.")
     return current_user.user_id
@@ -71,9 +71,8 @@ async def _count(user_id: str) -> NotificationCountResponse:
 )
 async def get_notifications(
     offset: int = Query(default=0, ge=0, le=10_000),
-    current_user: AuthUser = Depends(require_account_user),
+    user_id: str = Depends(require_notice_user_id),
 ):
-    user_id = _notice_account_id(current_user)
     rows, summary = await asyncio.gather(
         list_notices(user_id, NOTIFICATION_PAGE_SIZE + 1, offset),
         unread_summary(user_id),
@@ -95,8 +94,8 @@ async def get_notifications(
     response_model=NotificationCountResponse,
     summary="How many of the caller's notifications are unread",
 )
-async def get_unread_notifications(current_user: AuthUser = Depends(require_account_user)):
-    return await _count(_notice_account_id(current_user))
+async def get_unread_notifications(user_id: str = Depends(require_notice_user_id)):
+    return await _count(user_id)
 
 
 @router.post(
@@ -106,9 +105,8 @@ async def get_unread_notifications(current_user: AuthUser = Depends(require_acco
 )
 async def mark_notifications_read(
     req: MarkNotificationsReadRequest,
-    current_user: AuthUser = Depends(require_account_user),
+    user_id: str = Depends(require_notice_user_id),
 ):
-    user_id = _notice_account_id(current_user)
     ok = await mark_read(
         user_id,
         ids=req.ids or None,

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from domain.board import PowerId, Unit, UnitType
-from domain.game_state import GameParticipant, GameState, MultiplayerGameSummary
+from domain.game_state import GameParticipant, GameState
 from domain.ids import DEFAULT_MAP_ID
 from domain.orders import Order, OrderType
 from engine.order_utils import (
@@ -22,12 +22,6 @@ SCENARIO_IDS = {
     "spring_retreats_demo",
     "winter_adjustments_demo",
     "one_turn_from_win",
-}
-FIRST_YEAR = 1901
-PHASES_BY_SEASON = {
-    "Spring": {"Movement", "Retreats"},
-    "Fall": {"Movement", "Retreats"},
-    "Winter": {"Adjustments"},
 }
 
 
@@ -244,8 +238,6 @@ def build_scenario_history(scenario_id: str, game_id: str) -> list[GameState]:
 
 
 __all__ = [
-    "FIRST_YEAR",
-    "PHASES_BY_SEASON",
     "SCENARIO_IDS",
     "build_all_pieces_units",
     "build_initial_game_state",
@@ -257,12 +249,6 @@ __all__ = [
 
 
 def seed_initial_multiplayer_lobbies() -> None:
-    from storage.phases import set_loaded_phase_state
-    from storage.store import (
-        GAME_SUMMARIES,
-        GAMES,
-        SANDBOX_CHECKPOINTS,
-    )
 
     now_iso = datetime.now(UTC).isoformat()
 
@@ -295,20 +281,15 @@ def seed_initial_multiplayer_lobbies() -> None:
         target="RUH",
         is_explicit=True,
     )
+    from scenarios.helpers import register_seeded_game
+
     g1_state.finalized_powers = []
     refresh_diagnostics_and_simulation(g1_state)
-    GAMES[g1_id] = g1_state
-    SANDBOX_CHECKPOINTS[g1_id] = None
-    set_loaded_phase_state(g1_id, phase_count=0, history=[])
-    GAME_SUMMARIES[g1_id] = MultiplayerGameSummary(
-        game_id=g1_id,
+    register_seeded_game(
+        g1_id,
+        g1_state,
         name="Concert of Europe — Match #104",
-        map_id=g1_state.map_id,
         status="active",
-        season=g1_state.season,
-        year=g1_state.year,
-        phase=g1_state.phase,
-        created_by="",
         creator_id="bot_bismarck",
         created_at=now_iso,
         participants={
@@ -325,24 +306,15 @@ def seed_initial_multiplayer_lobbies() -> None:
                 joined_at=now_iso,
             ),
         },
-        finalized_powers=g1_state.finalized_powers,
-        is_sandbox=False,
     )
 
     g2_id = "mp_med_crisis"
     g2_state = build_scenario("standard_1901", "ENGLAND", g2_id)
-    GAMES[g2_id] = g2_state
-    SANDBOX_CHECKPOINTS[g2_id] = None
-    set_loaded_phase_state(g2_id, phase_count=0, history=[])
-    GAME_SUMMARIES[g2_id] = MultiplayerGameSummary(
-        game_id=g2_id,
+    register_seeded_game(
+        g2_id,
+        g2_state,
         name="Mediterranean Crisis 1901",
-        map_id=g2_state.map_id,
         status="waiting",
-        season=g2_state.season,
-        year=g2_state.year,
-        phase=g2_state.phase,
-        created_by="",
         creator_id="bot_cavour",
         created_at=now_iso,
         participants={
@@ -353,6 +325,4 @@ def seed_initial_multiplayer_lobbies() -> None:
                 joined_at=now_iso,
             ),
         },
-        finalized_powers=[],
-        is_sandbox=False,
     )

@@ -160,12 +160,13 @@ def check_unit_orders(
                 # Check if fleet moves to a multi-coast province from a sea zone that touches BOTH coasts without specifying coast
                 targ_prov = provinces[order.target]
                 if unit.unit_type == UnitType.FLEET and targ_prov.coasts and not order.target_coast:
-                    coast_key = unit.coast or ""
-                    adj_list = provinces[unit.province].fleet_adj.get(coast_key, [])
+                    from engine.topology.graph import fleet_adjacent_entries
+
                     matching_coasts = [
-                        split_province_code(a)[1]
-                        for a in adj_list
-                        if split_province_code(a)[0] == order.target and split_province_code(a)[1]
+                        coast
+                        for a in fleet_adjacent_entries(provinces[unit.province], unit.coast)
+                        for base, coast in (split_province_code(a),)
+                        if base == order.target and coast
                     ]
                     if len(matching_coasts) > 1:
                         add_issue(

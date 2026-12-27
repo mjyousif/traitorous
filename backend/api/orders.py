@@ -22,14 +22,8 @@ from security.secrecy import (
     viewer_power_for,
 )
 from services.order_guards import (
-    reject_if_game_over,
-    reject_if_not_started,
-    reject_if_surrendered,
-    reject_stale_turn,
-    validate_build_slot,
-    validate_order_lengths,
-    validate_order_phase,
-    validate_order_references,
+    guard_active_power_turn,
+    validate_order_for_game,
 )
 from services.turn_service import publish_game_state
 from storage.store import (
@@ -102,14 +96,8 @@ async def update_single_order(
                 )
             target_power = slot_power
         verify_power_authorization(gid, target_power, current_user)
-        reject_if_game_over(game)
-        reject_if_not_started(game)
-        reject_stale_turn(game, req.turn)
-        validate_order_lengths(req.order)
-        validate_order_references(req.order, topology=topo)
-        validate_order_phase(req.order, game.phase)
-        validate_build_slot(game, req.order)
-        reject_if_surrendered(game, target_power)
+        guard_active_power_turn(game, target_power, turn=req.turn)
+        validate_order_for_game(game, req.order, topology=topo)
 
         applied_power = _apply_order(game, req.order, unit_map)
         if applied_power is None:
@@ -118,13 +106,19 @@ async def update_single_order(
             )
         if game.phase == "Adjustments":
             cap_adjustment_orders(game, applied_power)
-        if applied_power in game.finalized_powers:
+        cleared_finalized = applied_power in game.finalized_powers
+        if cleared_finalized:
             game.finalized_powers.remove(applied_power)
 
         if req.active_power:
             game.active_power = req.active_power
 
-        await publish_game_state(game, background_tasks=background_tasks, bump_revision=True)
+        await publish_game_state(
+            game,
+            lobby=cleared_finalized,
+            background_tasks=background_tasks,
+            bump_revision=True,
+        )
         return sanitize_game_state_for_viewer(
             game, viewer_power_for(gid, current_user, target_power)
         )
@@ -146,10 +140,7 @@ async def update_batch_orders(
     gid = seat_ctx.game.game_id
     async with seat_ctx.locked() as (game, _):
         topo = get_topology(game.map_id)
-        reject_if_game_over(game)
-        reject_if_not_started(game)
-        reject_stale_turn(game, req.turn)
-        reject_if_surrendered(game, req.power)
+        guard_active_power_turn(game, req.power, turn=req.turn)
         unit_map = {u.id: u for u in game.units}
         named = [o.unit_id for o in req.orders]
         if repeated := sorted({uid for uid in named if named.count(uid) > 1}):
@@ -162,12 +153,10 @@ async def update_batch_orders(
                 status_code=422, detail=f"A batch takes at most {MAX_BATCH_ORDERS} orders."
             )
         for o in req.orders:
-            validate_order_lengths(o)
             if o.unit_id not in unit_map and not o.unit_id.startswith("BUILD_"):
                 raise HTTPException(
                     status_code=404, detail=f"Unit or build order {o.unit_id} not found."
                 )
-            validate_order_references(o, topology=topo)
             if is_multiplayer_match(gid):
                 owner = (
                     unit_map[o.unit_id].power
@@ -179,8 +168,7 @@ async def update_batch_orders(
                         status_code=status.HTTP_403_FORBIDDEN,
                         detail=f"{o.unit_id} belongs to {owner}, not {req.power}.",
                     )
-            validate_order_phase(o, game.phase)
-            validate_build_slot(game, o)
+            validate_order_for_game(game, o, topology=topo)
         touched_powers: set[PowerId] = {req.power}
         for o in req.orders:
             applied_power = _apply_order(game, o, unit_map)
@@ -215,9 +203,7 @@ async def clear_all_power_orders(
 ):
     seat_ctx = await require_seat_access(game_id, req.power, current_user)
     async with seat_ctx.locked() as (game, _):
-        reject_if_game_over(game)
-        reject_if_not_started(game)
-        reject_if_surrendered(game, req.power)
+        guard_active_power_turn(game, req.power)
         # Build slots only exist for a count > 0, so compute them from the current board first.
         refresh_diagnostics_and_simulation(game)
         defaults = create_default_orders(game.units, game.phase, game.builds)

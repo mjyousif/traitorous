@@ -1,14 +1,37 @@
 """Ownership, rules-lock, and update validation guards for Map Creator Studio routes."""
 
-from domain.map_pack import MapManifest
+from domain.map_pack import (
+    GeometryLayer,
+    MapArtLayers,
+    MapManifest,
+    NodeLayer,
+    StyleLayer,
+)
 from domain.map_rules_hash import compute_map_rules_hash
 from domain.studio import MapPackMeta, StudioMapBundle
 from fastapi import HTTPException, status
 from security.auth import AuthUser
+from security.map_access import handle_map_store_error
 from services.map_validator import validate_map_pack
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore
 from storage.map_usage import has_multiplayer_games
 from storage.supabase_http import SupabaseUnavailable
+
+ART_SLOTS: tuple[str, ...] = tuple(MapArtLayers.model_fields)
+
+
+def load_studio_layers(
+    store: MapStore, map_id: str
+) -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer]:
+    """Load the four validated layers of a map pack, translating store errors to HTTP errors."""
+    try:
+        manifest = store.get_manifest(map_id)
+        nodes = store.get_nodes(map_id)
+        geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
+        style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise handle_map_store_error(ex) from ex
+    return manifest, nodes, geometry, style
 
 
 def require_map_usage(fn, *args):
@@ -38,7 +61,7 @@ def with_lock_state(meta: MapPackMeta, map_id: str, current_user: AuthUser | Non
 
 def collect_studio_live_svgs(store: MapStore, map_id: str, manifest: MapManifest) -> dict[str, str]:
     art_svgs: dict[str, str] = {}
-    for slot in ("defs", "background", "overlay", "foreground"):
+    for slot in ART_SLOTS:
         ref = getattr(manifest.layers.art, slot)
         if ref is None or ref.kind != "svg":
             continue

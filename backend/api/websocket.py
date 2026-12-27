@@ -20,12 +20,11 @@ from security.secrecy import (
     viewer_power_for,
 )
 from services import turn_service
-from storage import supabase
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
     PRIVATE_SANDBOXES,
-    cache_loaded_game,
+    ensure_game_loaded,
     is_multiplayer_match,
     lacks_summary,
     sync_summary,
@@ -48,6 +47,32 @@ REFRESH_COOLDOWN_SECONDS = 1.0
 # passcodes. Keep in sync with `useDiplomacyWebSocket`.
 CLOSE_NOT_FOUND = 4004
 CLOSE_TOO_MANY_PASSCODES = 4429
+
+
+async def _push_game_snapshot(
+    game_id: str,
+    websocket: WebSocket,
+    current_user: AuthUser | None,
+    requested: PowerId | None,
+    viewer_ids: tuple[str, ...],
+) -> bool:
+    """Tick timer, re-check socket access, and push sanitized state; return False if revoked."""
+    game = GAMES.get(game_id)
+    if game is None:
+        return False
+    await turn_service.tick_timer(game)
+    game = GAMES.get(game_id)
+    summary = GAME_SUMMARIES.get(game_id)
+    if game is None or not manager.socket_has_access(game_id, websocket, summary):
+        manager.disconnect_game(game_id, websocket)
+        with contextlib.suppress(Exception):
+            await websocket.close(code=CLOSE_FORBIDDEN)
+        return False
+    current_power = viewer_power_for(game_id, current_user, requested, summary=summary)
+    await websocket.send_json(
+        build_game_update_payload(game_id, game, summary, current_power, viewer_ids)
+    )
+    return True
 
 
 async def receive_socket_identity(websocket: WebSocket) -> tuple[AuthUser | None, str | None]:
@@ -83,14 +108,11 @@ async def ws_game_endpoint(
     power: str | None = Query(default=None),
     handshake: bool = Query(default=False),
 ):
-    if game_id not in GAMES and supabase.is_persistence_enabled():
-        try:
-            loaded = await supabase.load_game_from_db(game_id)
-        except SupabaseUnavailable:
-            await websocket.close(code=1013)
-            return
-        if loaded is not None:
-            cache_loaded_game(game_id, loaded)
+    try:
+        await ensure_game_loaded(game_id)
+    except SupabaseUnavailable:
+        await websocket.close(code=1013)
+        return
 
     if game_id not in GAMES:
         await websocket.close(code=CLOSE_NOT_FOUND)
@@ -151,20 +173,9 @@ async def ws_game_endpoint(
         passcode_verified=passcode_verified,
     )
     sync_summary(game_id)
-    game = GAMES[game_id]
     try:
-        await turn_service.tick_timer(game)
-        game = GAMES.get(game_id)
-        summary = GAME_SUMMARIES.get(game_id)
-        if game is None or not manager.socket_has_access(game_id, websocket, summary):
-            manager.disconnect_game(game_id, websocket)
-            with contextlib.suppress(Exception):
-                await websocket.close(code=CLOSE_FORBIDDEN)
+        if not await _push_game_snapshot(game_id, websocket, current_user, requested, viewer_ids):
             return
-        current_power = viewer_power_for(game_id, current_user, requested, summary=summary)
-        await websocket.send_json(
-            build_game_update_payload(game_id, game, summary, current_power, viewer_ids)
-        )
         last_refresh_at: float | None = None
         while True:
             data = await websocket.receive_json()
@@ -173,9 +184,9 @@ async def ws_game_endpoint(
                 if msg_type == "ping":
                     await websocket.send_json({"type": "pong"})
                 elif msg_type == "refresh":
-                    g = GAMES.get(game_id)
-                    s = GAME_SUMMARIES.get(game_id)
-                    if not manager.socket_has_access(game_id, websocket, s):
+                    if not manager.socket_has_access(
+                        game_id, websocket, GAME_SUMMARIES.get(game_id)
+                    ):
                         manager.disconnect_game(game_id, websocket)
                         with contextlib.suppress(Exception):
                             await websocket.close(code=CLOSE_FORBIDDEN)
@@ -187,21 +198,10 @@ async def ws_game_endpoint(
                     ):
                         continue
                     last_refresh_at = now
-                    if g:
-                        await turn_service.tick_timer(g)
-                        g = GAMES.get(game_id)
-                        s = GAME_SUMMARIES.get(game_id)
-                        if g is None or not manager.socket_has_access(game_id, websocket, s):
-                            manager.disconnect_game(game_id, websocket)
-                            with contextlib.suppress(Exception):
-                                await websocket.close(code=CLOSE_FORBIDDEN)
-                            return
-                        current_power = viewer_power_for(
-                            game_id, current_user, requested, summary=s
-                        )
-                        await websocket.send_json(
-                            build_game_update_payload(game_id, g, s, current_power, viewer_ids)
-                        )
+                    if game_id in GAMES and not await _push_game_snapshot(
+                        game_id, websocket, current_user, requested, viewer_ids
+                    ):
+                        return
     except WebSocketDisconnect:
         manager.disconnect_game(game_id, websocket)
     except Exception:

@@ -250,14 +250,45 @@ class ConnectionManager:
     def has_game_connections(self, game_id: str) -> bool:
         return bool(self.game_connections.get(game_id))
 
+    def _resolve_active_sockets(
+        self,
+        game_id: str,
+        summary: MultiplayerGameSummary | None,
+    ) -> tuple[list[tuple[WebSocket, PowerId | None]], list[WebSocket]]:
+        connections = self.game_connections.get(game_id)
+        if not connections:
+            return [], []
+        active: list[tuple[WebSocket, PowerId | None]] = []
+        revoked: list[WebSocket] = []
+        for ws, cached_power in list(connections.items()):
+            if not self.socket_has_access(game_id, ws, summary=summary):
+                revoked.append(ws)
+                continue
+            active.append(
+                (ws, self._resolve_socket_power(game_id, ws, cached_power, summary=summary))
+            )
+        return active, revoked
+
+    async def _flush_game_sends(
+        self,
+        game_id: str,
+        sends: list[tuple[WebSocket, dict]],
+        revoked: list[WebSocket],
+    ) -> None:
+        if revoked:
+            await self.close_revoked(game_id, revoked)
+        if not sends:
+            return
+        for ws in await send_to_all(sends):
+            self.disconnect_game(game_id, ws)
+
     async def broadcast_game(
         self,
         game_id: str,
         state: GameState | None = None,
         summary: MultiplayerGameSummary | None = None,
     ) -> None:
-        connections = self.game_connections.get(game_id)
-        if not connections:
+        if not self.game_connections.get(game_id):
             return
 
         if state is None and game_id in GAMES:
@@ -276,15 +307,11 @@ class ConnectionManager:
             if summary
             else None
         )
+        active, revoked = self._resolve_active_sockets(game_id, summary)
         payload_by_power: dict[PowerId | None, dict] = {}
         payload_by_viewer: dict[tuple[PowerId | None, tuple[str, ...]], dict] = {}
-        revoked: list[WebSocket] = []
         sends: list[tuple[WebSocket, dict]] = []
-        for ws, cached_power in list(connections.items()):
-            if not self.socket_has_access(game_id, ws, summary=summary):
-                revoked.append(ws)
-                continue
-            ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
+        for ws, ws_power in active:
             if ws_power not in payload_by_power:
                 payload_by_power[ws_power] = build_game_update_payload(
                     game_id,
@@ -296,8 +323,6 @@ class ConnectionManager:
                     use_summary_json=True,
                 )
             payload = payload_by_power[ws_power]
-            # Only the admin log differs between sockets of one power: it keeps the viewer's own
-            # acknowledgement tokens. Players with an account are the only ones with any.
             # The admin log and the summary differ between sockets of one power: each keeps the
             # viewer's own ids. Players with an account are the only ones with any.
             viewer_ids = self.socket_viewers.get(ws, ())
@@ -319,27 +344,19 @@ class ConnectionManager:
                 payload = payload_by_viewer[key]
             sends.append((ws, payload))
 
-        if revoked:
-            await self.close_revoked(game_id, revoked)
-        for ws in await send_to_all(sends):
-            self.disconnect_game(game_id, ws)
+        await self._flush_game_sends(game_id, sends, revoked)
 
     async def broadcast_press(self, game_id: str, message: PressMessage) -> None:
         """Send a new press message to each seated player's socket that may read it, as that
         player may see it. A socket with no seat (a spectator) is sent public messages alone, as
         a spectator may see them, with `power` null."""
-        connections = self.game_connections.get(game_id)
-        if not connections:
+        if not self.game_connections.get(game_id):
             return
 
         summary = GAME_SUMMARIES.get(game_id)
-        revoked: list[WebSocket] = []
+        active, revoked = self._resolve_active_sockets(game_id, summary)
         sends: list[tuple[WebSocket, dict]] = []
-        for ws, cached_power in list(connections.items()):
-            if not self.socket_has_access(game_id, ws, summary=summary):
-                revoked.append(ws)
-                continue
-            ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
+        for ws, ws_power in active:
             if ws_power is None:
                 # The waiting room's chat is for its seated players until the game starts.
                 if message.recipients or message.waiting_room:
@@ -349,25 +366,25 @@ class ConnectionManager:
                 view = view_of(message, ws_power)
             else:
                 continue
-            payload = {
-                "type": "press",
-                "game_id": game_id,
-                "power": ws_power if ws_power else None,
-                "messages": [view.model_dump(mode="json")],
-            }
-            sends.append((ws, payload))
+            sends.append(
+                (
+                    ws,
+                    {
+                        "type": "press",
+                        "game_id": game_id,
+                        "power": ws_power if ws_power else None,
+                        "messages": [view.model_dump(mode="json")],
+                    },
+                )
+            )
 
-        if revoked:
-            await self.close_revoked(game_id, revoked)
-        for ws in await send_to_all(sends):
-            self.disconnect_game(game_id, ws)
+        await self._flush_game_sends(game_id, sends, revoked)
 
     async def broadcast_press_read(
         self, game_id: str, power: PowerId, last_read: dict[str, int]
     ) -> None:
         """Push updated read cursors strictly to open sockets holding `power`'s seat."""
-        connections = self.game_connections.get(game_id)
-        if not connections:
+        if not self.game_connections.get(game_id):
             return
 
         payload = {
@@ -377,20 +394,9 @@ class ConnectionManager:
             "last_read": dict(last_read),
         }
         summary = GAME_SUMMARIES.get(game_id)
-        revoked: list[WebSocket] = []
-        sends: list[tuple[WebSocket, dict]] = []
-        for ws, cached_power in list(connections.items()):
-            if not self.socket_has_access(game_id, ws, summary=summary):
-                revoked.append(ws)
-                continue
-            if self._resolve_socket_power(game_id, ws, cached_power, summary=summary) == power:
-                sends.append((ws, payload))
-        if revoked:
-            await self.close_revoked(game_id, revoked)
-        if not sends:
-            return
-        for ws in await send_to_all(sends):
-            self.disconnect_game(game_id, ws)
+        active, revoked = self._resolve_active_sockets(game_id, summary)
+        sends = [(ws, payload) for ws, ws_power in active if ws_power == power]
+        await self._flush_game_sends(game_id, sends, revoked)
 
     async def notify_accounts(self, user_ids: Collection[str]) -> None:
         """Tell these accounts' open game sockets that their notices changed (#683).

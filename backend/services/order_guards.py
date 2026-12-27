@@ -3,9 +3,11 @@ build slots the phase does not have, stale turns, finished games and surrendered
 
 They raise `HTTPException`, so they live here rather than in the pure rules engine."""
 
-from domain.board import PowerId, ProvinceType, UnitType
-from domain.game_state import GameState
+from domain.board import PowerId, UnitType, validate_power_id
+from domain.game_state import GameState, MultiplayerGameSummary
 from domain.orders import Order, OrderType
+from engine.adjustments import validate_fleet_build_location
+from engine.game_over import is_game_over
 from engine.order_utils import (
     build_slot_province,
     turn_label,
@@ -28,6 +30,41 @@ ORDER_TYPES_BY_PHASE: dict[str, frozenset[OrderType]] = {
     "Retreats": frozenset({OrderType.HOLD, OrderType.RETREAT, OrderType.DISBAND}),
     "Adjustments": frozenset({OrderType.HOLD, OrderType.BUILD, OrderType.DISBAND, OrderType.WAIVE}),
 }
+
+
+def is_match_finished(game: GameState, summary: MultiplayerGameSummary | None = None) -> bool:
+    """True when the board is over or the lobby summary marks the match completed."""
+    return is_game_over(game) or (summary is not None and summary.status == "completed")
+
+
+def require_map_power(
+    raw_power: str,
+    map_id: str,
+    topo: BoardTopology | None = None,
+) -> PowerId:
+    """Validate a required power id against `map_id`'s power set (422 on invalid)."""
+    try:
+        validated = validate_power_id(raw_power)
+    except ValueError as ex:
+        raise HTTPException(status_code=422, detail=str(ex)) from ex
+    resolved_topo = topo or get_topology(map_id)
+    if validated not in resolved_topo.power_set:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Power '{validated}' does not exist on map '{map_id}'.",
+        )
+    return validated
+
+
+def resolve_requested_power(
+    raw_power: str | None,
+    map_id: str,
+    topo: BoardTopology | None = None,
+) -> PowerId | None:
+    """Validate an optional `?power=` query parameter against the map's power set (422 on invalid)."""
+    if raw_power is None:
+        return None
+    return require_map_power(raw_power, map_id, topo=topo)
 
 
 def validate_order_lengths(order: Order) -> None:
@@ -72,7 +109,9 @@ def validate_order_references(order: Order, topology: BoardTopology | None = Non
             )
 
 
-def validate_build_slot(game: GameState, order: Order) -> None:
+def validate_build_slot(
+    game: GameState, order: Order, topology: BoardTopology | None = None
+) -> None:
     """Refuse an order on a build slot this phase does not have, or one naming a different home
     centre than its slot. Otherwise the order and its resolution are filed under two slots."""
     if not order.unit_id.startswith("BUILD_"):
@@ -89,19 +128,22 @@ def validate_build_slot(game: GameState, order: Order) -> None:
             f"{order.origin or 'no province'}.",
         )
     if order.order_type == OrderType.BUILD and order.unit_type == UnitType.FLEET:
-        # The engine would drop a fleet that cannot stand there without a word, so refuse it.
-        info = get_topology(game.map_id).provinces.get(home or "")
-        if info is None or info.type != ProvinceType.COAST:
-            raise HTTPException(
-                status_code=422, detail=f"A fleet cannot be built in {home}: it has no coast."
-            )
+        topo = topology or get_topology(game.map_id)
+        prov = topo.provinces.get(home or "")
         coast = order.origin_coast or order.target_coast
-        # A split-coast centre needs a coast named: the server never picks one for the player.
-        if info.coasts and coast not in info.coasts:
-            raise HTTPException(
-                status_code=422,
-                detail=f"A fleet built in {home} needs one of its coasts: {', '.join(info.coasts)}.",
-            )
+        if err := validate_fleet_build_location(prov, home or "", coast):
+            raise HTTPException(status_code=422, detail=err)
+
+
+def validate_order_for_game(
+    game: GameState, order: Order, topology: BoardTopology | None = None
+) -> None:
+    """Run all structural, reference, phase, and build-slot checks on an incoming order."""
+    topo = topology or get_topology(game.map_id)
+    validate_order_lengths(order)
+    validate_order_references(order, topology=topo)
+    validate_order_phase(order, game.phase)
+    validate_build_slot(game, order, topology=topo)
 
 
 def reject_stale_turn(game: GameState, turn: str | None) -> None:
@@ -140,3 +182,12 @@ def reject_if_surrendered(game: GameState, power: PowerId) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"{power} has surrendered and is in Civil Disorder.",
         )
+
+
+def guard_active_power_turn(game: GameState, power: PowerId, *, turn: str | None = None) -> None:
+    """Verify the match is live, started, on `turn` (if supplied), and `power` has not surrendered."""
+    reject_if_game_over(game)
+    reject_if_not_started(game)
+    if turn is not None:
+        reject_stale_turn(game, turn)
+    reject_if_surrendered(game, power)

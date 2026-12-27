@@ -3,6 +3,7 @@
 from typing import Literal
 
 from domain.board import PowerId
+from domain.ids import DEFAULT_MAP_ID
 from pydantic import BaseModel, Field
 
 SearchType = Literal["all", "games", "users", "maps"]
@@ -13,7 +14,7 @@ class SearchGameHit(BaseModel):
 
     game_id: str
     name: str
-    map_id: str = "europe_1901"
+    map_id: str = DEFAULT_MAP_ID
     map_name: str = "Europe 1901"
     status: str = "waiting"  # "waiting" | "active" | "completed"
     season: str = "Spring"

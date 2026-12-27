@@ -22,21 +22,16 @@ class MapPackMeta(_CamelModel):
     rules_locked: bool = False
 
 
-class StudioMapSummary(_CamelModel):
+class StudioMapSummary(MapPackMeta):
     id: str
     name: str
     version: str = "1.0.0"
-    author_id: str | None = None
-    is_public: bool = True
-    is_bundled: bool = False
     power_count: int = 0
     sc_count: int = 0
     province_count: int = 0
     victory_centers: int = 18
     start_season: str = "Spring"
     start_year: int = 1901
-    updated_at: str | None = None
-    rules_locked: bool = False
 
 
 class StudioMapBundle(_CamelModel):
@@ -70,6 +65,27 @@ class MapValidationIssue(_CamelModel):
     message: str
     province_id: str | None = None
     power_id: str | None = None
+
+
+def append_validation_issue(
+    bucket: list[MapValidationIssue],
+    severity: Literal["error", "warning"],
+    code: str,
+    message: str,
+    *,
+    province_id: str | None = None,
+    power_id: str | None = None,
+) -> None:
+    """Append a structured `MapValidationIssue` to `bucket`."""
+    bucket.append(
+        MapValidationIssue(
+            code=code,
+            severity=severity,
+            message=message,
+            province_id=province_id,
+            power_id=power_id,
+        )
+    )
 
 
 class MapValidationStats(_CamelModel):

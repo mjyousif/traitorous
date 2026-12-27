@@ -3,6 +3,7 @@
 import time
 from datetime import UTC, datetime
 
+from api.game_responses import live_bootstrap_response
 from domain.game_state import ClockMode, GameParticipant
 from domain.requests import GameBootstrapResponse, JoinGameRequest
 from engine.game_over import is_game_over
@@ -17,11 +18,9 @@ from security.secrecy import (
     has_active_host_ban,
     require_seat_holder,
     resolve_seat_user,
-    sanitize_game_state_for_viewer,
-    sanitize_summary_for_viewer,
-    viewer_power_for,
 )
 from services import waiting_room
+from services.order_guards import is_match_finished, require_map_power
 from services.seat_vacancy import active_ban_for
 from services.turn_service import publish_game_state, refresh_timer, timer_players
 from storage.press_cursors import reset_press_cursors_for_power
@@ -30,11 +29,7 @@ from storage.profiles import (
     resolve_display_name,
     resolve_participant_name,
 )
-from storage.store import (
-    GAME_SUMMARIES,
-    GAMES,
-    resolve_game_with_summary,
-)
+from storage.store import resolve_game_with_summary
 
 
 def _check_join_access(
@@ -116,11 +111,7 @@ async def join_seat_under_lock(
                 raise HTTPException(status_code=409, detail="The pool is full.")
         if req.power is None:
             raise HTTPException(status_code=422, detail="Pick a country to join as.")
-        if req.power not in topo.power_set:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Power '{req.power}' does not exist on map '{game_state.map_id}'.",
-            )
+        require_map_power(req.power, game_state.map_id, topo=topo)
         if req.power in game_state.rules.inactive_powers:
             raise HTTPException(
                 status_code=409,
@@ -141,7 +132,7 @@ async def join_seat_under_lock(
             action="re-enter this claimed seat",
         )
 
-        finished = is_game_over(game_state) or summary.status == "completed"
+        finished = is_match_finished(game_state, summary)
         if finished and existing is None and not summary.is_sandbox:
             raise HTTPException(
                 status_code=409, detail="This match has finished, so its seats cannot be taken."
@@ -192,16 +183,6 @@ async def join_seat_under_lock(
     if should_reset_cursors:
         await reset_press_cursors_for_power(gid, req.power)
     await publish_game_state(game_state, lobby=True)
-    live_game = GAMES.get(gid)
-    live_summary = GAME_SUMMARIES.get(gid)
-    if live_game is None or live_summary is None:
-        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
-    viewer_power = viewer_power_for(gid, current_user, req.power, summary=live_summary)
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(
-            live_game.model_copy(update={"active_power": viewer_power or live_game.active_power}),
-            viewer_power,
-        ),
-        provinces=topo.provinces,
-        summary=sanitize_summary_for_viewer(live_summary),
+    return live_bootstrap_response(
+        gid, current_user, requested_power=req.power, set_viewer_active_power=True
     )

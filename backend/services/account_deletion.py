@@ -24,24 +24,26 @@ from dataclasses import dataclass
 
 from domain.game_state import GameState, MultiplayerGameSummary
 from domain.ids import DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME
-from engine.game_over import is_game_over
 from engine.order_utils import turn_label
 from fastapi import HTTPException
 from security.auth import mark_account_deleted, unmark_account_deleted
 from security.creator import is_creator
 from services import waiting_room
+from services.order_guards import is_match_finished
 from services.readiness import everyone_is_ready
-from services.seat_vacancy import put_vacated_powers_into_civil_disorder
-from services.turn_service import execute_adjudication, publish_game_state, refresh_timer
+from services.seat_vacancy import evict_seat_private_sandboxes, vacate_seat_mid_match
+from services.turn_service import (
+    publish_and_maybe_adjudicate,
+    publish_game_state,
+    refresh_timer,
+)
 from storage import supabase
 from storage.notification_feed import invalidate_unread_cache
 from storage.profiles import PROFILE_FETCHED_AT, PROFILE_META, PROFILE_NAMES
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
-    PRIVATE_SANDBOXES,
     delete_game_everywhere,
-    evict_game,
     persist_game,
     resolve_game_with_summary,
 )
@@ -115,21 +117,8 @@ def _scrub_admin_log(game: GameState, user_id: str) -> bool:
     return changed
 
 
-def _evict_seat_sandboxes(game_id: str, powers: list[str]) -> None:
-    """Private hypothetical copies of a vacated seat hold that seat's orders, so they go too."""
-    for sandbox_id, (match_id, power) in list(PRIVATE_SANDBOXES.items()):
-        if match_id == game_id and power in powers:
-            evict_game(sandbox_id)
-
-
-async def _vacate_live_match(
-    game: GameState, summary: MultiplayerGameSummary, user_id: str
-) -> bool:
-    """Seat the account's powers in civil disorder, as leaving does. False if the match is gone."""
-    gid = game.game_id
-    powers = [k for k, p in summary.participants.items() if p.user_id == user_id]
-    for power in powers:
-        del summary.participants[power]
+def _scrub_account_metadata(game: GameState, summary: MultiplayerGameSummary, user_id: str) -> None:
+    """Anonymize surrendered seats, bans, host attribution, and admin-log tokens for `user_id`."""
     for part in summary.surrendered_participants:
         if part.user_id == user_id:
             part.user_id = DELETED_ACCOUNT_ID
@@ -139,10 +128,31 @@ async def _vacate_live_match(
         summary.creator_id = None
         summary.created_by = ""
     _scrub_admin_log(game, user_id)
+
+
+async def _vacate_live_match(
+    game: GameState, summary: MultiplayerGameSummary, user_id: str
+) -> bool:
+    """Seat the account's powers in civil disorder, as leaving does. False if the match is gone."""
+    gid = game.game_id
+    powers = [k for k, p in summary.participants.items() if p.user_id == user_id]
+    _scrub_account_metadata(game, summary, user_id)
     pregame = waiting_room.in_waiting_room(summary)
-    if not pregame:
-        put_vacated_powers_into_civil_disorder(game, powers)
-    _evict_seat_sandboxes(gid, powers)
+    if pregame:
+        for power in powers:
+            summary.participants.pop(power, None)
+        evict_seat_private_sandboxes(gid, powers)
+    else:
+        for power in powers:
+            vacate_seat_mid_match(
+                game,
+                summary,
+                power,
+                history_line=(
+                    f"The envoy of {power} has vacated their seat and left the campaign. "
+                    "Imperial units stand in Civil Disorder."
+                ),
+            )
 
     if not summary.participants:
         if await delete_game_everywhere(gid):
@@ -156,10 +166,13 @@ async def _vacate_live_match(
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
     refresh_timer(game)
-    expected_turn = turn_label(game)
-    await publish_game_state(game, bump_revision=True)
-    if everyone_is_ready(game):
-        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
+    await publish_and_maybe_adjudicate(
+        game,
+        expected_turn=turn_label(game),
+        should_adjudicate=everyone_is_ready(game),
+        lobby=False,
+        bump_revision=True,
+    )
     return True
 
 
@@ -167,15 +180,11 @@ async def _detach_finished_game(
     game: GameState, summary: MultiplayerGameSummary, user_id: str
 ) -> None:
     """Keep the seat, so the game's history and everyone's stats stay whole, but name no one."""
-    for part in [*summary.participants.values(), *summary.surrendered_participants]:
+    for part in summary.participants.values():
         if part.user_id == user_id:
             part.user_id = DELETED_ACCOUNT_ID
             part.display_name = DELETED_ACCOUNT_NAME
-    _scrub_bans(summary, user_id)
-    if is_creator(summary, user_id):
-        summary.creator_id = None
-        summary.created_by = ""
-    _scrub_admin_log(game, user_id)
+    _scrub_account_metadata(game, summary, user_id)
     await publish_game_state(game, refresh=False)
 
 
@@ -210,7 +219,7 @@ async def delete_account(user_id: str) -> DeletionTally:
                 logger.warning(
                     "Could not delete sandbox '%s' during account deletion for %s.", gid, user_id
                 )
-        elif is_game_over(game) or summary.status == "completed":
+        elif is_match_finished(game, summary):
             await _detach_finished_game(game, summary, user_id)
             tally.detached_games += 1
         elif await _vacate_live_match(game, summary, user_id):

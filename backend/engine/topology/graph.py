@@ -1,15 +1,27 @@
 """Movement rules over the map: who can move, support or be convoyed where, coasts included."""
 
-from domain.board import ProvinceType, UnitType
+from collections import deque
+
+from domain.board import (
+    ProvinceInfo,
+    ProvinceType,
+    UnitType,
+    format_location,
+    split_province_code,
+)
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
 
 
-def split_province_code(code: str) -> tuple[str, str | None]:
-    if "/" in code:
-        parts = code.split("/", 1)
-        return parts[0].upper(), parts[1].upper()
-    return code.upper(), None
+def fleet_adjacent_entries(prov: ProvinceInfo, coast: str | None) -> list[str]:
+    """Raw adjacent entries (`'SPA/NC'`, `'ENG'`, ...) reachable by a fleet at `(prov, coast)`.
+
+    When a fleet sits on a split-coast province with no coast set, flattens all coasts' entries.
+    """
+    coast_key = coast or ""
+    if prov.coasts and not coast_key:
+        return [entry for coast_list in prov.fleet_adj.values() for entry in coast_list]
+    return list(prov.fleet_adj.get(coast_key, []))
 
 
 def can_unit_move_directly(
@@ -46,14 +58,7 @@ def can_unit_move_directly(
     if targ_prov.type == ProvinceType.LAND:
         return False, f"Fleet in {orig_prov.name} cannot move inland to {targ_prov.name}."
 
-    coast_key = origin_coast or ""
-    if orig_prov.coasts and not coast_key:
-        possible_targets: list[str] = []
-        for c_list in orig_prov.fleet_adj.values():
-            possible_targets.extend(c_list)
-    else:
-        possible_targets = orig_prov.fleet_adj.get(coast_key, [])
-
+    possible_targets = fleet_adjacent_entries(orig_prov, origin_coast)
     matching_entries = [
         entry for entry in possible_targets if split_province_code(entry)[0] == target
     ]
@@ -62,7 +67,7 @@ def can_unit_move_directly(
         return False, f"Fleet in {orig_prov.name}{coast_label} cannot move to {targ_prov.name}."
 
     if targ_prov.coasts and target_coast:
-        expected = f"{target}/{target_coast}"
+        expected = format_location(target, target_coast)
         if expected not in matching_entries:
             return (
                 False,
@@ -94,29 +99,22 @@ def can_army_be_convoyed_theoretically(
     topology: BoardTopology | None = None,
 ) -> bool:
     """Check if both origin and target are coastal provinces linked by a chain of sea zones."""
-    provinces = (topology or get_topology()).provinces
-    if origin not in provinces or target not in provinces or origin == target:
+    topo = topology or get_topology()
+    if origin == target:
         return False
-    orig_p = provinces[origin]
-    targ_p = provinces[target]
-    if orig_p.type != ProvinceType.COAST or targ_p.type != ProvinceType.COAST:
+    starts = topo.seas_by_coast.get(origin)
+    ends = topo.seas_by_coast.get(target)
+    if not starts or not ends:
         return False
-
-    def touching(province: str) -> list[str]:
-        return [split_province_code(a)[0] for a in provinces[province].fleet_adj.get("", [])]
-
-    to_visit = [
-        code
-        for code, prov in provinces.items()
-        if prov.type == ProvinceType.SEA and origin in touching(code)
-    ]
-    seen = set(to_visit)
-    while to_visit:
-        neighbours = touching(to_visit.pop())
-        if target in neighbours:
-            return True
-        for code in neighbours:
-            if code not in seen and provinces[code].type == ProvinceType.SEA:
-                seen.add(code)
-                to_visit.append(code)
+    if starts & ends:
+        return True
+    seen = set(starts)
+    queue = deque(starts)
+    while queue:
+        for nxt in topo.sea_neighbors.get(queue.popleft(), ()):
+            if nxt in ends:
+                return True
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
     return False
