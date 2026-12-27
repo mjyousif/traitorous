@@ -9,7 +9,7 @@ from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
 from domain.orders import UnitLoss
 from engine.adjudicator.resolver import adjudicate_turn
-from engine.adjudicator.territory import supply_center_owners
+from engine.adjudicator.territory import powers_in_game
 from engine.order_utils import (
     create_default_orders,
     refresh_diagnostics_and_simulation,
@@ -87,22 +87,15 @@ async def publish_and_maybe_adjudicate(
     lobby: bool = True,
     bump_revision: bool = False,
 ) -> GameState:
-    """Publish state and trigger readiness adjudication if all remaining powers are finalized.
-
-    Skips redundant persistence before adjudication when `should_adjudicate` is True, falling back
-    to persisting if a concurrent edit cancels adjudication before the turn advances.
-    """
+    """Persist and publish state, then trigger readiness adjudication if all remaining powers are finalized."""
     await publish_game_state(
         game,
         refresh=refresh,
         lobby=lobby,
-        persist=not should_adjudicate,
         bump_revision=bump_revision,
     )
     if should_adjudicate:
         await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
-        if turn_label(game) == expected_turn:
-            await store.persist_game(game.game_id)
     return game
 
 
@@ -111,10 +104,7 @@ def timer_players(game: GameState) -> list[PowerId]:
     summary = GAME_SUMMARIES.get(game.game_id)
     if not summary or summary.is_sandbox or summary.status != "active":
         return []
-    topo = get_topology(game.map_id)
-    in_game = {u.power for u in game.units} | set(
-        supply_center_owners(game.ownership, topology=topo).values()
-    )
+    in_game = powers_in_game(game.units, game.ownership, topology=get_topology(game.map_id))
     return [
         part.power
         for part in summary.participants.values()

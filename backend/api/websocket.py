@@ -110,7 +110,7 @@ async def ws_game_endpoint(
 ):
     try:
         await ensure_game_loaded(game_id)
-    except SupabaseUnavailable:
+    except (SupabaseUnavailable, HTTPException):
         await websocket.close(code=1013)
         return
 

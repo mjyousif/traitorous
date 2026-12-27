@@ -152,6 +152,8 @@ async def ensure_profile_loaded(user_id: str | None) -> None:
     try:
         name = await supabase.load_profile_name_from_db(user_id)
     except supabase.SupabaseUnavailable:
+        if user_id in PROFILE_NAMES:
+            mark_profile_fresh(user_id)
         return
     clean = sanitize_public_name(name)
     if clean:
@@ -164,12 +166,18 @@ async def ensure_profile_meta_loaded(user_id: str | None) -> None:
     if not user_id or not is_valid_uuid(user_id) or not supabase.is_persistence_enabled():
         return
     cached = PROFILE_META.get(user_id)
-    if cached is not None and "created_at" in cached and _is_profile_fresh(user_id):
+    has_cached = cached is not None and "created_at" in cached
+    if has_cached and _is_profile_fresh(user_id):
         return
-    row = await supabase.load_profile_row_from_db(user_id)
+    try:
+        row = await supabase.load_profile_row_from_db(user_id)
+    except supabase.SupabaseUnavailable:
+        if has_cached:
+            return
+        raise
     if not row:
         return
-    cache_profile_row(user_id, row, overwrite_name=False)
+    cache_profile_row(user_id, row, overwrite_name=True)
 
 
 def collect_summary_user_ids(summaries: Iterable[MultiplayerGameSummary | None]) -> set[str]:

@@ -33,6 +33,10 @@ class _PressMessageBase(BaseModel):
     """Fields shared verbatim between stored `PressMessage` and viewer-facing `PressMessageView`."""
 
     id: str
+    # In `PressMessage` this counts up within the game and stays on the server (its gaps would
+    # show a player how much private press the others exchange). In `PressMessageView`,
+    # `security.press.view_of` replaces it with the reader's own feed number (`numbers[viewer]`
+    # or `public_number`).
     seq: int
     body: str
     sent_at: str

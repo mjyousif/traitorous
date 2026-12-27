@@ -209,7 +209,9 @@ async def _resolve_username_target(username: str, viewer_id: str | None) -> Prof
             else:
                 rows = await load_profile_by_display_name_from_db(clean_slug)
                 for row in rows:
-                    cache_profile_row(row, overwrite=False)
+                    uid = row.get("id")
+                    if uid:
+                        cache_profile_row(uid, row, overwrite_name=False)
         except SupabaseUnavailable as ex:
             raise _profiles_unavailable_error(ex) from ex
         known_users = collect_known_users(GAME_SUMMARIES)

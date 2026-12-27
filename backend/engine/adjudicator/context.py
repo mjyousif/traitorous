@@ -38,24 +38,3 @@ class ResolutionContext:
         if not code:
             return ""
         return self.active_topology.province_name(code)
-
-    def keep_unit(
-        self,
-        unit: Unit,
-        *,
-        province: str | None = None,
-        coast: str | None = None,
-        is_dislodged: bool = False,
-    ) -> Unit:
-        """Clone `unit` onto `new_units` at the resolved location and mark its id used."""
-        kept = Unit(
-            id=unit.id,
-            power=unit.power,
-            unit_type=unit.unit_type,
-            province=province if province is not None else unit.province,
-            coast=coast,
-            is_dislodged=is_dislodged,
-        )
-        self.new_units.append(kept)
-        self.used_unit_ids.add(unit.id)
-        return kept
