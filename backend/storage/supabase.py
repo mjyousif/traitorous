@@ -243,9 +243,10 @@ async def load_all_summaries_from_db(
         return summaries
 
     except Exception as ex:
-        record_supabase_query("load_summaries", "error", status_code, _elapsed_ms(start))
+        err_status = ex.status_code if isinstance(ex, SupabaseUnavailable) else status_code
+        record_supabase_query("load_summaries", "error", err_status, _elapsed_ms(start))
         logger.warning("Supabase exception loading summaries: %s", ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+        raise SupabaseUnavailable(str(ex), status_code=err_status) from ex
 
 
 async def sync_participants_to_db(

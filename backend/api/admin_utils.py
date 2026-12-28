@@ -5,15 +5,14 @@ import uuid
 from collections.abc import Collection
 from datetime import UTC, datetime
 
+from api.game_responses import bootstrap_response as bootstrap_response
 from domain.board import PowerId, Unit, UnitType
 from domain.game_state import (
     PHASES_BY_SEASON,
     AdminActionLogEntry,
     GameState,
-    MultiplayerGameSummary,
 )
 from domain.orders import Order, OrderType, SimulationResult
-from domain.requests import GameBootstrapResponse
 from engine.order_utils import (
     bump_revisions,
     create_default_orders,
@@ -21,13 +20,8 @@ from engine.order_utils import (
     recompute_phase_metadata,
 )
 from engine.topology.registry import get_topology
-from fastapi import HTTPException
 from security.auth import AuthUser
-from security.secrecy import (
-    sanitize_game_state_for_viewer,
-    sanitize_summary_for_viewer,
-    viewer_power_for,
-)
+from services.order_guards import resolve_requested_power as resolve_requested_power
 from services.turn_service import publish_game_state
 from storage.phases import (
     append_resolved_phase,
@@ -328,46 +322,6 @@ def create_admin_log_entry(
         summary_lines=summary_lines,
         acknowledged_by=ack_list,
     )
-
-
-def bootstrap_response(
-    game: GameState,
-    summary: MultiplayerGameSummary,
-    current_user: AuthUser | None,
-    *,
-    requested_power: PowerId | None = None,
-) -> GameBootstrapResponse:
-    """Build a viewer-masked `GameBootstrapResponse` for `current_user`."""
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(
-            game, viewer_power_for(game.game_id, current_user, requested_power)
-        ),
-        provinces=get_topology(game.map_id).provinces,
-        summary=sanitize_summary_for_viewer(summary),
-    )
-
-
-def resolve_requested_power(
-    raw_power: str | None,
-    map_id: str,
-    topo: object | None = None,
-) -> PowerId | None:
-    """Validate an optional `?power=` query parameter against the map's power set (422 on invalid)."""
-    from domain.board import validate_power_id
-
-    if raw_power is None:
-        return None
-    try:
-        validated = validate_power_id(raw_power)
-    except ValueError as ex:
-        raise HTTPException(status_code=422, detail=str(ex)) from ex
-    resolved_topo = topo or get_topology(map_id)
-    if validated not in resolved_topo.power_set:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Power '{validated}' does not exist on map '{map_id}'.",
-        )
-    return validated
 
 
 async def build_admin_log_entry(

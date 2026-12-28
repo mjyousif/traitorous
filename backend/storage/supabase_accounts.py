@@ -58,13 +58,15 @@ async def load_account_game_ids(user_id: str, client: httpx.AsyncClient | None =
                     codes.add(str(code))
         record_supabase_query("load_account_games", "ok", status_code, _elapsed_ms(start))
         return codes
-    except SupabaseUnavailable:
-        record_supabase_query("load_account_games", "error", status_code, _elapsed_ms(start))
+    except SupabaseUnavailable as ex:
+        record_supabase_query(
+            "load_account_games", "error", ex.status_code or status_code, _elapsed_ms(start)
+        )
         raise
     except Exception as ex:
         record_supabase_query("load_account_games", "error", status_code, _elapsed_ms(start))
         logger.warning("Supabase exception loading an account's games: %s", ex)
-        raise SupabaseUnavailable(str(ex)) from ex
+        raise SupabaseUnavailable(str(ex), status_code=status_code) from ex
 
 
 async def forget_account_in_db(user_id: str, client: httpx.AsyncClient | None = None) -> bool:

@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from api.game_responses import live_bootstrap_response
 from api.seat_helpers import join_seat_under_lock
 from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState
@@ -13,13 +14,12 @@ from domain.requests import (
     SetPowerRequest,
     SurrenderRequest,
 )
-from engine.game_over import is_game_over
 from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
-from security.deps import locked_live_game_with_summary
+from security.deps import locked_live_game_with_summary, reject_sandbox_action
 from security.passcode import client_address
 from security.secrecy import (
     require_seat_holder,
@@ -29,17 +29,17 @@ from security.secrecy import (
     viewer_power_for,
 )
 from services import waiting_room
+from services.order_guards import is_match_finished, require_map_power
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import (
     record_game_ban,
     record_surrender_participant,
     vacate_seat_mid_match,
 )
-from services.turn_service import execute_adjudication, publish_game_state
+from services.turn_service import publish_and_maybe_adjudicate, publish_game_state
 from storage.profiles import resolve_participant_name
 from storage.store import (
     GAME_SUMMARIES,
-    GAMES,
     SANDBOX_CHECKPOINTS,
     delete_game_everywhere,
     is_multiplayer_match,
@@ -119,7 +119,7 @@ async def release_seat(
         ]
         if not matching:
             raise HTTPException(status_code=403, detail="You do not hold a seat in this match.")
-        if is_game_over(game_state) or summary.status == "completed":
+        if is_match_finished(game_state, summary):
             raise HTTPException(
                 status_code=409,
                 detail="This game has already finished; hide it from your list instead.",
@@ -160,15 +160,7 @@ async def release_seat(
         )
 
     await publish_game_state(game_state, lobby=True, bump_revision=False)
-    live_game = GAMES.get(gid)
-    live_summary = GAME_SUMMARIES.get(gid)
-    if live_game is None or live_summary is None:
-        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(live_game),
-        provinces=topo.provinces,
-        summary=sanitize_summary_for_viewer(live_summary),
-    )
+    return live_bootstrap_response(gid, current_user)
 
 
 @router.post(
@@ -206,7 +198,7 @@ async def hide_finished_game(
         ]
         if not all_seats:
             raise HTTPException(status_code=403, detail="You do not hold a seat in this match.")
-        if not (is_game_over(game_state) or summary.status == "completed"):
+        if not is_match_finished(game_state, summary):
             raise HTTPException(
                 status_code=409, detail="Only finished matches can be hidden from My Games."
             )
@@ -219,15 +211,7 @@ async def hide_finished_game(
         for part in seats:
             part.hidden_at = now_iso
     await publish_game_state(game_state, refresh=False, lobby=True)
-    live_game = GAMES.get(gid)
-    live_summary = GAME_SUMMARIES.get(gid)
-    if live_game is None or live_summary is None:
-        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(live_game),
-        provinces=get_topology(live_game.map_id).provinces,
-        summary=sanitize_summary_for_viewer(live_summary),
-    )
+    return live_bootstrap_response(gid, current_user)
 
 
 @router.post(
@@ -245,10 +229,8 @@ async def surrender_power(
     should_adjudicate = False
     expected_turn = ""
     async with locked_live_game_with_summary(gid) as (game_state, summary):
-        topo = get_topology(game_state.map_id)
-
         if summary.is_sandbox:
-            raise HTTPException(status_code=409, detail="Cannot surrender a sandbox.")
+            reject_sandbox_action(current_user, "Cannot surrender a sandbox.")
         p_val = req.power
         if not current_user:
             resolve_seat_user(None, req.user_id)
@@ -269,7 +251,7 @@ async def surrender_power(
                 status_code=409,
                 detail="The game has not started yet: release your seat instead of surrendering.",
             )
-        if is_game_over(game_state) or summary.status == "completed":
+        if is_match_finished(game_state, summary):
             raise HTTPException(status_code=409, detail="Cannot surrender a finished match.")
 
         disp = resolve_participant_name(part)
@@ -293,18 +275,14 @@ async def surrender_power(
         game_state.state_revision += 1
         expected_turn = turn_label(game_state)
         should_adjudicate = everyone_is_ready(game_state)
-    await publish_game_state(game_state, lobby=True, bump_revision=False)
-    if should_adjudicate:
-        await execute_adjudication(game_state, expected_turn=expected_turn, require_ready=True)
-    live_game = GAMES.get(gid)
-    live_summary = GAME_SUMMARIES.get(gid)
-    if live_game is None or live_summary is None:
-        raise HTTPException(status_code=404, detail=f"Game lobby '{gid}' not found.")
-    return GameBootstrapResponse(
-        state=sanitize_game_state_for_viewer(live_game),
-        provinces=topo.provinces,
-        summary=sanitize_summary_for_viewer(live_summary),
+    await publish_and_maybe_adjudicate(
+        game_state,
+        expected_turn=expected_turn,
+        should_adjudicate=should_adjudicate,
+        lobby=True,
+        bump_revision=False,
     )
+    return live_bootstrap_response(gid, current_user)
 
 
 @router.post(
@@ -326,12 +304,7 @@ async def set_active_power(
             status_code=403 if current_user else 401,
             detail="Only a player seated in this match may change its active power.",
         )
-    topo = get_topology(game.map_id)
-    if req.power not in topo.power_set:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Power '{req.power}' does not exist on map '{game.map_id}'.",
-        )
+    require_map_power(req.power, game.map_id)
     game.active_power = req.power
     checkpoint = SANDBOX_CHECKPOINTS.get(gid)
     if checkpoint is not None:
@@ -370,7 +343,7 @@ async def acknowledge_game_over(
                 status_code=403,
                 detail="You do not hold a seat in this campaign.",
             )
-        if not is_game_over(game) and summary.status != "completed":
+        if not is_match_finished(game, summary):
             raise HTTPException(status_code=409, detail="Game has not concluded yet.")
         if matched:
             now_iso = datetime.now(UTC).isoformat()

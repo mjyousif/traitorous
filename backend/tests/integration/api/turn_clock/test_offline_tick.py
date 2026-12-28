@@ -191,8 +191,13 @@ def test_cold_start_running_deadline_loads_resolves_persists_and_unloads(client,
         )
         return True
 
+    import storage.phases as phases_storage
+
     async def fake_flush_phases(game_id: str, client=None):
-        del game_id, client
+        del client
+        phases_storage.PENDING_PHASE_UPSERTS.pop(game_id, None)
+        phases_storage.PENDING_PHASE_TRUNCATE_FROM.pop(game_id, None)
+        phases_storage.HISTORY_UNSAVED.discard(game_id)
         return True
 
     async def fake_sync_participants(*args, **kwargs):
@@ -203,9 +208,6 @@ def test_cold_start_running_deadline_loads_resolves_persists_and_unloads(client,
     monkeypatch.setattr(supabase, "load_game_from_db", fake_load)
     monkeypatch.setattr(supabase, "save_game_to_db", fake_save)
     monkeypatch.setattr(supabase, "sync_participants_to_db", fake_sync_participants)
-
-    import storage.phases as phases_storage
-
     monkeypatch.setattr(phases_storage, "flush_phase_mutations", fake_flush_phases)
 
     res = client.post("/api/internal/tick-deadlines", headers=_tick_headers())

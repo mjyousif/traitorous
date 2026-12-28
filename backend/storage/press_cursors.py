@@ -8,23 +8,25 @@ from urllib.parse import quote
 import httpx
 from domain.board import PowerId, validate_power_id
 from storage import supabase
-from storage.press import _is_saved_game
 from storage.supabase import SupabaseUnavailable
+from storage.write_coalescer import CoalescedGameWriter
+from storage.write_coalescer import is_persisted_game_id as _is_saved_game
 
 logger = logging.getLogger("diplomacy.server")
 
 # In-memory read cursors: game_id -> power -> channel_key -> last_read_seq
 GAME_PRESS_CURSORS: dict[str, dict[PowerId, dict[str, int]]] = {}
-PRESS_CURSORS_UNSAVED: set[str] = set()
+PRESS_CURSOR_WRITER = CoalescedGameWriter()
+PRESS_CURSORS_UNSAVED: set[str] = PRESS_CURSOR_WRITER.unsaved
 
-_CURSOR_SAVES_RUNNING: dict[str, bool] = {}
+_CURSOR_SAVES_RUNNING: dict[str, bool] = PRESS_CURSOR_WRITER.running
 _PERSISTED_CURSORS: dict[str, dict[tuple[PowerId, str], int]] = {}
 
 
 def clear_press_cursors(game_id: str) -> None:
     """Clear in-memory read cursors and persistence watermarks for `game_id`."""
     GAME_PRESS_CURSORS.pop(game_id, None)
-    PRESS_CURSORS_UNSAVED.discard(game_id)
+    PRESS_CURSOR_WRITER.discard(game_id)
     _PERSISTED_CURSORS.pop(game_id, None)
 
 
@@ -196,29 +198,19 @@ async def reset_press_cursors_for_power(
 
 async def persist_press_cursors(game_id: str) -> None:
     """Save read cursors incrementally with per-game coalescing."""
-    from storage.store import GAMES, PRIVATE_SANDBOXES, UNSAVED_GAMES, persist_game
+    from storage.store import GAME_WRITER, GAMES, PRIVATE_SANDBOXES, UNSAVED_GAMES, persist_game
 
     if not _is_saved_game(game_id) or game_id in PRIVATE_SANDBOXES or game_id not in GAMES:
         return
-    PRESS_CURSORS_UNSAVED.add(game_id)
-    if game_id in _CURSOR_SAVES_RUNNING:
-        _CURSOR_SAVES_RUNNING[game_id] = True
-        return
 
-    saved = False
-    try:
-        repeat = True
-        while repeat:
-            _CURSOR_SAVES_RUNNING[game_id] = False
-            if game_id in UNSAVED_GAMES:
-                await persist_game(game_id)
-            cursors = GAME_PRESS_CURSORS.get(game_id)
-            if cursors is None:
-                return
-            snapshot = {power: dict(ch_map) for power, ch_map in cursors.items()}
-            saved = await save_press_cursors_to_db(game_id, snapshot)
-            repeat = _CURSOR_SAVES_RUNNING[game_id]
-    finally:
-        _CURSOR_SAVES_RUNNING.pop(game_id, None)
-    if saved:
-        PRESS_CURSORS_UNSAVED.discard(game_id)
+    async def _write_once(gid: str) -> bool | None:
+        if gid in UNSAVED_GAMES:
+            await persist_game(gid)
+            await GAME_WRITER.wait_if_running(gid)
+        cursors = GAME_PRESS_CURSORS.get(gid)
+        if cursors is None:
+            return None
+        snapshot = {power: dict(ch_map) for power, ch_map in cursors.items()}
+        return await save_press_cursors_to_db(gid, snapshot)
+
+    await PRESS_CURSOR_WRITER.save(game_id, _write_once)

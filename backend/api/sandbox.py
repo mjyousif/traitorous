@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from scenarios.presets import SCENARIO_IDS, build_scenario
 from security.auth import AuthUser, get_current_user
 from security.deps import reject_sandbox_action, require_host_access
-from security.map_access import require_map_read_access
+from security.map_access import handle_map_store_error, require_map_read_access
 from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
@@ -365,10 +365,8 @@ async def load_scenario(
     require_map_read_access(map_store.get_map_store(), target_map_id, current_user)
     try:
         topo = get_topology(target_map_id)
-    except MapNotFoundError as ex:
-        raise HTTPException(status_code=404, detail=str(ex)) from ex
-    except InvalidMapAssetError as ex:
-        raise HTTPException(status_code=400, detail=str(ex)) from ex
+    except (MapNotFoundError, InvalidMapAssetError) as ex:
+        raise handle_map_store_error(ex) from ex
 
     if target_map_id == DEFAULT_MAP_ID and req.scenario_id not in SCENARIO_IDS:
         raise HTTPException(status_code=400, detail=f"Unknown scenario '{req.scenario_id}'.")

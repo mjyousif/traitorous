@@ -35,21 +35,11 @@ class PowerLine(BaseModel):
         return cls.model_validate(record.model_dump(include=set(cls.model_fields)))
 
 
-class PowerRecord(BaseModel):
+class PowerRecord(PowerLine):
     """How one power did in a finished game."""
 
-    power: PowerId
-    outcome: PowerOutcome
     seated: bool
-    final_scs: int = 0
-    peak_scs: int = 0
-    scs_captured: int = 0
     scs_lost: int = 0
-    units_built: int = 0
-    units_destroyed: int = 0
-    enemies_dislodged: int = 0
-    supports_given: int = 0
-    supports_received: int = 0
     moves_succeeded: int = 0
     moves_bounced: int = 0
     orders_total: int = 0

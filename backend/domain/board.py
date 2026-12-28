@@ -45,6 +45,25 @@ class ProvinceInfo(BaseModel):
     )  # key "" or coast like "NC", "SC", "EC"
 
 
+def split_province_code(code: str) -> tuple[str, str | None]:
+    """Split a province or coast-qualified code like `'SPA/NC'` into `('SPA', 'NC')`."""
+    cleaned = code.strip().upper()
+    if "/" in cleaned:
+        base, coast = cleaned.split("/", 1)
+        return base, (coast or None)
+    return cleaned, None
+
+
+def base_province(code: str) -> str:
+    """Return the uppercase base province code without any `/COAST` qualifier."""
+    return split_province_code(code)[0]
+
+
+def format_location(province: str, coast: str | None = None) -> str:
+    """Format a province and optional coast as `'PROV/COAST'` or `'PROV'`."""
+    return f"{province}/{coast}" if coast else province
+
+
 class Unit(BaseModel):
     id: str
     power: PowerId
@@ -52,3 +71,13 @@ class Unit(BaseModel):
     province: str  # Base 3-letter code e.g. "STP", "LON"
     coast: str | None = None  # e.g. "NC", "SC", "EC"
     is_dislodged: bool = False
+
+    @property
+    def location(self) -> str:
+        """Coast-qualified province code (e.g. `'STP/NC'` or `'LON'`)."""
+        return format_location(self.province, self.coast)
+
+    @property
+    def engine_key(self) -> str:
+        """Engine-style unit string (e.g. `'F STP/NC'` or `'A PAR'`)."""
+        return f"{self.unit_type.value} {self.location}"

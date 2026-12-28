@@ -7,6 +7,12 @@ from domain.board import Unit, UnitType
 from domain.orders import Order, OrderResolution, OrderType
 from engine.adjudicator.context import ResolutionContext
 from engine.adjudicator.translator import order_to_diplomacy_str
+from engine.adjustments import (
+    adjustment_allowance,
+    select_build_orders,
+    select_disband_orders,
+    sort_by_pick_priority,
+)
 from engine.topology.board import BoardTopology
 
 
@@ -20,45 +26,30 @@ def build_adjustment_orders(
 ) -> dict[str, list[str]]:
     power_orders: dict[str, list[str]] = {}
     pre_builds = game.get_state().get("builds", {})
-    for p_name, b_info in pre_builds.items():
-        count = b_info.get("count", 0)
-        homes = b_info.get("homes", [])
-        if count < 0:
-            # Power must disband abs(count) units
-            disband_candidates = [
-                u
-                for u in units
-                if u.power == p_name
-                and orders.get(u.id) is not None
-                and orders[u.id].order_type == OrderType.DISBAND
-            ]
-            disband_candidates.sort(
-                key=lambda u: (not orders[u.id].is_explicit, -orders[u.id].picked_seq)
+    unit_ids = set(unit_by_id)
+    for p_name in pre_builds:
+        allowance = adjustment_allowance(pre_builds, p_name)
+        if allowance.disbands_needed:
+            disband_orders = sort_by_pick_priority(
+                select_disband_orders(units, orders, p_name), keep_first=True
             )
-            for u in disband_candidates[: abs(count)]:
-                d_str = order_to_diplomacy_str(orders[u.id], units_by_prov, topology=topology)
+            for d_ord in disband_orders[: allowance.disbands_needed]:
+                d_str = order_to_diplomacy_str(d_ord, units_by_prov, topology=topology)
                 if d_str:
                     power_orders.setdefault(p_name, []).append(d_str)
-        elif count > 0 and homes:
-            max_b = min(count, len(homes))
-            build_candidates: list[Order] = []
-            for ord_key, ord_obj in orders.items():
-                if (
-                    ord_key not in unit_by_id
-                    and ord_obj.power == p_name
-                    and ord_obj.origin in homes
-                    and ord_obj.order_type == OrderType.BUILD
-                ):
-                    build_candidates.append(ord_obj)
-            # Explicit user build selections always take priority over unconfirmed defaults
-            build_candidates.sort(key=lambda o: (not o.is_explicit, -o.picked_seq))
-            chosen_builds = build_candidates[:max_b]
+        elif allowance.max_builds:
+            build_orders = sort_by_pick_priority(
+                select_build_orders(
+                    unit_ids, orders, p_name, allowance.homes, require_in_homes=True
+                ),
+                keep_first=True,
+            )
+            chosen_builds = build_orders[: allowance.max_builds]
             for b_ord in chosen_builds:
                 d_str = order_to_diplomacy_str(b_ord, units_by_prov, topology=topology)
                 if d_str:
                     power_orders.setdefault(p_name, []).append(d_str)
-            waive_count = max_b - len(chosen_builds)
-            for _ in range(waive_count):
+            for _ in range(allowance.max_builds - len(chosen_builds)):
                 power_orders.setdefault(p_name, []).append("WAIVE")
     return power_orders
 

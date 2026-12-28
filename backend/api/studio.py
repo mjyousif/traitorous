@@ -5,9 +5,11 @@ import json
 from api.games import sync_lobby_with_db
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
 from api.studio_guards import (
+    ART_SLOTS,
     collect_studio_live_svgs,
     enforce_delete_guard,
     enforce_update_guards,
+    load_studio_layers,
     require_map_usage,
     with_lock_state,
 )
@@ -100,10 +102,7 @@ def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser
 def _load_bundle(
     store: MapStore, map_id: str
 ) -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer, OpeningsLayer]:
-    manifest = store.get_manifest(map_id)
-    nodes = store.get_nodes(map_id)
-    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
-    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+    manifest, nodes, geometry, style = load_studio_layers(store, map_id)
     openings = OpeningsLayer.model_validate_json(store.get_openings_bytes(map_id))
     return manifest, nodes, geometry, style, openings
 
@@ -135,10 +134,7 @@ def _normalize_bundle_art_refs(bundle: StudioMapBundle) -> StudioMapBundle:
     mid = bundle.manifest.id
     art = bundle.manifest.layers.art
     norm_art = art.model_copy(
-        update={
-            slot: _normalize_art_ref(getattr(art, slot), mid)
-            for slot in ("defs", "background", "overlay", "foreground")
-        }
+        update={slot: _normalize_art_ref(getattr(art, slot), mid) for slot in ART_SLOTS}
     )
     norm_flags = {
         pid: norm
@@ -183,12 +179,12 @@ def _validate_art_ref(ref: ArtLayerRef | None, where: str) -> None:
 
 def _validate_bundle_art_refs(bundle: StudioMapBundle) -> None:
     art = bundle.manifest.layers.art
-    for slot in ("defs", "background", "overlay", "foreground"):
+    for slot in ART_SLOTS:
         _validate_art_ref(getattr(art, slot), f"manifest.layers.art.{slot}")
     for power_id, ref in bundle.manifest.layers.flags.items():
         _validate_art_ref(ref, f"manifest.layers.flags.{power_id}")
     for skin in bundle.manifest.skins:
-        for slot in ("defs", "background", "overlay", "foreground"):
+        for slot in ART_SLOTS:
             _validate_art_ref(getattr(skin.art, slot), f"manifest.skins.{skin.id}.art.{slot}")
     for power_id, power_style in bundle.style.powers.items():
         _validate_art_ref(power_style.flag, f"style.powers.{power_id}.flag")
@@ -340,21 +336,13 @@ def validate_studio_map(
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
 
 
-@router.post("/{map_id}/publish", response_model=StudioPublishResponse)
-def publish_studio_map(
-    map_id: str,
-    user: AuthUser = Depends(require_authenticated_user),
-):
+def _set_map_visibility(map_id: str, user: AuthUser, *, is_public: bool) -> StudioPublishResponse:
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
-    manifest = store.get_manifest(map_id)
-    nodes = store.get_nodes(map_id)
-    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
-    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
-
-    art_svgs = collect_studio_live_svgs(store, map_id, manifest)
+    manifest, nodes, geometry, style = load_studio_layers(store, map_id)
+    art_svgs = collect_studio_live_svgs(store, map_id, manifest) if is_public else None
     report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
-    if not report.valid:
+    if is_public and not report.valid:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={
@@ -362,12 +350,20 @@ def publish_studio_map(
                 "errors": [e.model_dump(by_alias=True) for e in report.errors],
             },
         )
-    meta = store.set_map_pack_public(map_id, True)
+    meta = store.set_map_pack_public(map_id, is_public)
     invalidate_topology(map_id)
     summary = summary_from_pack(manifest, nodes, meta).model_copy(
         update={"rules_locked": require_map_usage(has_multiplayer_games, map_id)}
     )
     return StudioPublishResponse(summary=summary, report=report)
+
+
+@router.post("/{map_id}/publish", response_model=StudioPublishResponse)
+def publish_studio_map(
+    map_id: str,
+    user: AuthUser = Depends(require_authenticated_user),
+):
+    return _set_map_visibility(map_id, user, is_public=True)
 
 
 @router.post("/{map_id}/unpublish", response_model=StudioPublishResponse)
@@ -375,19 +371,7 @@ def unpublish_studio_map(
     map_id: str,
     user: AuthUser = Depends(require_authenticated_user),
 ):
-    store = get_map_store()
-    _require_editable_owner(store, map_id, user)
-    manifest = store.get_manifest(map_id)
-    nodes = store.get_nodes(map_id)
-    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
-    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
-    meta = store.set_map_pack_public(map_id, False)
-    invalidate_topology(map_id)
-    report = validate_map_pack(manifest, nodes, geometry, style)
-    summary = summary_from_pack(manifest, nodes, meta).model_copy(
-        update={"rules_locked": require_map_usage(has_multiplayer_games, map_id)}
-    )
-    return StudioPublishResponse(summary=summary, report=report)
+    return _set_map_visibility(map_id, user, is_public=False)
 
 
 @router.delete("/{map_id}")
@@ -412,10 +396,7 @@ async def playtest_studio_map(
     store = get_map_store()
     require_map_read_access(store, map_id, current_user)
 
-    manifest = store.get_manifest(map_id)
-    nodes = store.get_nodes(map_id)
-    geometry = GeometryLayer.model_validate_json(store.get_geometry_bytes(map_id))
-    style = StyleLayer.model_validate_json(store.get_style_bytes(map_id))
+    manifest, nodes, geometry, style = load_studio_layers(store, map_id)
     report = validate_map_pack(manifest, nodes, geometry, style)
     if not report.valid:
         raise HTTPException(

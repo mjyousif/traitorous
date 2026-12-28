@@ -9,7 +9,7 @@ from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
 from domain.orders import UnitLoss
 from engine.adjudicator.resolver import adjudicate_turn
-from engine.adjudicator.territory import supply_center_owners
+from engine.adjudicator.territory import powers_in_game
 from engine.order_utils import (
     create_default_orders,
     refresh_diagnostics_and_simulation,
@@ -78,15 +78,33 @@ async def publish_game_state(
     return game
 
 
+async def publish_and_maybe_adjudicate(
+    game: GameState,
+    *,
+    expected_turn: str,
+    should_adjudicate: bool,
+    refresh: bool = True,
+    lobby: bool = True,
+    bump_revision: bool = False,
+) -> GameState:
+    """Persist and publish state, then trigger readiness adjudication if all remaining powers are finalized."""
+    await publish_game_state(
+        game,
+        refresh=refresh,
+        lobby=lobby,
+        bump_revision=bump_revision,
+    )
+    if should_adjudicate:
+        await execute_adjudication(game, expected_turn=expected_turn, require_ready=True)
+    return game
+
+
 def timer_players(game: GameState) -> list[PowerId]:
     """The powers that vote on and share the clock: everyone seated and still in the game."""
     summary = GAME_SUMMARIES.get(game.game_id)
     if not summary or summary.is_sandbox or summary.status != "active":
         return []
-    topo = get_topology(game.map_id)
-    in_game = {u.power for u in game.units} | set(
-        supply_center_owners(game.ownership, topology=topo).values()
-    )
+    in_game = powers_in_game(game.units, game.ownership, topology=get_topology(game.map_id))
     return [
         part.power
         for part in summary.participants.values()

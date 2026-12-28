@@ -10,7 +10,6 @@ Without Supabase (local development) settings live in this process's memory, for
 id (demo sign-ins included), so the Account settings card still works; nothing is ever emailed then.
 """
 
-import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,16 +17,13 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
+from storage.postgrest import encode_in_list as _in_list
+from storage.postgrest import postgrest_request as postgrest_request
 from storage.supabase_codec import is_valid_uuid
 from storage.supabase_http import (
-    _elapsed_ms,
-    _execute_http,
-    get_headers,
     get_supabase_url,
     is_persistence_enabled,
-    logger,
 )
-from telemetry import record_supabase_query
 
 _SELECT_COLUMNS = "user_id,email_on_adjudication,push_on_adjudication,unsubscribe_token,timezone"
 
@@ -52,40 +48,6 @@ _LOCAL_SETTINGS: dict[str, EmailSetting] = {}
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
-
-
-async def postgrest_request(
-    operation: str,
-    method: str,
-    url: str,
-    ok_codes: tuple[int, ...],
-    *,
-    prefer: str | None = None,
-    json_payload: Any = None,
-    client: httpx.AsyncClient | None = None,
-) -> Any | None:
-    """One PostgREST call. The decoded body on success, None on any failure (logged)."""
-    headers = get_headers()
-    if prefer:
-        headers["Prefer"] = prefer
-    start, status = time.perf_counter(), 0
-    try:
-        resp = await _execute_http(method, url, headers, client=client, json_payload=json_payload)
-        status = resp.status_code
-        if status not in ok_codes:
-            record_supabase_query(operation, "error", status, _elapsed_ms(start))
-            logger.warning("Supabase %s failed: HTTP %d", operation, status)
-            return None
-        record_supabase_query(operation, "ok", status, _elapsed_ms(start))
-        return resp.json() if resp.content else []
-    except Exception as ex:
-        record_supabase_query(operation, "error", status, _elapsed_ms(start))
-        logger.warning("Supabase exception during %s: %s", operation, ex)
-        return None
-
-
-def _in_list(user_ids: list[str]) -> str:
-    return "(" + ",".join(quote(u, safe="") for u in user_ids) + ")"
 
 
 def _rows_to_settings(rows: Any) -> dict[str, EmailSetting]:

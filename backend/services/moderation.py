@@ -8,14 +8,13 @@ import re
 
 import httpx
 from fastapi import HTTPException
+from storage.supabase_http import get_http_client
 
 logger = logging.getLogger(__name__)
 
 OPENAI_MODERATION_URL = "https://api.openai.com/v1/moderations"
 DEFAULT_MODERATION_MODEL = "omni-moderation-latest"
 MODERATION_TIMEOUT_SECONDS = 5.0
-
-_MODERATION_CLIENT: httpx.AsyncClient | None = None
 
 
 def _get_api_key() -> str:
@@ -27,22 +26,8 @@ def _get_model() -> str:
 
 
 def get_moderation_client() -> httpx.AsyncClient:
-    """Return a shared async HTTP client for OpenAI moderation requests."""
-    global _MODERATION_CLIENT
-    if _MODERATION_CLIENT is None:
-        _MODERATION_CLIENT = httpx.AsyncClient(
-            timeout=httpx.Timeout(MODERATION_TIMEOUT_SECONDS),
-            limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
-        )
-    return _MODERATION_CLIENT
-
-
-async def close_moderation_client() -> None:
-    """Close the shared moderation HTTP client on application shutdown."""
-    global _MODERATION_CLIENT
-    if _MODERATION_CLIENT is not None:
-        await _MODERATION_CLIENT.aclose()
-        _MODERATION_CLIENT = None
+    """Return the shared loop-aware async HTTP client for OpenAI moderation requests."""
+    return get_http_client()
 
 
 BLOCKED_CATEGORY_LABELS: dict[str, str] = {
@@ -129,6 +114,7 @@ async def moderate_message(
                 "model": _get_model(),
                 "input": text,
             },
+            timeout=MODERATION_TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as ex:
         logger.warning(

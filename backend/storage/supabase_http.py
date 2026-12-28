@@ -16,6 +16,7 @@ logger = logging.getLogger("diplomacy.database")
 
 _HTTP_CLIENT: httpx.AsyncClient | None = None
 _HTTP_CLIENT_LOOP: asyncio.AbstractEventLoop | None = None
+_SYNC_HTTP_CLIENT: httpx.Client | None = None
 
 ROOM_CODE_REGEX = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
@@ -75,9 +76,24 @@ def get_http_client() -> httpx.AsyncClient:
     return _HTTP_CLIENT
 
 
+def get_sync_http_client() -> httpx.Client:
+    """Return a shared pooled synchronous httpx.Client for sync map-store/usage queries."""
+    global _SYNC_HTTP_CLIENT
+    if _SYNC_HTTP_CLIENT is None or _SYNC_HTTP_CLIENT.is_closed:
+        _SYNC_HTTP_CLIENT = httpx.Client(
+            timeout=10.0,
+            limits=httpx.Limits(
+                max_keepalive_connections=5,
+                max_connections=10,
+                keepalive_expiry=SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
+            ),
+        )
+    return _SYNC_HTTP_CLIENT
+
+
 async def close_http_client() -> None:
-    """Close the shared Supabase HTTP client (called on app shutdown)."""
-    global _HTTP_CLIENT, _HTTP_CLIENT_LOOP
+    """Close the shared Supabase HTTP clients (called on app shutdown)."""
+    global _HTTP_CLIENT, _HTTP_CLIENT_LOOP, _SYNC_HTTP_CLIENT
     client = _HTTP_CLIENT
     loop = _HTTP_CLIENT_LOOP
     _HTTP_CLIENT = None
@@ -88,6 +104,10 @@ async def close_http_client() -> None:
                 await client.aclose()
         except RuntimeError:
             pass
+    sync_client = _SYNC_HTTP_CLIENT
+    _SYNC_HTTP_CLIENT = None
+    if sync_client is not None and not sync_client.is_closed:
+        sync_client.close()
 
 
 def get_supabase_url() -> str:
@@ -157,13 +177,21 @@ def is_persistence_enabled() -> bool:
     return bool(url and key and "your-project-ref" not in url and "your-supabase" not in url)
 
 
-def get_headers() -> dict[str, str]:
+def get_auth_headers() -> dict[str, str]:
+    """Supabase auth headers without `Content-Type` (for binary Storage uploads/downloads)."""
     key = get_supabase_key()
-    return {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    return {"apikey": key, "Authorization": f"Bearer {key}"}
 
 
-def _elapsed_ms(start_time: float) -> float:
+def get_headers() -> dict[str, str]:
+    return {**get_auth_headers(), "Content-Type": "application/json"}
+
+
+def elapsed_ms(start_time: float) -> float:
     return (time.perf_counter() - start_time) * 1000.0
+
+
+_elapsed_ms = elapsed_ms
 
 
 async def _execute_http(
@@ -203,7 +231,7 @@ async def _get_json_list(
         )
     rows = resp.json()
     if not isinstance(rows, list):
-        raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+        raise SupabaseUnavailable(f"Unexpected response: {rows!r}", status_code=resp.status_code)
     return rows, resp.status_code
 
 
@@ -223,30 +251,32 @@ async def _execute_read_list(
         resp = await _execute_http("get", url, headers, client=client)
         status_code = resp.status_code
         if status_code != 200:
-            record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
+            record_supabase_query(operation, "error", status_code, elapsed_ms(start))
             if label:
                 logger.warning("Supabase %s failed: HTTP %d %s", label, status_code, resp.text)
             if raise_on_error:
-                raise SupabaseUnavailable(f"HTTP {status_code} {resp.text}")
+                raise SupabaseUnavailable(
+                    f"HTTP {status_code} {resp.text}", status_code=status_code
+                )
             return None
         rows = resp.json()
         if not isinstance(rows, list):
-            record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
+            record_supabase_query(operation, "error", status_code, elapsed_ms(start))
             if raise_on_error:
-                raise SupabaseUnavailable(f"Unexpected response: {rows!r}")
+                raise SupabaseUnavailable(f"Unexpected response: {rows!r}", status_code=status_code)
             return None
         record_supabase_query(
-            operation, "ok" if rows else empty_status, status_code, _elapsed_ms(start)
+            operation, "ok" if rows else empty_status, status_code, elapsed_ms(start)
         )
         return rows
     except SupabaseUnavailable:
         raise
     except Exception as ex:
-        record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
+        record_supabase_query(operation, "error", status_code, elapsed_ms(start))
         if label:
             logger.warning("Supabase exception during %s: %s", label, ex)
         if raise_on_error:
-            raise SupabaseUnavailable(str(ex)) from ex
+            raise SupabaseUnavailable(str(ex), status_code=status_code) from ex
         return None
 
 

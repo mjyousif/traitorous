@@ -325,3 +325,34 @@ def test_unfinalize_during_publish_yield_cancels_auto_adjudication(monkeypatch):
     asyncio.run(run())
     assert (game.season, game.year, game.phase) == ("Spring", 1901, "Movement")
     assert "FRANCE" not in game.finalized_powers
+
+
+def test_publish_and_maybe_adjudicate_persists_before_adjudication_failure(monkeypatch):
+    """A seat change that triggers adjudication must still be persisted if adjudication raises."""
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    import pytest
+    import services.turn_service as turn_service
+    from storage import store
+
+    game_id = _seated_game()
+    game = GAMES[game_id]
+    persist_mock = AsyncMock()
+    monkeypatch.setattr(store, "persist_game", persist_mock)
+    monkeypatch.setattr(
+        turn_service,
+        "execute_adjudication",
+        AsyncMock(side_effect=RuntimeError("adjudicator boom")),
+    )
+
+    with pytest.raises(RuntimeError, match="adjudicator boom"):
+        asyncio.run(
+            turn_service.publish_and_maybe_adjudicate(
+                game,
+                expected_turn="Spring 1901 Movement",
+                should_adjudicate=True,
+            )
+        )
+
+    persist_mock.assert_awaited_once_with(game_id)

@@ -40,16 +40,16 @@ def _thread_of(message: PressMessage) -> list[PowerId]:
     return sorted({message.sender, *message.recipients})
 
 
-def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
-    """The copy of `message` that `viewer` may be sent. Call `can_read` first."""
-    author_shown = not message.anonymous or viewer == message.sender
-    if not author_shown and len(message.recipients) >= 2:
-        recipients = _thread_of(message)
-    else:
-        recipients = list(message.recipients)
+def _build_press_view(
+    message: PressMessage,
+    *,
+    seq: int,
+    recipients: list[PowerId],
+    author_shown: bool,
+) -> PressMessageView:
     return PressMessageView(
         id=message.id,
-        seq=number_for(message, viewer),
+        seq=seq,
         sender=message.sender if author_shown else None,
         anonymous=message.anonymous,
         recipients=recipients,
@@ -64,6 +64,21 @@ def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
         draw_action=message.draw_action,
         waiting_room=message.waiting_room,
         seat_since=message.seat_since if author_shown else None,
+    )
+
+
+def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
+    """The copy of `message` that `viewer` may be sent. Call `can_read` first."""
+    author_shown = not message.anonymous or viewer == message.sender
+    if not author_shown and len(message.recipients) >= 2:
+        recipients = _thread_of(message)
+    else:
+        recipients = list(message.recipients)
+    return _build_press_view(
+        message,
+        seq=number_for(message, viewer),
+        recipients=recipients,
+        author_shown=author_shown,
     )
 
 
@@ -82,23 +97,11 @@ def spectator_view(message: PressMessage) -> PressMessageView:
     """The copy of a public message a spectator may be sent. Never call it for a private one."""
     if message.recipients:
         raise ValueError("A spectator never reads a private message.")
-    return PressMessageView(
-        id=message.id,
+    return _build_press_view(
+        message,
         seq=message.public_number,
-        sender=None if message.anonymous else message.sender,
-        anonymous=message.anonymous,
         recipients=[],
-        body=message.body,
-        sent_at=message.sent_at,
-        season=message.season,
-        year=message.year,
-        phase=message.phase,
-        orders=[order.model_copy() for order in message.orders],
-        reply_to_id=message.reply_to_id,
-        draw_powers=list(message.draw_powers),
-        draw_action=message.draw_action,
-        waiting_room=message.waiting_room,
-        seat_since=message.seat_since if not message.anonymous else None,
+        author_shown=not message.anonymous,
     )
 
 

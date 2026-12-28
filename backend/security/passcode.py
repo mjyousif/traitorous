@@ -11,41 +11,25 @@ The counts live in memory, which is enough because the service runs a single ins
 """
 
 import hmac
-import time
-from collections import deque
+import time  # noqa: F401 - tests patch `passcode.time.monotonic`
 
-from fastapi import HTTPException, Request, WebSocket, status
+from fastapi import HTTPException, status
+from security.rate_limit import SlidingWindowLimiter, client_address
 from storage.store import GAME_PASSCODES
 
 MAX_WRONG_PASSCODES = 10
 WRONG_PASSCODE_WINDOW_SECONDS = 600.0
-
-# Above this many tracked (client, match) pairs, stale entries are swept on the next failure.
-_SWEEP_ABOVE = 5000
-
-_wrong_tries: dict[tuple[str, str], deque[float]] = {}
 
 
 class PasscodeRateLimited(Exception):
     """Too many wrong passcodes from this client for this match."""
 
 
-def client_address(conn: Request | WebSocket | None) -> str:
-    """The address a request came from, used only to count wrong passcodes.
-
-    On Cloud Run the peer is Google's front end, and uvicorn trusts forwarding headers only from
-    127.0.0.1, so `conn.client` is the front end's address. The front end appends the real client
-    address to `X-Forwarded-For`, so the last entry is the one a client cannot forge; anything
-    before it may be whatever the client sent.
-    """
-    if conn is None:
-        return "unknown"
-    forwarded = conn.headers.get("x-forwarded-for")
-    if forwarded:
-        last = forwarded.split(",")[-1].strip()
-        if last:
-            return last
-    return conn.client.host if conn.client else "unknown"
+_PASSCODE_LIMITER: SlidingWindowLimiter[tuple[str, str]] = SlidingWindowLimiter(
+    limit=MAX_WRONG_PASSCODES,
+    window=WRONG_PASSCODE_WINDOW_SECONDS,
+    exc_cls=PasscodeRateLimited,
+)
 
 
 def passcode_matches(game_id: str, provided: str | None) -> bool:
@@ -55,39 +39,19 @@ def passcode_matches(game_id: str, provided: str | None) -> bool:
     return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
 
 
-def _recent(key: tuple[str, str], now: float) -> deque[float]:
-    tries = _wrong_tries.get(key)
-    if tries is None:
-        return deque()
-    while tries and now - tries[0] > WRONG_PASSCODE_WINDOW_SECONDS:
-        tries.popleft()
-    if not tries:
-        _wrong_tries.pop(key, None)
-    return tries
-
-
-def _sweep(now: float) -> None:
-    for key in list(_wrong_tries):
-        _recent(key, now)
-
-
 def check_passcode(game_id: str, provided: str | None, client: str) -> bool:
     """Whether `provided` is this match's passcode, counting a wrong one against `client`.
 
     Raises `PasscodeRateLimited` when the client has already made too many wrong tries, before
     the passcode is even compared, so a right guess cannot be found by carrying on.
     """
-    now = time.monotonic()
     key = (client, game_id)
-    if len(_recent(key, now)) >= MAX_WRONG_PASSCODES:
-        raise PasscodeRateLimited
+    _PASSCODE_LIMITER.check(key)
     if passcode_matches(game_id, provided):
-        _wrong_tries.pop(key, None)
+        _PASSCODE_LIMITER.clear(key)
         return True
     if (provided or "").strip():
-        if len(_wrong_tries) > _SWEEP_ABOVE:
-            _sweep(now)
-        _wrong_tries.setdefault(key, deque()).append(now)
+        _PASSCODE_LIMITER.record(key)
     return False
 
 
@@ -109,4 +73,16 @@ def require_passcode(game_id: str, provided: str | None, client: str) -> None:
 
 def reset_passcode_tries() -> None:
     """Forget every counted wrong passcode (for tests)."""
-    _wrong_tries.clear()
+    _PASSCODE_LIMITER.reset()
+
+
+__all__ = [
+    "MAX_WRONG_PASSCODES",
+    "WRONG_PASSCODE_WINDOW_SECONDS",
+    "PasscodeRateLimited",
+    "check_passcode",
+    "client_address",
+    "passcode_matches",
+    "require_passcode",
+    "reset_passcode_tries",
+]

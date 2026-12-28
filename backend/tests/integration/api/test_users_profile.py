@@ -376,3 +376,46 @@ def test_user_and_search_endpoints_return_503_on_supabase_unavailable(
 
     # Global search returns 503 when DB search fails.
     assert client.get("/api/search?q=CachedEnvoy").status_code == 503
+
+
+def test_username_profile_lookup_from_db_caches_row_and_returns_200(monkeypatch):
+    """Cold-cache lookup by display name must cache the DB row without raising TypeError."""
+    from unittest.mock import AsyncMock
+
+    import api.users as users_api
+    from storage import supabase
+    from storage.profiles import PROFILE_FETCHED_AT, PROFILE_META, PROFILE_NAMES
+
+    uid = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    PROFILE_NAMES.pop(uid, None)
+    PROFILE_META.pop(uid, None)
+    PROFILE_FETCHED_AT.pop(uid, None)
+
+    monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(users_api, "refresh_lobby_summaries", AsyncMock())
+    monkeypatch.setattr(
+        users_api,
+        "load_profile_by_display_name_from_db",
+        AsyncMock(
+            return_value=[
+                {
+                    "id": uid,
+                    "display_name": "Metternich",
+                    "avatar_url": None,
+                    "created_at": "2026-06-01T00:00:00Z",
+                }
+            ]
+        ),
+    )
+
+    try:
+        res = client.get("/api/users/Metternich/profile")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["display_name"] == "Metternich"
+        assert PROFILE_NAMES[uid] == "Metternich"
+        assert PROFILE_META[uid]["created_at"] == "2026-06-01T00:00:00Z"
+    finally:
+        PROFILE_NAMES.pop(uid, None)
+        PROFILE_META.pop(uid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)

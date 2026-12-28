@@ -8,9 +8,12 @@ from storage import profiles
 from storage.profiles import (
     DEFAULT_DISPLAY_NAME,
     PROFILE_FETCHED_AT,
+    PROFILE_META,
     PROFILE_NAMES,
+    PROFILE_TTL_SECONDS,
     UNKNOWN_HOST_NAME,
     ensure_profile_loaded,
+    ensure_profile_meta_loaded,
     resolve_actor_name,
     resolve_display_name,
     resolve_host_name,
@@ -193,6 +196,89 @@ def test_ensure_profile_loaded_skips_mark_fresh_on_supabase_unavailable():
         asyncio.run(run())
         assert uid not in PROFILE_NAMES
         assert uid not in PROFILE_FETCHED_AT
+    finally:
+        PROFILE_NAMES.pop(uid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)
+
+
+def test_ensure_profile_meta_loaded_falls_back_to_stale_cache_on_outage():
+    import time
+
+    uid = "77777777-7777-4777-8777-777777777777"
+    PROFILE_NAMES[uid] = "Talleyrand"
+    PROFILE_META[uid] = {"avatar_url": None, "created_at": "2026-01-01T00:00:00Z"}
+    PROFILE_FETCHED_AT[uid] = time.monotonic() - (PROFILE_TTL_SECONDS + 10)
+    load_mock = AsyncMock(side_effect=SupabaseUnavailable("HTTP 503"))
+
+    async def run():
+        with (
+            patch.object(profiles.supabase, "is_persistence_enabled", return_value=True),
+            patch.object(profiles.supabase, "load_profile_row_from_db", load_mock),
+        ):
+            await ensure_profile_meta_loaded(uid)
+
+    try:
+        asyncio.run(run())
+        assert PROFILE_META[uid]["created_at"] == "2026-01-01T00:00:00Z"
+        assert load_mock.await_count == 1
+    finally:
+        PROFILE_NAMES.pop(uid, None)
+        PROFILE_META.pop(uid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)
+
+
+def test_ensure_profile_meta_loaded_refreshes_display_name_on_ttl_expiry():
+    import time
+
+    uid = "88888888-8888-4888-8888-888888888888"
+    PROFILE_NAMES[uid] = "OldName"
+    PROFILE_META[uid] = {"avatar_url": None, "created_at": "2026-01-01T00:00:00Z"}
+    PROFILE_FETCHED_AT[uid] = time.monotonic() - (PROFILE_TTL_SECONDS + 10)
+    load_mock = AsyncMock(
+        return_value={
+            "display_name": "NewName",
+            "avatar_url": "https://example.test/a.png",
+            "created_at": "2026-01-01T00:00:00Z",
+        }
+    )
+
+    async def run():
+        with (
+            patch.object(profiles.supabase, "is_persistence_enabled", return_value=True),
+            patch.object(profiles.supabase, "load_profile_row_from_db", load_mock),
+        ):
+            await ensure_profile_meta_loaded(uid)
+
+    try:
+        asyncio.run(run())
+        assert PROFILE_NAMES[uid] == "NewName"
+        assert PROFILE_META[uid]["avatar_url"] == "https://example.test/a.png"
+    finally:
+        PROFILE_NAMES.pop(uid, None)
+        PROFILE_META.pop(uid, None)
+        PROFILE_FETCHED_AT.pop(uid, None)
+
+
+def test_ensure_profile_loaded_backs_off_cached_name_on_outage():
+    import time
+
+    uid = "99999999-9999-4999-8999-999999999999"
+    PROFILE_NAMES[uid] = "Bismarck"
+    PROFILE_FETCHED_AT[uid] = time.monotonic() - (PROFILE_TTL_SECONDS + 10)
+    load_mock = AsyncMock(side_effect=SupabaseUnavailable("HTTP 503"))
+
+    async def run():
+        with (
+            patch.object(profiles.supabase, "is_persistence_enabled", return_value=True),
+            patch.object(profiles.supabase, "load_profile_name_from_db", load_mock),
+        ):
+            await ensure_profile_loaded(uid)
+            await ensure_profile_loaded(uid)
+
+    try:
+        asyncio.run(run())
+        assert PROFILE_NAMES[uid] == "Bismarck"
+        assert load_mock.await_count == 1
     finally:
         PROFILE_NAMES.pop(uid, None)
         PROFILE_FETCHED_AT.pop(uid, None)

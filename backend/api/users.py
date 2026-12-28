@@ -21,6 +21,7 @@ from storage.profiles import (
     PROFILE_META,
     PROFILE_NAMES,
     ProfileRecord,
+    cache_profile_row,
     collect_known_users,
     collect_summary_user_ids,
     ensure_profile_loaded,
@@ -28,7 +29,6 @@ from storage.profiles import (
     ensure_profiles_loaded,
     resolve_display_name,
     resolve_username_slug,
-    sanitize_public_name,
 )
 from storage.store import GAME_SUMMARIES, GAMES, hydrate_summary_profiles
 from storage.supabase_codec import is_valid_uuid
@@ -210,16 +210,8 @@ async def _resolve_username_target(username: str, viewer_id: str | None) -> Prof
                 rows = await load_profile_by_display_name_from_db(clean_slug)
                 for row in rows:
                     uid = row.get("id")
-                    name = sanitize_public_name(row.get("display_name"))
-                    if uid and name:
-                        PROFILE_NAMES.setdefault(uid, name)
-                        PROFILE_META.setdefault(
-                            uid,
-                            {
-                                "avatar_url": row.get("avatar_url"),
-                                "created_at": row.get("created_at"),
-                            },
-                        )
+                    if uid:
+                        cache_profile_row(uid, row, overwrite_name=False)
         except SupabaseUnavailable as ex:
             raise _profiles_unavailable_error(ex) from ex
         known_users = collect_known_users(GAME_SUMMARIES)

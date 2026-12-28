@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-import time
-from collections import deque
 
 from fastapi import HTTPException, status
+from security.rate_limit import RateLimited, SlidingWindowLimiter
 
 MAX_CLIENT_ERRORS_PER_WINDOW = 10
 CLIENT_ERROR_WINDOW_SECONDS = 60.0
@@ -15,8 +14,10 @@ MAX_MESSAGE_LENGTH = 300
 MAX_STACK_LENGTH = 1500
 MAX_VERSION_LENGTH = 64
 
-_SWEEP_ABOVE = 5000
-_client_error_times: dict[str, deque[float]] = {}
+_CLIENT_ERROR_LIMITER: SlidingWindowLimiter[str] = SlidingWindowLimiter(
+    limit=MAX_CLIENT_ERRORS_PER_WINDOW,
+    window=CLIENT_ERROR_WINDOW_SECONDS,
+)
 
 _URL_QUERY_RE = re.compile(r"(https?://[^\s?#]+)[?#]\S*")
 _STANDALONE_QUERY_RE = re.compile(r"\?(?:[A-Za-z0-9_.-]+=[^&\s]*&?)+")
@@ -31,39 +32,20 @@ _SAFE_VERSION_RE = re.compile(r"[^A-Za-z0-9._-]")
 _STATIC_ROUTES = frozenset({"/", "/privacy", "/terms", "/stats", "/new", "/settings", "/profile"})
 
 
-def _recent_timestamps(client: str, now: float) -> deque[float]:
-    times = _client_error_times.get(client)
-    if times is None:
-        return deque()
-    while times and now - times[0] > CLIENT_ERROR_WINDOW_SECONDS:
-        times.popleft()
-    if not times:
-        _client_error_times.pop(client, None)
-    return times
-
-
-def _sweep(now: float) -> None:
-    for key in list(_client_error_times):
-        _recent_timestamps(key, now)
-
-
 def check_client_error_rate_limit(client: str) -> None:
     """Enforce per-address sliding-window rate limit for POST /api/client-errors."""
-    now = time.monotonic()
-    recent = _recent_timestamps(client, now)
-    if len(recent) >= MAX_CLIENT_ERRORS_PER_WINDOW:
+    try:
+        _CLIENT_ERROR_LIMITER.consume(client)
+    except RateLimited:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many client error reports. Please try again shortly.",
-        )
-    if len(_client_error_times) > _SWEEP_ABOVE:
-        _sweep(now)
-    _client_error_times.setdefault(client, deque()).append(now)
+        ) from None
 
 
 def reset_client_error_limits() -> None:
     """Clear in-memory client error rate-limit counters (for tests)."""
-    _client_error_times.clear()
+    _CLIENT_ERROR_LIMITER.reset()
 
 
 def normalize_client_route(route: str | None) -> str:

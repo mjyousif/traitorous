@@ -17,9 +17,8 @@ from storage.supabase_http import (
     _execute_write_op,
     get_headers,
     get_supabase_url,
-    is_persistence_enabled,
-    is_valid_room_code,
 )
+from storage.write_coalescer import is_persisted_game_id
 
 logger = logging.getLogger("diplomacy.database")
 
@@ -38,9 +37,7 @@ STATS_CACHE: dict[str, tuple[tuple[Any, ...], CampaignStatsResponse]] = {}
 
 
 def _uses_db_phases(game_id: str) -> bool:
-    return (
-        is_persistence_enabled() and not game_id.startswith("sbx_") and is_valid_room_code(game_id)
-    )
+    return is_persisted_game_id(game_id)
 
 
 def current_phase_count(game_id: str) -> int:
@@ -248,6 +245,17 @@ async def load_all_phases_from_db(
     return phases
 
 
+async def _resolve_db_id_safe(
+    game_id: str, db_id: str | None, client: httpx.AsyncClient | None
+) -> str | None:
+    if db_id:
+        return db_id
+    try:
+        return await supabase.resolve_game_db_id(game_id, client=client)
+    except SupabaseUnavailable:
+        return None
+
+
 async def upsert_phases_to_db(
     game_id: str,
     phases_by_index: dict[int, GameState],
@@ -258,7 +266,7 @@ async def upsert_phases_to_db(
     """Upsert resolved phase rows into `public.game_phases` keyed by `(game_id, phase_index)`."""
     if not phases_by_index:
         return True
-    resolved_id = db_id or await supabase.resolve_game_db_id(game_id, client=client)
+    resolved_id = await _resolve_db_id_safe(game_id, db_id, client)
     if not resolved_id:
         return False
     now_iso = datetime.now(UTC).isoformat()
@@ -297,7 +305,7 @@ async def delete_phases_from_db(
     client: httpx.AsyncClient | None = None,
 ) -> bool:
     """Delete resolved phases at `phase_index >= from_index` (admin rollback / reset)."""
-    resolved_id = db_id or await supabase.resolve_game_db_id(game_id, client=client)
+    resolved_id = await _resolve_db_id_safe(game_id, db_id, client)
     if not resolved_id:
         return False
     url = (
@@ -337,20 +345,23 @@ def hydrate_loaded_history(game_id: str, db_history: list[GameState]) -> list[Ga
     return merged
 
 
-async def ensure_history_loaded(game_id: str) -> list[GameState]:
-    """Load full phase history on demand (lazy for cold-started games), keeping memory authoritative."""
-    if game_id in GAME_HISTORY_LOADED or not _uses_db_phases(game_id):
-        GAME_HISTORY_LOADED.add(game_id)
-        return GAME_HISTORY.setdefault(game_id, [])
-
+async def _run_history_read(coro):
     try:
-        db_history = await load_all_phases_from_db(game_id)
+        return await coro
     except SupabaseUnavailable as ex:
         raise HTTPException(
             status_code=503,
             detail="Turn history is unavailable right now. Please try again shortly.",
         ) from ex
 
+
+async def ensure_history_loaded(game_id: str) -> list[GameState]:
+    """Load full phase history on demand (lazy for cold-started games), keeping memory authoritative."""
+    if game_id in GAME_HISTORY_LOADED or not _uses_db_phases(game_id):
+        GAME_HISTORY_LOADED.add(game_id)
+        return GAME_HISTORY.setdefault(game_id, [])
+
+    db_history = await _run_history_read(load_all_phases_from_db(game_id))
     return hydrate_loaded_history(game_id, db_history)
 
 
@@ -362,14 +373,7 @@ async def list_phase_entries(game_id: str) -> list[TurnHistoryEntry]:
             for i, s in enumerate(GAME_HISTORY.get(game_id, []))
         ]
 
-    try:
-        entries = await load_phase_entries_from_db(game_id)
-    except SupabaseUnavailable as ex:
-        raise HTTPException(
-            status_code=503,
-            detail="Turn history is unavailable right now. Please try again shortly.",
-        ) from ex
-
+    entries = await _run_history_read(load_phase_entries_from_db(game_id))
     trunc = PENDING_PHASE_TRUNCATE_FROM.get(game_id)
     if trunc is not None:
         entries = [e for e in entries if e.index < trunc]
@@ -398,13 +402,7 @@ async def get_phase_snapshot(game_id: str, index: int) -> GameState | None:
         history = GAME_HISTORY.get(game_id, [])
         return history[index] if 0 <= index < len(history) else None
 
-    try:
-        return await load_phase_from_db(game_id, index)
-    except SupabaseUnavailable as ex:
-        raise HTTPException(
-            status_code=503,
-            detail="Turn history is unavailable right now. Please try again shortly.",
-        ) from ex
+    return await _run_history_read(load_phase_from_db(game_id, index))
 
 
 async def flush_phase_mutations(game_id: str, client: httpx.AsyncClient | None = None) -> bool:

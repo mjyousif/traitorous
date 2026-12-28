@@ -30,12 +30,14 @@ from security.deps import require_authenticated_user, require_game_viewer
 from security.passcode import client_address, require_passcode
 from security.secrecy import (
     has_active_host_ban,
+    missing_summary_error,
     redact_private_summary,
     require_view_access,
     resolve_seat_user,
     sanitize_summary_for_viewer,
 )
 from services import game_setup, turn_service
+from services.order_guards import resolve_requested_power
 from services.waiting_room import PREGAME
 from storage import supabase
 from storage.lobby import public_summaries
@@ -268,10 +270,7 @@ async def delete_game(
             return {"status": "deleted", "game_id": game_id}
 
         if lacks_summary(game_id):
-            raise HTTPException(
-                status_code=403,
-                detail=f"Game '{game_id}' is unavailable: its record is incomplete.",
-            )
+            raise missing_summary_error(game_id)
 
         require_can_delete_game(game_id, summary, game, user, allow_guest=guest_seats_allowed())
 
@@ -434,8 +433,6 @@ async def get_game(
     )
     game = viewer.game
     topo = get_topology(game.map_id)
-    from api.admin_utils import resolve_requested_power
-
     requested_power = resolve_requested_power(power, game.map_id, topo)
     await turn_service.tick_timer(game)
     game, _ = viewer.reverify()

@@ -4,49 +4,19 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request, status
 from runtime_mode import is_local_dev
-
-LOCAL_DEV_ORIGINS = (
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:8000",
-    "http://127.0.0.1:8000",
+from security.origins import (
+    LOCAL_DEV_ORIGINS,
+    extract_single_host,
 )
+from security.origins import origin_key as _origin_key
+from security.origins import www_sibling_key as _www_sibling_key
 
 _REQUEST_ORIGIN: ContextVar[tuple[str, str, int] | None] = ContextVar(
     "auth_redirect_request_origin", default=None
 )
-
-
-def _origin_key(url: str) -> tuple[str, str, int] | None:
-    """Parse `(scheme, host, port)` for an http(s) URL without userinfo, or None if invalid."""
-    try:
-        parsed = urlsplit(url)
-        port = parsed.port
-    except ValueError:
-        return None
-    scheme = parsed.scheme.lower()
-    if scheme not in ("http", "https"):
-        return None
-    if not parsed.hostname or parsed.username is not None or parsed.password is not None:
-        return None
-    resolved_port = port if port is not None else (443 if scheme == "https" else 80)
-    return (scheme, parsed.hostname.lower(), resolved_port)
-
-
-def _www_sibling_key(key: tuple[str, str, int]) -> tuple[str, str, int] | None:
-    """Return the `www.` / apex sibling for an HTTPS apex domain (e.g. `traitoro.us` <-> `www.traitoro.us`)."""
-    scheme, host, port = key
-    if scheme != "https" or host in ("localhost", "127.0.0.1"):
-        return None
-    if host.startswith("www.") and host.count(".") == 2:
-        return (scheme, host[4:], port)
-    if not host.startswith("www.") and host.count(".") == 1:
-        return (scheme, f"www.{host}", port)
-    return None
 
 
 def _add_configured_origins(origins: set[tuple[str, str, int]], raw: str) -> None:
@@ -70,7 +40,11 @@ def _request_origin_key(request: Request | None) -> tuple[str, str, int] | None:
     """
     if request is None:
         return None
-    host = (request.headers.get("host") or request.url.netloc or "").strip()
+    raw_headers = request.scope.get("headers") if hasattr(request, "scope") else None
+    if isinstance(raw_headers, list) and any(n.lower() == b"host" for n, _ in raw_headers):
+        host = extract_single_host(raw_headers)
+    else:
+        host = (request.headers.get("host") or request.url.netloc or "").strip()
     if not host or "/" in host or "@" in host:
         return None
     scheme = (request.url.scheme or "http").lower() if is_local_dev() else "https"
