@@ -239,7 +239,7 @@ flowchart LR
 ```
 
 - **No winter.** The game stops on the turn just played, so nobody builds or disbands that year.
-- **Who can win.** The countries somebody is still playing: seated and not surrendered, as with an agreed draw. A country with no player keeps its centers but is passed over, and the Game Over modal says so when it held as many as the victors. If nobody is left playing, the board alone decides.
+- **Who can win.** The countries somebody is still playing: seated and not surrendered, as with an agreed draw. A country with no player keeps its centers but is passed over. If nobody is left playing, the board alone decides.
 - **It counts as a win.** The result is an ordinary `winner` or `draw_powers`, so profiles, statistics and the lobby treat it like any other. `GameState.end_year_reached` only changes the words, so a tie is never called an agreed draw.
 - **Where it shows.** At a glance on `/new` and in the waiting room, the player's own game cards and the public games list (`LobbyGameRow.end_year`), and above the standings during the game.
 - **The map must reach it.** `check_new_game` answers `422` for a year before the map's first or more than 30 years after it. The page drops an end year that does not fit when the map changes.

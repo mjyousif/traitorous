@@ -41,12 +41,6 @@ describe('gameOverCopy at the end year', () => {
     }
   });
 
-  it('explains a country with no player that held more', () => {
-    expect(body({ winner: 'GERMANY', passedOver: true }).text).toMatch(
-      /9 supply centers\. Countries with no player do not count\.$/,
-    );
-  });
-
   it('keeps the usual words when the game ended any other way', () => {
     expect(body({ winner: 'GERMANY', endYear: null }).text).toBe(
       'Germany reached 9 supply centers in Fall 1907.',

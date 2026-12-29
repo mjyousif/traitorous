@@ -117,8 +117,6 @@ export const GameOverPage: React.FC<GameOverPageProps> = ({
   const viewerPower: Power | null = myParticipant?.power ?? null;
   const seasonYear = `${gameState.season} ${gameState.year}`;
   const victors = winner ? [winner] : drawPowers;
-  const victorCenters =
-    standings.find((s) => s.power === victors[0])?.count ?? 0;
   const copy = gameOverCopy({
     winner,
     drawPowers,
@@ -130,9 +128,6 @@ export const GameOverPage: React.FC<GameOverPageProps> = ({
     endYear: gameState.end_year_reached
       ? (gameState.rules?.end_year ?? null)
       : null,
-    passedOver: standings.some(
-      (s) => !victors.includes(s.power) && s.count >= victorCenters,
-    ),
     winnerCenters:
       standings.find((s) => s.power === winner)?.count ??
       pack?.manifest.victoryCenters ??

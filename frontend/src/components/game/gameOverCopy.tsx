@@ -15,8 +15,6 @@ export interface GameOverCopyInput {
   winnerCenters: number;
   /** The end year that ended the game, or null when it ended any other way. */
   endYear?: number | null;
-  /** At the end year, a country with no player held as many centers as the victors, or more. */
-  passedOver?: boolean;
 }
 
 export interface GameOverCopy {
@@ -47,7 +45,6 @@ export function gameOverCopy({
   seasonYear,
   winnerCenters,
   endYear = null,
-  passedOver = false,
 }: GameOverCopyInput): GameOverCopy {
   const isDraw = !winner && drawPowers.length > 0;
   const victors = winner ? [winner] : drawPowers;
@@ -55,9 +52,6 @@ export function gameOverCopy({
     multiplayer && viewerPower !== null && victors.includes(viewerPower);
   const isParticipantDefeat =
     multiplayer && viewerPower !== null && !victors.includes(viewerPower);
-  const passedOverNote = passedOver
-    ? ' Countries with no player do not count.'
-    : '';
   const inspectLabel = isParticipantDefeat ? 'Review Map' : 'Inspect Board';
 
   if (isDraw) {
@@ -71,7 +65,7 @@ export function gameOverCopy({
       body: endYear ? (
         <>
           The game reached its end year, {endYear}. <strong>{shared}</strong>{' '}
-          tied for the most supply centers and share the draw.{passedOverNote}
+          tied for the most supply centers and share the draw.
         </>
       ) : isVictory ? (
         <>
@@ -105,7 +99,7 @@ export function gameOverCopy({
       <>
         The game reached its end year, {endYear}.{' '}
         {isVictory ? 'You' : <strong>{winnerName}</strong>} had the most, with{' '}
-        <strong>{winnerCenters} supply centers</strong>.{passedOverNote}
+        <strong>{winnerCenters} supply centers</strong>.
       </>
     ) : isVictory ? (
       <>
