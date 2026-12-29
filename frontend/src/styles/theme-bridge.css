@@ -17,13 +17,10 @@
   --legacy-bg-0f172a-a45: rgba(15, 23, 42, 0.45);
   --legacy-bg-0f172a-a50: rgba(15, 23, 42, 0.5);
   --legacy-bg-0f172a-a65: rgba(15, 23, 42, 0.65);
-  --legacy-bg-140b07-a94: rgba(20, 11, 7, 0.94);
-  --legacy-bg-140b07-a96: rgba(20, 11, 7, 0.96);
   --legacy-bg-141821-a95: rgba(20, 24, 33, 0.95);
   --legacy-bg-171c26-a65: rgba(23, 28, 38, 0.65);
   --legacy-bg-1a0808-a98: rgba(26, 8, 8, 0.98);
   --legacy-bg-1e293b-a85: rgba(30, 41, 59, 0.85);
-  --legacy-bg-1f120c-a94: rgba(31, 18, 12, 0.94);
   --legacy-bg-2d0e0e-a96: rgba(45, 14, 14, 0.96);
   --legacy-bg-8f6319: #8f6319;
   --legacy-bg-e11d48-a18: rgba(225, 29, 72, 0.18);
@@ -85,16 +82,6 @@
     var(--surface-deep) 65%,
     transparent
   );
-  --legacy-bg-140b07-a94: color-mix(
-    in srgb,
-    var(--surface-page) 94%,
-    transparent
-  );
-  --legacy-bg-140b07-a96: color-mix(
-    in srgb,
-    var(--surface-page) 96%,
-    transparent
-  );
   --legacy-bg-141821-a95: color-mix(
     in srgb,
     var(--surface-deep) 95%,
@@ -113,11 +100,6 @@
   --legacy-bg-1e293b-a85: color-mix(
     in srgb,
     var(--surface-elevated) 85%,
-    transparent
-  );
-  --legacy-bg-1f120c-a94: color-mix(
-    in srgb,
-    var(--surface-page) 94%,
     transparent
   );
   --legacy-bg-2d0e0e-a96: color-mix(

@@ -1,8 +1,7 @@
 {
   "components/ToolsSidebar.module.css": 1,
   "components/auth/PasskeysSection.module.css": 1,
-  "components/game/PhaseTimerWidget.module.css": 5,
-  "components/header/TopBarTurnClock.module.css": 1,
+  "components/game/PhaseTimerWidget.module.css": 2,
   "components/header/VersionBadge.module.css": 2,
   "components/lobby/GameBrowserFilters.module.css": 1,
   "components/lobby/LobbyFormCard.module.css": 2,
