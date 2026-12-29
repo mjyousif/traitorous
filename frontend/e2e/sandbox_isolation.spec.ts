@@ -21,6 +21,43 @@ const TACTICIAN: Player = {
 };
 
 test.describe('Scenario 02: Saved Sandbox from the lobby', () => {
+  test('the New Sandbox page suggests a Spring 1901 name and lists the picked map’s countries', async ({
+    page,
+  }) => {
+    const recorder = new ScenarioRecorder('sandbox_isolation');
+    recorder.attachListeners(page);
+
+    try {
+      await signInAs(page, TACTICIAN);
+      await page.goto('/');
+      await page.getByRole('tab', { name: 'Sandboxes' }).click();
+      await page.getByTestId('btn-new-sandbox').click();
+      await expect(page.getByTestId('input-sandbox-name')).toHaveValue(
+        `${TACTICIAN.name}'s Spring 1901 Study`,
+      );
+      await recorder.recordStep(page, '00a_new_sandbox_default_name');
+
+      await page.getByTestId('sandbox-map-select').click();
+      await page.getByRole('option', { name: /Ancient Greece/ }).click();
+      const athens = page.locator('label', {
+        has: page.getByTestId('sandbox-power-athens'),
+      });
+      await expect(
+        athens.getByRole('img', { name: 'Flag of Athens' }),
+      ).toBeVisible();
+      await recorder.recordStep(page, '00b_new_sandbox_other_map');
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await athens.scrollIntoViewIfNeeded();
+      await expect(athens).toBeVisible();
+      await recorder.recordStep(page, '00c_phone_new_sandbox_other_map');
+      recorder.finalize('PASSED');
+    } catch (err) {
+      recorder.finalize('FAILED');
+      throw err;
+    }
+  });
+
   test('prompts a guest to sign up, orders every nation of a new sandbox from one list, and keeps the orders when reopened', async ({
     page,
   }) => {

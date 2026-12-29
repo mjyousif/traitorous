@@ -167,6 +167,17 @@ export function AppModals({
   onSelectSearchGame,
   onSelectSearchUser,
 }: AppModalsProps) {
+  // A new sandbox from the lobby is a fresh Spring 1901 board with every country, so it takes
+  // nothing from the game that was open last.
+  const sandboxSubject = saveSandboxFromLobby
+    ? 'Spring 1901 Study'
+    : `${gameState?.season || 'Spring'} ${gameState?.year || 1901} Study (${
+        getPowerMeta(playerPower).shortName
+      })`;
+  const defaultSandboxName = authUser
+    ? `${authUser.displayName}'s ${sandboxSubject}`
+    : 'Tactical Sandbox Study';
+
   return (
     <>
       <Suspense fallback={null}>
@@ -226,15 +237,7 @@ export function AppModals({
               isOpen={saveSandboxModalOpen}
               isNewSandbox={saveSandboxFromLobby}
               mapStudioEnabled={mapStudioEnabled}
-              defaultName={
-                authUser
-                  ? `${authUser.displayName}'s ${
-                      gameState?.season || 'Spring'
-                    } ${gameState?.year || 1901} Study (${
-                      getPowerMeta(playerPower).shortName
-                    })`
-                  : 'Tactical Sandbox Study'
-              }
+              defaultName={defaultSandboxName}
               saving={savingSandbox}
               hasHypotheticalMoves={canIncludeHypotheticalMoves}
               onSave={handleSaveSandboxToAccount}
