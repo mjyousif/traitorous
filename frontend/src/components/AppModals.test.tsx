@@ -159,4 +159,15 @@ describe('AppModals', () => {
     );
     expect(seen.save.defaultName).toBe("Ada's Spring 1901 Study (France)");
   });
+
+  it('names a new sandbox from the lobby after its own Spring 1901 board, not the last game', async () => {
+    render(
+      <AppModals
+        {...props({ saveSandboxModalOpen: true, saveSandboxFromLobby: true })}
+      />,
+    );
+    await waitFor(() => expect(seen.save).toBeDefined());
+    expect(seen.save.isNewSandbox).toBe(true);
+    expect(seen.save.defaultName).toBe("Ada's Spring 1901 Study");
+  });
 });

@@ -56,6 +56,8 @@ export const SaveSandboxPage: React.FC<SaveSandboxPageProps> = ({
   const [inactivePowers, setInactivePowers] = useState<Power[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Only opening the page resets it: `defaultName` follows the live match's turn, so it can change
+  // while the player is typing.
   useEffect(() => {
     if (isOpen) {
       setName(defaultName);
@@ -64,7 +66,7 @@ export const SaveSandboxPage: React.FC<SaveSandboxPageProps> = ({
       setInactivePowers([]);
       inputRef.current?.select();
     }
-  }, [isOpen, defaultName]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !isNewSandbox || !mapStudioEnabled) {
@@ -242,7 +244,9 @@ export const SaveSandboxPage: React.FC<SaveSandboxPageProps> = ({
 
                 <div className={styles.powerList}>
                   {allPowers.map((power) => {
-                    const meta = getPowerMeta(power);
+                    const meta =
+                      pack?.powerMeta[power] ??
+                      getPowerMeta(power, effectiveMapId);
                     const checked = !activeInactive.includes(power);
                     return (
                       <label key={power} className={styles.powerRow}>
@@ -253,7 +257,12 @@ export const SaveSandboxPage: React.FC<SaveSandboxPageProps> = ({
                           disabled={saving}
                           data-testid={`sandbox-power-${power.toLowerCase()}`}
                         />
-                        <PowerFlag power={power} width={18} height={12} />
+                        <PowerFlag
+                          power={power}
+                          mapId={effectiveMapId}
+                          width={18}
+                          height={12}
+                        />
                         <span className={styles.powerName}>
                           {meta.shortName}
                         </span>
