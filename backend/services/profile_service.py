@@ -106,7 +106,7 @@ def aggregate_career_stats_and_history(
     """Compute career stats across completed games and return privacy-filtered paginated history.
 
     `lines_by_game` holds each finished game's per-power lines (from its stored record); a game
-    missing from it counts as played, with its final centres read from the summary's board."""
+    missing from it counts as played, with its final centers read from the summary's board."""
     games_played = 0
     solos = 0
     draws = 0

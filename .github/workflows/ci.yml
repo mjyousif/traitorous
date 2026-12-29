@@ -68,8 +68,8 @@ jobs:
       - name: Install runtime dependencies
         run: uv sync --locked --no-dev
       # Fails on a runtime Python package (uv.lock, no dev group) or production npm package
-      # (frontend/package-lock.json) whose licence is not in scripts/license_policy.json.
-      - name: Check runtime dependency licences
+      # (frontend/package-lock.json) whose license is not in scripts/license_policy.json.
+      - name: Check runtime dependency licenses
         run: uv run --locked --no-dev python scripts/check_licenses.py check
 
   terraform-check:

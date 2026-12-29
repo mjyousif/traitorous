@@ -16,16 +16,16 @@ from ws.connection_manager import (
 
 
 class FakeSocket:
-    def __init__(self, behaviour="ok"):
-        self.behaviour = behaviour
+    def __init__(self, behavior="ok"):
+        self.behavior = behavior
         self.sent: list[dict] = []
 
     async def send_json(self, payload):
-        if self.behaviour == "hang":
+        if self.behavior == "hang":
             await asyncio.sleep(3600)
-        elif self.behaviour == "closed":
+        elif self.behavior == "closed":
             raise WebSocketDisconnect()
-        elif self.behaviour == "boom":
+        elif self.behavior == "boom":
             raise ValueError("payload could not be serialized")
         self.sent.append(payload)
 
@@ -63,7 +63,7 @@ def test_state_is_masked_once_per_viewing_power_not_once_per_socket(monkeypatch)
     assert all(len(ws.sent) == 1 for ws, _ in sockets)
 
 
-def test_sockets_of_one_power_each_get_only_their_own_acknowledgements():
+def test_sockets_of_one_power_each_get_only_their_own_acknowledgments():
     from domain.game_state import AdminActionLogEntry
 
     game = build_scenario("standard_1901", "FRANCE", "bc_ack")

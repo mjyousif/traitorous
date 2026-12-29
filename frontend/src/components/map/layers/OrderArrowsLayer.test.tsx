@@ -170,7 +170,7 @@ describe('OrderArrowsLayer', () => {
     );
   });
 
-  it('fills every arrowhead with its shaft colour', () => {
+  it('fills every arrowhead with its shaft color', () => {
     const plain = draw([A_PAR], { [A_PAR.id]: moveOf(A_PAR, 'BUR') });
     const shaft = plain.arrow(A_PAR).querySelectorAll('path')[1];
     const head = plain
@@ -180,7 +180,7 @@ describe('OrderArrowsLayer', () => {
     expect(plain.arrow(A_PAR).querySelector('[marker-end]')).toBeNull();
   });
 
-  it('colours an arrow by its worst issue', () => {
+  it('colors an arrow by its worst issue', () => {
     const problem = (severity: 'error' | 'warning') =>
       ({ severity }) as ValidationIssue;
     const orders = { [A_PAR.id]: moveOf(A_PAR, 'BUR') };
@@ -213,7 +213,7 @@ describe('OrderArrowsLayer', () => {
       'stroke-width',
       '4.5',
     );
-    // Selecting still emphasises the arrow, the same as with no support.
+    // Selecting still emphasizes the arrow, the same as with no support.
     const selected = draw([A_PAR], orders, {
       supportCountByUnitId: { [A_PAR.id]: 2 },
       selectedUnitId: A_PAR.id,

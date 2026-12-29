@@ -4,15 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * A component stylesheet takes every colour from a token, so a theme package can restyle it
- * without a code change (docs/frontend/styling-and-themes.md#theme-packages). A literal colour
+ * A component stylesheet takes every color from a token, so a theme package can restyle it
+ * without a code change (docs/frontend/styling-and-themes.md#theme-packages). A literal color
  * would stay the same in every theme. Black and white are allowed (shadows, scrims, ink on a
- * coloured badge), and so is a literal that only sets a custom property's value.
+ * colored badge), and so is a literal that only sets a custom property's value.
  *
- * The same goes for TypeScript: a colour a component sets in script (an inline style, an SVG
+ * The same goes for TypeScript: a color a component sets in script (an inline style, an SVG
  * fill, a value handed to a child) is written as a token, `'var(--order-move)'`, never a literal.
  *
- * The map and its pieces draw the board in the map pack's own colours, so they are exempt.
+ * The map and its pieces draw the board in the map pack's own colors, so they are exempt.
  */
 const EXEMPT = [
   'components/map/',
@@ -24,7 +24,7 @@ const EXEMPT = [
 ];
 
 /**
- * Script-only exemptions: the map pack loader and Studio handle map colours as data, and Display
+ * Script-only exemptions: the map pack loader and Studio handle map colors as data, and Display
  * Settings draws sample pieces on a sample of board (the dropdown thumbnails and the piece
  * preview's stand-in for a map that has not loaded). `test/` holds test fixtures only.
  */
@@ -59,7 +59,7 @@ const isExempt = (file: string, exempt: string[]) => {
   );
 };
 
-const COLOUR =
+const COLOR =
   /#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)/g;
 
 function isBlackOrWhite(literal: string): boolean {
@@ -77,7 +77,7 @@ function isBlackOrWhite(literal: string): boolean {
   );
 }
 
-/** `file:line literal` for every colour literal outside a custom-property declaration. */
+/** `file:line literal` for every color literal outside a custom-property declaration. */
 function literalsIn(file: string): string[] {
   const rel = toRel(file);
   const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) =>
@@ -89,7 +89,7 @@ function literalsIn(file: string): string[] {
   for (const decl of css.split(/(?<=[;{}])/)) {
     const body = decl.replace(/^[\s{}]+/, '');
     if (!body.startsWith('--') && !body.includes('url(')) {
-      for (const match of body.matchAll(COLOUR)) {
+      for (const match of body.matchAll(COLOR)) {
         if (!isBlackOrWhite(match[0])) {
           const at =
             line +
@@ -104,27 +104,27 @@ function literalsIn(file: string): string[] {
 }
 
 /**
- * A colour literal in a script: one that opens a string (`'#2563eb'`, `"rgba(…)"`) or follows
+ * A color literal in a script: one that opens a string (`'#2563eb'`, `"rgba(…)"`) or follows
  * `solid ` in a border shorthand. Anchoring on the quote skips issue numbers in comments (#257).
  */
-const SCRIPT_COLOUR =
+const SCRIPT_COLOR =
   /(?<=['"`]|\bsolid )(?:#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\))/g;
 
-/** `file:line literal` for every colour literal in a script. */
+/** `file:line literal` for every color literal in a script. */
 function scriptLiteralsIn(file: string): string[] {
   const rel = toRel(file);
   return readFileSync(file, 'utf8')
     .split('\n')
     .flatMap((text, i) =>
-      [...text.matchAll(SCRIPT_COLOUR)]
+      [...text.matchAll(SCRIPT_COLOR)]
         .map((match) => match[0])
         .filter((literal) => !isBlackOrWhite(literal))
         .map((literal) => `${rel}:${i + 1} ${literal}`),
     );
 }
 
-describe('component stylesheets take their colours from tokens', () => {
-  it('has no colour literal outside the exempt map stylesheets', () => {
+describe('component stylesheets take their colors from tokens', () => {
+  it('has no color literal outside the exempt map stylesheets', () => {
     const modules = findFiles(join(srcDir, 'components'), (name) =>
       name.endsWith('.module.css'),
     ).filter((file) => !isExempt(file, EXEMPT));
@@ -139,8 +139,8 @@ describe('component stylesheets take their colours from tokens', () => {
   });
 });
 
-describe('scripts take their colours from tokens', () => {
-  it('has no colour literal outside the exempt map and Studio code', () => {
+describe('scripts take their colors from tokens', () => {
+  it('has no color literal outside the exempt map and Studio code', () => {
     const scripts = findFiles(
       srcDir,
       (name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name),
@@ -149,9 +149,9 @@ describe('scripts take their colours from tokens', () => {
     expect(scripts.flatMap(scriptLiteralsIn)).toEqual([]);
   });
 
-  it('catches a quoted colour and skips an issue number', () => {
+  it('catches a quoted color and skips an issue number', () => {
     const literals = (text: string) =>
-      [...text.matchAll(SCRIPT_COLOUR)].map((match) => match[0]);
+      [...text.matchAll(SCRIPT_COLOR)].map((match) => match[0]);
     expect(literals(`badgeColor: '#2563eb',`)).toEqual(['#2563eb']);
     expect(literals('borderLeft: `4px solid #b91c1c`')).toEqual(['#b91c1c']);
     expect(literals(`fill="rgba(148, 163, 184, 0.18)"`)).toEqual([

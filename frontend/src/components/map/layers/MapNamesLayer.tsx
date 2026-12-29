@@ -12,7 +12,7 @@ interface NameLine {
   text: string;
   size: number;
   spacing: number;
-  /** Offset of the line's centre from the name's centre, along the name's own axis. */
+  /** Offset of the line's center from the name's center, along the name's own axis. */
   dy: number;
 }
 
@@ -28,7 +28,7 @@ function curvePath({ text, size, spacing, dy }: NameLine, bend: number) {
   return `M${(-half).toFixed(1)} ${end}Q0 ${middle} ${half.toFixed(1)} ${end}`;
 }
 
-/** A type's typography with its own setting for supply centres laid over it. */
+/** A type's typography with its own setting for supply centers laid over it. */
 function typographyFor(
   { supplyCenter, ...typography }: NameTypography,
   isSupplyCenter: boolean,

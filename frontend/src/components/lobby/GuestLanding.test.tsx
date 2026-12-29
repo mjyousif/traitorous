@@ -341,7 +341,7 @@ describe('GuestLanding', () => {
     mockConditionalPasskeyAvailable = true;
     mockSignInWithPasskey.mockResolvedValue({
       user: null,
-      cancelled: false,
+      canceled: false,
       error: "Passkeys aren't set up for localhost.",
     });
     setup();

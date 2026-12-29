@@ -18,13 +18,13 @@ export interface MiniMapProps {
   cover?: boolean;
   /**
    * Lays the board's stripes over land nobody can enter. At a thumbnail's size they would only
-   * blur, so there it keeps the flat colour.
+   * blur, so there it keeps the flat color.
    */
   stripedLand?: boolean;
   /** What a screen reader calls the map, e.g. "Board of Concert of Vienna". */
   label: string;
   /**
-   * A colour per province (land or sea), drawn over the owners' fills, for a map that shows a
+   * A color per province (land or sea), drawn over the owners' fills, for a map that shows a
    * value rather than a board (the Statistics heatmap). Provinces left out keep their usual look.
    */
   provinceFill?: Readonly<Record<string, string>>;
@@ -49,7 +49,7 @@ const FLEET_POINTS = [
   .map(([x, y]) => `${(x * UNIT_SIZE) / 17},${(y * UNIT_SIZE) / 17}`)
   .join(' ');
 
-/** `amount` of one `#rrggbb` colour laid over another, as the board's tinted fills look. */
+/** `amount` of one `#rrggbb` color laid over another, as the board's tinted fills look. */
 function blend(over: string, under: string, amount: number): string {
   const channel = (hex: string, i: number) =>
     Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
@@ -60,7 +60,7 @@ function blend(over: string, under: string, amount: number): string {
 }
 
 /**
- * A small, static map of a game: each land province in its owner's colour, the seas outlined
+ * A small, static map of a game: each land province in its owner's color, the seas outlined
  * and a circle (army) or pentagon (fleet) per unit. It is a picture, not the board: nothing on
  * it can be clicked, and it ignores the player's piece style and marks.
  */
@@ -178,7 +178,7 @@ export const MiniMap: React.FC<MiniMapProps> = memo(
       <svg
         className={styles.miniMap}
         // The sea is a wash over the look's background art, which a thumbnail leaves out: the
-        // art's own sea colour stands in for it.
+        // art's own sea color stands in for it.
         style={
           backdrop || style.theme.seaBackdrop
             ? { background: backdrop ?? style.theme.seaBackdrop }

@@ -5,9 +5,9 @@ import { stripCssComments } from '../test/ratchet';
  * reach; a file may lose them, never gain them.
  */
 
-/** `var(--legacy-*)`: a one-off colour from theme-bridge.css. Move the look onto a shared
+/** `var(--legacy-*)`: a one-off color from theme-bridge.css. Move the look onto a shared
  * component's tokens or a semantic palette token instead. */
-export const countLegacyColours = (css: string) =>
+export const countLegacyColors = (css: string) =>
   (stripCssComments(css).match(/var\(--legacy-/g) ?? []).length;
 
 // Properties that only place or size a button. Anything else restyles it.

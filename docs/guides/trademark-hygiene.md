@@ -25,7 +25,7 @@ flowchart TD
     Q -->|Yes| R{"Is it naming or branding something of ours?<br/>(title, logo, heading, feature, domain, listing, package)"}
     R -->|Yes| NO["Not allowed: rename it"]
     R -->|No| D{"Does it only describe the game,<br/>its rules, or a third party's own name?"}
-    D -->|Yes| OK2["Allowed: keep it plain, no logo or stylised wordmark"]
+    D -->|Yes| OK2["Allowed: keep it plain, no logo or stylized wordmark"]
     D -->|Not sure| ASK["Rephrase without it, or ask in the PR"]
 ```
 
@@ -118,5 +118,5 @@ Record the outcome on issue #596 (or a follow-up issue) with the search date, si
 ## Related docs
 
 - [Privacy Policy Page](../features/privacy-policy.md) and [Terms of Service](../features/terms-of-service.md): the other public legal surfaces.
-- [Local Development & Testing Guide](development.md): the dependency licence check and third-party notices.
+- [Local Development & Testing Guide](development.md): the dependency license check and third-party notices.
 - `ATTRIBUTION.md` and `README.md` at the repository root: the trademark and non-affiliation notices.

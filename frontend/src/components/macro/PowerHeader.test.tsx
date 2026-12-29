@@ -95,7 +95,7 @@ describe('PhaseContext', () => {
     );
     expect(container.textContent).toContain('SETUP:');
     expect(container.textContent).toContain(
-      'A centre left unpicked gets its usual unit.',
+      'A center left unpicked gets its usual unit.',
     );
     expect(container.textContent).not.toContain('WINTER ADJUSTMENTS');
   });

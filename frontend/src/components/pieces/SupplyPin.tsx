@@ -9,11 +9,11 @@ function starPoints(r: number): string {
   }).join(' ');
 }
 
-/** Home centres are drawn a little larger, with a second ring inside the rim. */
+/** Home centers are drawn a little larger, with a second ring inside the rim. */
 const HOME = { radius: 7, star: starPoints(4.4) };
 const OTHER = { radius: 5.9, star: starPoints(3.55) };
 
-/** A supply centre as an enamelled pin (a look's `supplyPin`), in its owner's piece colour. */
+/** A supply center as an enameled pin (a look's `supplyPin`), in its owner's piece color. */
 export function SupplyPin({
   ownerColor,
   isHome,

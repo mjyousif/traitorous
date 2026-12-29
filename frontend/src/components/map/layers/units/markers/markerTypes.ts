@@ -48,9 +48,9 @@ export interface UnitMarkerSet {
   HoldBadge: ComponentType<{ count: number }>;
   IssueBadge: ComponentType<{ severity: IssueSeverity }>;
   Banner: ComponentType<{ kind: UnitBannerKind }>;
-  /** Rim colour passed to a preview piece being built in Adjustments. */
+  /** Rim color passed to a preview piece being built in Adjustments. */
   buildRim: string;
-  /** Frame drawn around a winter build slot on its home centre. */
+  /** Frame drawn around a winter build slot on its home center. */
   BuildRing: ComponentType<BuildRingProps>;
   /** Pill or slip under a winter build slot. */
   BuildBanner: ComponentType<BuildBannerProps>;

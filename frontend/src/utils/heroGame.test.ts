@@ -188,7 +188,7 @@ describe('sortMyGames', () => {
 });
 
 describe('supplyCenterCount', () => {
-  it('counts supply centers only, not the other provinces a power colours', () => {
+  it('counts supply centers only, not the other provinces a power colors', () => {
     const ownership = {
       PAR: 'FRANCE',
       MAR: 'FRANCE',

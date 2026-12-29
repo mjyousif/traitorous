@@ -90,11 +90,11 @@ describe('PressSection drafts (#951, #955)', () => {
     const { unmount } = render(<PressSection {...props} />);
     openMatch();
     await userEvent.click(mask());
-    await userEvent.type(input(), 'A rumour');
+    await userEvent.type(input(), 'A rumor');
     unmount();
 
     render(<PressSection {...props} variant="sheet" />);
-    expect(input()).toHaveValue('A rumour');
+    expect(input()).toHaveValue('A rumor');
     expect(mask()).toHaveAttribute('aria-pressed', 'true');
   });
 

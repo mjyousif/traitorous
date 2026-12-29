@@ -50,7 +50,7 @@ flowchart TD
 
 - **Movement**: every unit holds. It gives no support and convoys nothing, but it can still be supported by others and still defends its province.
 - **Retreats**: a dislodged unit disbands.
-- **Adjustments**: the power builds nothing (every slot is waived). If it has more units than centres, the adjudication library disbands the surplus by its civil-disorder rule, and the result reads "Auto-disbanded … (civil disorder deficit)".
+- **Adjustments**: the power builds nothing (every slot is waived). If it has more units than centers, the adjudication library disbands the surplus by its civil-disorder rule, and the result reads "Auto-disbanded … (civil disorder deficit)".
 
 An empty seat that nobody ever claimed behaves the same way, because nobody ever gave its units orders. A country the host left out of the game is different: it has no units and no seat ([New Game](new-game.md)).
 

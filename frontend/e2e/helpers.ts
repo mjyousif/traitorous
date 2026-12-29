@@ -321,7 +321,7 @@ export async function playBurgundyBounce(gameId: string) {
 /**
  * Clicks (or, with `tap`, taps) a province on the map the way a player would: at a point
  * inside its own shape that nothing else (a unit, a star, a name) covers. The middle of a
- * province's box can fall in a neighbour, so a plain `click()` on its path is not safe.
+ * province's box can fall in a neighbor, so a plain `click()` on its path is not safe.
  */
 export async function clickProvince(
   page: Page,

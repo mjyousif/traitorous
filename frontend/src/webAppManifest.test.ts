@@ -42,7 +42,7 @@ describe('web app manifest', () => {
     expect(manifest.display).toBe('standalone');
   });
 
-  it('matches the page theme colour in index.html', () => {
+  it('matches the page theme color in index.html', () => {
     const html = readFileSync(join(frontendDir, 'index.html'), 'utf8');
     const themeColor = html.match(/name="theme-color" content="([^"]+)"/)?.[1];
     expect(manifest.theme_color).toBe(themeColor);

@@ -285,7 +285,7 @@ test.describe('Scenario 06: Phone game screen', () => {
       await expect(dockedBar).toContainText('Army Paris');
       await expect(dockedBar).toContainText('Tap a green province to Move');
 
-      // Paris is kept clear of the bar so its neighbours can be tapped.
+      // Paris is kept clear of the bar so its neighbors can be tapped.
       const barBox = await dockedBar.boundingBox();
       const parisBox = await page
         .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PAR"]')
@@ -416,7 +416,7 @@ test.describe('Scenario 06: Phone game screen', () => {
     }
   });
 
-  test('a tap in a small province orders a move there, not to its neighbour (#973)', async ({
+  test('a tap in a small province orders a move there, not to its neighbor (#973)', async ({
     page,
   }) => {
     const gameId = await createMatch(`Phone taps ${Date.now()}`, ENGLAND, [

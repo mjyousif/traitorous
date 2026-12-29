@@ -77,7 +77,7 @@ flowchart LR
 ## After the Game
 
 - [Game Over & Turn History](game-over-and-history.md): Victory, surrender, the turn selector and past-turn boards.
-- [Campaign Statistics & War Ledger](campaign-stats-and-awards.md): A finished game's metrics, supply centre timeline, support matrix and awards.
+- [Campaign Statistics & War Ledger](campaign-stats-and-awards.md): A finished game's metrics, supply center timeline, support matrix and awards.
 - [Global Statistics Page](game-stats.md): The public `/stats` page across every finished match.
 
 ## Players & Accounts
@@ -92,7 +92,7 @@ These preferences change only one player's view. They never enter `GameState` or
 
 - [Display Settings](display-settings.md): The whole Display Settings dialog and how choices are saved.
 - [Interface Themes](themes.md): Default, Frutiger Aero and 1901 for the app around the map.
-- [Map Looks](map-looks.md): A map's art and colours, chosen by the player's theme.
+- [Map Looks](map-looks.md): A map's art and colors, chosen by the player's theme.
 - [Map Options](map-options.md): The panel under Fit Map, starting with Smooth zoom.
 - [Territory Names](territory-names.md): Full names or three-letter codes on the map, orders and press.
 

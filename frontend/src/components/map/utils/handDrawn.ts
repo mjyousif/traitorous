@@ -89,11 +89,11 @@ export function wobblePath(d: string, amplitude: number, seed: string): string {
   const h = hashSeed(seed);
   const phase1 = ((h & 0xffff) / 0xffff) * Math.PI * 2;
   const phase2 = ((h >>> 16) / 0xffff) * Math.PI * 2;
-  let travelled = 0;
+  let traveled = 0;
   const out = pts.map((p, idx) => {
     if (idx > 0)
-      travelled += Math.hypot(p.x - pts[idx - 1].x, p.y - pts[idx - 1].y);
-    return travelled;
+      traveled += Math.hypot(p.x - pts[idx - 1].x, p.y - pts[idx - 1].y);
+    return traveled;
   });
   const total = out[out.length - 1] || 1;
   const coords = pts.map((p, idx) => {

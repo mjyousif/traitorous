@@ -40,7 +40,7 @@ export function useCampaignStats(
       return;
     }
 
-    let cancelled = false;
+    let canceled = false;
     setLoading(true);
 
     (async () => {
@@ -49,23 +49,23 @@ export function useCampaignStats(
           query: { game_id: gameState.game_id },
           passcode,
         });
-        if (!cancelled && res && res.ok) {
+        if (!canceled && res && res.ok) {
           const data = (await res.json()) as CampaignStatsResponse;
-          if (!cancelled && data && data.powers) {
+          if (!canceled && data && data.powers) {
             setCached({ key: fetchKey, data });
           }
         }
       } catch {
         // Offline or unit-test environment without a mock server keeps fallback stats.
       } finally {
-        if (!cancelled) {
+        if (!canceled) {
           setLoading(false);
         }
       }
     })();
 
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [isOpen, gameState.game_id, fetchKey, initialStats, passcode]);
 

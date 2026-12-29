@@ -17,7 +17,7 @@ import {
 export interface LandPainting {
   /** The still picture of the sea and of land nobody holds. */
   background: string;
-  /** The light on the land, laid over the colours in hard light. */
+  /** The light on the land, laid over the colors in hard light. */
   light: string;
   /** Where snow lies, as an image's transparency, or null for none. */
   snow: string | null;
@@ -48,7 +48,7 @@ const PICTURE_QUALITY = 0.92;
 export const DEFAULT_WASH_WIDTH = 12;
 const DEFAULT_NAME_OPACITY = 0.16;
 const DEFAULT_SNOW_OPACITY = 0.8;
-/** How much of the snow lies over the wash, so a power's colour still shows along its border. */
+/** How much of the snow lies over the wash, so a power's color still shows along its border. */
 const SNOW_OVER_WASH = 0.28;
 
 /** The groove a front is laid in, as strokes over each other: width and share of its opacity. */
@@ -91,13 +91,13 @@ async function breathe(signal: AbortSignal) {
 /** How much of a power's hue its snow keeps, or every snowy country would look the same. */
 const SNOW_TINT = 0.6;
 
-function snowColour(ink: string, land: string): string {
+function snowColor(ink: string, land: string): string {
   const { L, a, b } = hexToLab(ink);
   const under = hexToLab(land);
   return `lab(${L}% ${a + under.a * SNOW_TINT} ${b + under.b * SNOW_TINT})`;
 }
 
-/** The snow, in the look's own ink with a little of the colour it lies on. */
+/** The snow, in the look's own ink with a little of the color it lies on. */
 function tintSnow(
   mask: ImageBitmap,
   ink: string,
@@ -109,7 +109,7 @@ function tintSnow(
   for (const { fill, whole } of lands) {
     // A browser that does not know `lab()` keeps the plain ink.
     ctx.fillStyle = ink;
-    ctx.fillStyle = snowColour(ink, fill);
+    ctx.fillStyle = snowColor(ink, fill);
     ctx.strokeStyle = ctx.fillStyle;
     ctx.fill(whole);
     ctx.stroke(whole);
@@ -155,11 +155,11 @@ const overlap = (a: MapViewBox, b: MapViewBox) =>
   b.y < a.y + a.height;
 
 /**
- * Paints the board as opaque pictures: every power's colour, deepening along the edge of its
+ * Paints the board as opaque pictures: every power's color, deepening along the edge of its
  * land, its name, the season's snow, and the light over all of it, on the still picture of the sea.
  *
- * Doing this once when land changes hands costs less than blending colours over the terrain on
- * every frame of a zoom, and lets the light work on the colours themselves.
+ * Doing this once when land changes hands costs less than blending colors over the terrain on
+ * every frame of a zoom, and lets the light work on the colors themselves.
  */
 export async function openLandPainter(
   painting: LandPainting,
@@ -206,7 +206,7 @@ export async function openLandPainter(
     board.globalAlpha = paint.washOpacity ?? 1;
     for (const { wash, whole } of lands) {
       if (!wash || !overlap(wash.box, box)) continue;
-      // Kept to its own land: it would tint the neighbours' edges too.
+      // Kept to its own land: it would tint the neighbors' edges too.
       board.save();
       board.clip(whole);
       const { x, y, width, height } = wash.box;

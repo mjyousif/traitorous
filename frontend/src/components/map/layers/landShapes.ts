@@ -2,10 +2,10 @@ import { parsePath } from '../../../map/splitLongStrokes';
 import type { MapViewBox } from '../../../types/mapPack';
 import { fitCountryName, type NameFit } from './countryNames';
 
-/** One power's land, or land nobody holds: its colour and the outlines of its provinces. */
+/** One power's land, or land nobody holds: its color and the outlines of its provinces. */
 export interface PaintedLand {
   fill: string;
-  /** The colour along the edge of its land. Land nobody holds has none. */
+  /** The color along the edge of its land. Land nobody holds has none. */
   wash?: string;
   paths: string[];
   /** The ones among them that are the power's home land, where its name reads best. */
@@ -14,7 +14,7 @@ export interface PaintedLand {
   name?: string;
 }
 
-/** A soft band of colour along the edge of one power's land, and where on the map it lies. */
+/** A soft band of color along the edge of one power's land, and where on the map it lies. */
 export interface Wash {
   canvas: HTMLCanvasElement;
   box: MapViewBox;
@@ -95,7 +95,7 @@ function boxCanvas(box: MapViewBox, scale: number): Ctx {
     Math.ceil(box.height * scale),
   );
   ctx.setTransform(scale, 0, 0, scale, -box.x * scale, -box.y * scale);
-  // Closes the hairline seams between neighbouring provinces.
+  // Closes the hairline seams between neighboring provinces.
   ctx.lineWidth = 1;
   return ctx;
 }
@@ -138,13 +138,13 @@ export function placeName(
 }
 
 /**
- * The colour along the edge of one power's land, fading inward. It is the shadow of everything
+ * The color along the edge of one power's land, fading inward. It is the shadow of everything
  * outside the land, cast inward, because Safari has no canvas `filter`.
  */
 export function paintWash(
   paths: readonly string[],
   shapes: readonly Path2D[],
-  colour: string,
+  color: string,
   width: number,
   bounds: MapViewBox,
 ): Wash {
@@ -159,7 +159,7 @@ export function paintWash(
   }
 
   const band = makeCanvas(w, h);
-  band.shadowColor = colour;
+  band.shadowColor = color;
   // Only the shadows land on the canvas: the shape itself is drawn off its side.
   band.shadowOffsetX = w * 2;
   for (const blur of WASH_BLURS) {

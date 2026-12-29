@@ -1,6 +1,6 @@
 """Where the board lies under snow in each season: how often the ground really is white.
 
-The records are ERA5, the European weather centre's hourly history of the world (see
+The records are ERA5, the European weather center's hourly history of the world (see
 `ATTRIBUTION.md`): the snow on the ground at noon on five dates of the season, in thirty years from
 1940 to 1970, the earliest it covers. Its cells are about 28 km wide, so a whole mountain range can
 share one value; the chance of snow is then sharpened with the board's own terrain, which puts it
@@ -36,9 +36,9 @@ DATES = {
     "fall": ((9, 15), (10, 1), (10, 15), (11, 1), (11, 15)),
     "winter": ((12, 15), (1, 1), (1, 15), (2, 1), (2, 15)),
 }
-# Metres of water in the snow that make the ground white: about 3 cm of snow.
+# Meters of water in the snow that make the ground white: about 3 cm of snow.
 WHITE = 0.005
-# How fast the odds of snow rise with height, as log-odds for each kilometre.
+# How fast the odds of snow rise with height, as log-odds for each kilometer.
 RISE = 4.5
 GRAVITY = 9.80665
 
@@ -46,7 +46,7 @@ GRAVITY = 9.80665
 @dataclass
 class Records:
     white: np.ndarray  # share of the dates with snow on the ground
-    metres: np.ndarray  # mean height of each cell
+    meters: np.ndarray  # mean height of each cell
     land: np.ndarray  # share of each cell that is land; lakes count as water
 
 
@@ -64,7 +64,7 @@ def _hour(variable: str, when: dt.datetime) -> np.ndarray:
 
 
 def _records(season: str) -> Records:
-    path = _tile_cache() / f"era5-white-ground-{season}.npz"
+    path = _tile_cache() / f"era5-snow-ground-{season}.npz"
     if not path.exists():
         days = [
             dt.datetime(year + (month < 7), month, day, 12)
@@ -77,11 +77,11 @@ def _records(season: str) -> Records:
         np.savez_compressed(
             path,
             white=(white / len(days)).astype(np.float32),
-            metres=_hour("geopotential_at_surface", still) / GRAVITY,
+            meters=_hour("geopotential_at_surface", still) / GRAVITY,
             land=_hour("land_sea_mask", still),
         )
     with np.load(path) as saved:
-        return Records(**{name: saved[name] for name in ("white", "metres", "land")})
+        return Records(**{name: saved[name] for name in ("white", "meters", "land")})
 
 
 def _over_water(values: np.ndarray, land: np.ndarray) -> np.ndarray:
@@ -99,8 +99,8 @@ def _over_water(values: np.ndarray, land: np.ndarray) -> np.ndarray:
     return out
 
 
-def snow_cover(board: Board, metres: np.ndarray, season: str) -> np.ndarray:
-    """0 on bare ground to 1 on deep white, for every pixel. `metres` is the board's own terrain."""
+def snow_cover(board: Board, meters: np.ndarray, season: str) -> np.ndarray:
+    """0 on bare ground to 1 on deep white, for every pixel. `meters` is the board's own terrain."""
     records = _records(season)
     across, down = (board.carry(plane, cubic=True) for plane in warp())
     world = 256 * 2**WARP_ZOOM
@@ -121,7 +121,7 @@ def snow_cover(board: Board, metres: np.ndarray, season: str) -> np.ndarray:
 
     share = np.clip(sample(records.white), 0.004, 0.996)
     # Softened a little, so that valleys do not turn into threads.
-    above = np.clip(blur(metres, 2.2 * board.scale) - sample(records.metres), -1200, 2600)
+    above = np.clip(blur(meters, 2.2 * board.scale) - sample(records.meters), -1200, 2600)
     chance = 1 / (1 + np.exp(-(np.log(share / (1 - share)) + RISE * above / 1000)))
     ragged = noise(board, 70, 31, 5, 0.55) * 0.055 + noise(board, 16, 33, 4, 0.6) * 0.035
     white = smooth(chance + ragged, 0.40, 0.66)

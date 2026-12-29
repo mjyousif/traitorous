@@ -112,15 +112,15 @@ def _texture(heights: np.ndarray, detail: float) -> np.ndarray:
 class Relief:
     light: np.ndarray  # hill shading with shadows; 1 on flat ground
     texture: np.ndarray  # -1 in valleys to 1 on ridges
-    metres: np.ndarray  # above sea level
+    meters: np.ndarray  # above sea level
     depth: np.ndarray  # of the sea
     floor: np.ndarray  # shading of the sea floor; 1 where flat
 
 
 def relief(board: Board) -> Relief:
-    metres, depth = ground(board)
+    meters, depth = ground(board)
     k = board.scale / 2
-    heights = metres / 1000 * 7.5 * k
+    heights = meters / 1000 * 7.5 * k
     heights = 0.5 * blur(heights, 2.0 * k) + 0.5 * blur(heights, 0.6 * max(k, 1))
     lit = sum(share * _lit(heights, azimuth, ALTITUDE) for azimuth, share in LAMPS)
     sun = _sunlit(heights, 315, 30, 0.35, int(60 * k))
@@ -130,7 +130,7 @@ def relief(board: Board) -> Relief:
 
     # Texture on compressed heights, so a rise of 200 m reads beside one of 3,000 m.
     land = board.land
-    squeezed = np.where(land, (metres + 20) ** 0.55, 20**0.55).astype(np.float32)
+    squeezed = np.where(land, (meters + 20) ** 0.55, 20**0.55).astype(np.float32)
     texture = _texture(blur(squeezed, 0.5 * k + 0.1), 0.8)
     power = blur(np.where(land, texture**2, 0).astype(np.float32), 30 * k)
     around = np.maximum(blur(land.astype(np.float32), 30 * k), 0.05)
@@ -143,7 +143,7 @@ def relief(board: Board) -> Relief:
     return Relief(
         light=np.clip(lit, 0, 2).astype(np.float32),
         texture=texture,
-        metres=metres,
+        meters=meters,
         depth=depth,
         floor=np.clip(floor / math.sin(math.radians(SEA_ALTITUDE)), 0, 2).astype(np.float32),
     )

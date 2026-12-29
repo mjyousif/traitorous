@@ -625,7 +625,7 @@ describe('useMapInteraction in a retreat phase', () => {
 });
 
 describe('useMapInteraction in a winter adjustment', () => {
-  it('selects a build slot from its home centre, and lets go on a second click', () => {
+  it('selects a build slot from its home center, and lets go on a second click', () => {
     const { r, clickProvince } = setup({
       phase: 'Adjustments',
       units: [A_BUR],
@@ -642,7 +642,7 @@ describe('useMapInteraction in a winter adjustment', () => {
     expect(r().selectedUnitId).toBeNull();
   });
 
-  it('picks a unit to disband only when the power is short of centres', () => {
+  it('picks a unit to disband only when the power is short of centers', () => {
     const builds = (count: number) =>
       ({ FRANCE: { count, homes: [] } }) as unknown as Record<
         Power,

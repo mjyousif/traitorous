@@ -1,6 +1,6 @@
 """Whether a game is over: a solo winner, or a draw its members agreed to.
 
-A game ends one of two ways. `winner` names the power that reached the victory centres;
+A game ends one of two ways. `winner` names the power that reached the victory centers;
 `draw_powers` names the powers that agreed to share a draw. Either way no further turn resolves,
 orders are refused, the clock stops and the game is recorded. Anything that means "the game is
 finished" asks `is_game_over`; anything that means "who won" reads `winner` and `draw_powers`.

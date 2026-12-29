@@ -8,11 +8,11 @@
  * looks the same.
  */
 
-/** An RGBA colour, with alpha from 0 to 1. */
+/** An RGBA color, with alpha from 0 to 1. */
 export type Rgba = readonly [number, number, number, number];
 export type GradientStop = readonly [offset: number, color: Rgba];
 
-/** The desk's base colour, also the container's own background until the image is ready. */
+/** The desk's base color, also the container's own background until the image is ready. */
 export const DESK_COLOR = '#1c0b06';
 
 export interface DeskPalette {
@@ -78,10 +78,10 @@ const currentTheme = (ctx: CanvasRenderingContext2D): string | undefined =>
 const rgba = ([r, g, b, a]: Rgba) => `rgba(${r},${g},${b},${a})`;
 
 /**
- * Gradient stops spaced closely enough that a canvas gives the colours CSS would.
+ * Gradient stops spaced closely enough that a canvas gives the colors CSS would.
  *
- * CSS blends between two stops in premultiplied alpha; a canvas may blend the plain colours, so a
- * stop fading from a light colour at low alpha to a dark one comes out lighter. Between closely
+ * CSS blends between two stops in premultiplied alpha; a canvas may blend the plain colors, so a
+ * stop fading from a light color at low alpha to a dark one comes out lighter. Between closely
  * spaced stops computed here in premultiplied alpha, both blends agree.
  */
 export function premultipliedStops(
@@ -155,7 +155,7 @@ function tile(
 /**
  * The desk at `w` x `h` device pixels, `dpr` device pixels to the CSS pixel. From the bottom up:
  * the grain bands (rising from the bottom edge), the plank seams (from the left edge), a warm-to-
- * dark vignette centred at 50% 48% and reaching the farthest corner, a dark inset shadow, and a
+ * dark vignette centered at 50% 48% and reaching the farthest corner, a dark inset shadow, and a
  * thin brass line along the top.
  */
 export function paintDesk(

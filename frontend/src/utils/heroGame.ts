@@ -125,7 +125,7 @@ export function filterAndSortMyGames(
 
 /**
  * How many supply centers a power holds on a board preview. `ownership` also records who last
- * stood in the other land provinces, which only colour the map, so those are skipped.
+ * stood in the other land provinces, which only color the map, so those are skipped.
  */
 export function supplyCenterCount(
   ownership: Record<string, Power> | undefined,

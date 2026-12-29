@@ -75,7 +75,7 @@ describe('UnitMacroCard header', () => {
     ).toHaveAttribute('data-unit-type', 'army');
   });
 
-  it('colours the icon by power, orange when dislodged, red when disbanding, and respects unitMark', () => {
+  it('colors the icon by power, orange when dislodged, red when disbanding, and respects unitMark', () => {
     const badge = (r: HTMLElement) =>
       r.querySelector('[data-testid="unit-type-badge"]') as HTMLElement;
     expect(badge(card().root)).toHaveAttribute('data-unit-mark', 'icons');
@@ -162,7 +162,7 @@ describe('UnitMacroCard header', () => {
   });
 });
 
-describe('UnitMacroCard pointer behaviour', () => {
+describe('UnitMacroCard pointer behavior', () => {
   it('selects on click and deselects a selected card', () => {
     const a = card();
     fireEvent.click(a.root);

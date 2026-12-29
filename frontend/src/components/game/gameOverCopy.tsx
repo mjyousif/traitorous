@@ -11,7 +11,7 @@ export interface GameOverCopyInput {
   multiplayer: boolean;
   displayName: string;
   seasonYear: string;
-  /** Supply centres the winner ended on. */
+  /** Supply centers the winner ended on. */
   winnerCenters: number;
 }
 

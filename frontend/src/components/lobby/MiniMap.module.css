@@ -25,7 +25,7 @@
     stroke-opacity: 0.6;
   }
 
-  /* No `fill` here: each province carries its colour as an attribute (parchment, or its
+  /* No `fill` here: each province carries its color as an attribute (parchment, or its
      owner's tint), which a rule in this sheet would override. */
 
   /* The province being read out on a heatmap. */

@@ -117,7 +117,7 @@
     gap: 5px;
   }
 
-  /* One colour per approach, so the five read apart at a glance. */
+  /* One color per approach, so the five read apart at a glance. */
   .approach {
     padding: 1px 7px;
     border-radius: var(--radius-pill);

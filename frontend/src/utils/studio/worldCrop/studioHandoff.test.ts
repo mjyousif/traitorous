@@ -82,7 +82,7 @@ describe('studioHandoff', () => {
       silhouette.landPolygons,
     );
 
-    // Reserved keyword 'THE' gets a safe code, and only land keeps its supply centre.
+    // Reserved keyword 'THE' gets a safe code, and only land keeps its supply center.
     expect(provs.THE).toBeUndefined();
     const barrier = Object.values(provs).find((p) => p.type === 'IMPASSABLE');
     expect(barrier).toMatchObject({ name: 'THE', isSupplyCenter: false });

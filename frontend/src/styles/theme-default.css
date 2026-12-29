@@ -239,7 +239,7 @@
     color-mix(in srgb, var(--gold-primary) 20%, transparent);
 
   /* ---- Sidebar chrome (components/ui/SidebarChrome.module.css and the bands in it) ----
-     --sidebar-bg must be one colour, not a gradient: the corner toggle mixes it with color-mix(). */
+     --sidebar-bg must be one color, not a gradient: the corner toggle mixes it with color-mix(). */
   --sidebar-bg: #171b22;
   --sidebar-edge: #282f3d;
   --sidebar-rail-bg: #13161c;
@@ -348,7 +348,7 @@
   --chart-goal-label: var(--gold-text);
   /* The Statistics heatmap (globalStats/ProvinceHeatmap.tsx): one blue ramp, dark at the low
      end so quiet provinces recede into the dark page and busy ones light up, and a neutral
-     grey, apart from the ramp's hue, for provinces without enough games behind them. */
+     gray, apart from the ramp's hue, for provinces without enough games behind them. */
   --heat-low: #104281;
   --heat-high: #9ec5f4;
   --heat-none: #5c5f66;
@@ -409,8 +409,8 @@
   --panel-inset-border: var(--border-mid);
   --panel-inset-radius: calc(9px * var(--corner-scale));
 
-  /* ---- IconButton (ui/IconButton.module.css): a square icon action. Each tone is one colour
-     and the ink on it; rest, hover and pressed tint that colour by the shared mixes. ---- */
+  /* ---- IconButton (ui/IconButton.module.css): a square icon action. Each tone is one color
+     and the ink on it; rest, hover and pressed tint that color by the shared mixes. ---- */
   --icon-button-radius: var(--radius-sm);
   --icon-button-shadow: none;
   --icon-button-rest-mix: 12%;

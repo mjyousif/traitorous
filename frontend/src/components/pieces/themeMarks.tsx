@@ -13,7 +13,7 @@ const WHEEL_SPOKES =
 /**
  * A field gun of about 1900, side on: the barrel rides a cradle above the axle and points up,
  * the trail runs down and back to its spade, and the spoked wheel stands in front. A ring of
- * the block's colour (`cut`) parts the wheel from the carriage behind it.
+ * the block's color (`cut`) parts the wheel from the carriage behind it.
  */
 export function FieldGun({
   cut,
@@ -55,7 +55,7 @@ export function FieldGun({
 
 /**
  * A dreadnought of about 1910, side on: straight stem, turrets fore and aft, a bridge and two
- * raked funnels. The waterline is cut in the block's colour.
+ * raked funnels. The waterline is cut in the block's color.
  */
 export function Dreadnought({
   cut,
@@ -89,7 +89,7 @@ const PALM_FRONDS = [
   'M1.2 -5Q5.09 -3.02 11 -1.5Q6.44 -4.99 1.2 -5Z',
 ].join(' ');
 
-/** A palm tree on its island, in the power's colour. */
+/** A palm tree on its island, in the power's color. */
 export function PalmTree({ color }: { color: string }) {
   return (
     <g fill={color} pointerEvents="none">

@@ -50,7 +50,7 @@ export interface UseMapCameraOptions {
   compact: boolean;
   /** Switching powers on a phone moves the camera home to the new power's units. */
   activePower: Power;
-  /** The board point a phone's camera starts on: open home centres in winter, or the units. */
+  /** The board point a phone's camera starts on: open home centers in winter, or the units. */
   startPoint: Point | null;
   onZoomChange?: (zoomPercent: number) => void;
   /** Runs after every camera write, so anything placed in screen space (the floating unit menu) follows. */
@@ -78,7 +78,7 @@ export interface MapCamera {
   scheduleCameraSync: () => void;
   reportZoom: () => void;
   clientToViewBox: (pt: Point) => Point;
-  zoomAboutCentre: (newZoom: number) => void;
+  zoomAboutCenter: (newZoom: number) => void;
   /** Multiplies the zoom about the middle of the view, so every press feels the same size. */
   scaleZoom: (factor: number) => void;
   /** The end of the zoom range the camera is at, where a zoom button has nothing left to do. */
@@ -321,7 +321,7 @@ export function useMapCamera({
    * Zooms about the middle of the view, so whatever is in the middle stays there. On a wide
    * screen that is the middle of the strip between the sidebars, which float over the map.
    */
-  const zoomAboutCentre = useCallback(
+  const zoomAboutCenter = useCallback(
     (newZoom: number) => {
       const svg = svgRef.current;
       const rect = svg?.getBoundingClientRect();
@@ -348,8 +348,8 @@ export function useMapCamera({
 
   // Reads the zoom a smooth zoom is headed for, so quick clicks add up.
   const scaleZoom = useCallback(
-    (factor: number) => zoomAboutCentre(headingCamera().zoom * factor),
-    [zoomAboutCentre, headingCamera],
+    (factor: number) => zoomAboutCenter(headingCamera().zoom * factor),
+    [zoomAboutCenter, headingCamera],
   );
 
   const startPointRef = useRef(startPoint);
@@ -442,7 +442,7 @@ export function useMapCamera({
     scheduleCameraSync,
     reportZoom,
     clientToViewBox,
-    zoomAboutCentre,
+    zoomAboutCenter,
     scaleZoom,
     zoomLimit,
     resetCamera,

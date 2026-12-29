@@ -25,7 +25,7 @@ Traitorous preserves a rolling log of resolved phases (`GAME_HISTORY`), lets pla
 
 ## Draws
 
-Every power still in the game may agree to end it as a draw they all share (#613). A draw is unanimous: it ends the game only once each of them has accepted, and any one of them can decline, so the other players can never hand a would-be winner a draw they did not agree to. A power still in the game is seated, has not surrendered, and holds a supply centre or a unit; a surrendered, eliminated or unseated power has no vote and loses. The rules live in `backend/engine/draws.py` and the endpoints in `backend/api/draws.py`.
+Every power still in the game may agree to end it as a draw they all share (#613). A draw is unanimous: it ends the game only once each of them has accepted, and any one of them can decline, so the other players can never hand a would-be winner a draw they did not agree to. A power still in the game is seated, has not surrendered, and holds a supply center or a unit; a surrendered, eliminated or unseated power has no vote and loses. The rules live in `backend/engine/draws.py` and the endpoints in `backend/api/draws.py`.
 
 ```mermaid
 sequenceDiagram
@@ -48,7 +48,7 @@ sequenceDiagram
     S-->>T: game over (Draw)
 ```
 
-- **Proposing**: a seated player opens the **Draw** view from the order panel's header (the right sidebar, or the phone's order sheet). It explains that every remaining power has to agree and lists them with their centres; there is nothing to pick. There must be at least two powers still in the game. One proposal is on the table at a time; it is public, so every player and spectator sees who offered it, who has accepted and who the draw is still waiting on. The proposer has accepted by proposing.
+- **Proposing**: a seated player opens the **Draw** view from the order panel's header (the right sidebar, or the phone's order sheet). It explains that every remaining power has to agree and lists them with their centers; there is nothing to pick. There must be at least two powers still in the game. One proposal is on the table at a time; it is public, so every player and spectator sees who offered it, who has accepted and who the draw is still waiting on. The proposer has accepted by proposing.
 - **Answering**: each member accepts or declines. One decline (or the proposer withdrawing) takes it off the table; until the last member accepts, the game goes on.
 - **Lapsing**: a proposal holds for the turn it was made in (`season`, `year`, `phase`). It is cleared when that phase resolves, when a member leaves or surrenders, and it is ignored after a rollback to another turn. When the last member accepts, the server checks again that the members are exactly the powers still in the game; if not (say a new player took an empty seat), the proposal is withdrawn with `409`.
 - **Ending**: the server sets `GameState.draw_powers` (and the summary's, saved in `multiplayer_games.draw_powers`), clears the clock and the proposal, marks the match `completed`, and records it like a solo win: the stats record has `outcome = 'draw'` and no winner, and each member's line says `survived`. Profiles count a draw for its members (`CareerStats.draws`, result `Draw`); the top bar shows a **DRAW** pill and the Game Over modal names the powers sharing it.

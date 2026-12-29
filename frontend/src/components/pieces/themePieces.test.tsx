@@ -26,7 +26,7 @@ describe('theme pieces', () => {
     },
   );
 
-  // The player's own marks on a theme's piece: ivory ink on a block, the power's colour in a
+  // The player's own marks on a theme's piece: ivory ink on a block, the power's color in a
   // bubble, so they read like the theme's own.
   it.each([
     ['kriegsspiel', 'block', BLOCK_INK],
@@ -110,7 +110,7 @@ describe('theme pieces', () => {
     ).not.toBeNull();
     expect(theirs.querySelector('[id$="-brass"]')).toBeNull();
     expect(block(OWN_RIM).querySelector('[id$="-brass"]')).not.toBeNull();
-    // Trouble keeps its own colour
+    // Trouble keeps its own color
     expect(
       block('#fdba74').querySelector('path[stroke="#fdba74"]'),
     ).not.toBeNull();

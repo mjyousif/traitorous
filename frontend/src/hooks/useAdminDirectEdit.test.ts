@@ -54,7 +54,7 @@ describe('useAdminDirectEdit.clearStagedChanges', () => {
       'Set ownership of Burgundy to France',
     ]);
 
-    // Cancelling the confirmation leaves staged changes intact
+    // Canceling the confirmation leaves staged changes intact
     await act(async () => {
       await result.current.clearStagedChanges();
     });

@@ -77,13 +77,13 @@ For every Great Power (`PowerStats`), the engine tracks:
 The fourth War Ledger tab shows two things gathered by `GameFactsCollector` in the same pass:
 
 - **First-turn openings** (`openings`, one `OpeningPlayed` per power): the power's orders on the game's first Movement turn, written the way the adjudicator writes them (`F STP/SC - BOT`, `A MAR S A PAR - BUR`, `A VEN H`) and sorted, with an unordered unit written as a hold. `engine/openings_index.py` matches them against the map pack's book openings (`maps/<map_id>/openings.json`): an opening matches when all of its orders were played, the most specific match wins, and both names are shown when two book openings share the same orders. A power that gave no explicit order shows "No orders given" (an empty `orders` list), never an all-hold opening, and a turn that matches nothing shows "Off-book". A game whose history does not start on its first turn (one set up mid-game) has no `openings`.
-- **Most fought-over provinces** (`hot_provinces`, up to 8 `ProvinceHeat` rows): for each province, the moves into it that bounced, the times its supply centre changed hands, and the units dislodged there, ranked by their total. `"Admin"` snapshots count toward none of them.
+- **Most fought-over provinces** (`hot_provinces`, up to 8 `ProvinceHeat` rows): for each province, the moves into it that bounced, the times its supply center changed hands, and the units dislodged there, ranked by their total. `"Admin"` snapshots count toward none of them.
 
 ---
 
 ## Stored Record of a Finished Game
 
-When a phase ends a multiplayer match (`is_game_over` and `is_stats_eligible`: an `mp_` id, not a sandbox or draft, no `bot_` seats), `record_completion` builds a `GameRecord` with `build_game_record` in the same single pass and stores it in `public.game_results` and `public.game_power_results` ([Database](../architecture/database.md)). The record holds the anonymous ledger plus per-power lines (outcome, centres, orders, openings, move counts, support and attack pairs) for the global statistics. It warms `STATS_CACHE` too, so the Game Over modal does not adjudicate again.
+When a phase ends a multiplayer match (`is_game_over` and `is_stats_eligible`: an `mp_` id, not a sandbox or draft, no `bot_` seats), `record_completion` builds a `GameRecord` with `build_game_record` in the same single pass and stores it in `public.game_results` and `public.game_power_results` ([Database](../architecture/database.md)). The record holds the anonymous ledger plus per-power lines (outcome, centers, orders, openings, move counts, support and attack pairs) for the global statistics. It warms `STATS_CACHE` too, so the Game Over modal does not adjudicate again.
 
 ```mermaid
 flowchart LR

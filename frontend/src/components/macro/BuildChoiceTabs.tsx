@@ -30,7 +30,7 @@ interface BuildChoice {
 }
 
 /**
- * A build slot's choices, Army, Fleet (one per coast on a split-coast centre) and Waive, drawn
+ * A build slot's choices, Army, Fleet (one per coast on a split-coast center) and Waive, drawn
  * like a unit's order tabs: theme toggles marked by `data-active`, icons or letters on a compact
  * row as the player chose in Display Settings. Nothing is active until the player picks, so the
  * server's default WAIVE is not shown as a choice.
@@ -126,13 +126,13 @@ export function BuildChoiceTabs({
       {choices.map(
         ({ key, testId, title, label, letter, Icon, coast, active, order }) => {
           // A coast's fleet needs its coast written, so its compact button widens to a label.
-          const labelled = compact && (letters ? letter.length > 1 : !!coast);
+          const labeled = compact && (letters ? letter.length > 1 : !!coast);
           return (
             <ToggleButton
               key={key}
               data-testid={testId}
               data-compact={compact ? 'true' : undefined}
-              data-compact-label={labelled ? 'true' : undefined}
+              data-compact-label={labeled ? 'true' : undefined}
               active={active}
               aria-label={title}
               title={title}

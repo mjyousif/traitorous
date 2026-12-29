@@ -34,7 +34,7 @@ describe('PowerFlag', () => {
     expect(html).toContain('rotate(180 30 20)');
   });
 
-  it('renders French Tricolour', () => {
+  it('renders French Tricolor', () => {
     const html = renderToString(
       React.createElement(PowerFlag, { power: 'FRANCE' }),
     );
@@ -42,7 +42,7 @@ describe('PowerFlag', () => {
     expect(html).toContain('#ED2939');
   });
 
-  it('renders German Empire Imperial tricolour (Black-White-Red)', () => {
+  it('renders German Empire Imperial tricolor (Black-White-Red)', () => {
     const html = renderToString(
       React.createElement(PowerFlag, { power: 'GERMANY' }),
     );

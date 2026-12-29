@@ -30,7 +30,7 @@ def test_a_dislodged_unit_names_the_attackers_origin():
 
 
 def test_a_unit_destroyed_for_want_of_a_retreat_still_names_its_attacker():
-    # Every other neighbour of Burgundy is occupied, so the German army has nowhere to go.
+    # Every other neighbor of Burgundy is occupied, so the German army has nowhere to go.
     blockers = [_unit(f"ENG_A_{p}", "ENGLAND", A, p) for p in ("PIC", "BEL", "RUH", "MUN", "GAS")]
     res = _attack_on_burgundy(blockers)
 

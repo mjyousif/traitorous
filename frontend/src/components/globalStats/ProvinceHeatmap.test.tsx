@@ -21,7 +21,7 @@ const fillOf = (id: string) =>
   ).style.fill;
 
 describe('ProvinceHeatmap', () => {
-  it('colours land and sea by the measure, and leaves provinces without data grey', () => {
+  it('colors land and sea by the measure, and leaves provinces without data gray', () => {
     draw();
     expect(fillOf('BUR')).toContain('var(--heat-high) 100%');
     expect(fillOf('NTH')).toContain('var(--heat-high) 25%');
@@ -58,7 +58,7 @@ describe('ProvinceHeatmap', () => {
     );
   });
 
-  it('leaves provinces with zero events for the active measure grey', () => {
+  it('leaves provinces with zero events for the active measure gray', () => {
     render(
       <ProvinceHeatmap
         heatmap={[

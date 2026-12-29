@@ -40,7 +40,7 @@ describe('useTouchHitRadius', () => {
     expect(radius({ compact: false })(A_PAR.id, FRAME)).toBe(0);
   });
 
-  it("grows a phone's tap target to a finger's width, short of its neighbour", () => {
+  it("grows a phone's tap target to a finger's width, short of its neighbor", () => {
     // 40 board units apart: each target may reach halfway, 20.
     expect(radius({})(A_PAR.id, FRAME)).toBe(
       Math.max(FRAME.hitRadius, Math.min(MIN_TOUCH_RADIUS_PX / 0.5, 20)),
@@ -58,7 +58,7 @@ describe('useTouchHitRadius', () => {
     );
   });
 
-  it('counts build slots as neighbours', () => {
+  it('counts build slots as neighbors', () => {
     const lone = unitAt('FRANCE', 'A', 'PAR');
     const withSlot = radius({
       units: [lone],

@@ -34,7 +34,7 @@ function setup(smoothZoom = true) {
   return { ...box, ...hook, onZoomChange };
 }
 
-const centre = { x: MAP_CENTER_X, y: MAP_CENTER_Y };
+const center = { x: MAP_CENTER_X, y: MAP_CENTER_Y };
 const frames = (n: number) => act(() => vi.advanceTimersByTime(17 * n));
 const finish = () => frames(Math.ceil(CAMERA_TWEEN_MS / 17) + 2);
 
@@ -56,7 +56,7 @@ afterEach(() => {
 describe('useMapCamera smooth zoom', () => {
   it('eases to the zoom, then reports it once when it settles', () => {
     const { result, group, onZoomChange } = setup();
-    const target = zoomAtPoint(DEFAULT_CAMERA, centre, 1.4);
+    const target = zoomAtPoint(DEFAULT_CAMERA, center, 1.4);
 
     act(() => result.current.scaleZoom(1.4));
     // Nothing jumps on the click itself.
@@ -107,7 +107,7 @@ describe('useMapCamera smooth zoom', () => {
     const { result, onZoomChange } = setup(false);
     act(() => result.current.scaleZoom(1.4));
     expect(result.current.cameraRef.current).toEqual(
-      zoomAtPoint(DEFAULT_CAMERA, centre, 1.4),
+      zoomAtPoint(DEFAULT_CAMERA, center, 1.4),
     );
     expect(onZoomChange).toHaveBeenCalledExactlyOnceWith(140);
   });

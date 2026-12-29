@@ -108,7 +108,7 @@ export function useConfirm() {
       if (skipsConfirmation(event)) return Promise.resolve(true);
       return new Promise<boolean>((resolve) => {
         setPending((prev) => {
-          // A second request replaces the first, which counts as cancelled.
+          // A second request replaces the first, which counts as canceled.
           prev?.resolve(false);
           return { options, resolve };
         });

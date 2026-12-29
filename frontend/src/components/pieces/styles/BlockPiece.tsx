@@ -5,7 +5,7 @@ import type { PieceUnitType, PieceVariant } from '../pieceFrame';
 import { SolidBlock } from '../SolidBlock';
 import { BLOCK_INK, Dreadnought, FieldGun } from '../themeMarks';
 
-/** Block paint is deeper than the flat colour a power has elsewhere, so it sits in the land. */
+/** Block paint is deeper than the flat color a power has elsewhere, so it sits in the land. */
 export const blockPaint = (color: string) => mixHex(color, '#201208', 0.16);
 
 /**

@@ -6,7 +6,7 @@ export interface MapTheme {
   neutralHoverFill: string;
   seaFill: string;
   voidFill?: string;
-  /** The open sea's colour in the look's background art, for drawings made without that art
+  /** The open sea's color in the look's background art, for drawings made without that art
    * (the lobby's mini-maps). */
   seaBackdrop?: string;
   defaultFillOpacity: number;
@@ -27,9 +27,9 @@ export interface MapTheme {
   impassableFill?: string;
   /** How order arrows are drawn; absent keeps the standard arrows. */
   arrows?: ArrowStyleDef | null;
-  /** Colour washed inward from each power's frontier; absent keeps the plain tint. */
+  /** Color washed inward from each power's frontier; absent keeps the plain tint. */
   territoryWash?: TerritoryWashDef | null;
-  /** How this look tones each country's one colour; absent draws its land in the colour itself. */
+  /** How this look tones each country's one color; absent draws its land in the color itself. */
   countryTones?: CountryTones | null;
   /** Paints the land as one picture; absent tints the background art through the provinces. */
   landPaint?: LandPaintDef | null;
@@ -37,35 +37,35 @@ export interface MapTheme {
   landBorders?: LandBordersDef | null;
   /** Where the selected unit can go; absent keeps the standard green and blue. */
   highlights?: HighlightsDef | null;
-  /** Supply centres as pins; absent keeps the standard stars. */
+  /** Supply centers as pins; absent keeps the standard stars. */
   supplyPin?: SupplyPinDef | null;
 }
 
 /**
- * Where a tone takes a colour. The hue never changes, so a country is the same colour on every
- * look, only lighter or darker and more or less colourful.
+ * Where a tone takes a color. The hue never changes, so a country is the same color on every
+ * look, only lighter or darker and more or less colorful.
  */
 export interface Tone {
   /** How light it ends up (0 black, 1 white), plus `keep` times how light it was. */
   lightness: number;
   keep: number;
-  /** How colourful it ends up, as a multiple of how colourful it was. */
+  /** How colorful it ends up, as a multiple of how colorful it was. */
   chroma: number;
 }
 
-/** What a look draws in each country's colour (`utils/countryTones.ts`). */
+/** What a look draws in each country's color (`utils/countryTones.ts`). */
 export interface CountryTones {
-  /** Its land; absent uses the colour itself. */
+  /** Its land; absent uses the color itself. */
   land?: Tone | null;
   /** Its land along the border (`landPaint`, `territoryWash`); absent uses the land's. */
   edge?: Tone | null;
-  /** Its move arrows; absent uses the colour itself. */
+  /** Its move arrows; absent uses the color itself. */
   arrow?: Tone | null;
 }
 
-/** What is drawn in a country's colour, all worked out from it (`utils/countryTones.ts`). */
+/** What is drawn in a country's color, all worked out from it (`utils/countryTones.ts`). */
 export interface CountryColors {
-  /** The one colour the map gives it: its pieces, and its mark beside its name. */
+  /** The one color the map gives it: its pieces, and its mark beside its name. */
   color: string;
   /** Its land. */
   fillColor: string;
@@ -82,7 +82,7 @@ export interface CountryColors {
  * turns to its `edge` tone along the edge of its land, then the `light` art shades it.
  */
 export interface LandPaintDef {
-  /** How far the colour at the edge reaches in, in map units. */
+  /** How far the color at the edge reaches in, in map units. */
   washWidth?: number;
   washOpacity?: number;
   /** Ink of each country's name, laid across its land; absent leaves the names out. */
@@ -114,7 +114,7 @@ export interface LandBordersDef {
 export interface HighlightInk {
   color: string;
   opacity: number;
-  /** Under the pointer; absent keeps the same colour. */
+  /** Under the pointer; absent keeps the same color. */
   hoverColor?: string | null;
   hoverOpacity: number;
   line: string;
@@ -136,26 +136,26 @@ export interface HighlightsDef {
   seaHoverOpacity?: number;
 }
 
-/** Supply centres as enamelled pins, in the owner's piece colour. */
+/** Supply centers as enameled pins, in the owner's piece color. */
 export interface SupplyPinDef {
   rim: string;
   /** The rim's shaded edge. */
   rimShade: string;
-  /** The face and star of a centre nobody holds. */
+  /** The face and star of a center nobody holds. */
   emptyFace: string;
   emptyStar: string;
-  /** The star of a centre somebody holds. */
+  /** The star of a center somebody holds. */
   star: string;
 }
 
-/** An old atlas's hand-tinted borders: a power's colour, strongest along its frontier. */
+/** An old atlas's hand-tinted borders: a power's color, strongest along its frontier. */
 export interface TerritoryWashDef {
-  /** How far the colour reaches in, in map units. */
+  /** How far the color reaches in, in map units. */
   width: number;
   opacity: number;
 }
 
-/** A look's order arrows. Gameplay colours (errors, warnings, outcomes) never change. */
+/** A look's order arrows. Gameplay colors (errors, warnings, outcomes) never change. */
 export interface ArrowStyleDef {
   widthScale?: number;
   /** Largest sideways shift of a hand-drawn line, in map units (baked into the path). */
@@ -165,7 +165,7 @@ export interface ArrowStyleDef {
   supportDasharray?: string | null;
 }
 
-/** How the names of supply centres differ from the other names of their type. */
+/** How the names of supply centers differ from the other names of their type. */
 export interface SupplyNameStyle {
   fontWeight?: number | null;
   uppercase?: boolean | null;
@@ -186,7 +186,7 @@ export interface NameTypography {
   fontFamily?: string | null;
   /** The names' ink; absent keeps black. A dark look sets a light one. */
   color?: string | null;
-  /** The halo behind names that have one; absent keeps the paper-coloured halo. */
+  /** The halo behind names that have one; absent keeps the paper-colored halo. */
   haloColor?: string | null;
   /** How wide the halo's stroke is, in map units; absent keeps the standard one. */
   haloWidth?: number | null;
@@ -194,7 +194,7 @@ export interface NameTypography {
   sizeScale?: number | null;
   /** Letter spacing for names whose placement sets none. */
   letterSpacing?: number | null;
-  /** Supply centres, set apart from their neighbours; absent draws them like the rest. */
+  /** Supply centers, set apart from their neighbors; absent draws them like the rest. */
   supplyCenter?: SupplyNameStyle | null;
   /** Sets each name along its placement's `bend`, spread by its `bendSpacing`. */
   curved?: boolean;

@@ -410,7 +410,7 @@ test.describe('Scenario: New game page', () => {
       await expect(setupBox).toContainText('(2/3 assigned)');
       await recorder.recordStep(page, '08e_setup_turn_picks');
 
-      // 8f. The rival leaves every centre undecided, so England gets its usual units; both
+      // 8f. The rival leaves every center undecided, so England gets its usual units; both
       //     finalize and the picks are revealed together in Spring 1901.
       await api(RIVAL, `/api/finalize?game_id=${setupId}`, {
         power: 'ENGLAND',

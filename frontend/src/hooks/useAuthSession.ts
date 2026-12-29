@@ -59,14 +59,14 @@ export function useAuthSession() {
     const { id, displayName } = authUser;
     const known = storedName.current;
     if (known.id === id && known.name === displayName) return;
-    let cancelled = false;
+    let canceled = false;
     loadOwnDisplayName().then((name) => {
-      if (cancelled || !name) return;
+      if (canceled || !name) return;
       storedName.current = { id, sessionName: displayName, name };
       if (name !== displayName) applyAuthUser(authUser);
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [authUser, applyAuthUser]);
 

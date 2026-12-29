@@ -12,7 +12,7 @@ interface LabelInk {
   stroke: string;
 }
 
-/** The colours of the sample board, as the map in that look has them. */
+/** The colors of the sample board, as the map in that look has them. */
 export interface PreviewPalette {
   land: string;
   sea: string;
@@ -24,11 +24,11 @@ export interface PreviewPalette {
   seaLabel: LabelInk;
   fontFamily?: string;
   uppercase: boolean;
-  /** Set when the look draws its supply centres as pins, not stars. */
+  /** Set when the look draws its supply centers as pins, not stars. */
   pin?: SupplyPinDef | null;
 }
 
-/** Shown while no map has loaded: Classic's colours. */
+/** Shown while no map has loaded: Classic's colors. */
 const PLAIN: Pick<
   MapTheme,
   'neutralFill' | 'seaFill' | 'defaultFillOpacity' | 'countryTones'

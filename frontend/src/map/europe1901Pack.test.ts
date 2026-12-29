@@ -20,8 +20,8 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
   const fgSvg =
     pack.art.foreground?.kind === 'svg' ? pack.art.foreground.svg : '';
 
-  it('gives each country one colour, which every look keeps', () => {
-    const colours = {
+  it('gives each country one color, which every look keeps', () => {
+    const colors = {
       FRANCE: '#34789e',
       ENGLAND: '#852115',
       GERMANY: '#36312b',
@@ -30,12 +30,12 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
       RUSSIA: '#266351',
       TURKEY: '#b88328',
     };
-    for (const [power, colour] of Object.entries(colours))
-      expect(getPowerMeta(power).color).toBe(colour);
+    for (const [power, color] of Object.entries(colors))
+      expect(getPowerMeta(power).color).toBe(color);
     for (const { id } of pack.manifest.skins ?? []) {
       const look = loadMapPackFromDisk('europe_1901', id);
-      for (const [power, colour] of Object.entries(colours))
-        expect(look.powerMeta[power].color, `${power} in ${id}`).toBe(colour);
+      for (const [power, color] of Object.entries(colors))
+        expect(look.powerMeta[power].color, `${power} in ${id}`).toBe(color);
     }
   });
 

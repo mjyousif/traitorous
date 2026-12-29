@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { Power, ProvinceInfo, Unit } from '../../../types/diplomacy';
 import type { MapLayout, Point } from '../../../types/mapPack';
-import { centreOf } from '../../../utils/mapCameraHelpers';
+import { centerOf } from '../../../utils/mapCameraHelpers';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
 import {
   getPieceArrowScale,
@@ -39,7 +39,7 @@ export interface PieceGeometry {
   ) => { frame: PieceFrame };
   /** A unit's point, stepped aside if it was dislodged by a unit now in its province. */
   getUnitPoint: (unit: Unit) => Point;
-  /** Where a phone's camera starts: the home centres to build in, or else the player's units. */
+  /** Where a phone's camera starts: the home centers to build in, or else the player's units. */
   startPoint: Point | null;
 }
 
@@ -126,10 +126,10 @@ export function usePieceGeometry({
   const startPoint = useMemo((): Point | null => {
     const slots = builds?.[activePower];
     if (slots && slots.count > 0 && slots.homes.length > 0) {
-      return centreOf(slots.homes.map((home) => getProvincePoint(home)));
+      return centerOf(slots.homes.map((home) => getProvincePoint(home)));
     }
     const own = units.filter((u) => u.power === activePower && !u.is_dislodged);
-    return centreOf(own.map((u) => getUnitPoint(u)));
+    return centerOf(own.map((u) => getUnitPoint(u)));
   }, [units, activePower, builds, getUnitPoint, getProvincePoint]);
 
   return {

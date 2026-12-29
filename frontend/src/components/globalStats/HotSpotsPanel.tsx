@@ -23,7 +23,7 @@ const LISTS: { key: keyof HotSpots; title: string; hint: string }[] = [
   {
     key: 'captures',
     title: 'Most Captured',
-    hint: 'Times its supply centre changed hands',
+    hint: 'Times its supply center changed hands',
   },
   {
     key: 'dislodgements',
@@ -33,7 +33,7 @@ const LISTS: { key: keyof HotSpots; title: string; hint: string }[] = [
 ];
 
 /**
- * The provinces fought over most: bounces, captured supply centres and dislodgements, on the
+ * The provinces fought over most: bounces, captured supply centers and dislodgements, on the
  * map and as ranked lists.
  */
 export const HotSpotsPanel: React.FC<HotSpotsPanelProps> = ({

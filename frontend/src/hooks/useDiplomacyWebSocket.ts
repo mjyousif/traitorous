@@ -164,7 +164,7 @@ export function useDiplomacyWebSocket({
   onLobbyUpdateRef.current = onLobbyUpdate;
 
   useEffect(() => {
-    let isCancelled = false;
+    let isCanceled = false;
     let reconnectAttempt = 0;
 
     // Determine target WS endpoint based on current viewMode & activeGameId
@@ -193,7 +193,7 @@ export function useDiplomacyWebSocket({
     };
 
     const scheduleReconnect = () => {
-      if (isCancelled) return;
+      if (isCanceled) return;
       clearReconnectTimer();
       const delayMs = getReconnectDelayMs(reconnectAttempt);
       reconnectAttempt += 1;
@@ -207,7 +207,7 @@ export function useDiplomacyWebSocket({
       clearIdleTimer();
       idleTimerRef.current = window.setTimeout(() => {
         idleTimerRef.current = null;
-        if (!isCancelled && wsRef.current) {
+        if (!isCanceled && wsRef.current) {
           wasIdleDisconnectedRef.current = true;
           setIsIdleDisconnected(true);
           wsRef.current.close(1000);
@@ -216,11 +216,11 @@ export function useDiplomacyWebSocket({
     };
 
     const connect = async () => {
-      if (isCancelled) return;
+      if (isCanceled) return;
 
       const wsUrl = getWebSocketUrl(targetPath);
       const token = needsHandshake ? await getSocketToken() : null;
-      if (isCancelled) return;
+      if (isCanceled) return;
 
       try {
         const ws = new WebSocket(wsUrl);
@@ -230,7 +230,7 @@ export function useDiplomacyWebSocket({
         let heartbeat: number | null = null;
 
         ws.onopen = () => {
-          if (isCancelled || wsRef.current !== ws) {
+          if (isCanceled || wsRef.current !== ws) {
             ws.close(1000);
             return;
           }
@@ -293,7 +293,7 @@ export function useDiplomacyWebSocket({
           // Only attempt reconnect if not intentionally closed by navigation/unmount,
           // not suspended by background/idle timeout, and not refused for a reason a retry cannot fix.
           if (
-            !isCancelled &&
+            !isCanceled &&
             !wasBackgroundDisconnectedRef.current &&
             !wasIdleDisconnectedRef.current &&
             shouldReconnect(event.code)
@@ -360,7 +360,7 @@ export function useDiplomacyWebSocket({
     };
 
     const handleUserActivity = () => {
-      if (isCancelled) return;
+      if (isCanceled) return;
       if (wasIdleDisconnectedRef.current) {
         wasIdleDisconnectedRef.current = false;
         setIsIdleDisconnected(false);
@@ -385,7 +385,7 @@ export function useDiplomacyWebSocket({
     }
 
     return () => {
-      isCancelled = true;
+      isCanceled = true;
       if (typeof document !== 'undefined') {
         document.removeEventListener(
           'visibilitychange',

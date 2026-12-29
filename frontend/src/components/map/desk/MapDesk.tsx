@@ -7,7 +7,7 @@ import { useBakedBackground } from './useBakedBackground';
  * Paints the wooden desk the board lies on as the map container's background. It shows wherever
  * the board does not reach. Its look is painted once into an image (`deskPainting.ts`), because
  * as CSS it was redrawn for every frame of a pan or zoom on machines without GPU compositing
- * (#621). The container keeps its flat base colour until the image is ready.
+ * (#621). The container keeps its flat base color until the image is ready.
  */
 export function useMapDesk(containerRef: RefObject<HTMLElement | null>): void {
   useBakedBackground(containerRef, paintDesk);

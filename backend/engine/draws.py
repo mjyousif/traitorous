@@ -1,7 +1,7 @@
 """Draws: every power still in the game may agree to end it together.
 
 A draw is unanimous (#613). Any seated power may propose one, and it is shared by every power
-still in the game: seated, not surrendered, and holding a supply centre or a unit. A power that
+still in the game: seated, not surrendered, and holding a supply center or a unit. A power that
 has surrendered, been eliminated or has no player has no vote and loses. The proposal is public.
 Each member accepts or declines; one decline withdraws it. When every member has accepted, the
 game ends as a draw shared by them. A proposal holds for the turn it was made in and lapses when
@@ -21,7 +21,7 @@ from engine.topology.registry import get_topology
 
 def remaining_powers(game: GameState, summary: MultiplayerGameSummary) -> list[PowerId]:
     """The powers with a vote on a draw, in map order: seated, not surrendered, and still in the
-    game (holding a supply centre or a unit)."""
+    game (holding a supply center or a unit)."""
     topo = get_topology(game.map_id)
     in_game = powers_in_game(game.units, game.ownership, topology=topo)
     seated = {

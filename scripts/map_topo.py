@@ -8,7 +8,7 @@ The ground is measured. Elevation and sea depth come from the AWS Open Data Terr
 (Mapzen's "terrarium" tiles, zoom 5, about 5 km a pixel; see `ATTRIBUTION.md`), fetched once into
 a cache (`TERRAIN_TILE_CACHE`, default `~/.cache/traitorous-terrain`). The board's Europe is the
 classic map's, bent so that every province is big enough to click, so the real terrain is bent to
-match: `ANCHORS` pairs each province's centre on the board (its area centroid in `geometry.json`)
+match: `ANCHORS` pairs each province's center on the board (its area centroid in `geometry.json`)
 with the real place it stands for, and a thin-plate spline through those pairs carries every
 board point to a point on the real map. That places each province roughly; then the coasts are
 matched (`board_to_mosaic`): each stretch of the board's coast is paired with the nearest real
@@ -26,7 +26,7 @@ A look picks how to draw it with a `TopoInk`:
 - shading: `shade_image` lights the field from the north-west and returns an RGBA image to
   composite into the paper, dark on the slopes facing away from the light.
 
-Heights are 0..1: `elevation_to_height` maps metres so that lowland hills still show (200 m is
+Heights are 0..1: `elevation_to_height` maps meters so that lowland hills still show (200 m is
 about 0.15, 1000 m about 0.45, 4000 m about 0.95). Depths are 0..1 the same way down to 5000 m.
 
 Needs numpy, Pillow and contourpy (all only for baking, never for the app), and the network the
@@ -57,7 +57,7 @@ TILES_X = range(14, 21)
 TILES_Y = range(6, 14)
 TILE = 256
 
-# Province: the real (longitude, latitude) of the place the board's province centre stands for.
+# Province: the real (longitude, latitude) of the place the board's province center stands for.
 # A board province is not its real outline (Moscow runs to the Urals, Syria takes in Mesopotamia),
 # so each is the middle of the land or sea the province covers on the board.
 # fmt: off
@@ -84,7 +84,7 @@ ANCHORS: dict[str, tuple[float, float]] = {
     "AEG": (25.0, 38.5), "EAS": (30.5, 34.2), "BLA": (34.0, 43.4),
 }
 # fmt: on
-# Islands no province holds: (board x, board y) of the island's centre -> real (lon, lat).
+# Islands no province holds: (board x, board y) of the island's center -> real (lon, lat).
 ISLAND_ANCHORS: tuple[tuple[tuple[float, float], tuple[float, float]], ...] = (
     ((274, 139), (-18.6, 64.9)),  # Iceland
     ((270, 609), (-8.0, 53.4)),  # Ireland
@@ -122,7 +122,7 @@ COAST_FADE = 6.0
 class TopoInk:
     """How one look draws the shared field."""
 
-    contour: str  # contour line colour
+    contour: str  # contour line color
     contour_width: float
     contour_opacity: float
     index_width: float  # every `index_every`-th line
@@ -137,17 +137,17 @@ class TopoInk:
     depth_levels: tuple[float, ...] = ()
 
 
-def metre_levels(step: float, top: float = 4500) -> tuple[float, ...]:
-    """Contour heights every `step` metres above sea level, up to `top`, as 0..1 heights."""
+def meter_levels(step: float, top: float = 4500) -> tuple[float, ...]:
+    """Contour heights every `step` meters above sea level, up to `top`, as 0..1 heights."""
     count = int(top / step)
     return tuple(
         round(float(elevation_to_height(np.float32(step * k))), 5) for k in range(1, count + 1)
     )
 
 
-def sounding_levels(metres: tuple[float, ...]) -> tuple[float, ...]:
-    """Depth contours at the given depths (positive metres), as 0..1 depths."""
-    return tuple(round(float(depth_to_depth(np.float32(-m))), 5) for m in metres)
+def sounding_levels(meters: tuple[float, ...]) -> tuple[float, ...]:
+    """Depth contours at the given depths (positive meters), as 0..1 depths."""
+    return tuple(round(float(depth_to_depth(np.float32(-m))), 5) for m in meters)
 
 
 # --- Fields ------------------------------------------------------------------------------------
@@ -165,12 +165,12 @@ def _blur(field: np.ndarray, radius: float) -> np.ndarray:
     return out[pad:-pad, pad:-pad].astype(np.float32)
 
 
-def elevation_to_height(metres: np.ndarray) -> np.ndarray:
-    return np.clip(metres / 4200, 0, 1) ** 0.55
+def elevation_to_height(meters: np.ndarray) -> np.ndarray:
+    return np.clip(meters / 4200, 0, 1) ** 0.55
 
 
-def depth_to_depth(metres: np.ndarray) -> np.ndarray:
-    return np.clip(-metres / 5000, 0, 1) ** 0.5
+def depth_to_depth(meters: np.ndarray) -> np.ndarray:
+    return np.clip(-meters / 5000, 0, 1) ** 0.5
 
 
 def _tile_cache() -> Path:
@@ -178,7 +178,7 @@ def _tile_cache() -> Path:
 
 
 def terrain_mosaic() -> np.ndarray:
-    """Metres above (+) or below (-) sea level over the tiles, fetched once into the cache."""
+    """Meters above (+) or below (-) sea level over the tiles, fetched once into the cache."""
     cache_dir = _tile_cache()
     cache_dir.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -317,7 +317,7 @@ def _coast_pairs(
 
 
 def board_to_mosaic(
-    board_centres: dict[str, tuple[float, float]], land: np.ndarray, mosaic: np.ndarray
+    board_centers: dict[str, tuple[float, float]], land: np.ndarray, mosaic: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
     """For every board cell, the mosaic pixel it shows.
 
@@ -326,8 +326,8 @@ def board_to_mosaic(
     the same way (within a reach that shrinks each pass), and the spline is fitted again through
     the anchors and those pairs, so the real coastline settles onto the board's.
     """
-    names = sorted(set(ANCHORS) & set(board_centres))
-    pairs = [(board_centres[name], ANCHORS[name]) for name in names] + list(ISLAND_ANCHORS)
+    names = sorted(set(ANCHORS) & set(board_centers))
+    pairs = [(board_centers[name], ANCHORS[name]) for name in names] + list(ISLAND_ANCHORS)
     anchor_src = np.array([board for board, _ in pairs], np.float64)
     anchor_dst = np.array([_mercator_pixel(*real) for _, real in pairs], np.float64)
     src, dst = anchor_src, anchor_dst
@@ -343,7 +343,7 @@ def board_to_mosaic(
 
 
 def _sample(grid: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Bilinear samples of `grid` at fractional pixel centres; NaN off the tiles."""
+    """Bilinear samples of `grid` at fractional pixel centers; NaN off the tiles."""
     h, w = grid.shape
     outside = (x < 0.5) | (y < 0.5) | (x > w - 0.5) | (y > h - 0.5)
     x = np.clip(x - 0.5, 0, w - 1.001)
@@ -360,16 +360,16 @@ def _sample(grid: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
 class TopoField:
     land: np.ndarray  # 0..1 land mask, one cell per map unit
     height: np.ndarray  # 0..1 on land, 0 in the sea
-    metres: np.ndarray  # metres above sea level on land (0 in the sea), for shading
+    meters: np.ndarray  # meters above sea level on land (0 in the sea), for shading
     depth: np.ndarray  # 0..1 in the sea (0 at the coast), 0 on land
 
 
 def _cached_warp(
-    board_centres: dict[str, tuple[float, float]], land: np.ndarray, mosaic: np.ndarray
+    board_centers: dict[str, tuple[float, float]], land: np.ndarray, mosaic: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
     """`board_to_mosaic`, kept in the tile cache: the coast matching takes a minute or two."""
     key = hashlib.sha256()
-    key.update(json.dumps([sorted(board_centres.items()), ANCHORS, ISLAND_ANCHORS]).encode())
+    key.update(json.dumps([sorted(board_centers.items()), ANCHORS, ISLAND_ANCHORS]).encode())
     key.update(
         json.dumps(
             [SPLINE_SMOOTHING, COAST_REACH, COAST_SPACING, COAST_SMOOTHING, WARP_STEP]
@@ -381,16 +381,16 @@ def _cached_warp(
     if path.exists():
         with np.load(path) as saved:
             return saved["mx"], saved["my"]
-    mx, my = board_to_mosaic(board_centres, land, mosaic)
+    mx, my = board_to_mosaic(board_centers, land, mosaic)
     np.savez_compressed(path, mx=mx, my=my)
     return mx, my
 
 
-def build_field(land_mask: np.ndarray, board_centres: dict[str, tuple[float, float]]) -> TopoField:
+def build_field(land_mask: np.ndarray, board_centers: dict[str, tuple[float, float]]) -> TopoField:
     """The height and depth fields for the board's land mask (`HEIGHT` x `WIDTH`, 1 on land)."""
     land = (land_mask > 0.5).astype(np.float32)
     mosaic = terrain_mosaic()
-    mx, my = _cached_warp(board_centres, land, mosaic)
+    mx, my = _cached_warp(board_centers, land, mosaic)
     sampled = _sample(mosaic, mx, my)
     # Board land the real coast does not quite reach (and land past the tiles' edge) takes the
     # height of the real land around it, so it is neither flat nor a step; failing that, the
@@ -411,15 +411,15 @@ def build_field(land_mask: np.ndarray, board_centres: dict[str, tuple[float, flo
     weight = _blur(deep.astype(np.float32), 60.0)
     spread = _blur(np.where(deep, sampled, 0.0), 60.0) / np.maximum(weight, 1e-6)
     sampled = np.where(np.isnan(sampled), np.where(weight > 0.02, spread, OFF_TILES_DEPTH), sampled)
-    metres = _blur(sampled, TERRAIN_SMOOTHING)
+    meters = _blur(sampled, TERRAIN_SMOOTHING)
 
     inland = np.clip(_blur(land, COAST_FADE) * 2 - 1, 0, 1)
-    height = elevation_to_height(metres) * inland * land
+    height = elevation_to_height(meters) * inland * land
     # Sea depth fades to 0 at the board's coast, whatever the real coast does there.
     offshore = np.clip(1 - _blur(land, COAST_FADE) * 2, 0, 1)
-    depth = depth_to_depth(metres) * offshore * (1 - land)
-    ground = np.clip(metres, 0, None) * inland * land
-    return TopoField(land=land, height=height, metres=ground, depth=depth)
+    depth = depth_to_depth(meters) * offshore * (1 - land)
+    ground = np.clip(meters, 0, None) * inland * land
+    return TopoField(land=land, height=height, meters=ground, depth=depth)
 
 
 # --- Drawing -----------------------------------------------------------------------------------
@@ -481,9 +481,9 @@ def _light() -> tuple[float, float, float]:
 
 def shade_image(field: TopoField, ink: TopoInk) -> Image.Image:
     """Hill shading lit from the north-west, as RGBA (one pixel per map unit) to composite."""
-    # Shaded from true metres, so plains stay flat and only real slopes catch the light. A map
+    # Shaded from true meters, so plains stay flat and only real slopes catch the light. A map
     # unit is about 4 km; 1 km of rise is drawn as SHADE_EXAGGERATION map units.
-    relief = _blur(field.metres, 1.0) / 1000 * SHADE_EXAGGERATION
+    relief = _blur(field.meters, 1.0) / 1000 * SHADE_EXAGGERATION
     gy, gx = np.gradient(relief)
     norm = np.sqrt(gx * gx + gy * gy + 1)
     lx, ly, lz = _light()

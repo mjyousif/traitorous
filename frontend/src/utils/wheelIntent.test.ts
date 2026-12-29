@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyWheel,
   looksLikeTrackpad,
-  normaliseWheelDelta,
+  normalizeWheelDelta,
 } from './wheelIntent';
 
 const ev = (over: Partial<WheelEvent> = {}) => ({
@@ -43,7 +43,7 @@ describe('classifyWheel', () => {
     if (burst.kind === 'zoom') expect(burst.factor).toBe(1.5);
   });
 
-  it('lets the player pin the behaviour', () => {
+  it('lets the player pin the behavior', () => {
     expect(classifyWheel(ev({ deltaY: 100 }), 'pan').kind).toBe('pan');
     expect(classifyWheel(ev({ deltaX: 4, deltaY: 3 }), 'zoom').kind).toBe(
       'zoom',
@@ -51,11 +51,11 @@ describe('classifyWheel', () => {
   });
 
   it('counts lines and pages in pixels, and treats them as a mouse', () => {
-    expect(normaliseWheelDelta(ev({ deltaY: 3, deltaMode: 1 }), 800)).toEqual({
+    expect(normalizeWheelDelta(ev({ deltaY: 3, deltaMode: 1 }), 800)).toEqual({
       dx: 0,
       dy: 48,
     });
-    expect(normaliseWheelDelta(ev({ deltaY: 1, deltaMode: 2 }), 800)).toEqual({
+    expect(normalizeWheelDelta(ev({ deltaY: 1, deltaMode: 2 }), 800)).toEqual({
       dx: 0,
       dy: 800,
     });

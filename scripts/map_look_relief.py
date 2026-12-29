@@ -31,7 +31,7 @@ Rgb = tuple[int, int, int]
 
 @dataclass(frozen=True)
 class ReliefInk:
-    """The colours and strengths of one look's relief."""
+    """The colors and strengths of one look's relief."""
 
     shadow: Rgb  # land shadows and the sea floor's
     light: Rgb  # lit slopes, high ground and the tooth's light grains
@@ -70,14 +70,14 @@ def multi_shade(relief: np.ndarray) -> np.ndarray:
 
 
 def composite(layers: list[tuple[Rgb, np.ndarray]]) -> Image.Image:
-    """Flat colours with per-cell alpha, painted in order onto a transparent sheet."""
+    """Flat colors with per-cell alpha, painted in order onto a transparent sheet."""
     h, w = layers[0][1].shape
     rgb = np.zeros((h, w, 3), np.float32)
     alpha = np.zeros((h, w), np.float32)
-    for colour, layer in layers:
+    for color, layer in layers:
         a = np.clip(layer, 0, 1)
         out = a + alpha * (1 - a)
-        rgb = (np.array(colour, np.float32) * a[..., None] + rgb * (alpha * (1 - a))[..., None]) / (
+        rgb = (np.array(color, np.float32) * a[..., None] + rgb * (alpha * (1 - a))[..., None]) / (
             np.maximum(out, 1e-6)[..., None]
         )
         alpha = out
@@ -90,7 +90,7 @@ def relief_image(field: TopoField, ink: ReliefInk) -> Image.Image:
     sea = 1 - land
     h, w = land.shape
 
-    lit = multi_shade(blur(field.metres, 1.6) / 1000 * EXAGGERATION) * 2.4
+    lit = multi_shade(blur(field.meters, 1.6) / 1000 * EXAGGERATION) * 2.4
     land_dark = np.clip(-lit, 0, 1) * ink.shade_dark * land
     land_light = np.clip(lit, 0, 1) * ink.shade_light * land
     lift = np.clip(field.height, 0, 1) ** 1.2 * ink.height_lift * land

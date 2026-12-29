@@ -37,7 +37,7 @@ export interface MapArtLayers {
   /** Over the province fills, under `foreground`: paper grain and other textures. */
   overlay?: ArtLayerRef;
   foreground?: ArtLayerRef;
-  /** The light on the land, laid over the painted owners' colours (`theme.landPaint`). */
+  /** The light on the land, laid over the painted owners' colors (`theme.landPaint`). */
   light?: ArtLayerRef;
   /** Borders between land provinces, inked by who holds each side (`theme.landBorders`). */
   borders?: ArtLayerRef;
@@ -58,8 +58,8 @@ export interface MapLayerRefs {
 
 /**
  * What a look changes in `style.json`. Each entry is laid over the pack's own value
- * (`applySkinStyle`); province placements, coast tags and the countries' colours never change with
- * the look, though its `countryTones` say how light and how colourful they are drawn.
+ * (`applySkinStyle`); province placements, coast tags and the countries' colors never change with
+ * the look, though its `countryTones` say how light and how colorful they are drawn.
  */
 export interface MapSkinStylePatch {
   theme?: Partial<MapTheme>;
@@ -193,8 +193,8 @@ export interface FlagDesign {
 }
 
 export interface PowerStyle {
-  /** The one colour a map gives a country. Its land, arrows and panel colour are worked out from
-   * it (`utils/countryTones.ts`), so no look can turn a country into another colour. */
+  /** The one color a map gives a country. Its land, arrows and panel color are worked out from
+   * it (`utils/countryTones.ts`), so no look can turn a country into another color. */
   color: string;
   flag?: ArtLayerRef;
   /** Drawn in place of `flag` when set. */

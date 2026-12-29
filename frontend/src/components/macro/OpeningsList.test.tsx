@@ -127,7 +127,7 @@ describe('OpeningsList', () => {
     expect(screen.getByTestId('openings-list')).toBeInTheDocument();
   });
 
-  it('greys out an opening whose units have moved', async () => {
+  it('grays out an opening whose units have moved', async () => {
     const user = userEvent.setup();
     const moved = ITALY.map((u) =>
       u.id === 'ITA_A_VEN' ? { ...u, province: 'TYR' } : u,

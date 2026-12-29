@@ -3,8 +3,8 @@
 
 Env: SIM_API (default http://127.0.0.1:8020), SIM_GAME (game id).
 Commands:
-  hist N         one resolved turn: every power's orders with results, centre counts, builds, retreats
-  sc             current phase, who has finalized, centre counts, builds and retreats owed
+  hist N         one resolved turn: every power's orders with results, center counts, builds, retreats
+  sc             current phase, who has finalized, center counts, builds and retreats owed
   probe POWER    fog-of-war check: what POWER can see of other powers' live orders and issues
   units          every unit on the board
 """
@@ -14,12 +14,12 @@ from pathlib import Path
 # Reuse the player CLI's token, HTTP and formatting helpers (everything above its show_state).
 ns = {"__name__": "sim_client"}
 exec((Path(__file__).parent / "sim_client.py").read_text().split("\ndef show_state")[0], ns)
-call, print_turn, centres = ns["call"], ns["print_turn"], ns["centres"]
+call, print_turn, centers = ns["call"], ns["print_turn"], ns["centers"]
 ostr = ns["ostr"]
 
 
 def sc(own):
-    return " ".join(f"{k[:3]}={v}" for k, v in sorted(centres(own).items()))
+    return " ".join(f"{k[:3]}={v}" for k, v in sorted(centers(own).items()))
 
 
 if len(sys.argv) < 2:

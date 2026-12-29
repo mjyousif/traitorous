@@ -83,7 +83,7 @@ describe('opposingStrength', () => {
     expect(opposingStrength(A_BOH, units, orders, resolutions)).toBe(3);
   });
 
-  it('gives no defence for a holder that moved away', () => {
+  it('gives no defense for a holder that moved away', () => {
     const units = [A_BOH, A_TYR];
     const orders = byId(
       [A_BOH, orderFor(A_BOH, 'MOVE', { target: 'TYR' })],

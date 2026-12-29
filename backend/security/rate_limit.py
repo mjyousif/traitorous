@@ -99,7 +99,7 @@ class SlidingWindowLimiter[K]:
         """Give back one recorded attempt that turned out not to count.
 
         When `token` is provided (returned by `record()`/`consume()`), removes only that exact
-        entry so interleaved concurrent failures are never cancelled.
+        entry so interleaved concurrent failures are never canceled.
         """
         with self._lock:
             tries = self._attempts.get(key)

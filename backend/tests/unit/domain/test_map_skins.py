@@ -109,13 +109,13 @@ def test_what_a_painted_look_needs_reaches_the_browser(europe):
 
 
 def test_a_look_never_changes_a_country(europe):
-    """A country's one colour and its flag are the map's own, the same in every look."""
+    """A country's one color and its flag are the map's own, the same in every look."""
     manifest, style = europe
     for skin in manifest.skins:
         assert apply_skin_style(style, skin.style).powers == style.powers
 
 
-def test_every_bundled_country_has_one_colour_and_nothing_else_to_keep_in_step():
+def test_every_bundled_country_has_one_color_and_nothing_else_to_keep_in_step():
     for path in _default_maps_dir().glob("*/style.json"):
         for power, style in json.loads(path.read_text(encoding="utf-8"))["powers"].items():
             assert set(style) <= {"color", "flag"}, f"{path.parent.name} {power}"

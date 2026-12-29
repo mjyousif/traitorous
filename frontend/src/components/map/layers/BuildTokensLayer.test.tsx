@@ -96,7 +96,7 @@ describe('BuildTokensLayer', () => {
     );
   });
 
-  it('marks a centre left empty on purpose as waived, still there to pick (#985)', () => {
+  it('marks a center left empty on purpose as waived, still there to pick (#985)', () => {
     const { token, onSelectUnit } = draw(
       { PAR: 'FRANCE' },
       { BUILD_FRANCE_PAR: waiveOrder('BUILD_FRANCE_PAR', 'FRANCE', 'PAR') },

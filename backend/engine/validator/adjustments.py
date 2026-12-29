@@ -89,7 +89,7 @@ def validate_adjustments(
                 and slot.order_type == OrderType.WAIVE
                 and not slot.is_explicit
             ]
-            # A centre waived on purpose is decided, so it is never one of the unused builds (#985).
+            # A center waived on purpose is decided, so it is never one of the unused builds (#985).
             unused = min(slots - len(chosen), len(undecided))
             if unused > 0:
                 add_issue(
@@ -98,7 +98,7 @@ def validate_adjustments(
                     f"{unused} Unused Build{'s' if unused > 1 else ''}",
                     f"{p_label} may build {slots} unit{'s' if slots > 1 else ''} ({len(chosen)}/{slots} chosen). "
                     + (
-                        "Centres left unpicked get their usual starting unit."
+                        "Centers left unpicked get their usual starting unit."
                         if setup
                         else "Builds not ordered are waived."
                     ),

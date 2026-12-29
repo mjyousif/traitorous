@@ -70,7 +70,7 @@ describe('PiecePreviewCard', () => {
     expect(draw('gone')).toEqual(table);
   });
 
-  it("paints Italy and Austria in the map's own colours", () => {
+  it("paints Italy and Austria in the map's own colors", () => {
     const { container } = render(
       <PiecePreviewCard
         style="compact"

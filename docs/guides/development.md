@@ -9,7 +9,7 @@ This guide covers developer workflows, running the local development environment
 - [Individual Service Workflows](#individual-service-workflows)
 - [Code Quality, Linting & Formatting](#code-quality-linting--formatting)
 - [Running the Automated Test Suite](#running-the-automated-test-suite)
-- [Dependency Licence Check & Third-Party Notices](#dependency-licence-check--third-party-notices)
+- [Dependency License Check & Third-Party Notices](#dependency-license-check--third-party-notices)
 - [Comparing Rendered Styles Between Two Builds](#comparing-rendered-styles-between-two-builds)
 - [LLM-Driven E2E Interactive Testing](#llm-driven-e2e-interactive-testing)
 - [Agent Skills (`.agents/skills/`)](#agent-skills-agentsskills)
@@ -121,7 +121,7 @@ To test the signed-out experience (the guest sandbox, the sign-in prompts), star
 
 **Local mode.** `ENVIRONMENT=development` (or `test`, which the test suite sets) is also what `backend/runtime_mode.py` calls local mode: only then may a caller with no token create, claim or command a seat, and the test seed endpoint open. On Cloud Run or under `ENVIRONMENT=production` none of these, nor dev tokens, nor `/docs`, turn on, whatever else is set; a process with no `ENVIRONMENT` at all is treated as production. See [Local mode and hosted](../architecture/identity-and-auth.md#local-mode-and-hosted).
 
-A value already in your shell wins. To try the production behaviour locally, run `ALLOW_INSECURE_DEV_AUTH=false python scripts/quickstart.py` (or `ENVIRONMENT=production python scripts/quickstart.py`), and a demo sign-in gets a `401`.
+A value already in your shell wins. To try the production behavior locally, run `ALLOW_INSECURE_DEV_AUTH=false python scripts/quickstart.py` (or `ENVIRONMENT=production python scripts/quickstart.py`), and a demo sign-in gets a `401`.
 
 ### Map Studio Feature Flag (`ENABLE_MAP_STUDIO`)
 The Map & Nation Creator Studio (`/studio`, Lobby/Account menu entry points, and `/api/studio/maps/*`) is gated behind the runtime `ENABLE_MAP_STUDIO` environment variable:
@@ -304,11 +304,11 @@ npm run build
 
 ---
 
-## Dependency Licence Check & Third-Party Notices
+## Dependency License Check & Third-Party Notices
 
-Traitorous is AGPL-3.0, so every dependency that ships with it must carry a licence we may ship. The `Dependency Licences` CI job runs `scripts/check_licenses.py`, which fails on a runtime dependency whose licence is not in the allowlist in [`scripts/license_policy.json`](../../scripts/license_policy.json), or whose licence it cannot read:
+Traitorous is AGPL-3.0, so every dependency that ships with it must carry a license we may ship. The `Dependency Licences` CI job runs `scripts/check_licenses.py`, which fails on a runtime dependency whose license is not in the allowlist in [`scripts/license_policy.json`](../../scripts/license_policy.json), or whose license it cannot read:
 
-- **Python**: the packages `uv export --no-dev` lists for `uv.lock`, read from the installed environment's metadata (`License-Expression`, then a short `License` field, then the licence classifiers). A package only installed on another platform (`uvloop` on Windows, `colorama` on Linux) is reported as skipped.
+- **Python**: the packages `uv export --no-dev` lists for `uv.lock`, read from the installed environment's metadata (`License-Expression`, then a short `License` field, then the license classifiers). A package only installed on another platform (`uvloop` on Windows, `colorama` on Linux) is reported as skipped.
 - **npm**: the production packages in `frontend/package-lock.json` (those not marked `dev`), read from the lockfile's `license` field. Dev tools never reach the bundle and are not checked.
 
 An SPDX expression passes when it is satisfied by the allowlist: `MIT OR SSPL-1.0` passes, `MIT AND SSPL-1.0` does not. Run it before adding a dependency:
@@ -317,11 +317,11 @@ uv run python scripts/check_licenses.py check
 ```
 
 When it fails, decide which case it is:
-- **The licence is fine to ship with AGPL-3.0** (a permissive licence, or a GPL-3.0-compatible copyleft one): add its SPDX id to `allowed`.
-- **The metadata is wrong or vague** (an unversioned "BSD License" classifier, a free-text `License` field): read the package's licence file and add an entry under `overrides.python` or `overrides.npm` with the real SPDX id and a `reason`.
-- **The licence is not compatible** (proprietary, SSPL, BUSL, Commons Clause, a non-commercial Creative Commons licence, GPL-2.0-only): don't take the dependency.
+- **The license is fine to ship with AGPL-3.0** (a permissive license, or a GPL-3.0-compatible copyleft one): add its SPDX id to `allowed`.
+- **The metadata is wrong or vague** (an unversioned "BSD License" classifier, a free-text `License` field): read the package's license file and add an entry under `overrides.python` or `overrides.npm` with the real SPDX id and a `reason`.
+- **The license is not compatible** (proprietary, SSPL, BUSL, Commons Clause, a non-commercial Creative Commons license, GPL-2.0-only): don't take the dependency.
 
-The licence texts the permissive licences require travel with what we ship. `npm run build` ends with `frontend/scripts/third-party-notices.mjs`, which writes `dist/third-party-notices/frontend.txt` (every production npm package, its licence and its licence files), and the Docker image adds `static/third-party-notices/backend.txt` (`check_licenses.py notices`, run in the `--no-dev` runtime environment). The server serves both at `/third-party-notices/frontend.txt` and `/third-party-notices/backend.txt`. Map art, fonts and portraits are credited in [ATTRIBUTION.md](../../ATTRIBUTION.md).
+The license texts the permissive licenses require travel with what we ship. `npm run build` ends with `frontend/scripts/third-party-notices.mjs`, which writes `dist/third-party-notices/frontend.txt` (every production npm package, its license and its license files), and the Docker image adds `static/third-party-notices/backend.txt` (`check_licenses.py notices`, run in the `--no-dev` runtime environment). The server serves both at `/third-party-notices/frontend.txt` and `/third-party-notices/backend.txt`. Map art, fonts and portraits are credited in [ATTRIBUTION.md](../../ATTRIBUTION.md).
 
 ---
 
@@ -415,7 +415,7 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `blunder` | Self-bounce detection, then on a seat in a match: Clear All's confirmation, Sanity Check modal, override flow; the browser's Back button closing open dialogs, desktop and phone; and the INFO note on supporting another power's unit, which leaks none of its orders (aliases: `blunder_sanity`, `foreign_support`) | `artifacts/e2e/blunder_sanity_modal/`, `back_closes_dialogs/`, `foreign_support/` |
 | `retreats` | Dislodged unit ring, valid retreat selection, Fall advance | `artifacts/e2e/retreats_dislodgement/` |
 | `builds` | Winter adjustments, Army/Fleet builds, bicoastal STP/NC Fleet build, deficit disband; on a phone, a build through the docked unit bar | `artifacts/e2e/winter_builds/`, `winter_builds_phone/` |
-| `losses` | In a match: a fleet destroyed with no retreat, the Retreat menu, winter disbands and builds not yet chosen, a waived centre, blocked builds, and the units a winter took, each on desktop and phone | `artifacts/e2e/losses_retreat/`, `losses_disbands/`, `losses_builds/` |
+| `losses` | In a match: a fleet destroyed with no retreat, the Retreat menu, winter disbands and builds not yet chosen, a waived center, blocked builds, and the units a winter took, each on desktop and phone | `artifacts/e2e/losses_retreat/`, `losses_disbands/`, `losses_builds/` |
 | `mobile` | The phone game screen in a match (390x844, touch taps): full-width map, the order sheet (Finalize, Clear, the order check), the top bar's menus, ≡ tools drawer, docked unit bar, card-to-map selection, a move by tap, back to the lobby. Each feature's own scenario covers its phone layout too | `artifacts/e2e/mobile_compact_hud/` |
 | `lobby_home` | Homepage for a player with games: the map hero of the game that needs them, the other-games strip, the ⋯ leave menu, the phone layout, a second player who is sent no board and no private game, and a fresh load (phone and desktop, and a `/game/<id>` deep link) that goes from placeholders to the real lobby without a frame of the sign-in page or the no-games layout; a new player's phone lobby and Join with code | `artifacts/e2e/lobby_home/`, `lobby_home_newcomer_phone/` |
 | `history` | Turn history: a resolved bounce shown with every nation's orders, nation chips, the read-only orders panel, back to live; on a phone from the top-bar chronicle, with the sheet's filters and a pinned order | `artifacts/e2e/turn_history/`, `turn_history_phone/` |
@@ -424,7 +424,7 @@ Use the file name (without `.spec.ts`) as the `ScenarioRecorder` name, because t
 | `lobby_browser` | Lobby game browser with two players (desktop 1440x900 and a phone guest at 390x844): open, full, country and turn filters, a private campaign never listed, opening a row and claiming a seat, the guest's seat strip turning taken live, the guest's claim asking to sign in, the guest landing and the lobby footer fitting the phone at default and 150% text size, and Resume on the player's own game | `artifacts/e2e/lobby_browser/` |
 | `spectate` | Watching without a seat: a signed-out visitor watches a public game from the browser (no hidden orders, nothing to order, public press only), a private game through Join with code, and on a phone; game links: `/game/<id>` watched signed out, reload keeps the game and Back returns to the lobby, Copy game link, a private link opening Join with code with the Game ID filled in, a seated player's link resuming their seat, and the link and passcode in a new private game's waiting room | `artifacts/e2e/spectate/` |
 | `convoy_scenarios` | Authoritative convoy reachability: a convoy ordered on the map with sea zones never lit or orderable as landings, ocean-blue potential/chained vs solid-green active highlights, dead-end path filtering, broken chains, 4-ship Trans-Med convoy, and bicoastal landings | `artifacts/e2e/convoy_scenarios/` |
-| `admin_resolve_turn` | Admin Direct-Edit board changes (ownership, spawn, relocate, undo) with concurrent player orders and finalization, Fog-of-War & order preservation, force-resolve turn, and `AdminActionWarningModal` acknowledgement (aliases: `admin`, `admin_board_edit`) | `artifacts/e2e/admin_resolve_turn/` |
+| `admin_resolve_turn` | Admin Direct-Edit board changes (ownership, spawn, relocate, undo) with concurrent player orders and finalization, Fog-of-War & order preservation, force-resolve turn, and `AdminActionWarningModal` acknowledgment (aliases: `admin`, `admin_board_edit`) | `artifacts/e2e/admin_resolve_turn/` |
 | `search_and_profiles` | Global search (Ctrl+K, filter chips, a private game found by invite code) and the user profile pages (`/users/:username`, `/profile`) | `artifacts/e2e/search_and_profiles/` |
 | `map_studio` | Map & Nation Creator Studio (needs `ENABLE_MAP_STUDIO`): crop a region of the world, place provinces, redraw borders, design a flag, save, validate, playtest in a sandbox, reopen in a fresh tab, publish, host a match on it (its waiting room shows the map's countries), then the rules lock and Fork as v2; desktop and phone | `artifacts/e2e/map_studio/` |
 | `new_game` | The new game page at `/new` and the waiting room: the essentials, the starting board and At a glance, a press rule, creating into the waiting room, Start locked while the host is alone, a second player joining live, the host's Start and the rule in force on the board, remembered settings and Reset, and the phone layout of both pages | `artifacts/e2e/new_game/` |
@@ -499,7 +499,7 @@ A Game Master agent can run a full game between seven agent players against the 
 | `GM_PROMPT.md` | The prompt for the Game Master session: budget rules, setup, the per-phase loop, what to check and what to deliver. |
 | `sim_client.py` | The players' CLI for one seat: `state`, `orders`, `finalize`, `press-read`, `press-send`, `history`. Run it with no arguments for the order syntax. `--self-test` plays a scripted 1901 on a fresh game. |
 | `selftest.py` | The scripted year behind `--self-test`: moves, a dislodgement and its retreat, builds, a waive and a disband, through the players' own commands. Run it before any agent starts: `SIM_API=http://127.0.0.1:8020 python3 scripts/playtest/sim_client.py --self-test`. |
-| `gmtool.py` | Game Master views: one resolved turn with every order and its result (`hist N`), centre counts (`sc`), a fog-of-war check (`probe POWER`) and `units`. |
+| `gmtool.py` | Game Master views: one resolved turn with every order and its result (`hist N`), center counts (`sc`), a fog-of-war check (`probe POWER`) and `units`. |
 | `watch.py` | A read-only spectator page (`python3 scripts/playtest/watch.py 8021`) showing every power's live orders and all press. |
 
 The scripts read `SIM_API` (default `http://127.0.0.1:8020`) and `SIM_GAME`; `sim_client.py` also reads `SIM_POWER`. They sign in with the local demo token, so the backend must run with `ALLOW_INSECURE_DEV_AUTH=true` (see [Local Demo Sign-In](#local-demo-sign-in)). Never point them at a deployed server. A run writes its notes, log and report to `artifacts/playtest/<timestamp>/`, which is gitignored.

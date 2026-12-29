@@ -6,14 +6,14 @@ import { highlightInks, litFill } from './highlightInks';
 import { powerHatchId } from './PowerHatchPatternDefs';
 import styles from './ProvincePolygon.module.css';
 
-/** How strongly painted land under the pointer takes its owner's stronger colour. */
+/** How strongly painted land under the pointer takes its owner's stronger color. */
 const PAINTED_HOVER_OPACITY = 0.34;
 
 export interface ProvincePolygonProps {
   geom: ProvinceGeometry;
   isSea: boolean;
   owner: Power | null;
-  /** The board's picture already shows this province in its owner's colour. */
+  /** The board's picture already shows this province in its owner's color. */
   isPainted?: boolean;
   isReachable: boolean;
   reachableColor?: 'green' | 'blue' | 'outline';

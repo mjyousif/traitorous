@@ -151,7 +151,7 @@ describe('BuildSlotCard', () => {
     expect(screen.getByTestId('btn-build-fleet-NC')).toHaveTextContent('F NC');
   });
 
-  it('sets no inline colours on the card or its buttons', () => {
+  it('sets no inline colors on the card or its buttons', () => {
     const { container } = card(order('MAR', 'FRANCE', {}));
     const styled = Array.from(container.querySelectorAll('[style]')).filter(
       (el) => /background|border|color/.test(el.getAttribute('style') ?? ''),

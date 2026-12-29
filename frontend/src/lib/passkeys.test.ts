@@ -79,20 +79,20 @@ describe('passkeys', () => {
   });
 
   describe('describePasskeyFailure', () => {
-    it('treats an aborted ceremony as cancelled', () => {
+    it('treats an aborted ceremony as canceled', () => {
       expect(
         describePasskeyFailure({ code: 'ERROR_CEREMONY_ABORTED' }),
-      ).toEqual({ error: null, cancelled: true });
+      ).toEqual({ error: null, canceled: true });
     });
 
-    it('treats a dismissed prompt (NotAllowedError) as cancelled', () => {
+    it('treats a dismissed prompt (NotAllowedError) as canceled', () => {
       expect(
         describePasskeyFailure({
           code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY',
           message: 'The operation either timed out or was not allowed.',
           cause: { name: 'NotAllowedError' },
         }),
-      ).toEqual({ error: null, cancelled: true });
+      ).toEqual({ error: null, canceled: true });
     });
 
     it('flags an expired challenge', () => {
@@ -142,7 +142,7 @@ describe('passkeys', () => {
       });
     });
 
-    it('returns cancelled, not an error, when the prompt is dismissed', async () => {
+    it('returns canceled, not an error, when the prompt is dismissed', async () => {
       auth.signInWithPasskey.mockResolvedValue({
         data: { user: null, session: null },
         error: { code: 'ERROR_CEREMONY_ABORTED', message: 'aborted' },
@@ -150,7 +150,7 @@ describe('passkeys', () => {
       expect(await signInWithPasskey()).toEqual({
         user: null,
         error: null,
-        cancelled: true,
+        canceled: true,
       });
     });
 

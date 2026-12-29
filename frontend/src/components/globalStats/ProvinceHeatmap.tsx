@@ -18,7 +18,7 @@ export interface ProvinceHeatmapProps {
   heatmap: ProvinceHeat[];
   /** Finished games on this map, the denominator of every rate. */
   games: number;
-  /** Fewer games than this and a province is left grey. */
+  /** Fewer games than this and a province is left gray. */
   minGames: number;
   mapId?: string;
 }
@@ -30,9 +30,9 @@ const MEASURES: { value: HeatMeasure; label: string; noun: string }[] = [
 ];
 
 /**
- * The hot spots on the map: every province coloured by how often a measure happens there per
+ * The hot spots on the map: every province colored by how often a measure happens there per
  * finished game, light where it happens most. A province with too few games behind it stays
- * grey. Hovering or tapping a province reads out its numbers.
+ * gray. Hovering or tapping a province reads out its numbers.
  */
 export const ProvinceHeatmap: React.FC<ProvinceHeatmapProps> = ({
   heatmap,

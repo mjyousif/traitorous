@@ -5,7 +5,7 @@ import type { UnitLayerContext } from './units/unitLayerContext';
 
 /**
  * Every unit on the board, dislodged ones included. The selected unit is drawn last, so its
- * lifted piece stands over its neighbours. Hover never reorders, so a piece can't move
+ * lifted piece stands over its neighbors. Hover never reorders, so a piece can't move
  * under the pointer.
  */
 export function UnitsLayer({

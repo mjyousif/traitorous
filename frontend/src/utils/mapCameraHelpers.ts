@@ -114,7 +114,7 @@ export interface Point2D {
 
 /**
  * How the SVG's `viewBox` sits inside its element. The default `preserveAspectRatio`
- * ("xMidYMid meet") scales the board to fit and centres it, leaving bars on the long side.
+ * ("xMidYMid meet") scales the board to fit and centers it, leaving bars on the long side.
  */
 export interface ViewportFit {
   scale: number;
@@ -214,7 +214,7 @@ export function pinchStep(
 }
 
 /** The middle of some board points, or null for none. */
-export function centreOf(points: Point2D[]): Point2D | null {
+export function centerOf(points: Point2D[]): Point2D | null {
   if (points.length === 0) return null;
   return {
     x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
@@ -224,7 +224,7 @@ export function centreOf(points: Point2D[]): Point2D | null {
 
 /**
  * The starting view on a phone. A portrait screen fits the board to its width, which leaves it
- * a thin strip, so this zooms until the board fills the height instead, and centres on `focus`
+ * a thin strip, so this zooms until the board fills the height instead, and centers on `focus`
  * when there is one, as far as the board's edge allows: dragging may show the desk beside the
  * board, but the map never opens on it (#988). A screen as wide as the board already fills just
  * gets the usual default.
@@ -372,8 +372,8 @@ export function keepPointInView(
 export const MIN_TOUCH_RADIUS_PX = 22;
 
 /**
- * Half the distance from each point to its nearest neighbour, so circles of those radii never
- * overlap. A point with no neighbour gets Infinity.
+ * Half the distance from each point to its nearest neighbor, so circles of those radii never
+ * overlap. A point with no neighbor gets Infinity.
  */
 export function halfNearestDistances(
   points: Record<string, Point2D>,
@@ -397,7 +397,7 @@ export function halfNearestDistances(
 /**
  * The hit-area radius, in board units, for a piece on a phone. It grows until the piece is at
  * least `minScreenRadius` pixels across on screen (`pxPerUnit` is screen pixels per board unit at
- * the current zoom), but stops at `cap` so it never reaches into a neighbour's target. It never
+ * the current zoom), but stops at `cap` so it never reaches into a neighbor's target. It never
  * shrinks below the style's own `baseRadius`.
  */
 export function compactHitRadius(

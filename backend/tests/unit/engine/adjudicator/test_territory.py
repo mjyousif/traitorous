@@ -128,7 +128,7 @@ def test_displayed_owners_leaves_centers_seas_and_neutral_land_alone():
     # A supply center nobody holds stays unowned: it is not handed back to its home power.
     assert "PAR" not in shown
     assert supply_center_owners(shown) == supply_center_owners(ownership)
-    # Seas, Switzerland and land with no home power are never coloured.
+    # Seas, Switzerland and land with no home power are never colored.
     assert not {"NTH", "MAO", "SWI", "SPA", "NAF"} & set(shown)
 
 

@@ -85,7 +85,7 @@ describe('PasskeysSection', () => {
     vi.mocked(registerPasskey).mockResolvedValue({
       passkey: null,
       error: null,
-      cancelled: true,
+      canceled: true,
     });
     render(<PasskeysSection />);
     await screen.findByText('Laptop');
@@ -136,7 +136,7 @@ describe('PasskeysSection', () => {
     );
   });
 
-  it('warns before removing the last passkey and keeps it when cancelled', async () => {
+  it('warns before removing the last passkey and keeps it when canceled', async () => {
     const user = userEvent.setup();
     vi.mocked(listPasskeys).mockResolvedValue({
       passkeys: [laptop],

@@ -20,7 +20,7 @@ const abbreviatedCache = new WeakMap<
  * The province table as this player wants names shown. With `abbreviated`, every
  * `name` becomes the province code, so everything that reads names through it
  * (map labels, order panel, press links) follows the setting. The same input
- * always returns the same object, so memoised children stay put.
+ * always returns the same object, so memoized children stay put.
  */
 export function withTerritoryNames(
   provinces: Record<string, ProvinceInfo>,

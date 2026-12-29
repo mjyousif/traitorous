@@ -149,7 +149,7 @@ describe('touch camera helpers (issue #54)', () => {
     expect(fit.offsetY).toBeGreaterThan(0);
     const pt = elementPointToViewBox({ x: 375 / 2, y: 350 }, 375, 700);
     close(pt.x, MAP_CENTER_X);
-    close(pt.y, MAP_CENTER_Y + 0.5); // 1357 is odd, so the centre is 678.5
+    close(pt.y, MAP_CENTER_Y + 0.5); // 1357 is odd, so the center is 678.5
   });
 
   it('zoomAtPoint keeps the board point under the anchor still', () => {
@@ -164,7 +164,7 @@ describe('touch camera helpers (issue #54)', () => {
     close(drawn.y, anchor.y);
   });
 
-  it('zoomAtPoint about the view centre with no pan keeps the pan at zero', () => {
+  it('zoomAtPoint about the view center with no pan keeps the pan at zero', () => {
     const next = zoomAtPoint(
       { x: 0, y: 0, zoom: 1 },
       { x: MAP_CENTER_X, y: MAP_CENTER_Y },
@@ -175,12 +175,12 @@ describe('touch camera helpers (issue #54)', () => {
 
   it('zoomAtPoint respects the zoom limits it is given', () => {
     const cam = { x: 0, y: 0, zoom: 2 };
-    const centre = { x: MAP_CENTER_X, y: MAP_CENTER_Y };
-    expect(zoomAtPoint(cam, centre, 10).zoom).toBe(MAX_ZOOM);
+    const center = { x: MAP_CENTER_X, y: MAP_CENTER_Y };
+    expect(zoomAtPoint(cam, center, 10).zoom).toBe(MAX_ZOOM);
     expect(
-      zoomAtPoint(cam, centre, 10, { maxZoom: COMPACT_MAX_ZOOM }).zoom,
+      zoomAtPoint(cam, center, 10, { maxZoom: COMPACT_MAX_ZOOM }).zoom,
     ).toBe(COMPACT_MAX_ZOOM);
-    expect(zoomAtPoint(cam, centre, 0.1).zoom).toBe(MIN_ZOOM);
+    expect(zoomAtPoint(cam, center, 0.1).zoom).toBe(MIN_ZOOM);
   });
 
   it('pinchStep doubles the zoom when the fingers spread to twice the distance', () => {
@@ -240,7 +240,7 @@ describe('touch camera helpers (issue #54)', () => {
     expect(cam.y).toBe(0);
   });
 
-  it('getPhoneDefaultCamera centres on the focus point', () => {
+  it('getPhoneDefaultCamera centers on the focus point', () => {
     const focus = { x: 1100, y: 900 };
     const cam = getPhoneDefaultCamera(375, 700, focus, {
       maxZoom: COMPACT_MAX_ZOOM,
@@ -298,12 +298,12 @@ describe('keepPointInView', () => {
   };
 
   it('leaves the camera alone when the point is already comfortably in view', () => {
-    const centre = { x: 400, y: 900 };
-    const before = toScreen(camera, centre);
+    const center = { x: 400, y: 900 };
+    const before = toScreen(camera, center);
     expect(before.y).toBeGreaterThan(80);
     const same = keepPointInView(
       camera,
-      centre,
+      center,
       W,
       H,
       { top: 0, bottom: H },
@@ -378,7 +378,7 @@ describe('keepPointInView', () => {
 });
 
 describe('phone tap targets', () => {
-  it('halves the distance to the nearest neighbour, so targets never overlap', () => {
+  it('halves the distance to the nearest neighbor, so targets never overlap', () => {
     const caps = halfNearestDistances({
       a: { x: 0, y: 0 },
       b: { x: 30, y: 40 },
@@ -395,7 +395,7 @@ describe('phone tap targets', () => {
     expect(compactHitRadius(17, 0.5, Infinity)).toBe(MIN_TOUCH_RADIUS_PX / 0.5);
   });
 
-  it('stops at the cap so neighbours keep their own targets', () => {
+  it('stops at the cap so neighbors keep their own targets', () => {
     expect(compactHitRadius(17, 0.5, 30)).toBe(30);
   });
 

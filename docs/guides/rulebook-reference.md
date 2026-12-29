@@ -24,7 +24,7 @@ In 1901, seven Great Powers contest Europe with 22 initial units:
 | **Russia** | `A MOS`, `A WAR` | `F STP/SC`, `F SEV` | Moscow, Warsaw, St. Petersburg, Sevastopol (4) |
 | **Turkey** | `A CON`, `A SMY` | `F ANK` | Constantinople, Ankara, Smyrna (3) |
 
-A host may instead let the players pick their starting units (*Starting forces: Players pick*). The match then begins with a **Setup** turn: Winter 1900 Adjustments on an empty board, where each country builds an army or fleet in each of its home centres, or waives one and starts a unit short. A centre left undecided gets the usual unit from the table above, and a country nobody plays starts as usual. The picks are secret until the turn resolves into Spring 1901. See [Starting forces](../features/new-game.md#starting-forces).
+A host may instead let the players pick their starting units (*Starting forces: Players pick*). The match then begins with a **Setup** turn: Winter 1900 Adjustments on an empty board, where each country builds an army or fleet in each of its home centers, or waives one and starts a unit short. A center left undecided gets the usual unit from the table above, and a country nobody plays starts as usual. The picks are secret until the turn resolves into Spring 1901. See [Starting forces](../features/new-game.md#starting-forces).
 
 ---
 
@@ -88,7 +88,7 @@ flowchart TD
   - `adjudicate_turn` (`engine/adjudicator/resolver.py`) takes supply center owners from the `diplomacy` library (`game.get_centers()`) after every phase, and the library changes them only at the end of a Fall phase.
 
 ### 7a. Territory That Is Not a Supply Center
-- Land provinces that are not supply centers have no rules effect, but the map colours them by who last held them.
+- Land provinces that are not supply centers have no rules effect, but the map colors them by who last held them.
 - A unit that ends a movement or retreat phase (Spring or Fall) in such a province claims it for its power. The province keeps that owner after the unit leaves, until another power's unit ends a phase there. A dislodged unit claims nothing.
 - **Engine Behavior**: `engine/adjudicator/territory.py` adds these entries to `ownership` after each movement and retreat phase. `supply_center_owners` strips them wherever `ownership` counts toward builds, standings, victory or who is still in the game.
 
@@ -98,10 +98,10 @@ flowchart TD
 Nothing is ordered on a player's behalf:
 - A unit with no order holds.
 - A dislodged unit with no retreat order disbands, even if it had somewhere to go.
-- A build that was not ordered is waived, except in a Setup turn, where it becomes the centre's usual starting unit.
+- A build that was not ordered is waived, except in a Setup turn, where it becomes the center's usual starting unit.
 - A power that does not choose its required disbands has them chosen by the engine.
 
-Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. A country the host left out of the match is different: it starts with no units at all, and its home centres are neutral supply centres anyone may take (see [Countries in play](../features/new-game.md#countries-in-play)). Finalizing warns about a unit that would disband or a build that would be lost.
+Empty seats and surrendered powers follow the same rules, so they never build and their dislodged units always disband. A country the host left out of the match is different: it starts with no units at all, and its home centers are neutral supply centers anyone may take (see [Countries in play](../features/new-game.md#countries-in-play)). Finalizing warns about a unit that would disband or a build that would be lost.
 
 ### 9. Turn Clock
 This is a house rule for multiplayer matches. The host picks the pace when creating the game, and the clock starts when the host starts the game:

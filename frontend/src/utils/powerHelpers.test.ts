@@ -182,7 +182,7 @@ describe('power formatting helpers', () => {
     expect(powerCode('TURKEY')).toBe('TUR');
   });
 
-  it("lifts a dark country's colour for the panels and keeps the others", () => {
+  it("lifts a dark country's color for the panels and keeps the others", () => {
     expect(accessiblePowerColor('GERMANY')).not.toBe(
       getPowerMeta('GERMANY').color,
     );

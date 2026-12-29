@@ -104,7 +104,7 @@ export const OpeningsHotSpots: React.FC<OpeningsHotSpotsProps> = ({
               <tr>
                 <th>Province</th>
                 <th title="Moves into it that bounced">Bounces</th>
-                <th title="Times its supply centre changed hands">Captures</th>
+                <th title="Times its supply center changed hands">Captures</th>
                 <th title="Units dislodged there">Dislodged</th>
               </tr>
             </thead>

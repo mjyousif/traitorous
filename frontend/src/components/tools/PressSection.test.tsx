@@ -351,7 +351,7 @@ describe('PressSection', () => {
     await userEvent.click(screen.getByTestId('press-anonymous'));
     expect(tab('public')).toHaveAttribute('data-active', 'true');
     expect(destination()).toBe('To everyone, unsigned.');
-    await userEvent.type(screen.getByTestId('press-input'), 'Rumour{Enter}');
+    await userEvent.type(screen.getByTestId('press-input'), 'Rumor{Enter}');
     expect(lastPost().body).toMatchObject({ recipients: [], anonymous: true });
   });
 

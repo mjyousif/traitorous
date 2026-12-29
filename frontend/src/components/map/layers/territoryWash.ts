@@ -1,6 +1,6 @@
 import type { TerritoryWashDef } from '../../../types/mapLook';
 
-/** One power's land: its colour and the outlines of the provinces it holds. */
+/** One power's land: its color and the outlines of the provinces it holds. */
 export interface WashTerritory {
   color: string;
   paths: string[];
@@ -25,7 +25,7 @@ function makeCanvas(width: number, height: number) {
 }
 
 /**
- * Paints each power's colour strongest along the edge of its land and fading inward, like the
+ * Paints each power's color strongest along the edge of its land and fading inward, like the
  * hand-tinted borders of an old atlas. Borders between one power's own provinces get none.
  *
  * It is baked into a canvas because an SVG blur filter would be redrawn on every zoom step. The
@@ -66,7 +66,7 @@ export function paintTerritoryWash(
       toMap(ctx);
       ctx.fillStyle = '#000';
       ctx.strokeStyle = '#000';
-      // Closes the hairline seams between neighbouring provinces.
+      // Closes the hairline seams between neighboring provinces.
       ctx.lineWidth = 1;
       for (const path of land) {
         ctx.fill(path);
@@ -86,11 +86,11 @@ export function paintTerritoryWash(
     band.ctx.shadowBlur = wash.width * 2 * WASH_SCALE;
     // Only the shadow lands on the canvas: the shape itself is drawn off its side.
     band.ctx.shadowOffsetX = w * 2;
-    // Twice, so the colour is nearly full at the border itself.
+    // Twice, so the color is nearly full at the border itself.
     band.ctx.drawImage(outside.canvas, -w * 2, 0);
     band.ctx.drawImage(outside.canvas, -w * 2, 0);
     band.ctx.shadowColor = 'transparent';
-    // Keeps the colour off everything outside the land.
+    // Keeps the color off everything outside the land.
     band.ctx.globalCompositeOperation = 'destination-out';
     band.ctx.drawImage(outside.canvas, 0, 0);
 

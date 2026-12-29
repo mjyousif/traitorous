@@ -20,12 +20,12 @@ const renderInspector = () => {
 };
 
 describe('NationsInspector flag designer', () => {
-  it("shows the selected nation's colour as colour 1 after switching nations", async () => {
+  it("shows the selected nation's color as color 1 after switching nations", async () => {
     const user = userEvent.setup();
     renderInspector();
 
-    const firstColour = screen.getByLabelText('1') as HTMLInputElement;
-    expect(firstColour.value).toBe('#2563eb');
+    const firstColor = screen.getByLabelText('1') as HTMLInputElement;
+    expect(firstColor.value).toBe('#2563eb');
 
     await user.click(screen.getByText('Sparta', { selector: 'span' }));
 

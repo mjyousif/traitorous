@@ -1,4 +1,4 @@
-/* Every colour, font and shape comes from the --toggle-* tokens a theme package sets
+/* Every color, font and shape comes from the --toggle-* tokens a theme package sets
    (styles/theme-*.css). A tone swaps the chosen look's tokens into the private --_on-* slots. */
 @layer components {
   .toggle {

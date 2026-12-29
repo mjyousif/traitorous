@@ -12,16 +12,16 @@ godip, by zond and the godip contributors:
     https://github.com/zond/godip/blob/master/variants/classical/svg/map.svg
 
 godip is licensed under the GNU General Public License, version 3. These files are
-distributed under the same licence; its full text is in LICENSE beside this notice
+distributed under the same license; its full text is in LICENSE beside this notice
 (https://www.gnu.org/licenses/gpl-3.0.html). The rest of Traitorous is licensed under the
 GNU Affero General Public License, version 3 (the repository's root LICENSE); section 13
-of each licence allows the two to be combined, and these files stay under GPL-3.0.
+of each license allows the two to be combined, and these files stay under GPL-3.0.
 
 Changes made in Traitorous:
 - Split the single SVG into the 4-layer map pack: province shapes in geometry.json, the
   sea, coast and land art in art/background.svg, borders and coastline in
   art/foreground.svg.
-- Restyled the art and moved province names, units and supply-centre stars into
+- Restyled the art and moved province names, units and supply-center stars into
   style.json.
 - Edited borders, including the Finland / St. Petersburg border at Lake Ladoga.
 - Added the Lamplit look (art/skins/lamplit/), generated from this art, and the Map Table

@@ -22,7 +22,7 @@ export interface AdminActionWarningModalProps {
 /**
  * Warns participants whenever administrator or creator actions modify a match.
  * Appears immediately via live WebSocket or upon first load/rejoin, persisting
- * acknowledgement to the server upon dismissal.
+ * acknowledgment to the server upon dismissal.
  */
 export const AdminActionWarningModal: React.FC<
   AdminActionWarningModalProps

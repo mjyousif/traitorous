@@ -1,6 +1,6 @@
 // @scenario losses
 // @order 6
-// @description What a retreat and a winter tell the player: a fleet destroyed with no retreat, the Retreat menu, disbands and builds not yet chosen, a waived centre, and the units a winter took, on desktop and phone.
+// @description What a retreat and a winter tell the player: a fleet destroyed with no retreat, the Retreat menu, disbands and builds not yet chosen, a waived center, and the units a winter took, on desktop and phone.
 import { expect, type Page, test } from './fixtures';
 import { ScenarioRecorder, sheetSnap } from './helpers';
 import {
@@ -224,7 +224,7 @@ test.describe('Units lost in retreats and winter', () => {
     }
   });
 
-  test('marks a waived centre, and opens the phone on the centres to build in', async ({ browser }) => {
+  test('marks a waived center, and opens the phone on the centers to build in', async ({ browser }) => {
     const recorder = new ScenarioRecorder('losses_builds');
     try {
       const gameId = await matchWithBoard('Good winter', {
@@ -240,7 +240,7 @@ test.describe('Units lost in retreats and winter', () => {
       const phone = await openMatchIn(browser, FRANCE, gameId, true);
       for (const p of [page, phone]) recorder.attachListeners(p);
 
-      await recorder.recordStep(phone, '01_phone_opens_on_home_centres');
+      await recorder.recordStep(phone, '01_phone_opens_on_home_centers');
       for (const home of ['PAR', 'MAR', 'BRE'])
         await expect(buildSlot(phone, home)).toBeInViewport();
 

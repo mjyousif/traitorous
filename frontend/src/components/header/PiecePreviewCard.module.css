@@ -17,7 +17,7 @@
     pointer-events: none;
   }
 
-  /* The map's own name labels: bold with a halo (colours are the board's, set on the SVG). */
+  /* The map's own name labels: bold with a halo (colors are the board's, set on the SVG). */
   .label {
     font-family: inherit;
     font-size: 12.5px;

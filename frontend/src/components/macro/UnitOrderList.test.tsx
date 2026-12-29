@@ -85,7 +85,7 @@ describe('UnitOrderList', () => {
     expect(eng).toHaveAttribute('data-hovered', 'true');
   });
 
-  it('hands each card its own issues and colours it by severity', () => {
+  it('hands each card its own issues and colors it by severity', () => {
     const { container } = list(
       {},
       { issues: [issue(A_PAR, 'error'), issue(A_BRE, 'warning')] },

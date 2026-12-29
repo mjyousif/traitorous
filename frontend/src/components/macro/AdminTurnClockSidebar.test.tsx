@@ -134,7 +134,7 @@ describe('AdminTurnClockSidebar', () => {
       screen.getByTestId('select-admin-rollback-snapshot-option-0'),
     );
 
-    // Cancelling confirmation does not post
+    // Canceling confirmation does not post
     await user.click(screen.getByTestId('btn-admin-rollback'));
     await user.click(screen.getByText('Cancel'));
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);

@@ -19,14 +19,14 @@ export interface PasskeySignInResult {
   user: AuthUser | null;
   error: string | null;
   /** The player dismissed the browser prompt, or the request was aborted. Not an error. */
-  cancelled?: boolean;
+  canceled?: boolean;
   /** The challenge ran out before a passkey was picked; asking again fetches a new one. */
   expired?: boolean;
 }
 
 interface PasskeyFailure {
   error: string | null;
-  cancelled?: boolean;
+  canceled?: boolean;
   expired?: boolean;
 }
 
@@ -70,7 +70,7 @@ export function describePasskeyFailure(err: unknown): PasskeyFailure {
     causeName === 'NotAllowedError'
   ) {
     // NotAllowedError is what browsers raise when the player closes the prompt or it times out.
-    return { error: null, cancelled: true };
+    return { error: null, canceled: true };
   }
   if (e.code === 'webauthn_challenge_expired') {
     return {
@@ -125,7 +125,7 @@ export async function signInWithPasskey(
 export async function registerPasskey(): Promise<{
   passkey: Passkey | null;
   error: string | null;
-  cancelled?: boolean;
+  canceled?: boolean;
 }> {
   if (!passkeysSupported() || !supabase)
     return { passkey: null, ...unavailable() };
@@ -136,7 +136,7 @@ export async function registerPasskey(): Promise<{
       return {
         passkey: null,
         error: failure.error,
-        cancelled: failure.cancelled,
+        canceled: failure.canceled,
       };
     }
     return { passkey: data, error: null };
@@ -145,7 +145,7 @@ export async function registerPasskey(): Promise<{
     return {
       passkey: null,
       error: failure.error,
-      cancelled: failure.cancelled,
+      canceled: failure.canceled,
     };
   }
 }

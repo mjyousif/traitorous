@@ -50,7 +50,7 @@ export function opposingStrength(
     ) {
       consider(res?.attack_strength ?? 1);
     } else if (order?.order_type === 'MOVE') {
-      // A unit that left gives no defence; one that failed to leave defends
+      // A unit that left gives no defense; one that failed to leave defends
       // with any uncut hold supports (0 for bounced/no_convoy, >=0 for rejected).
       if (!res?.succeeded) {
         consider(1 + uncutHoldSupports(target, units, orders, resolutions));

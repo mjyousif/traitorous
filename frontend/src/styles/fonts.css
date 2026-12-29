@@ -1,5 +1,5 @@
 /* The app's web fonts, served from its own origin so no visit sends the player's address to a
-   font CDN (#592). The files come from @fontsource npm packages, which carry each font's licence
+   font CDN (#592). The files come from @fontsource npm packages, which carry each font's license
    (SIL OFL 1.1; Special Elite Apache-2.0; see ATTRIBUTION.md).
    - Inter, Cinzel, JetBrains Mono, Libre Baskerville and EB Garamond are the variable fonts
      (@fontsource-variable), the same files Google Fonts served, so every weight comes from one

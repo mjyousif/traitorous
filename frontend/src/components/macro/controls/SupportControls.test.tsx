@@ -76,7 +76,7 @@ describe('SupportControls', () => {
     expect(unitSelect.options).toHaveLength(0);
   });
 
-  it('offers a hold and moves into the neighbours the unit can reach', () => {
+  it('offers a hold and moves into the neighbors the unit can reach', () => {
     const { intoSelect } = nativeControls();
     expect(Array.from(intoSelect.options).map((o) => o.textContent)).toEqual([
       'Hold (Paris)',

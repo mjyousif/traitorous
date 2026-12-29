@@ -1,4 +1,4 @@
-"""Tests for scripts/check_licenses.py, the CI check on shipped dependency licences."""
+"""Tests for scripts/check_licenses.py, the CI check on shipped dependency licenses."""
 
 import importlib.util
 import json
@@ -89,7 +89,7 @@ def test_npm_check_skips_dev_packages_and_fails_on_a_bad_runtime_one(tmp_path, m
     assert "opt-dev" not in err
 
 
-def test_npm_override_replaces_the_lockfile_licence(tmp_path):
+def test_npm_override_replaces_the_lockfile_license(tmp_path):
     lock = _lockfile(
         tmp_path, {"node_modules/old-style": {"version": "0.1.0", "license": {"type": "MIT"}}}
     )
@@ -124,7 +124,7 @@ class _FakeMeta:
         return self._fields.get(key)
 
 
-def test_python_licence_prefers_expression_then_short_field_then_classifiers():
+def test_python_license_prefers_expression_then_short_field_then_classifiers():
     assert check_licenses.python_license(_FakeDist(**{"License-Expression": "MIT"})) == (
         "MIT",
         "License-Expression",
@@ -140,14 +140,14 @@ def test_python_licence_prefers_expression_then_short_field_then_classifiers():
     )
 
 
-def test_python_licence_is_unknown_for_free_text_or_an_unversioned_classifier():
+def test_python_license_is_unknown_for_free_text_or_an_unversioned_classifier():
     long_text = "Copyright (c) someone\n\nPermission is hereby granted..."
     bsd = "License :: OSI Approved :: BSD License"
     assert check_licenses.python_license(_FakeDist(License=long_text)) == (None, "unknown")
     assert check_licenses.python_license(_FakeDist(Classifier=[bsd])) == (None, "unknown")
 
 
-def test_every_override_names_an_allowed_licence_and_a_reason():
+def test_every_override_names_an_allowed_license_and_a_reason():
     for stack in check_licenses.load_policy()["overrides"].values():
         for name, entry in stack.items():
             assert entry.get("reason"), name

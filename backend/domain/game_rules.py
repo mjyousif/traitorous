@@ -43,7 +43,7 @@ class StartingForces(str, Enum):
     """Which units each country starts with (issue #293)."""
 
     STANDARD = "standard"  # The map's usual starting units
-    CHOOSE = "choose"  # Each player picks an army or fleet per home centre in a Setup turn
+    CHOOSE = "choose"  # Each player picks an army or fleet per home center in a Setup turn
 
 
 class GameRules(BaseModel):
@@ -55,7 +55,7 @@ class GameRules(BaseModel):
     start_unlock: StartUnlock = StartUnlock.TWO_PLAYERS
 
     # Countries left out of the match (issue #551): they start with no units, their home
-    # centres are neutral, and nobody may take their seat. Empty plays every country.
+    # centers are neutral, and nobody may take their seat. Empty plays every country.
     inactive_powers: list[PowerId] = Field(default_factory=list)
 
     # How players get their countries. A random draw needs every country in play to have a
@@ -64,7 +64,7 @@ class GameRules(BaseModel):
 
     # Starting forces (issue #293). With `choose` the board starts empty in a Setup turn (a Winter
     # Adjustments the year before the map's start), where every player secretly builds an army or
-    # fleet in each home centre, or waives it. A centre left unpicked gets the map's usual unit.
+    # fleet in each home center, or waives it. A center left unpicked gets the map's usual unit.
     starting_forces: StartingForces = StartingForces.STANDARD
 
     def powers_in_play(self, powers: Iterable[PowerId]) -> list[PowerId]:

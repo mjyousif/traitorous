@@ -24,7 +24,7 @@ describe('Countries in play', () => {
     expect(rulesProblem(rules([]), CONTEXT)).toBeNull();
   });
 
-  it('summarises the countries that sit out', () => {
+  it('summarizes the countries that sit out', () => {
     const [chip] = ruleChips(rules(['ITALY', 'GERMANY']), CONTEXT);
     expect(chip.key).toBe('inactive_powers');
     expect(chip.label).toBe('2 countries');

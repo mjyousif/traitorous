@@ -148,7 +148,7 @@ export const StaticBackgroundLayer = memo(
 );
 
 /**
- * The pack's overlay texture (over the province fills, so it tints the owners' colours too),
+ * The pack's overlay texture (over the province fills, so it tints the owners' colors too),
  * then its foreground borders and coastlines. Neither ever takes the pointer.
  */
 export const StaticForegroundLayer = memo(() => {

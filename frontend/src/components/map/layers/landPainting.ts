@@ -7,7 +7,7 @@ import type { PaintedLand } from './landShapes';
 
 type Owners = Record<string, Power>;
 
-/** Land nobody holds, in the look's own colours: open provinces, impassable ones and islands. */
+/** Land nobody holds, in the look's own colors: open provinces, impassable ones and islands. */
 function bareLands(
   { allProvinceGeometries, impassableShapes, nodes, style }: LoadedMapPack,
   owners: Owners,
@@ -30,7 +30,7 @@ function bareLands(
   ].filter(({ paths }) => paths.length > 0);
 }
 
-/** Each power's land, in its colours and with its name. */
+/** Each power's land, in its colors and with its name. */
 function powerLands(
   { allProvinceGeometries, powerMeta }: LoadedMapPack,
   provinces: Record<string, ProvinceInfo>,

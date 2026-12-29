@@ -16,8 +16,8 @@
     overflow: hidden;
   }
 
-  /* A dark board-sized block, not the pale land colour, so it reads as "loading" rather than
-     as a map that failed to draw. Flat colour only: no gradient or blur under the map. */
+  /* A dark board-sized block, not the pale land color, so it reads as "loading" rather than
+     as a map that failed to draw. Flat color only: no gradient or blur under the map. */
   .map-pane {
     position: relative;
     display: flex;

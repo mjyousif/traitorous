@@ -1,7 +1,7 @@
 """Who holds the land that is not a supply center.
 
 `GameState.ownership` maps supply centers to their owners, and also land provinces that are not
-supply centers to the last power that stood in them, which only colours the map. A supply center
+supply centers to the last power that stood in them, which only colors the map. A supply center
 changes hands under the rulebook's Fall-only rule. Any other land province is claimed by a unit
 that ends a movement or retreat phase in it, Spring or Fall, and keeps that owner after the unit
 leaves until another power's unit ends a phase there (issue #258).

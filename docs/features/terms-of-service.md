@@ -1,6 +1,6 @@
 # Terms of Service & Copyright Takedowns (`/terms`)
 
-The public Terms of Service page sets the rules for conduct and content: who may play, acceptable use, the licence players grant for what they post, our right to remove content and accounts, the disclaimers, the trademark notice, and how to report abuse. Its copyright section is the US DMCA notice-and-takedown process. Players upload no files: Map Studio maps are drawn from choices made in the editor.
+The public Terms of Service page sets the rules for conduct and content: who may play, acceptable use, the license players grant for what they post, our right to remove content and accounts, the disclaimers, the trademark notice, and how to report abuse. Its copyright section is the US DMCA notice-and-takedown process. Players upload no files: Map Studio maps are drawn from choices made in the editor.
 
 ## Contents
 
@@ -32,18 +32,18 @@ flowchart LR
 | :--- | :--- |
 | Who can use Traitorous | 13 or older, 16 where local law sets a higher age; a parent or guardian agrees for a minor |
 | Acceptable use | Betrayal inside the game is play. Harassment, hate speech, cheating (multi-accounting, collusion with secretly controlled seats, bug abuse), spam, impersonation, posting things without the rights to them, and probing for hidden orders or private press are not |
-| What you post | Players keep ownership and grant a non-exclusive, royalty-free licence to store, display, adapt and share it within the service; a published map may be played by others; match history stays with the match |
+| What you post | Players keep ownership and grant a non-exclusive, royalty-free license to store, display, adapt and share it within the service; a published map may be played by others; match history stays with the match |
 | Removing content and accounts | We may remove content, remove players from matches and suspend or close accounts. Players delete their own account from Account Settings ([Account Deletion](account-deletion.md)), or by email if they cannot sign in |
 | Copyright and takedown notices | The six elements of a §512(c)(3) notice, the counter-notice and its 10–14 business day restore window, the repeat-infringer policy, and the agent (see below) |
 | Trademarks | The non-affiliation line from [Trademark Hygiene](../guides/trademark-hygiene.md#the-non-affiliation-notice) |
 | No warranty, limitation of liability | As-is, no warranties; liability capped at US$50 for a free service, subject to non-waivable law |
 | Contact and reporting abuse | Email the legal contact (`privacy@traitoro.us`) with the match, display name and what happened. Report Players (#498) and a site admin role (#499) are the in-app tools that will enforce the terms |
 
-The text is a plain-language draft, not reviewed by a lawyer. The age clause, the content licence, the liability cap and governing law (the terms name none yet) are the parts to have reviewed first.
+The text is a plain-language draft, not reviewed by a lawyer. The age clause, the content license, the liability cap and governing law (the terms name none yet) are the parts to have reviewed first.
 
 ## No uploads, and the DMCA agent
 
-The §512(c) safe harbor for content users upload applies only once the service has registered a designated agent with the US Copyright Office and posts the agent's details on its site. **The owner has decided not to register an agent**, and the app stores no files from players: Map Studio crops maps from public-domain world data and draws flags from the author's choice of pattern, colours and emblem.
+The §512(c) safe harbor for content users upload applies only once the service has registered a designated agent with the US Copyright Office and posts the agent's details on its site. **The owner has decided not to register an agent**, and the app stores no files from players: Map Studio crops maps from public-domain world data and draws flags from the author's choice of pattern, colors and emblem.
 
 - The copyright section still takes takedown notices, sent to the legal contact address, because names, messages and maps can also infringe.
 - If an agent is ever registered (`https://dmca.copyright.gov/`), fill in every field of `backend/copyright_agent.json` through a PR. `GET /api/features` then returns it as `copyright_agent` and `/terms` shows it. A half-filled file counts as no agent.

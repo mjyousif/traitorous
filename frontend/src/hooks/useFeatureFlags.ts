@@ -18,14 +18,14 @@ export function useFeatureFlags(): UseFeatureFlagsResult {
   });
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     void fetchFeatureFlags().then((flags) => {
-      if (!cancelled) {
+      if (!canceled) {
         setState({ flags, ready: true });
       }
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, []);
 

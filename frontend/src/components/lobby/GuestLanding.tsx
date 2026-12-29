@@ -86,7 +86,7 @@ export const GuestLanding: React.FC<GuestLandingProps> = ({
       const res = await signInWithPasskey();
       if (res.user) {
         onAuthSuccess?.(res.user, `Welcome back, ${res.user.displayName}!`);
-      } else if (!res.cancelled && res.error) {
+      } else if (!res.canceled && res.error) {
         setError(res.error);
       }
     } finally {

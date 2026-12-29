@@ -29,7 +29,7 @@ def parse_build_slot(slot_id: str) -> tuple[str, str] | None:
 
 
 def build_slot_province(slot_id: str) -> str | None:
-    """The home centre a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
+    """The home center a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
     parsed = parse_build_slot(slot_id)
     return (parsed[1] or None) if parsed else None
 
@@ -46,7 +46,7 @@ def build_slot_power(slot_id: str) -> PowerId | None:
 
 
 def default_build_slot(power: PowerId, home: str) -> Order:
-    """Default unconfirmed WAIVE slot for an open home supply centre in Adjustments."""
+    """Default unconfirmed WAIVE slot for an open home supply center in Adjustments."""
     return Order(
         unit_id=build_slot_id(power, home),
         power=power,

@@ -7,7 +7,7 @@ Match creators (hosts) and sandbox owners have administrative tools to correct m
 - [Authorization & Scope](#authorization--scope)
 - [Turn & Clock Controls](#turn--clock-controls)
 - [Atomic Board Editing (`board-edit`)](#atomic-board-editing-board-edit)
-- [Audit Log, History Snapshots & Player Acknowledgement](#audit-log-history-snapshots--player-acknowledgement)
+- [Audit Log, History Snapshots & Player Acknowledgment](#audit-log-history-snapshots--player-acknowledgment)
 - [Invariants](#invariants)
 - [Related Docs](#related-docs)
 
@@ -55,14 +55,14 @@ sequenceDiagram
 
 ---
 
-## Audit Log, History Snapshots & Player Acknowledgement
+## Audit Log, History Snapshots & Player Acknowledgment
 
 Every board edit or turn override records an `AdminActionLogEntry` (`id`, `timestamp`, `actor`, `season`, `year`, `phase`, `summary_lines`, `acknowledged_by`) on `GameState.admin_log` ([`backend/api/admin_utils.py`](../../backend/api/admin_utils.py)):
 
 - **Written by the server**: a board edit's `summary_lines` come from the difference between the board before and after, never from the host's request, so the log cannot misdescribe an edit. In a live multiplayer match, an explicit order override (`is_explicit=True`) submitted for an unchanged foreign unit or Adjustment build slot always logs `Updated order for ...` / `Updated build order for ...` without comparing against that power's hidden order, avoiding a match oracle.
 - **Serialized mutations**: `rollback`, `set-turn`, `board-edit`, and `load_scenario` mutate state under `adjudication_lock(gid)`, publish state outside the lock, and return `sanitize_game_state_for_viewer` using `viewer_power_for` after any `await`.
 - **Consolidated `"Admin"` history snapshot**: Consecutive admin board edits on the same turn are consolidated into a single `"Admin"` entry in `GAME_HISTORY` with synthesized `BUILD` / `DISBAND` / `MOVE` diff orders so the Turn History view clearly highlights what the creator changed.
-- **Player warning & acknowledgement**: Seated players see a warning modal (`AdminActionWarningModal.tsx`) when unacknowledged admin actions exist, and acknowledge them via `POST /api/admin/acknowledge`.
+- **Player warning & acknowledgment**: Seated players see a warning modal (`AdminActionWarningModal.tsx`) when unacknowledged admin actions exist, and acknowledge them via `POST /api/admin/acknowledge`.
 
 ---
 

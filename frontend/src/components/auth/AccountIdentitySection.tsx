@@ -94,18 +94,18 @@ export const AccountIdentitySection: React.FC<AccountIdentitySectionProps> = ({
   }
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     loadOwnAvatarUrl().then((url) => {
-      if (!cancelled) onAvatarUrlChange(url);
+      if (!canceled) onAvatarUrlChange(url);
     });
     loadOwnFullName().then((storedName) => {
-      if (!cancelled && storedName !== null) {
+      if (!canceled && storedName !== null) {
         setFullName(storedName);
         setSavedFullName(storedName);
       }
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [user.id, onAvatarUrlChange]);
 

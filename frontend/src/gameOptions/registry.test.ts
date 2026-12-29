@@ -56,7 +56,7 @@ describe('the game options registry', () => {
     ]);
   });
 
-  it('summarises a rule that differs from a classic game', () => {
+  it('summarizes a rule that differs from a classic game', () => {
     expect(
       ruleChips({ ...defaultGameRules(), press: 'public' }, EUROPE),
     ).toEqual([
@@ -67,7 +67,7 @@ describe('the game options registry', () => {
     );
   });
 
-  it('summarises a start that waits for every seat', () => {
+  it('summarizes a start that waits for every seat', () => {
     expect(
       ruleChips({ ...defaultGameRules(), start_unlock: 'full' }, EUROPE),
     ).toEqual([

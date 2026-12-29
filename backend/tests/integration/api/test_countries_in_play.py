@@ -32,7 +32,7 @@ def _five_power_game() -> str:
     return res.json()["game_id"]
 
 
-def test_countries_left_out_start_with_no_units_and_neutral_centres():
+def test_countries_left_out_start_with_no_units_and_neutral_centers():
     gid = _five_power_game()
     game = GAMES[gid]
     topo = get_topology(game.map_id)
@@ -40,7 +40,7 @@ def test_countries_left_out_start_with_no_units_and_neutral_centres():
     assert not [u for u in game.units if u.power in OUT]
     assert not [o for o in game.orders.values() if o.power in OUT]
     assert not [p for p, owner in game.ownership.items() if owner in OUT]
-    # Their home centres are still supply centres, now owned by nobody.
+    # Their home centers are still supply centers, now owned by nobody.
     for prov in ("ROM", "NAP", "VEN", "BER", "MUN", "KIE"):
         assert topo.provinces[prov].is_supply_center
         assert prov not in game.ownership

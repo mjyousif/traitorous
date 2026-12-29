@@ -27,14 +27,14 @@ export function powerCode(power: Power, mapId?: string): string {
   return powerShortName(power, mapId).slice(0, 3).toUpperCase();
 }
 
-/** A power's colour for lines and accents on the dark panels, where a dark one is lifted. */
+/** A power's color for lines and accents on the dark panels, where a dark one is lifted. */
 export function accessiblePowerColor(power: Power, mapId?: string): string {
   return getPowerMeta(power, mapId).uiColor;
 }
 
 /**
  * Only the supply centers in `ownership`. The server also records who last stood in each land
- * province that is not a supply center (it only colours the map), and those never count.
+ * province that is not a supply center (it only colors the map), and those never count.
  */
 export function supplyCenterOwners(
   ownership: Record<string, Power>,

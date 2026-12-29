@@ -41,7 +41,7 @@ export function useConditionalPasskey(
           conditional: true,
           signal: controller.signal,
         });
-        if (controller.signal.aborted || res.cancelled) return;
+        if (controller.signal.aborted || res.canceled) return;
         if (res.user) {
           handlersRef.current.onSignedIn(res.user);
           return;

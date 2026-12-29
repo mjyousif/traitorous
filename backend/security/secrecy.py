@@ -312,7 +312,7 @@ def sanitize_summary_for_viewer(
     )
 
 
-# Who the caller of the current HTTP request is, as the tokens an admin-log acknowledgement may be
+# Who the caller of the current HTTP request is, as the tokens an admin-log acknowledgment may be
 # filed under (`viewer_ack_ids`). `saved_sandbox_guard` binds it for every route, and the game
 # socket and the broadcast pass theirs explicitly, so no `sanitize_game_state_for_viewer` call has
 # to be handed the caller.
@@ -320,7 +320,7 @@ _VIEWER_ACK_IDS: ContextVar[tuple[str, ...]] = ContextVar("viewer_ack_ids", defa
 
 
 def viewer_ack_ids(user: AuthUser | None) -> tuple[str, ...]:
-    """The acknowledgement tokens `user` files an admin log entry under: their user id."""
+    """The acknowledgment tokens `user` files an admin log entry under: their user id."""
     if not user or not user.user_id:
         return ()
     return (user.user_id,)
@@ -383,7 +383,7 @@ def sanitize_game_state_for_viewer(
 ) -> GameState:
     """Preserve simultaneous move secrecy (Fog of War) in active multiplayer matches.
 
-    `viewer_ids` are the viewer's acknowledgement tokens (`viewer_ack_ids`). Left out, they come
+    `viewer_ids` are the viewer's acknowledgment tokens (`viewer_ack_ids`). Left out, they come
     from the request being served (`bind_viewer`), and none are known outside one.
     """
     resolved_ids = _VIEWER_ACK_IDS.get() if viewer_ids is None else viewer_ids

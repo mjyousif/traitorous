@@ -63,7 +63,7 @@ def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
         raise HTTPException(
             status_code=422,
             detail=f"Map '{topo.map_id}' cannot let players pick their starting forces: some of "
-            "its starting units stand outside their home centres.",
+            "its starting units stand outside their home centers.",
         )
 
 
@@ -137,7 +137,7 @@ def prepare_starting_board(state: GameState) -> None:
 
 def begin_with_setup(state: GameState) -> None:
     """Empty the board and move it to the Setup turn (#293), where each country owes a build per
-    home centre it owns. The centres stay owned, so a country left out still has none."""
+    home center it owns. The centers stay owned, so a country left out still has none."""
     topo = get_topology(state.map_id)
     state.season, state.year, state.phase = setup_turn_of(topo)
     state.units = []
@@ -151,8 +151,8 @@ def begin_with_setup(state: GameState) -> None:
 def leave_out_inactive_powers(state: GameState) -> None:
     """Clear the board of the countries this match leaves out (`GameRules.inactive_powers`).
 
-    Their units and orders go, and their centres become neutral, so they are eliminated from the
-    first turn and anyone may take their centres. Called on a new match and whenever a match's
+    Their units and orders go, and their centers become neutral, so they are eliminated from the
+    first turn and anyone may take their centers. Called on a new match and whenever a match's
     board is rebuilt from a scenario, since the rules outlive the board.
     """
     left_out = set(state.rules.inactive_powers)

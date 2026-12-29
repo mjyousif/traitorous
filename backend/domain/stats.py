@@ -66,7 +66,7 @@ class OpeningPlayed(BaseModel):
 
 
 class ProvinceHeat(BaseModel):
-    """How fought-over one province was: bounced moves into it, supply-centre captures, and
+    """How fought-over one province was: bounced moves into it, supply-center captures, and
     units dislodged there."""
 
     province: str

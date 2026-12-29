@@ -39,8 +39,8 @@ export const CountryResultsTable: React.FC<CountryResultsTableProps> = ({
                 Survived
               </th>
               <th>Eliminated</th>
-              <th title="Average supply centres at the end">Avg SCs</th>
-              <th title="Average most supply centres held">Avg Peak</th>
+              <th title="Average supply centers at the end">Avg SCs</th>
+              <th title="Average most supply centers held">Avg Peak</th>
               <th title="Average game length in years">Avg Years</th>
             </tr>
           </thead>

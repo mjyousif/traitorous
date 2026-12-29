@@ -10,7 +10,7 @@ import type {
 } from '../types';
 
 const SIT_OUT_DETAIL =
-  'start with no units, their home centres are neutral, and nobody can take their seat.';
+  'start with no units, their home centers are neutral, and nobody can take their seat.';
 
 /** The countries picked to sit out that are on this map, so a map change never leaves stale ones. */
 function leftOut(rules: GameRules, context: GameOptionContext): Power[] {

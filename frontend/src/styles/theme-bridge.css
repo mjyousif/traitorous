@@ -1,5 +1,5 @@
 /* The theme bridge. Feature stylesheets that are not yet built from shared components still had
-   one-off colour literals. Each became a --legacy-<role>-<hex> token: the Slate theme keeps the
+   one-off color literals. Each became a --legacy-<role>-<hex> token: the Slate theme keeps the
    exact literal, and every other theme points it at the Slate palette token of the same role
    (surface, border or ink) nearest to it, so the leftover shades follow that theme's palette
    with no work from the theme author. Generated: rather than edit or add a --legacy-* token,

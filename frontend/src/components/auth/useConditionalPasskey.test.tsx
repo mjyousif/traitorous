@@ -21,7 +21,7 @@ function pendingUntilAborted() {
     ({ signal } = {}) =>
       new Promise((resolve) => {
         signal?.addEventListener('abort', () =>
-          resolve({ user: null, error: null, cancelled: true }),
+          resolve({ user: null, error: null, canceled: true }),
         );
       }),
   );

@@ -37,12 +37,12 @@ git fetch origin
 
 ## 2. Classify it
 
-If starting from a GitHub issue, use its labels as a hint, not the truth; a `bug` that asks for new behaviour is an enhancement.
+If starting from a GitHub issue, use its labels as a hint, not the truth; a `bug` that asks for new behavior is an enhancement.
 
 | Kind | Usually ready when |
 | :--- | :--- |
-| **Bug** (`bug`) | You can state observed vs expected behaviour and find (or reasonably guess) where it comes from. Expected behaviour is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. Then: reproduce it locally (a test, or the matching E2E scenario for a visual one; never block on production logs), write the failing test first (two players if it crosses seats, `secrecy-review`), fix, and record the invariant it broke in `docs/`. |
-| **Polish** (`polish`) | The element and the desired look are named. Without a reference look, propose one that matches the neighbouring UI. |
+| **Bug** (`bug`) | You can state observed vs expected behavior and find (or reasonably guess) where it comes from. Expected behavior is often implied by the rules, an invariant, or how the desktop/phone twin behaves. Missing repro steps are a reason to try reproducing, not to ask. Then: reproduce it locally (a test, or the matching E2E scenario for a visual one; never block on production logs), write the failing test first (two players if it crosses seats, `secrecy-review`), fix, and record the invariant it broke in `docs/`. |
+| **Polish** (`polish`) | The element and the desired look are named. Without a reference look, propose one that matches the neighboring UI. |
 | **Enhancement** (`enhancement`) | The checklist in section 3 has an answer, stated or safely inferable, for every row that applies. |
 | **Architecture / refactor** (`architecture`, "evaluate X vs Y") | One option is chosen and the first PR's scope is fixed. Use the section 3 rows marked *internal* in place of the player-facing ones. |
 | **Question / investigation** (`question`) | The deliverable is a finding, not code: answer it from the code, citing files and lines. If the finding reveals a gap or a choice nobody has made ("it works this way, and nothing decided it should"), the request has become a bug or an enhancement: say so and carry on with section 3 for it. |
@@ -56,7 +56,7 @@ Mark each row **stated** (the request or issue says it), **inferred** (you can s
 | End state | What a player sees or can do afterwards, in one or two sentences. "Improve X" is not an end state. |
 | Who | Which users: seated player, spectator, host/creator, guest, sandbox/Hypothetical Mode, Studio. |
 | Where | Which screen and control: top bar menu, Display Settings, macro sidebar, tools sidebar, lobby, new game page, waiting room, map. Desktop **and** phone (sheet / ≡ drawer). |
-| Scope of a setting | A personal display preference (`useDisplayPrefs`, never in `GameState`), a per-match rule the host picks (`GameRules`, fixed at creation, defaults to the old behaviour; build it with [Adding an option](../../../docs/features/new-game.md#adding-an-option)), a map pack / look property (`style.json`, `manifest.skins`), or server-wide (feature flag). This decides most of the design; ask if it is not obvious. |
+| Scope of a setting | A personal display preference (`useDisplayPrefs`, never in `GameState`), a per-match rule the host picks (`GameRules`, fixed at creation, defaults to the old behavior; build it with [Adding an option](../../../docs/features/new-game.md#adding-an-option)), a map pack / look property (`style.json`, `manifest.skins`), or server-wide (feature flag). This decides most of the design; ask if it is not obvious. |
 | Default | What happens for existing players, saved games and old rows when nobody touches it. |
 | Secrecy | Does it show or send anything about other powers (orders, press, ids, seats)? If so, which viewers may see it (`secrecy-review`). |
 | Persistence | Lost on reload, saved per browser (`localStorage`, `traitorous_` key; where display settings live), per account (a Supabase table, not `user_metadata`, which rides in every token), or in the game (Supabase). |
@@ -64,16 +64,16 @@ Mark each row **stated** (the request or issue says it), **inferred** (you can s
 | Done when | Observable acceptance criteria, and which E2E scenario step will show it on desktop and phone. |
 | *Internal*: worth it | The problem it solves, with evidence from history (how often it bites, whether it ever caused a bug), against what it costs. "Not worth it" is a valid outcome: recommend skipping it (or closing the issue as not planned, with a comment saying why and how to pick it up again). |
 | *Internal*: cost | Lines and moving parts each option adds to what we maintain (generated or vendored code does not count; a custom generator does). |
-| *Internal*: dependencies | New packages, runtime or dev-only, and their licences against `scripts/license_policy.json`. |
+| *Internal*: dependencies | New packages, runtime or dev-only, and their licenses against `scripts/license_policy.json`. |
 | *Internal*: migration | How many files move, whether in one PR or in slices, and how it is reviewed. |
-| *Internal*: no behaviour change | Which checks prove it (often `e2e_runner.py run --all` for a broad refactor) and which docs or invariants it retires. |
+| *Internal*: no behavior change | Which checks prove it (often `e2e_runner.py run --all` for a broad refactor) and which docs or invariants it retires. |
 
 A change is **ready** when no row is open. Inferred rows are fine; list them so the user can veto them.
 
 ## 4. Close the open rows with the user
 
 - **Lead with a recommendation.** For each open row, propose the option you would build and why, in one line, citing the code or convention behind it ("Display Settings already holds per-player looks, so a toggle there, saved like `unitSize`"). Offer one or two real alternatives, not a menu of everything possible.
-- **Ask with `AskUserQuestion`** when available: at most four questions per round, your pick first and labelled "(Recommended)", each question standing on its own. Otherwise ask in a short numbered list, recommendation first.
+- **Ask with `AskUserQuestion`** when available: at most four questions per round, your pick first and labeled "(Recommended)", each question standing on its own. Otherwise ask in a short numbered list, recommendation first.
 - **Measure, don't estimate.** When options differ in size or complexity, count it from the code or an earlier branch (`git diff --numstat`, `wc -l`) and put the numbers in the question.
 - **Make the call when asked.** If the user asks which option is the right or professional one, pick it, say why in a sentence or two, and record it as decided; don't re-ask the same question.
 - **Ask about outcomes, not implementation.** For architecture changes the outcome is the trade-off itself (less code, fewer dependencies, smaller PRs), so that is fair to ask. "Should spectators see it?" is the user's call; "React context or a store?" is yours.
@@ -94,8 +94,8 @@ Reply with this, filled in:
 - <dimension>: <choice> (<stated | inferred | decided with you>)
 
 **Acceptance criteria**
-- [ ] <observable behaviour, desktop>
-- [ ] <observable behaviour, phone>
+- [ ] <observable behavior, desktop>
+- [ ] <observable behavior, phone>
 - [ ] <default for existing games/players unchanged / migrated as ...>
 
 **Out of scope** (follow-ups): <items, or "none">
@@ -117,7 +117,7 @@ gh issue comment <n> --body-file "<scratch>\issue_spec.md"
 
 Always use `--body-file` (PowerShell mangles backticks in `--body`) and write the file in the session's scratchpad, not the repo. Prefer a comment over editing the author's body.
 
-Then make the labels match what the issue turned out to be, using only labels that exist (`gh label list`). A `question` whose finding became a bug or an enhancement swaps `question` for those; a mislabelled bug or enhancement swaps too; keep labels like `polish` or `high-priority` that still hold. Say which labels you will change when you ask to post, so one yes covers both:
+Then make the labels match what the issue turned out to be, using only labels that exist (`gh label list`). A `question` whose finding became a bug or an enhancement swaps `question` for those; a mislabeled bug or enhancement swaps too; keep labels like `polish` or `high-priority` that still hold. Say which labels you will change when you ask to post, so one yes covers both:
 
 ```powershell
 gh issue edit <n> --remove-label question --add-label bug,enhancement

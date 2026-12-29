@@ -16,7 +16,7 @@ describe('paintTerritoryWash', () => {
     expect(paintTerritoryWash([], BOUNDS, WASH)).toBeNull();
   });
 
-  it("casts each power's own colour inward, scaled with the image", () => {
+  it("casts each power's own color inward, scaled with the image", () => {
     vi.stubGlobal('Path2D', class {});
     const shadows: { color: string; blur: number }[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(

@@ -38,7 +38,7 @@ def create_diplomacy_game(
     game.set_current_phase(phase_code)
 
     # Set supply centers first so adjustment calculations have accurate ownership. Claimed land
-    # that is not a supply center only colours the map, so the engine never counts it.
+    # that is not a supply center only colors the map, so the engine never counts it.
     centers_by_pwr: dict[str, list[str]] = {}
     for prov, pwr in supply_center_owners(ownership, topology=topo).items():
         centers_by_pwr.setdefault(pwr, []).append(prov)
@@ -108,7 +108,7 @@ def adjudicate_turn(
     )
     phase_code = to_diplomacy_phase_code(season, resolved_year, phase)
     if is_setup_turn(season, resolved_year, phase, topo):
-        # A Setup turn (#293): an undecided slot builds the map's usual unit for its centre.
+        # A Setup turn (#293): an undecided slot builds the map's usual unit for its center.
         orders = fill_unpicked_setup_slots(orders, topo)
 
     units_by_prov = {u.province: u for u in units if not u.is_dislodged}

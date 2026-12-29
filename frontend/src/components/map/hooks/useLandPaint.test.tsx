@@ -84,7 +84,7 @@ describe('useLandPaint', () => {
     expect(result.current.shown).toBeNull();
   });
 
-  it("paints each power's land in its colours and brings the picture in over the board", async () => {
+  it("paints each power's land in its colors and brings the picture in over the board", async () => {
     usePaintedLook();
     const { result } = draw(HELD);
     expect(result.current).toMatchObject({ shown: null, coming: [] });

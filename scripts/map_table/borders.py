@@ -18,9 +18,9 @@ from shapely.ops import linemerge, nearest_points, unary_union
 
 from map_table.board import GEOMETRY, LANDS, SEAS, island_outlines, outlines
 
-# Two provinces are neighbours when their shapes come this close, in map units.
+# Two provinces are neighbors when their shapes come this close, in map units.
 TOUCH = 0.8
-# How far apart two neighbours' outlines may run and still be one border, and how far a border is
+# How far apart two neighbors' outlines may run and still be one border, and how far a border is
 # carried to end on another or on the coast.
 GAP = 3
 REACH = 5
@@ -132,7 +132,7 @@ def _ties(line: np.ndarray, targets, reach: float) -> np.ndarray:
 def land_borders(coastline: list[np.ndarray]) -> list[Border]:
     """Where two land provinces meet.
 
-    Neighbours were not drawn point for point alike: in places they overlap a little or leave a
+    Neighbors were not drawn point for point alike: in places they overlap a little or leave a
     gap. So each border is the first province's own outline, for as long as the second is the
     nearest land to it. That leaves no break in the line, whatever the shapes do.
     """
@@ -152,7 +152,7 @@ def land_borders(coastline: list[np.ndarray]) -> list[Border]:
             away = np.stack([shapely.distance(middles, shapes[other]) for other in near])
             beside = np.where(away.min(0) <= GAP, away.argmin(0), -1)
             beside[shapely.distance(middles, water) < 0.5] = -1
-            # Start where one neighbour ends, so no run is cut in two.
+            # Start where one neighbor ends, so no run is cut in two.
             start = int(np.argmax(beside != np.roll(beside, 1)))
             points, beside = np.roll(points, -start, axis=0), np.roll(beside, -start)
             for who, a, b in _runs(beside):

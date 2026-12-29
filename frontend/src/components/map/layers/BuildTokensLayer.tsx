@@ -21,7 +21,7 @@ import { UNIT_MARKERS } from './units/markers';
 import tokenStyles from './units/UnitToken.module.css';
 
 interface BuildTokensLayerProps {
-  /** Home centres with a build slot drawn this winter, with the power that builds there. */
+  /** Home centers with a build slot drawn this winter, with the power that builds there. */
   buildHomes: Record<string, Power>;
   orders: Record<string, Order>;
   selectedUnitId: string | null;
@@ -29,7 +29,7 @@ interface BuildTokensLayerProps {
   pieceStyle: BoardPieceStyle;
   unitMark: BoardUnitMark;
   getProvincePoint: PieceGeometry['getProvincePoint'];
-  /** Centre of the province's map label, used to flip the build pill clear of the name. */
+  /** Center of the province's map label, used to flip the build pill clear of the name. */
   getProvinceNamePoint?: (province: string) => Point | undefined;
   describePiece: PieceGeometry['describePiece'];
   touchHitRadius: (pieceId: string, frame: PieceFrame) => number;
@@ -43,7 +43,7 @@ const EMPTY_LABEL = '+ BUILD HERE';
 
 /**
  * A winter's build slots: the piece being built, "+ BUILD HERE" while undecided, or a quiet
- * "WAIVED" once the player leaves it empty, on its home centre and coast. In 1901 an undecided slot is a walnut block
+ * "WAIVED" once the player leaves it empty, on its home center and coast. In 1901 an undecided slot is a walnut block
  * whose label waits for a hover or a selection. A slot is selected like a unit, to open its build menu.
  */
 export function BuildTokensLayer({
@@ -89,7 +89,7 @@ export function BuildTokensLayer({
           : buildPiece.frame.bannerY;
         const lift = isSelected ? 'selected' : isHovered ? 'hovered' : null;
         const isUndecided = isWaived && !isDeclined;
-        // Drawn after every slot below, so a neighbour's block never covers it.
+        // Drawn after every slot below, so a neighbor's block never covers it.
         const labelOnTop = isUndecided && markers.quietEmptySlots;
         if (labelOnTop && lift) {
           topLabel = (

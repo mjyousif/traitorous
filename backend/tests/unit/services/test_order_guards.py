@@ -141,7 +141,7 @@ def fleet_build(power: str, home: str, **coast) -> Order:
     ("power", "home", "coasts"),
     [("RUSSIA", "STP", "NC, SC"), ("FRANCE", "SPA", "NC, SC"), ("TURKEY", "BUL", "EC, SC")],
 )
-def test_a_fleet_build_on_a_split_coast_centre_must_name_its_coast(power, home, coasts):
+def test_a_fleet_build_on_a_split_coast_center_must_name_its_coast(power, home, coasts):
     # The server never picks a coast the player did not choose (#776).
     with pytest.raises(HTTPException) as exc:
         validate_build_slot(winter_with_slot(power, home), fleet_build(power, home))
@@ -149,7 +149,7 @@ def test_a_fleet_build_on_a_split_coast_centre_must_name_its_coast(power, home, 
     assert coasts in exc.value.detail
 
 
-def test_a_fleet_build_naming_its_coast_or_on_a_single_coast_centre_passes():
+def test_a_fleet_build_naming_its_coast_or_on_a_single_coast_center_passes():
     validate_build_slot(
         winter_with_slot("RUSSIA", "STP"), fleet_build("RUSSIA", "STP", origin_coast="SC")
     )

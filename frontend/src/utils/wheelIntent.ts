@@ -29,12 +29,12 @@ const MAX_STEP = 1.5;
 /**
  * A mouse notch sends a whole delta of about 100px (or lines); a trackpad sends a stream of
  * small, often fractional, deltas and usually some sideways movement. This is a heuristic, which
- * is why players can pin the behaviour in Display Settings.
+ * is why players can pin the behavior in Display Settings.
  */
 const TRACKPAD_MAX_DELTA = 40;
 
 /** The event's movement in pixels, whatever unit the browser reported it in. */
-export function normaliseWheelDelta(
+export function normalizeWheelDelta(
   e: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
   pageHeight: number,
 ): { dx: number; dy: number } {
@@ -68,7 +68,7 @@ export function classifyWheel(
   scrollAction: ScrollAction,
   pageHeight = 800,
 ): WheelIntent {
-  const { dx, dy } = normaliseWheelDelta(e, pageHeight);
+  const { dx, dy } = normalizeWheelDelta(e, pageHeight);
   if (e.ctrlKey) {
     return { kind: 'zoom', factor: clampStep(Math.exp(-dy * PINCH_ZOOM_RATE)) };
   }

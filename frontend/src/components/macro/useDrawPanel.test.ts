@@ -41,10 +41,10 @@ describe('remainingDrawPowers', () => {
     } as unknown as MultiplayerGameSummary;
     const game = state({
       surrendered_powers: ['ITALY'],
-      // Turkey has no centres left but still a unit; Russia has neither.
+      // Turkey has no centers left but still a unit; Russia has neither.
       units: [{ power: 'TURKEY' }, { power: 'FRANCE' }],
     } as unknown as Partial<GameState>);
-    // Germany holds centres but has no player, so it has no vote either.
+    // Germany holds centers but has no player, so it has no vote either.
     const centers = { FRANCE: 10, ENGLAND: 8, ITALY: 4, GERMANY: 5 };
     expect(remainingDrawPowers(game, summary, centers)).toEqual([
       'FRANCE',

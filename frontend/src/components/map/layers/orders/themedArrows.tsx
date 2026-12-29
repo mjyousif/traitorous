@@ -29,7 +29,7 @@ export function pathStart(path: string): Point | null {
 }
 
 /**
- * A move as a glass tube: a white edge, the colour inside it a little clear, and a white
+ * A move as a glass tube: a white edge, the color inside it a little clear, and a white
  * glint down its middle, with a glass bead where it leaves the bubble. The head is solid
  * and drawn last, so no part of the tube shows through it. A `faint` tube is a move that
  * is only projected (a support for a move nobody has ordered).

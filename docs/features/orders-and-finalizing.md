@@ -16,9 +16,9 @@ Each turn a player gives every unit they hold an order: hold, move, support or c
 
 ## What the Player Sees
 
-- **The order panel** (the right sidebar on a wide screen, the pull-up sheet on a phone) has a header with the power, its counts and the phase's instruction, a card per unit (or a build slot per vacant home centre in winter), and a footer with **Clear All**, **Finalize** (or **Unlock** once finalized) and, in a solo sandbox, **Resolve**.
+- **The order panel** (the right sidebar on a wide screen, the pull-up sheet on a phone) has a header with the power, its counts and the phase's instruction, a card per unit (or a build slot per vacant home center in winter), and a footer with **Clear All**, **Finalize** (or **Unlock** once finalized) and, in a solo sandbox, **Resolve**.
 - **The map** takes the same orders: click a unit, then a lit province. The floating unit menu (a docked bar on a phone) switches between Move, Hold, Support and Convoy.
-- **Diagnostics** sit on each card: red errors, amber warnings and grey notes, with a count on the collapsed rail and the phone sheet's peek.
+- **Diagnostics** sit on each card: red errors, amber warnings and gray notes, with a count on the collapsed rail and the phone sheet's peek.
 - **The preview** draws what would happen if everyone else held: arrows that advance, bounce or are cut. It is a guess, never a resolved phase.
 - **Spacing** in Display Settings picks full cards (Normal) or one-line rows (Compact); see [Display Settings](display-settings.md).
 
@@ -88,13 +88,13 @@ flowchart TD
 ```
 
 - **The sanity check.** If anything but notes remains, the server answers `requires_confirmation` with the issues, and the client opens the sanity check dialog. **Fix Order** jumps to the unit; **Finalize Anyway** sends the request again with `force: true`. The dialog belongs to the board: leaving it (the browser's Back button included) closes the dialog, and an answer that arrives after the player left does not open it.
-- **A Setup turn** (a game whose players pick their starting forces) fills any undecided build slot with the centre's usual unit before finalizing, so only an explicit Waive leaves a home centre empty ([New Game](new-game.md)).
+- **A Setup turn** (a game whose players pick their starting forces) fills any undecided build slot with the center's usual unit before finalizing, so only an explicit Waive leaves a home center empty ([New Game](new-game.md)).
 - **Unlock** (`POST /api/unfinalize`) takes the power back out of `finalized_powers` so the player can keep editing.
 - **Who has finalized is public**: the standings and the clock popover show it, but never what was ordered.
 
 ## When the Turn Resolves
 
-- **Multiplayer**: the match resolves by itself once every power it is waiting for has finalized (`services/readiness.everyone_is_ready`). It waits for powers that are seated, not surrendered and have a decision to make: units in a Movement phase, a dislodged unit in Retreats, builds or disbands owed in Adjustments. A power owed builds with every home centre occupied is not waited for. The check runs after each finalize, and after a player leaves or surrenders.
+- **Multiplayer**: the match resolves by itself once every power it is waiting for has finalized (`services/readiness.everyone_is_ready`). It waits for powers that are seated, not surrendered and have a decision to make: units in a Movement phase, a dislodged unit in Retreats, builds or disbands owed in Adjustments. A power owed builds with every home center occupied is not waited for. The check runs after each finalize, and after a player leaves or surrenders.
 - **Units lost without being asked** are named to their owner. Resolving a phase records each unit that was destroyed with no retreat, bounced in its retreat, left without a retreat order, or disbanded by the game in winter (`engine/unit_losses.py`, `GameState.unit_losses`). The toast for the new phase says so, and the order panel keeps the notice until the next phase resolves. A disband the player ordered is never listed.
 - **A phase nobody is involved in** (a Retreats or Adjustments phase with no seated player owing anything) plays out at once. A Movement phase always waits, so a match with nobody left playing never runs on.
 - **The clock** can also resolve a phase at its deadline; it never holds one back ([Turn Clock](turn-clock.md)).
