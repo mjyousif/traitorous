@@ -10,7 +10,7 @@ interface TerritoryWashLayerProps {
 }
 
 /**
- * The look's atlas wash (`theme.territoryWash`): each power's colour, strongest along its
+ * The look's atlas wash (`theme.territoryWash`): each power's color, strongest along its
  * frontier. Drawn under the province polygons, so lit targets and past-turn stripes cover it, and
  * painted again only when land changes hands. A look without a wash draws nothing.
  */

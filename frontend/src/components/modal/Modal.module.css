@@ -73,7 +73,7 @@
     outline: none;
   }
 
-  /* The paper a theme lays over a dialog's own colour (a letter's grain and foxing); none in the
+  /* The paper a theme lays over a dialog's own color (a letter's grain and foxing); none in the
      default theme. Two classes outrank a dialog's `background` shorthand, which would reset it. */
   .backdrop > .card {
     background-image: var(--modal-paper);

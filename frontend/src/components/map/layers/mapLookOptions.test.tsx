@@ -77,7 +77,7 @@ describe('map look renderer options', () => {
     expect(shaft.getAttribute('stroke-width')).toBe('4.5');
   });
 
-  it("draws a look's hand-drawn arrows: wobbled, wider, without the halo, in the look's colour", () => {
+  it("draws a look's hand-drawn arrows: wobbled, wider, without the halo, in the look's color", () => {
     useLook((pack) => {
       pack.style.theme.arrows = {
         wobble: 1.5,
@@ -191,7 +191,7 @@ describe('map look renderer options', () => {
       expect(province(root, 'PIC')).toHaveAttribute('fill-opacity', '0');
     });
 
-    it("lights land under the pointer in its owner's stronger colour", () => {
+    it("lights land under the pointer in its owner's stronger color", () => {
       paintedLook();
       const owners = { PAR: 'FRANCE' } as const;
       const root = drawProvinces(owners, 'PAR', { paintedOwners: owners });
@@ -286,7 +286,7 @@ describe('map look renderer options', () => {
     ).container;
   }
 
-  it("sets supply centres apart from their neighbours, at the look's size", () => {
+  it("sets supply centers apart from their neighbors, at the look's size", () => {
     useLook((pack) => {
       pack.style.typography.LAND = {
         ...pack.style.typography.LAND,
@@ -332,7 +332,7 @@ describe('map look renderer options', () => {
     expect(document.getElementById(id)?.getAttribute('d')).toMatch(/^M.*Q0 /);
   });
 
-  it("draws supply centres as the look's pins, larger at home", () => {
+  it("draws supply centers as the look's pins, larger at home", () => {
     const draw = () =>
       render(
         <svg>
@@ -363,7 +363,7 @@ describe('map look renderer options', () => {
     expect(faces).toContain(BASE.powerMeta.FRANCE.color);
   });
 
-  it("inks names and coast tags in a dark look's light colours", () => {
+  it("inks names and coast tags in a dark look's light colors", () => {
     useLook((pack) => {
       for (const kind of ['LAND', 'COAST'] as const) {
         pack.style.typography[kind] = {

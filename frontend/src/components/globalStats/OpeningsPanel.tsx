@@ -47,7 +47,7 @@ export const OpeningsPanel: React.FC<OpeningsPanelProps> = ({
               <th>Games</th>
               <th title="Share of the country's games">Played</th>
               <th>Win</th>
-              <th title="Average supply centres at the end">Avg SCs</th>
+              <th title="Average supply centers at the end">Avg SCs</th>
             </tr>
           </thead>
           <tbody>

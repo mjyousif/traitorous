@@ -135,7 +135,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await expect.poll(borders).not.toBe(drawn);
       await recorder.recordStep(page, '05_studio_borders_redrawn');
 
-      // Two nations with home centres, units and a designed flag. Nothing takes a file.
+      // Two nations with home centers, units and a designed flag. Nothing takes a file.
       await openStage(page, 'Nations');
       await page.locator('#studio-map-name').fill(customMapName);
       const nations = page.getByTestId('studio-nations-inspector');

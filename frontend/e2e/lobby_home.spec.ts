@@ -136,7 +136,7 @@ test.describe('Scenario: Homepage map hero', () => {
       await expect(page.getByTestId('lobby-hero')).toHaveCount(0);
       await expect(hero).toHaveAttribute('data-urgency', 'your-move');
 
-      // The card draws the board: owned provinces are coloured.
+      // The card draws the board: owned provinces are colored.
       const heroMap = hero.getByTestId('mini-map');
       await expect(heroMap).toHaveAttribute('data-has-board', 'true');
       expect(await heroMap.locator('[data-owner]').count()).toBeGreaterThan(20);

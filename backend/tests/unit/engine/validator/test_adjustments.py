@@ -178,7 +178,7 @@ def test_adjudicator_never_drops_surplus_build_or_disband_without_validator_issu
     assert any(i.code == IssueCode.EXCESS_ADJUSTMENTS for i in issues_d)
 
 
-def test_a_centre_waived_on_purpose_is_not_an_unused_build():
+def test_a_center_waived_on_purpose_is_not_an_unused_build():
     # Three builds owed: one ordered, Paris waived on purpose, only Brest undecided (#985).
     orders = [
         _french_build_slot("MAR", OrderType.BUILD, True),

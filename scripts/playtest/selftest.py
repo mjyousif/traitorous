@@ -6,7 +6,7 @@ The year:
   Fall    France A GAS-BUR supported by A PIC, F MAO-POR; Austria F TRI-VEN.
           The German army in Burgundy is dislodged from Gascony.
   Retreat Germany A BUR R RUH.
-  Winter  France builds A PAR, Germany builds F KIE, Austria waives, Italy (two centres, three
+  Winter  France builds A PAR, Germany builds F KIE, Austria waives, Italy (two centers, three
           units) disbands A PIE.
 Run it against a fresh backend before any agent starts: it takes a few seconds.
 """

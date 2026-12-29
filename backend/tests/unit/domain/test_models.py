@@ -74,7 +74,7 @@ def test_an_old_admin_snapshot_keeps_its_board_edit():
     assert restored.preview is None
 
 
-def test_enums_serialise_as_their_plain_values():
+def test_enums_serialize_as_their_plain_values():
     data = json.loads(full_game().model_dump_json())
     assert data["active_power"] == "FRANCE"
     assert data["units"][0]["unit_type"] in ("A", "F")

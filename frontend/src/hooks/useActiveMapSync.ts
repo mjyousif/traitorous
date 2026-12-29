@@ -29,14 +29,14 @@ export function useActiveMapSync(
   useEffect(() => {
     setPackFetch(authedFetch);
     if (skip) return;
-    let cancelled = false;
+    let canceled = false;
     void activateMapPack(targetMapId).catch(() => {
-      if (!cancelled && targetMapId !== DEFAULT_MAP_ID) {
+      if (!canceled && targetMapId !== DEFAULT_MAP_ID) {
         void activateMapPack(DEFAULT_MAP_ID).catch(() => {});
       }
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [skip, targetMapId]);
 }

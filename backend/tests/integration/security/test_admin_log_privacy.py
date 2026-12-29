@@ -1,5 +1,5 @@
 """The admin log never carries another viewer's email or user id, yet each viewer still sees
-their own acknowledgement."""
+their own acknowledgment."""
 
 import json
 
@@ -88,13 +88,13 @@ def test_no_viewer_sees_another_players_email_or_user_id_in_the_admin_log():
         acked = body.json()["state"]["admin_log"][0]["acknowledged_by"]
         for ident in _identifiers():
             if viewer and ident == viewer[0]:
-                assert ident in acked  # still sees their own acknowledgement
+                assert ident in acked  # still sees their own acknowledgment
             elif not (viewer and ident in viewer):
                 assert ident not in acked, f"{ident} leaked to {viewer}"
         assert not any("@" in token for token in acked if not viewer or token not in viewer)
 
 
-def test_an_acknowledgement_response_and_the_socket_hide_others_too():
+def test_an_acknowledgment_response_and_the_socket_hide_others_too():
     gid, entry_id = _match_with_admin_entry()
     _acknowledge(gid, entry_id, BOB, power="GERMANY")
 
@@ -125,7 +125,7 @@ def test_a_saved_game_that_already_holds_emails_is_scrubbed_when_sent():
     assert "GERMANY" in acked
 
 
-def test_the_acknowledgement_endpoint_does_not_echo_other_identities():
+def test_the_acknowledgment_endpoint_does_not_echo_other_identities():
     gid, entry_id = _match_with_admin_entry()
     res = client.post(
         f"/api/admin/acknowledge?game_id={gid}",

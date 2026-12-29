@@ -3,7 +3,7 @@ import type { NodeLayer } from '../types/mapPack';
 
 /**
  * The board a new game on a map starts with, as a mini map draws it: every power's home land in
- * its colour (as `displayed_owners` colours a board nobody has moved on) and the map's starting
+ * its color (as `displayed_owners` colors a board nobody has moved on) and the map's starting
  * units. Countries the match leaves out start with no units and neutral home land.
  */
 export function startingBoard(

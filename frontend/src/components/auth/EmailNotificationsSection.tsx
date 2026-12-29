@@ -76,16 +76,16 @@ export const EmailNotificationsSection: React.FC<
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     setSettings(null);
     setError(null);
     loadNotificationSettings().then((res) => {
-      if (cancelled) return;
+      if (canceled) return;
       setSettings(res.settings);
       setError(res.error);
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [userId]);
 

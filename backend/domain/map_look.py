@@ -13,7 +13,7 @@ class CamelModel(BaseModel):
 
 
 class ArrowStyleDef(CamelModel):
-    """A look's order arrows. Gameplay colours (errors, warnings, outcomes) are never changed."""
+    """A look's order arrows. Gameplay colors (errors, warnings, outcomes) are never changed."""
 
     # Multiplies every arrow's stroke width (and so its head).
     width_scale: float = Field(default=1.0, gt=0, le=4)
@@ -28,35 +28,35 @@ class ArrowStyleDef(CamelModel):
 
 
 class TerritoryWashDef(CamelModel):
-    """An old atlas's hand-tinted borders: a power's colour, strongest along its frontier."""
+    """An old atlas's hand-tinted borders: a power's color, strongest along its frontier."""
 
-    # How far the colour reaches in, in map units.
+    # How far the color reaches in, in map units.
     width: float = Field(default=14.0, gt=0, le=64)
     opacity: float = Field(default=0.8, gt=0, le=1)
 
 
 class ToneDef(CamelModel):
-    """Where a tone takes a country's colour, in Oklab. The hue never changes."""
+    """Where a tone takes a country's color, in Oklab. The hue never changes."""
 
     # How light it ends up (0 black, 1 white), plus `keep` times how light it was.
     lightness: float = Field(ge=0, le=1)
     keep: float = Field(ge=0, le=1)
-    # How colourful it ends up, as a multiple of how colourful it was.
+    # How colorful it ends up, as a multiple of how colorful it was.
     chroma: float = Field(ge=0, le=3)
 
 
 class CountryTonesDef(CamelModel):
-    """What a look draws in each country's one colour (`PowerStyleDef.color`).
+    """What a look draws in each country's one color (`PowerStyleDef.color`).
 
-    The browser works the colours out (`frontend/src/utils/countryTones.ts`), so a look can make
-    every country lighter, darker or duller, and none of them another colour.
+    The browser works the colors out (`frontend/src/utils/countryTones.ts`), so a look can make
+    every country lighter, darker or duller, and none of them another color.
     """
 
-    # Its land; None uses the colour itself.
+    # Its land; None uses the color itself.
     land: ToneDef | None = None
     # Its land along the border (`land_paint`, `territory_wash`); None uses the land's.
     edge: ToneDef | None = None
-    # Its move arrows; None uses the colour itself.
+    # Its move arrows; None uses the color itself.
     arrow: ToneDef | None = None
 
 
@@ -68,7 +68,7 @@ class LandPaintDef(CamelModel):
     be rich and the map still zooms quickly.
     """
 
-    # How far the colour at the edge reaches in, in map units.
+    # How far the color at the edge reaches in, in map units.
     wash_width: float = Field(default=12.0, gt=0, le=64)
     wash_opacity: float = Field(default=1.0, gt=0, le=1)
     # Each country's name, laid across its land under the light. None leaves the names out.
@@ -103,7 +103,7 @@ class HighlightInkDef(CamelModel):
 
     color: str
     opacity: float = Field(gt=0, le=1)
-    # Under the pointer. None keeps the same colour.
+    # Under the pointer. None keeps the same color.
     hover_color: str | None = None
     hover_opacity: float = Field(gt=0, le=1)
     line: str
@@ -113,7 +113,7 @@ class HighlightInkDef(CamelModel):
 class HighlightsDef(CamelModel):
     """Where the selected unit can go, and a sea under the pointer. None keeps the standard ink.
 
-    The app reads every entry as a whole, so a look that changes one colour names the rest too.
+    The app reads every entry as a whole, so a look that changes one color names the rest too.
     """
 
     # Land, then sea, the unit can move to by itself.
@@ -128,12 +128,12 @@ class HighlightsDef(CamelModel):
 
 
 class SupplyPinDef(CamelModel):
-    """Supply centres as enamelled pins, in the owner's piece colour."""
+    """Supply centers as enameled pins, in the owner's piece color."""
 
     rim: str
     # The rim's shaded edge.
     rim_shade: str
-    # The face and star of a centre nobody holds, and the star of one somebody does.
+    # The face and star of a center nobody holds, and the star of one somebody does.
     empty_face: str
     empty_star: str
     star: str
@@ -145,7 +145,7 @@ class MapThemeDef(CamelModel):
     neutral_hover_fill: str = "#fffbeb"
     sea_fill: str = "#9ec5d6"
     void_fill: str | None = None
-    # The open sea's colour in the look's background art, for drawings made without that art
+    # The open sea's color in the look's background art, for drawings made without that art
     # (the lobby's mini-maps). None keeps the mini-map's own sage.
     sea_backdrop: str | None = None
     default_fill_opacity: float = 0.48
@@ -164,9 +164,9 @@ class MapThemeDef(CamelModel):
     impassable_fill: str | None = None
     # How order arrows are drawn; None keeps the standard arrows.
     arrows: ArrowStyleDef | None = None
-    # How the look tones each country's colour; None draws its land in the colour itself.
+    # How the look tones each country's color; None draws its land in the color itself.
     country_tones: CountryTonesDef | None = None
-    # Colour washed inward from each power's frontier; None keeps the plain tint.
+    # Color washed inward from each power's frontier; None keeps the plain tint.
     territory_wash: TerritoryWashDef | None = None
     # Paints the land as one picture; None tints the background art through the province shapes.
     land_paint: LandPaintDef | None = None
@@ -179,7 +179,7 @@ class MapThemeDef(CamelModel):
 
 
 class SupplyNameDef(CamelModel):
-    """How the names of supply centres differ from the other names of their type."""
+    """How the names of supply centers differ from the other names of their type."""
 
     font_weight: int | None = None
     uppercase: bool | None = None
@@ -208,7 +208,7 @@ class NameTypographyDef(CamelModel):
     size_scale: float | None = Field(default=None, ge=0.5, le=2)
     # Letter spacing for names whose placement sets none.
     letter_spacing: float | None = Field(default=None, ge=0, le=10)
-    # Supply centres, set apart from their neighbours. None draws them like the rest.
+    # Supply centers, set apart from their neighbors. None draws them like the rest.
     supply_center: SupplyNameDef | None = None
     # Sets each name along its placement's `bend`, spread by its `bendSpacing`.
     curved: bool = False

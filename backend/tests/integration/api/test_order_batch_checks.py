@@ -1,4 +1,4 @@
-"""Malformed orders an API client can send (#263): a build filed on another home centre's slot,
+"""Malformed orders an API client can send (#263): a build filed on another home center's slot,
 two orders for one unit in a batch, and an army ordered to a coast."""
 
 from domain.orders import OrderType
@@ -44,7 +44,7 @@ def _batch(game_id, orders):
     )
 
 
-def test_a_build_on_another_home_centres_slot_is_refused():
+def test_a_build_on_another_home_centers_slot_is_refused():
     game_id = _winter(_seated_game())
 
     res = _batch(game_id, [_build("BUILD_FRANCE_PAR", "MAR")])
@@ -54,7 +54,7 @@ def test_a_build_on_another_home_centres_slot_is_refused():
     assert GAMES[game_id].orders["BUILD_FRANCE_PAR"].order_type == OrderType.WAIVE
 
 
-def test_a_single_order_on_another_home_centres_slot_is_refused():
+def test_a_single_order_on_another_home_centers_slot_is_refused():
     game_id = _winter(_seated_game())
 
     res = client.post(

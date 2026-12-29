@@ -25,7 +25,7 @@ Traitorous is licensed under the [GNU Affero General Public License v3.0](LICENS
 ### Europe 1901 (`maps/europe_1901/`): GPL-3.0, from godip
 - **Source**: The province geometry (`geometry.json`) and map art (`art/background.svg`, `art/foreground.svg`) are derived from the classical map of [**godip**](https://github.com/zond/godip) by **zond and the godip contributors**: [`variants/classical/svg/map.svg`](https://github.com/zond/godip/blob/master/variants/classical/svg/map.svg).
 - **License**: godip is licensed under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) (GPL-3.0), and these files stay under GPL-3.0. Section 13 of the GPLv3 and the AGPLv3 lets them be combined with the AGPL-3.0 code of this project. The pack carries its own [`LICENSE`](maps/europe_1901/LICENSE) (the GPLv3 text) and [`NOTICE`](maps/europe_1901/NOTICE).
-- **Changes made here**: the single SVG was split into the 4-layer map pack (geometry, background art, foreground art, style), the art was restyled, province names, units and supply-centre stars were placed in `style.json`, borders were edited (including the Finland / St. Petersburg border at Lake Ladoga), and the **Lamplit** and **Pearl** looks (`art/skins/lamplit/`, `art/skins/pearl/`, by `scripts/build_map_looks.py`) and the **Map Table** looks (`art/skins/table/`, `art/skins/table-light/`, by `scripts/build_map_table.py`) are generated from this geometry and art, so they are GPL-3.0 too.
+- **Changes made here**: the single SVG was split into the 4-layer map pack (geometry, background art, foreground art, style), the art was restyled, province names, units and supply-center stars were placed in `style.json`, borders were edited (including the Finland / St. Petersburg border at Lake Ladoga), and the **Lamplit** and **Pearl** looks (`art/skins/lamplit/`, `art/skins/pearl/`, by `scripts/build_map_looks.py`) and the **Map Table** looks (`art/skins/table/`, `art/skins/table-light/`, by `scripts/build_map_table.py`) are generated from this geometry and art, so they are GPL-3.0 too.
 - **Not from godip**: the national flags in `art/flags/` (simple flag designs drawn for this project), the province graph in `nodes.json` (the published rules of the game) and the openings in `openings.json` (see [Openings](#5-openings)).
 
 - **Relief (terrain heights and sea depths)**: the contours and hill shading baked into the Lamplit, Pearl and Map Table looks (and any look that draws `scripts/map_topo.py`'s relief layer) come from the [**Terrain Tiles**](https://registry.opendata.aws/terrain-tiles/) on the Registry of Open Data on AWS (originally **Mapzen**'s elevation tiles). At the zooms used here they are built mainly from **ETOPO1** (global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration) and **SRTM** and **GMTED2010** (terrain data courtesy of the U.S. Geological Survey), with other sources listed in the tiles' [attribution notice](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The data were resampled and warped onto the board; only the baked art is distributed.
@@ -47,7 +47,7 @@ Built for this project with the `create-map` skill from two open GIS datasets. T
 ---
 
 ## 3. Typography & Fonts
-All fonts are self-hosted: they come from the [Fontsource](https://fontsource.org) npm packages (`@fontsource-variable/*` and `@fontsource/*`) (`frontend/src/styles/fonts.css`), are bundled into the build and served from the app's own origin. Each package carries the font's licence file, which ships in the build's third-party notices (`/third-party-notices/frontend.txt`).
+All fonts are self-hosted: they come from the [Fontsource](https://fontsource.org) npm packages (`@fontsource-variable/*` and `@fontsource/*`) (`frontend/src/styles/fonts.css`), are bundled into the build and served from the app's own origin. Each package carries the font's license file, which ships in the build's third-party notices (`/third-party-notices/frontend.txt`).
 
 | Font | Designer | License |
 | :--- | :--- | :--- |
@@ -84,7 +84,7 @@ All fonts are self-hosted: they come from the [Fontsource](https://fontsource.or
   - Licensed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
 - **React & Vite**:
   - Licensed under the [MIT License](https://opensource.org/licenses/MIT).
-- **Every other shipped library**: the full list of runtime Python and npm packages, each with its licence and licence files, is generated at build time and served by the app at `/third-party-notices/backend.txt` and `/third-party-notices/frontend.txt`. CI fails on a runtime dependency whose licence is not on the allowlist in [`scripts/license_policy.json`](scripts/license_policy.json) (see [Dependency Licence Check](docs/guides/development.md#dependency-licence-check--third-party-notices)).
+- **Every other shipped library**: the full list of runtime Python and npm packages, each with its license and license files, is generated at build time and served by the app at `/third-party-notices/backend.txt` and `/third-party-notices/frontend.txt`. CI fails on a runtime dependency whose license is not on the allowlist in [`scripts/license_policy.json`](scripts/license_policy.json) (see [Dependency License Check](docs/guides/development.md#dependency-license-check--third-party-notices)).
 
 ---
 

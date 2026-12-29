@@ -30,7 +30,7 @@ import {
   mergeLiveUnitOrders,
 } from '../utils/adminStagedChanges';
 import { sameTurn, type TurnLike } from '../utils/turnFormat';
-import { useAdminAcknowledgement } from './useAdminAcknowledgement';
+import { useAdminAcknowledgment } from './useAdminAcknowledgment';
 import { useBeforeUnload } from './useBeforeUnload';
 import { useBoardConflictPrompt } from './useBoardConflictPrompt';
 
@@ -423,7 +423,7 @@ export function useAdminDirectEdit({
     unacknowledgedAdminEntries,
     acknowledgingAdminEntries,
     handleAcknowledgeAdminEntries,
-  } = useAdminAcknowledgement({
+  } = useAdminAcknowledgment({
     activeGameId,
     viewMode,
     lockedPower,

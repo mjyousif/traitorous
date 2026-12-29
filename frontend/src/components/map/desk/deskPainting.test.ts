@@ -17,7 +17,7 @@ describe('premultipliedStops', () => {
 
   it('blends in premultiplied alpha, as CSS gradients do', () => {
     // Halfway from faint white to solid black: CSS gives black at half alpha. Blending the plain
-    // colours would give mid-grey, which a canvas draws visibly lighter.
+    // colors would give mid-gray, which a canvas draws visibly lighter.
     const stops = premultipliedStops(
       [
         [0, [255, 255, 255, 0]],

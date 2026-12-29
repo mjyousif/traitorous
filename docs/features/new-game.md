@@ -154,11 +154,11 @@ The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public p
 
 A host may leave countries out (`GameRules.inactive_powers`, #551). This is not an empty seat. A country nobody has claimed yet keeps its units in Civil Disorder. A country left out has none:
 
-- `new_game_state` (`services/game_setup.leave_out_inactive_powers`) removes its units and orders and drops its centres from `ownership`, so its home centres start as neutral stars anyone may take. A scenario reset does the same again, since the rules outlive the board.
-- It tints nothing. The home-land fallback that colours unclaimed non-centre land for its home power skips a country left out, on the server (`displayed_owners(..., inactive_powers=...)` for the homepage board) and on the client (`utils/displayedOwner.ts`, fed `MatchRulesContext.inactive`, for the live map, past turns, ownership changes and the province inspectors). Its land draws neutral until a playing country claims it (#750).
+- `new_game_state` (`services/game_setup.leave_out_inactive_powers`) removes its units and orders and drops its centers from `ownership`, so its home centers start as neutral stars anyone may take. A scenario reset does the same again, since the rules outlive the board.
+- It tints nothing. The home-land fallback that colors unclaimed non-center land for its home power skips a country left out, on the server (`displayed_owners(..., inactive_powers=...)` for the homepage board) and on the client (`utils/displayedOwner.ts`, fed `MatchRulesContext.inactive`, for the live map, past turns, ownership changes and the province inspectors). Its land draws neutral until a playing country claims it (#750).
 - Its seat cannot be taken: `join` answers `409`. The lobby (`storage/lobby.open_powers`, `to_row`) and search count only countries in play, as open or claimed seats and in `max_players`.
 - Nothing waits on it. Readiness waits only on claimed seats whose power has units, orders or adjustments, and a country left out has none of these. Press refuses a recipient nobody holds.
-- Victory still needs the map's usual number of centres.
+- Victory still needs the map's usual number of centers.
 
 On the client, every list of a match's countries goes through one helper: `usePowersInPlay()` (`hooks/usePowersInPlay.ts`, fed by `MatchRulesContext` (`hooks/useMatchRules.ts`), which `App` provides from the open game's rules), or the pure `powersInPlay` in `utils/powersInPlay.ts`. The standings, press recipients, spectator bar, phone power switcher, Hypothetical Mode, turn history filters and the War Ledger all use it. The new game page's preview drops the countries left out (`startingBoard(nodes, inactive)`), At a glance shows a chip ("5 countries"), and the waiting room offers no seat for it.
 
@@ -193,17 +193,17 @@ A host may let the players pick their own starting units (`GameRules.starting_fo
 ```mermaid
 flowchart LR
     S[Start] --> W["Setup<br/>(Winter 1900 Adjustments,<br/>empty board)"]
-    W -->|each player: Army, Fleet or Waive<br/>per home centre, in secret| R[resolve]
+    W -->|each player: Army, Fleet or Waive<br/>per home center, in secret| R[resolve]
     R -->|undecided slot: the usual unit<br/>explicit Waive: empty| SP[Spring 1901 Movement]
 ```
 
-- **The board.** `new_game_state` (`services/game_setup.begin_with_setup`, after leaving countries out) empties the board and sets the turn to Winter of the year before the map's start, Adjustments (`engine/setup_turn.setup_turn_of`). The home centres stay owned, so the `diplomacy` engine owes each country one build per home centre, as in any winter. A scenario reset goes back to Setup.
-- **Picking.** The order panel shows the usual build slots under *Starting units*: Army, Fleet or Waive for each home centre. The phase box reads *SETUP* and the top bar's pill *Setup / before 1901*. A fleet is refused (`422`) in a centre with no coast, on a coast the centre lacks, or on a split-coast centre with no coast named (`validate_build_slot`), a check that holds for every build.
-- **Undecided centres.** A slot nobody decided (the default, a non-explicit WAIVE) resolves as the map's usual unit there (`fill_unpicked_setup_slots`, called by `adjudicate_turn` on a Setup turn). Only an explicit Waive leaves a centre empty, and that country starts a unit short. Finalizing confirms every order, so `/api/finalize` first fills the finalizing player's undecided slots with their usual units. A country nobody plays gets its usual units.
+- **The board.** `new_game_state` (`services/game_setup.begin_with_setup`, after leaving countries out) empties the board and sets the turn to Winter of the year before the map's start, Adjustments (`engine/setup_turn.setup_turn_of`). The home centers stay owned, so the `diplomacy` engine owes each country one build per home center, as in any winter. A scenario reset goes back to Setup.
+- **Picking.** The order panel shows the usual build slots under *Starting units*: Army, Fleet or Waive for each home center. The phase box reads *SETUP* and the top bar's pill *Setup / before 1901*. A fleet is refused (`422`) in a center with no coast, on a coast the center lacks, or on a split-coast center with no coast named (`validate_build_slot`), a check that holds for every build.
+- **Undecided centers.** A slot nobody decided (the default, a non-explicit WAIVE) resolves as the map's usual unit there (`fill_unpicked_setup_slots`, called by `adjudicate_turn` on a Setup turn). Only an explicit Waive leaves a center empty, and that country starts a unit short. Finalizing confirms every order, so `/api/finalize` first fills the finalizing player's undecided slots with their usual units. A country nobody plays gets its usual units.
 - **Secrecy.** Picks are build orders, so `sanitize_game_state_for_viewer` masks every other country's slots to the default WAIVE until the turn resolves, when all picks are revealed together.
 - **Readiness and the clock.** Every seated country owes builds, so the turn waits for every seated player to finalize. The clock runs it at the Builds length (`adjustment_minutes`).
 - **Combines with** countries left out (they owe no builds) and a random draw (the draw happens at Start, before Setup).
-- **The map must allow it.** `check_new_game` answers `422` for a map whose usual starting units do not all stand in their own country's home centres (`can_choose_starting_forces`), since one build per home centre could not give its start back.
+- **The map must allow it.** `check_new_game` answers `422` for a map whose usual starting units do not all stand in their own country's home centers (`can_choose_starting_forces`), since one build per home center could not give its start back.
 - **Statistics.** The Setup turn is not a played turn: `played_history` (`engine/game_record.py`) drops it from the War Ledger and the game's record, and a game with custom starts records no openings. The in-game Openings button is hidden for it (`useMatchRules().customStart`). The new game page and waiting room previews show an empty board.
 
 ## Press rules
@@ -240,8 +240,8 @@ No migration is needed: the `rules` column stores the whole object.
 ## Invariants
 
 - **Invariant**: In a draw the countries are dealt only by the server, at Start, with `secrets.SystemRandom`. A request never picks a place in the pool, and no client shows a pool's seat as a country before the draw.
-- **Invariant**: In a Setup turn an undecided build slot becomes the map's usual unit when the turn resolves, and finalizing fills a player's undecided slots the same way before confirming them. Only an explicit Waive leaves a home centre empty.
-- **A country left out has no seat, units or centres, and is listed nowhere.** The server refuses its seat and leaves it out of every seat count. The client draws a match's countries only through `usePowersInPlay` / `powersInPlay`, never the map's full power list.
+- **Invariant**: In a Setup turn an undecided build slot becomes the map's usual unit when the turn resolves, and finalizing fills a player's undecided slots the same way before confirming them. Only an explicit Waive leaves a home center empty.
+- **A country left out has no seat, units or centers, and is listed nowhere.** The server refuses its seat and leaves it out of every seat count. The client draws a match's countries only through `usePowersInPlay` / `powersInPlay`, never the map's full power list.
 
 - **Invariant**: Every `GameRules` default is how games played before that option existed, so a game saved before an option loads unchanged.
 - **Invariant**: Rules are fixed when the game is created. Nothing edits them afterwards; a rollback or a scenario reset carries them over unchanged.

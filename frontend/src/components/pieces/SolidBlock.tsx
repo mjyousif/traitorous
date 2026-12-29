@@ -27,11 +27,11 @@ export function SolidBlock({
   children,
 }: {
   unitType: PieceUnitType;
-  /** The colour of the face. The side is a darker shade of it. */
+  /** The color of the face. The side is a darker shade of it. */
   paint: string;
-  /** A band around the face, brass when it is the player's own colour; null leaves it plain. */
+  /** A band around the face, brass when it is the player's own color; null leaves it plain. */
   frame: string | null;
-  /** The colour of the fine line inside the face's edge. */
+  /** The color of the fine line inside the face's edge. */
   inlay: string;
   shadow?: boolean;
   /** What is on the face, drawn around the face's middle. */

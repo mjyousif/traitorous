@@ -61,7 +61,7 @@ describe('MapLookSettings', () => {
     expect(screen.getByRole('radio', { name: 'Dusk' })).toBeChecked();
   });
 
-  it('draws each look in its own colours, whichever is on the board', () => {
+  it('draws each look in its own colors, whichever is on the board', () => {
     const classicSea = () =>
       document
         .querySelector('[data-map-look="classic"] rect')

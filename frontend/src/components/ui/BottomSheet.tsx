@@ -130,14 +130,14 @@ export function BottomSheet({
   const pointerHandledAtRef = useRef(-Infinity);
 
   const finishDrag = useCallback(
-    (cancelled: boolean) => {
+    (canceled: boolean) => {
       const drag = dragRef.current;
       dragRef.current = null;
       if (!drag) return;
       pointerHandledAtRef.current = performance.now();
       if (!drag.moved) {
         setDragVisible(null);
-        if (!cancelled) onSnapChange(nextSnap(snap));
+        if (!canceled) onSnapChange(nextSnap(snap));
         return;
       }
       const lastVisible = clampSheetHeight(
@@ -148,7 +148,7 @@ export function BottomSheet({
       slide();
       setDragVisible(null);
       onSnapChange(
-        nearestSnap(lastVisible, cancelled ? 0 : drag.velocity, heights),
+        nearestSnap(lastVisible, canceled ? 0 : drag.velocity, heights),
       );
     },
     [heights, onSnapChange, slide, snap],

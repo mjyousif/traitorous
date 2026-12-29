@@ -18,7 +18,7 @@ export interface TermsOfServicePageProps {
 }
 
 /**
- * The Terms of Service (`/terms`): who may play, acceptable use, the licence for what players
+ * The Terms of Service (`/terms`): who may play, acceptable use, the license for what players
  * post, our right to remove content, the disclaimers, the trademark notice and the copyright
  * takedown process. See docs/features/terms-of-service.md.
  */
@@ -87,7 +87,7 @@ export const TermsOfServicePage: React.FC<TermsOfServicePageProps> = ({
     <p>
       You keep ownership of what you create: your display name, press messages,
       and any maps you make. So that we can run the service, you give us a
-      worldwide, non-exclusive, royalty-free licence to store, copy, display,
+      worldwide, non-exclusive, royalty-free license to store, copy, display,
       adapt (for example to resize or reformat it) and share that content within
       Traitorous, for as long as it is on the service. A map you publish may
       also be played by other players. Messages and moves that are part of a

@@ -48,7 +48,7 @@ export function useDisplayPrefs(aeroTheme = false): UseDisplayPrefsResult {
     return theme === savedPrefs.theme ? savedPrefs : { ...savedPrefs, theme };
   }, [savedPrefs, aeroTheme]);
 
-  // The theme sits on <html> so portalled modals, toasts and the loading screen follow it.
+  // The theme sits on <html> so portaled modals, toasts and the loading screen follow it.
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
   }, [prefs.theme]);

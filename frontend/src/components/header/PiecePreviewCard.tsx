@@ -32,7 +32,7 @@ interface SampleProvince {
   piece?: { type: PieceUnitType; power: SampleOwnerKey };
 }
 
-/** A small stretch of board: an army on its home centre, a neighbour's empty centre, a fleet at sea. */
+/** A small stretch of board: an army on its home center, a neighbor's empty center, a fleet at sea. */
 const SAMPLE: SampleProvince[] = [
   {
     code: 'VEN',
@@ -145,7 +145,7 @@ export function PiecePreviewCard({
   label?: string;
   /** The player's unit size, so the preview shows pieces as big as the map will. */
   scale?: number;
-  /** The player's pick among the map's looks, which colours the board. */
+  /** The player's pick among the map's looks, which colors the board. */
   mapLook?: string | null;
 }) {
   const spec = getPieceStyleSpec(style);

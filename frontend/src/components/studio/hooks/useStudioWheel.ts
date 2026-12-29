@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
-import { normaliseWheelDelta } from '../../../utils/wheelIntent';
+import { normalizeWheelDelta } from '../../../utils/wheelIntent';
 
 /** Zoom per pixel of wheel delta: a 100px mouse notch steps 0.15. */
 const WHEEL_ZOOM_RATE = 0.0015;
@@ -30,7 +30,7 @@ export function useStudioWheel(
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (gestureScale !== null && e.ctrlKey) return;
-      const { dy } = normaliseWheelDelta(e, window.innerHeight);
+      const { dy } = normalizeWheelDelta(e, window.innerHeight);
       if (dy === 0) return;
       const step = -dy * (e.ctrlKey ? PINCH_ZOOM_RATE : WHEEL_ZOOM_RATE);
       zoomByRef.current(Math.max(-MAX_STEP, Math.min(MAX_STEP, step)));

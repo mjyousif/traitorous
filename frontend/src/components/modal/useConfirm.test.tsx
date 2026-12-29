@@ -82,7 +82,7 @@ describe('useConfirm', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('counts an unanswered question as cancelled when a new one replaces it', async () => {
+  it('counts an unanswered question as canceled when a new one replaces it', async () => {
     const { answers, user } = setup();
     await user.click(screen.getByRole('button', { name: 'Destroy unit' }));
     await user.click(screen.getByRole('button', { name: 'Destroy unit' }));

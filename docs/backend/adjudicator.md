@@ -24,7 +24,7 @@ Instead of relying on fragile ad-hoc combat heuristics, the adjudicator synchron
 | `resolver.py` | `create_diplomacy_game`, `compute_current_builds` and `adjudicate_turn`, which submits the orders, records which ones the engine kept, processes the phase, reads the units back and returns the next phase and ownership |
 | `translator.py` | `to_diplomacy_phase_code`, `parse_diplomacy_phase` and `order_to_diplomacy_str` |
 | `context.py` | `ResolutionContext`: what a phase reads back from the engine (results, surviving and dislodged units, kept orders) and the results it adds to (resolutions, summary lines, new units) |
-| `territory.py` | `supply_center_owners` (what the engine and every count of centers sees), `claim_occupied_territory` (non-center land taken by the last unit standing in it) and `displayed_owners` (what the board colours, including unclaimed home land) |
+| `territory.py` | `supply_center_owners` (what the engine and every count of centers sees), `claim_occupied_territory` (non-center land taken by the last unit standing in it) and `displayed_owners` (what the board colors, including unclaimed home land) |
 | `movement.py`, `retreats.py`, `adjustments.py` | For each phase, the engine orders to submit (`build_*_orders`) and the readback into resolutions and units (`resolve_*`). Civil disorder deficit disbands are worded in `adjustments.py`; putting a power into civil disorder is `engine/order_utils.put_into_civil_disorder` |
 
 The flow:
@@ -151,7 +151,7 @@ Before a commit, `execute_adjudication` saves a snapshot of the phase as it bega
 | Retreats | A dislodged unit | Disbands, even if it had somewhere to go |
 | Adjustments | A build | Waived, so nothing is built |
 | Adjustments | A required disband | The engine removes a unit by its civil disorder rules |
-| Setup (Adjustments before the start year) | A build | The centre's usual starting unit (`engine/setup_turn.fill_unpicked_setup_slots`, called by `adjudicate_turn`); only an explicit `WAIVE` leaves it empty |
+| Setup (Adjustments before the start year) | A build | The center's usual starting unit (`engine/setup_turn.fill_unpicked_setup_slots`, called by `adjudicate_turn`); only an explicit `WAIVE` leaves it empty |
 
 ## 5. Standard Tactical Invariants Enforced
 

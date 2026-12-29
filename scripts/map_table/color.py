@@ -1,6 +1,6 @@
-"""Colours in Oklab, whole pictures at once: float32 pictures of (lightness, a, b), hex in and out.
+"""Colors in Oklab, whole pictures at once: float32 pictures of (lightness, a, b), hex in and out.
 
-Mixing in Oklab keeps a shaded colour from turning grey or muddy, which mixing in sRGB does.
+Mixing in Oklab keeps a shaded color from turning gray or muddy, which mixing in sRGB does.
 """
 
 from __future__ import annotations
@@ -24,9 +24,9 @@ _TO_LAB = np.array(
 )
 
 
-def lab(colour: str) -> np.ndarray:
-    """One `#rrggbb` colour as Oklab."""
-    srgb = np.array([int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+def lab(color: str) -> np.ndarray:
+    """One `#rrggbb` color as Oklab."""
+    srgb = np.array([int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)])
     linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
     return (_TO_LAB @ np.cbrt(_TO_LMS @ linear)).astype(np.float32)
 
@@ -59,16 +59,16 @@ def to_rgb(picture):
 
 
 @nb.njit(parallel=True, fastmath=True, cache=True)
-def _mix(picture, colour, amount):
+def _mix(picture, color, amount):
     height, width, _ = picture.shape
     for y in nb.prange(height):
         for x in range(width):
             t = amount[y, x]
             if t > 0:
                 for c in range(3):
-                    picture[y, x, c] += (colour[c] - picture[y, x, c]) * t
+                    picture[y, x, c] += (color[c] - picture[y, x, c]) * t
 
 
-def mix(picture: np.ndarray, colour: str, amount: np.ndarray) -> None:
-    """Move a picture toward one colour, in place. `amount` is 0..1 for each pixel."""
-    _mix(picture, lab(colour), amount.astype(np.float32))
+def mix(picture: np.ndarray, color: str, amount: np.ndarray) -> None:
+    """Move a picture toward one color, in place. `amount` is 0..1 for each pixel."""
+    _mix(picture, lab(color), amount.astype(np.float32))

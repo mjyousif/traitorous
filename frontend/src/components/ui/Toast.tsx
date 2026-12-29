@@ -1,7 +1,7 @@
 import { CheckCircle2, X } from 'lucide-react';
 import styles from './Toast.module.css';
 
-/** Where the toast sits on the phone layout; desktop always centres it at the bottom. */
+/** Where the toast sits on the phone layout; desktop always centers it at the bottom. */
 export type ToastAnchor = 'top-bar' | 'bottom';
 
 export interface ToastProps {

@@ -29,7 +29,7 @@ def _join(gid: str, power: str, user: str) -> None:
 
 def _three_player_game(france: int = 9, england: int = 9) -> str:
     """France (host), England (bob) and Turkey (carol), with France and England holding the
-    given numbers of centres and Turkey the rest."""
+    given numbers of centers and Turkey the rest."""
     gid = _new_game("FRANCE")
     _join(gid, "ENGLAND", "bob")
     _join(gid, "TURKEY", "carol")
@@ -55,7 +55,7 @@ def _respond(gid: str, verb: str, user: str, power: str):
 
 
 def _eliminate(gid: str, power: str) -> None:
-    """Take every centre and unit from `power`, as if it had been knocked out."""
+    """Take every center and unit from `power`, as if it had been knocked out."""
     game = GAMES[gid]
     game.units = [u for u in game.units if u.power != power]
     for center, owner in list(game.ownership.items()):
@@ -64,7 +64,7 @@ def _eliminate(gid: str, power: str) -> None:
 
 
 def test_a_draw_is_shared_by_every_power_still_in_the_game():
-    # France and England hold few centres: a majority no longer matters, only agreement.
+    # France and England hold few centers: a majority no longer matters, only agreement.
     gid = _three_player_game(france=3, england=3)
     res = _propose(gid)
     assert res.status_code == 200, res.text

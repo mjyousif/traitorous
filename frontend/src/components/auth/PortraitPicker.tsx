@@ -40,12 +40,12 @@ export const PortraitPicker: React.FC<PortraitPickerProps> = ({
 
   useEffect(() => {
     if (isControlled) return;
-    let cancelled = false;
+    let canceled = false;
     loadOwnAvatarUrl().then((url) => {
-      if (!cancelled) setUncontrolledId(portraitIdFromUrl(url));
+      if (!canceled) setUncontrolledId(portraitIdFromUrl(url));
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [isControlled]);
 

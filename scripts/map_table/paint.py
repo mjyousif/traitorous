@@ -1,5 +1,5 @@
 """The two pictures of the Map Table: the sea (with the land nobody holds), and the light the app
-lays over the owners' colours (`landPaint.ts`)."""
+lays over the owners' colors (`landPaint.ts`)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ import cv2
 import numpy as np
 
 from map_table.board import Board, blur, smooth
-from map_table.colour import lab, mix, to_rgb
+from map_table.color import lab, mix, to_rgb
 from map_table.relief import Relief
 from map_table.terrain import noise
 
-# Depth lines in the sea: metres, and how strongly each is drawn.
+# Depth lines in the sea: meters, and how strongly each is drawn.
 SOUNDINGS = (
     (60, 0.5), (120, 0.8), (200, 1.0), (500, 0.7), (1000, 0.9), (2000, 0.8), (3000, 0.7),
     (4000, 0.6),
@@ -24,23 +24,23 @@ RIPPLES = ((3.2, 0.5), (6.2, 0.30), (10.2, 0.17))
 
 @dataclass(frozen=True)
 class Ink:
-    """A colour and how much of it to lay on."""
+    """A color and how much of it to lay on."""
 
-    colour: str
+    color: str
     amount: float
 
 
 @dataclass(frozen=True)
 class Tones:
-    """One look's colours. The powers' own are in `manifest.json`: the app paints those."""
+    """One look's colors. The powers' own are in `manifest.json`: the app paints those."""
 
     # Land nobody holds, the same as the look's `neutralFill` and `impassableFill`.
     bare: str
-    # The grey the light on the land is worked out from, about as light as the powers' colours.
-    grey: str
+    # The gray the light on the land is worked out from, about as light as the powers' colors.
+    gray: str
     # How much of the terrain shows, 0 to 1: this is a map of countries first, so about half.
     terrain: float
-    # How hard shadows and lit slopes bear on the colour, and how much the ridges and valleys do.
+    # How hard shadows and lit slopes bear on the color, and how much the ridges and valleys do.
     shadow: float
     lit: float
     texture: float
@@ -66,7 +66,7 @@ class Tones:
 
 DARK = Tones(
     bare="#3f3226",
-    grey="#4c4c4c",
+    gray="#4c4c4c",
     terrain=0.55,
     shadow=0.60,
     lit=0.85,
@@ -92,7 +92,7 @@ DARK = Tones(
 # Bare land is earth, not cream, so it cannot pass for snow.
 LIGHT = Tones(
     bare="#c8b592",
-    grey="#c8c8c8",
+    gray="#c8c8c8",
     terrain=0.55,
     shadow=0.40,
     lit=0.30,
@@ -116,11 +116,11 @@ LIGHT = Tones(
 )
 
 
-def _land(board: Board, relief: Relief, tones: Tones, colour: str, waters) -> np.ndarray:
-    """All the land in one colour, worked into the terrain, with its rivers and lakes."""
+def _land(board: Board, relief: Relief, tones: Tones, color: str, waters) -> np.ndarray:
+    """All the land in one color, worked into the terrain, with its rivers and lakes."""
     light, texture = relief.light, relief.texture
     grain = noise(board, 70, 3, 6, 0.6)
-    lightness, a, b = (np.full(board.shape, v, np.float32) for v in lab(colour))
+    lightness, a, b = (np.full(board.shape, v, np.float32) for v in lab(color))
     # Paint pools in the valleys and wears thin on the ridges.
     a, b = a * (1 - 0.24 * texture), b * (1 - 0.24 * texture)
     shade = np.where(
@@ -137,8 +137,8 @@ def _land(board: Board, relief: Relief, tones: Tones, colour: str, waters) -> np
     out = np.stack([lightness, a * (1 - 0.28 * dim), b * (1 - 0.18 * dim)], -1).astype(np.float32)
     rivers, lakes = waters
     ashore = smooth(board.inland, 0, 1.2)
-    mix(out, tones.river.colour, rivers * tones.river.amount * ashore)
-    mix(out, tones.lake.colour, lakes * tones.lake.amount * ashore)
+    mix(out, tones.river.color, rivers * tones.river.amount * ashore)
+    mix(out, tones.lake.color, lakes * tones.lake.amount * ashore)
     return out
 
 
@@ -165,11 +165,11 @@ def _sea(board: Board, relief: Relief, tones: Tones) -> np.ndarray:
             lines, strength * np.clip(1 - np.abs(depth - level) / steep / 0.75, 0, 1)
         )
     lines *= smooth(steep, 0.15, 0.8) * smooth(board.offshore, 3, 9)
-    mix(out, tones.sounding.colour, lines * tones.sounding.amount)
+    mix(out, tones.sounding.color, lines * tones.sounding.amount)
 
     offshore = board.offshore
     near = np.exp(-offshore / 4.5) * 0.55 + np.exp(-offshore / 20) * 0.22
-    mix(out, tones.glow.colour, near * tones.glow.amount)
+    mix(out, tones.glow.color, near * tones.glow.amount)
     move = np.float32([[1, 0, 2.4 * board.scale], [0, 1, 3.0 * board.scale]])
     shadow = cv2.warpAffine(
         blur(board.cover, 1.8 * board.scale),
@@ -177,10 +177,10 @@ def _sea(board: Board, relief: Relief, tones: Tones) -> np.ndarray:
         (board.width, board.height),
         borderMode=cv2.BORDER_REPLICATE,
     )
-    mix(out, tones.cast.colour, np.clip(shadow, 0, 1) * tones.cast.amount)
+    mix(out, tones.cast.color, np.clip(shadow, 0, 1) * tones.cast.amount)
     for reach, strength in RIPPLES:
         ripple = _line(board, np.abs(offshore - reach), 0.5) * strength
-        mix(out, tones.ripple.colour, ripple * tones.ripple.amount)
+        mix(out, tones.ripple.color, ripple * tones.ripple.amount)
     return out
 
 
@@ -197,23 +197,23 @@ def _border_glow(board: Board, borders: list[np.ndarray]) -> np.ndarray:
 def background(
     board: Board, relief: Relief, tones: Tones, waters, sea_borders: list[np.ndarray]
 ) -> np.ndarray:
-    """The sea, and the land in the colour of land nobody holds, as 8-bit sRGB."""
+    """The sea, and the land in the color of land nobody holds, as 8-bit sRGB."""
     out = _sea(board, relief, tones)
     land = _land(board, relief, tones, tones.bare, waters)
     flat = np.float32(lab(tones.bare))
     land = flat + (land - flat) * tones.terrain
     out += (land - out) * board.cover[..., None]
     glow = _border_glow(board, sea_borders) * tones.border.amount * (1 - board.cover)
-    mix(out, tones.border.colour, glow)
+    mix(out, tones.border.color, glow)
     return to_rgb(out)
 
 
 def light(board: Board, relief: Relief, tones: Tones, waters) -> np.ndarray:
-    """What the terrain does to a flat colour, for blending in hard light: 128 changes nothing."""
-    grey = int(tones.grey[1:3], 16) / 255
-    shaded = to_rgb(_land(board, relief, tones, tones.grey, waters)).astype(np.float32) / 255
-    darker = shaded / grey / 2
-    lighter = 1 - (1 - shaded) / (2 * (1 - grey))
-    plate = 0.5 + (np.where(shaded <= grey, darker, lighter) - 0.5) * tones.terrain
+    """What the terrain does to a flat color, for blending in hard light: 128 changes nothing."""
+    gray = int(tones.gray[1:3], 16) / 255
+    shaded = to_rgb(_land(board, relief, tones, tones.gray, waters)).astype(np.float32) / 255
+    darker = shaded / gray / 2
+    lighter = 1 - (1 - shaded) / (2 * (1 - gray))
+    plate = 0.5 + (np.where(shaded <= gray, darker, lighter) - 0.5) * tones.terrain
     plate[~board.land] = 0.5
     return np.clip(plate * 255 + 0.5, 0, 255).astype(np.uint8)

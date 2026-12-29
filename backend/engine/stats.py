@@ -239,7 +239,7 @@ class PhaseCollector(Protocol):
     """Gathers extra facts from the same pass `compute_campaign_stats` makes over history.
 
     `on_phase` sees each snapshot once, with the resolution the ledger itself used (re-adjudicated,
-    or an Admin snapshot's stored `admin_resolution`) and the supply-centre owners before and
+    or an Admin snapshot's stored `admin_resolution`) and the supply-center owners before and
     after it, so a collector never has to adjudicate a phase again.
     """
 

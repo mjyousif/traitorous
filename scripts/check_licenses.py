@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check that every shipped dependency carries a licence we may ship, and write its notices.
+"""Check that every shipped dependency carries a license we may ship, and write its notices.
 
-Traitorous is AGPL-3.0, so a runtime dependency must be under a licence in the allowlist in
-`scripts/license_policy.json`. Anything else, and anything whose licence cannot be read,
+Traitorous is AGPL-3.0, so a runtime dependency must be under a license in the allowlist in
+`scripts/license_policy.json`. Anything else, and anything whose license cannot be read,
 fails. Two stacks are checked:
 
 - Python: the runtime packages `uv export --no-dev` lists for `uv.lock`, read from the
@@ -16,7 +16,7 @@ Usage:
     python scripts/check_licenses.py check [--skip-python] [--skip-npm]
     python scripts/check_licenses.py notices --out static/third-party-notices/backend.txt
 
-`notices` writes the name, version, licence and licence files of every installed Python
+`notices` writes the name, version, license and license files of every installed Python
 distribution, so run it in the runtime (`--no-dev`) environment, as the Dockerfile does.
 The frontend's notices are written by `frontend/scripts/third-party-notices.mjs` during
 `npm run build`.
@@ -38,7 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 POLICY_PATH = Path(__file__).resolve().parent / "license_policy.json"
 NPM_LOCK_PATH = REPO_ROOT / "frontend" / "package-lock.json"
 
-# Trove classifiers that name exactly one SPDX licence. A classifier missing here (such as
+# Trove classifiers that name exactly one SPDX license. A classifier missing here (such as
 # the unversioned "BSD License") is unknown and needs an override in the policy file.
 CLASSIFIER_SPDX = {
     "License :: OSI Approved :: MIT License": "MIT",
@@ -113,7 +113,7 @@ def license_allowed(expression: str | None, allowed: set[str]) -> bool:
     def factor() -> bool:
         item = peek()
         if item is None or item.upper() in ("AND", "OR", "WITH", ")"):
-            raise ValueError("expected a licence")
+            raise ValueError("expected a license")
         take()
         if item == "(":
             value = either()
@@ -150,7 +150,7 @@ def license_allowed(expression: str | None, allowed: set[str]) -> bool:
 
 
 def looks_like_spdx(text: str) -> bool:
-    """A short one-line `License` field may be an SPDX expression; a pasted licence text is not."""
+    """A short one-line `License` field may be an SPDX expression; a pasted license text is not."""
     return "\n" not in text and len(text) <= 100 and _tokens(text) is not None
 
 
@@ -230,7 +230,7 @@ def python_packages(names: set[str] | None, overrides: dict, with_notices: bool)
 
 
 def npm_packages(lock_path: Path, overrides: dict) -> list[Package]:
-    """Production packages in an npm v2/v3 lockfile, with the licence the lockfile records."""
+    """Production packages in an npm v2/v3 lockfile, with the license the lockfile records."""
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     packages = []
     for path, entry in lock.get("packages", {}).items():
@@ -274,16 +274,16 @@ def run_check(skip_python: bool, skip_npm: bool) -> int:
         if count:
             print(f"{stack}: {count} runtime packages checked")
     if not failures:
-        print("All runtime dependency licences are allowed.")
+        print("All runtime dependency licenses are allowed.")
         return 0
-    print("\nDisallowed or unknown licences:", file=sys.stderr)
+    print("\nDisallowed or unknown licenses:", file=sys.stderr)
     for p in failures:
         print(
             f"  [{p.stack}] {p.name} {p.version}: {p.license or 'UNKNOWN'} (from {p.source})",
             file=sys.stderr,
         )
     print(
-        "\nIf the licence is fine to ship with AGPL-3.0, add it to `allowed` in "
+        "\nIf the license is fine to ship with AGPL-3.0, add it to `allowed` in "
         "scripts/license_policy.json; if the metadata is wrong, add an override with a reason.",
         file=sys.stderr,
     )
@@ -298,7 +298,7 @@ def write_notices(out: Path) -> int:
         "",
         "Traitorous is licensed under the GNU Affero General Public License v3.0; its source",
         "and ATTRIBUTION.md are at https://github.com/mjyousif/traitorous. The packages below",
-        "are distributed with it under their own licences, reproduced here as they require.",
+        "are distributed with it under their own licenses, reproduced here as they require.",
         "",
     ]
     for p in packages:
@@ -306,7 +306,7 @@ def write_notices(out: Path) -> int:
         for file_name, text in p.notices:
             lines += ["", f"--- {file_name} ---", text.rstrip(), ""]
         if not p.notices:
-            lines += ["", "(This package ships no licence file.)", ""]
+            lines += ["", "(This package ships no license file.)", ""]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Wrote notices for {len(packages)} Python packages to {out}")
@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command")
-    check = sub.add_parser("check", help="fail on a runtime dependency with a disallowed licence")
+    check = sub.add_parser("check", help="fail on a runtime dependency with a disallowed license")
     check.add_argument("--skip-python", action="store_true")
     check.add_argument("--skip-npm", action="store_true")
     notices = sub.add_parser("notices", help="write the installed Python packages' notices")

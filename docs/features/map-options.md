@@ -1,6 +1,6 @@
 # Map Options (Smooth Zoom)
 
-Each player can change how their own map behaves from a small **Map options** panel beside the zoom controls. The first option is **Smooth zoom** (#678): the zoom buttons and Fit Map ease the map between zoom levels instead of jumping. More map options (such as the colour scheme, #677) join the same panel.
+Each player can change how their own map behaves from a small **Map options** panel beside the zoom controls. The first option is **Smooth zoom** (#678): the zoom buttons and Fit Map ease the map between zoom levels instead of jumping. More map options (such as the color scheme, #677) join the same panel.
 
 ## Contents
 

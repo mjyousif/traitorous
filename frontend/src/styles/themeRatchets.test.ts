@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { countPerFile, describeRatchet, readSources } from '../test/ratchet';
 import buttonRestyles from './ratchets/buttonRestyles.baseline.json';
-import legacyColours from './ratchets/legacyColours.baseline.json';
+import legacyColors from './ratchets/legacyColors.baseline.json';
 import touchLiterals from './ratchets/touchLiterals.baseline.json';
 import {
   countButtonRestyles,
-  countLegacyColours,
+  countLegacyColors,
   countTouchLiterals,
 } from './themeRatchets';
 
@@ -31,9 +31,9 @@ const featureModules = Object.fromEntries(
 );
 
 describeRatchet(
-  'legacy bridge colours (var(--legacy-*))',
-  countPerFile(outsideBridge, countLegacyColours),
-  legacyColours as Record<string, number>,
+  'legacy bridge colors (var(--legacy-*))',
+  countPerFile(outsideBridge, countLegacyColors),
+  legacyColors as Record<string, number>,
 );
 
 describeRatchet(
@@ -49,7 +49,7 @@ describeRatchet(
 );
 
 describe('the theme bridge', () => {
-  it('defines only legacy colours a stylesheet still uses', () => {
+  it('defines only legacy colors a stylesheet still uses', () => {
     const used = new Set(
       Object.values(outsideBridge).flatMap((source) =>
         Array.from(source.matchAll(/var\((--legacy-[\w-]+)\)/g), (m) => m[1]),
@@ -61,7 +61,7 @@ describe('the theme bridge', () => {
     expect([...defined].filter((name) => !used.has(name))).toEqual([]);
   });
 
-  it('defines every legacy colour a stylesheet uses', () => {
+  it('defines every legacy color a stylesheet uses', () => {
     const defined = new Set(
       Array.from(bridge.matchAll(/(--legacy-[\w-]+)\s*:/g), (m) => m[1]),
     );

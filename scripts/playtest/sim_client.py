@@ -61,8 +61,8 @@ def turn_of(g):
     return f"{g['season']} {g['year']} {g['phase']}"
 
 
-def centres(ownership):
-    """Supply centres per power. Ownership also holds plain land a power last stood on."""
+def centers(ownership):
+    """Supply centers per power. Ownership also holds plain land a power last stood on."""
     c = {}
     for p, w in ownership.items():
         if p in SCS:
@@ -95,8 +95,8 @@ def print_turn(h):
         by.setdefault(o["power"], []).append(ostr(o) + flag)
     for p, l in sorted(by.items()):
         print(f"  {p[:3]}: " + "; ".join(l))
-    fmt = lambda own: " ".join(f"{k[:3]}={v}" for k, v in sorted(centres(own).items()))
-    print("  centres before:", fmt(h["ownership"]), "| after:", fmt(r["new_ownership"]))
+    fmt = lambda own: " ".join(f"{k[:3]}={v}" for k, v in sorted(centers(own).items()))
+    print("  centers before:", fmt(h["ownership"]), "| after:", fmt(r["new_ownership"]))
 
 
 def parse(s, units, orders, power):
@@ -111,7 +111,7 @@ def parse(s, units, orders, power):
         return None if slot is None else {**slot, "order_type": "WAIVE", "is_explicit": True}
     m = re.match(r"^BUILD ([AF]) ([A-Z]{3})(?:/([A-Z]{2}))?$", t)
     if m:
-        # Build slots have one id per home centre (BUILD_FRANCE_BRE), and a build must use its own.
+        # Build slots have one id per home center (BUILD_FRANCE_BRE), and a build must use its own.
         slot = orders.get(f"BUILD_{power}_{m[2]}")
         if slot is None:
             sys.exit(f"no build slot for {m[2]}; slots: {[o['unit_id'] for o in orders.values() if o['power']==power and o['order_type'] in ('WAIVE','BUILD')]}")
@@ -167,10 +167,10 @@ def show_state():
     by = {}
     for u in g["units"]:
         by.setdefault(u["power"], []).append(f"{u['unit_type'][0]} {u['province']}{'/' + u['coast'] if u.get('coast') else ''}{'(DISLODGED)' if u['is_dislodged'] else ''}")
-    sc = centres(g["ownership"])
+    sc = centers(g["ownership"])
     for p, us in sorted(by.items()):
-        print(f"  {p} ({sc.get(p, 0)} centres): {', '.join(us)}")
-    print("  supply centres:", {p: ", ".join(sorted(k for k, v in g['ownership'].items() if v == p and k in SCS)) for p in sorted(by)})
+        print(f"  {p} ({sc.get(p, 0)} centers): {', '.join(us)}")
+    print("  supply centers:", {p: ", ".join(sorted(k for k, v in g['ownership'].items() if v == p and k in SCS)) for p in sorted(by)})
     if g.get("builds") and me in g["builds"]:
         print("  YOUR BUILDS:", g["builds"][me])
     print(f"--- YOUR ({me}) units, options, current orders ---")

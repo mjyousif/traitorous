@@ -126,7 +126,7 @@ export function useTurnHistory({
 
   useEffect(() => {
     if (!enabled || !gameId) return;
-    let cancelled = false;
+    let canceled = false;
     const realReq = fetchJson<TurnHistoryEntry[]>('/history', gameId, passcode);
     const sandboxReq = sandboxGameId
       ? fetchJson<TurnHistoryEntry[]>(
@@ -137,7 +137,7 @@ export function useTurnHistory({
       : Promise.resolve([] as TurnHistoryEntry[]);
     Promise.all([realReq, sandboxReq])
       .then(([realList, sandboxList]) => {
-        if (cancelled) return;
+        if (canceled) return;
         cache.current.clear();
         const combined: CombinedHistoryItem[] = [
           ...realList.map((e, i) => ({
@@ -177,10 +177,10 @@ export function useTurnHistory({
         }
       })
       .catch((err) => {
-        if (!cancelled) console.error('Failed to load turn history:', err);
+        if (!canceled) console.error('Failed to load turn history:', err);
       });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [enabled, gameId, sandboxGameId, liveTurnKey, passcode]);
 
@@ -196,7 +196,7 @@ export function useTurnHistory({
     }
     const item = items[viewIndex];
     if (!item) return;
-    let cancelled = false;
+    let canceled = false;
     fetchJson<TurnRecord>(
       `/history/${item.sourceIndex}`,
       item.sourceGameId,
@@ -209,17 +209,17 @@ export function useTurnHistory({
           hypothetical: item.entry.hypothetical,
         };
         cache.current.set(viewIndex, normalized);
-        if (!cancelled) setTurn(normalized);
+        if (!canceled) setTurn(normalized);
       })
       .catch((err) => {
-        if (cancelled) return;
+        if (canceled) return;
         console.error('Failed to load a past turn:', err);
         setViewIndex(null);
         viewedRef.current = null;
         setTurn(null);
       });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [viewIndex, items, passcode]);
 

@@ -23,13 +23,13 @@ export interface GameRules {
   /** `random`: players sign up to a pool and Start draws the countries; Start needs a full pool. */
   assignment: Assignment;
   /**
-   * Countries left out of the match (#551): no units, neutral home centres, no seat. Empty plays
+   * Countries left out of the match (#551): no units, neutral home centers, no seat. Empty plays
    * every country. Lists of countries in a match go through `usePowersInPlay` / `powersInPlay`.
    */
   inactive_powers: Power[];
   /**
    * `choose`: the board starts empty in a Setup turn (Winter Adjustments the year before the
-   * map's start), where each player builds an army or fleet in each home centre or waives it.
+   * map's start), where each player builds an army or fleet in each home center or waives it.
    */
   starting_forces: StartingForces;
 }

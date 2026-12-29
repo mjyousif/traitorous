@@ -58,7 +58,7 @@ test.describe('Scenario 07: Turn history', () => {
       ).toHaveCount(0);
       await recorder.recordStep(page, '01_live_turn_with_history_hover');
 
-      // 2. Step back to Spring 1901 with ‹: every nation's orders, coloured by how they resolved.
+      // 2. Step back to Spring 1901 with ‹: every nation's orders, colored by how they resolved.
       // Neither the outer box width nor the ‹ arrow may move as the turn or filter changes.
       const pill = page.locator('[data-testid="turn-chronicle-pill"]');
       const pillBoxLive = await pill.boundingBox();
@@ -78,7 +78,7 @@ test.describe('Scenario 07: Turn history', () => {
       );
       await expect(germanMove).toBeVisible();
       await expect(englishMove).toBeVisible();
-      // The bounce is labelled over the pieces with both sides' strength, and its failed arrow fades.
+      // The bounce is labeled over the pieces with both sides' strength, and its failed arrow fades.
       const germanBounce = page.locator(
         '[data-testid="outcome-label"][data-label-key="move:GER_A_MUN"]',
       );
@@ -475,7 +475,7 @@ test.describe('Scenario 07: Turn history', () => {
         page.locator('[data-testid="turn-history-select"]'),
       ).toContainText('Fall 1901 Movement');
 
-      // 1) Cut support is labelled CUT and contributes no +1 badge on AUS_A_BUD -> GAL
+      // 1) Cut support is labeled CUT and contributes no +1 badge on AUS_A_BUD -> GAL
       await expect(
         page.locator(
           '[data-testid="outcome-label"][data-label-key="cut:AUS_A_VIE"]',

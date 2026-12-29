@@ -15,15 +15,15 @@
 
     uv run scripts/build_map_table.py
 
-Unlike the other looks (`build_map_looks.py`), the land here has no owners' colours under a
+Unlike the other looks (`build_map_looks.py`), the land here has no owners' colors under a
 see-through tint. The app paints them itself, once, whenever land changes hands
 (`frontend/src/components/map/layers/landPaint.ts`), and this script makes what it paints with.
 In `maps/europe_1901/art/skins/table/` and `table-light/`:
 
-- `background.webp`: the sea, with the land in the colour of land nobody holds, 2 pixels to a
+- `background.webp`: the sea, with the land in the color of land nobody holds, 2 pixels to a
   map unit.
-- `light.webp`: what the light on the real terrain does to a colour, blended over the owners'
-  colours in hard light. Mid grey changes nothing.
+- `light.webp`: what the light on the real terrain does to a color, blended over the owners'
+  colors in hard light. Mid gray changes nothing.
 - `light/<column>-<row>.webp`: the same at 4 pixels to a map unit, in squares of `TILE` units, which
   the app loads only for a close-up.
 - `foreground.svg`: the coast and the sea borders.
@@ -36,7 +36,7 @@ And in `table/` alone, shared by both:
 
 The parts are in `scripts/map_table/`: the board's shapes (`board.py`), the terrain and the light
 on it (`terrain.py`, `relief.py`), rivers and lakes (`rivers.py`), the painting (`paint.py`), the
-lines (`borders.py`) and the snow (`snow.py`). The powers' colours are in `manifest.json`.
+lines (`borders.py`) and the snow (`snow.py`). The powers' colors are in `manifest.json`.
 
 It fetches about 500 MB the first time (terrain tiles, Natural Earth, and thirty years of
 weather records) into the cache of `map_topo.py`; after that it takes about two minutes. The
@@ -95,7 +95,7 @@ def main() -> None:
     ground = relief(whole)
     waters = rivers_and_lakes(whole)
     for season in DATES:
-        cover = snow_cover(whole, ground.metres, season)
+        cover = snow_cover(whole, ground.meters, season)
         save_snow(cover, waters, shared / f"snow-{season}.webp")
     for name, tones, sea_ink, coast_ink in LOOKS:
         out = ART / "skins" / name

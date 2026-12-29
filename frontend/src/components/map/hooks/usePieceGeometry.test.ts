@@ -85,7 +85,7 @@ describe('usePieceGeometry', () => {
     expect(alone.getUnitPoint(A_BUR_OUT)).toEqual(base);
   });
 
-  it("centres a phone's camera on the player's own units", () => {
+  it("centers a phone's camera on the player's own units", () => {
     const g = geometry([A_PAR, A_MAR, A_BUR_GER]);
     const par = g.getProvincePoint('PAR');
     const mar = g.getProvincePoint('MAR');
@@ -96,7 +96,7 @@ describe('usePieceGeometry', () => {
     expect(geometry([A_BUR_GER]).startPoint).toBeNull();
   });
 
-  it('starts on the open home centres while builds are owed (#988)', () => {
+  it('starts on the open home centers while builds are owed (#988)', () => {
     const slots = (count: number, homes: string[]) =>
       geometry([A_BUR_OUT, A_PAR], 'compact', { FRANCE: { count, homes } });
     const g = slots(2, ['BRE', 'MAR']);

@@ -514,7 +514,7 @@ test.describe('Scenario: Press between three players', () => {
       await expect(bobPhone.getByTestId('suggestion-pill')).toBeVisible();
       await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
       await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
-      // Finalize is greyed with the rest of the locked peek, as the desktop panel is (#672);
+      // Finalize is grayed with the rest of the locked peek, as the desktop panel is (#672);
       // Press stays at full strength, since it still works.
       const opacityOf = (testId: string) =>
         bobPhone

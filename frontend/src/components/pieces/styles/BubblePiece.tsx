@@ -9,9 +9,9 @@ import {
 import { Dolphin, PalmTree } from '../themeMarks';
 
 /**
- * The Frutiger Aero theme's piece: a clear soap bubble with the power's colour inside it, a
+ * The Frutiger Aero theme's piece: a clear soap bubble with the power's color inside it, a
  * palm tree on its island for an army and a dolphin for a fleet, which trails two small
- * bubbles; or the player's marks, in the power's colour, when they choose them over the
+ * bubbles; or the player's marks, in the power's color, when they choose them over the
  * theme's. Its glass and rainbow film are gradients of its own (`pieceGradients.tsx`), and
  * nothing is filtered.
  */

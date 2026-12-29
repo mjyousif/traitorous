@@ -17,7 +17,7 @@ describe('deltaE2000', () => {
     ).toBeCloseTo(expected, 3);
   });
 
-  it('is symmetric and zero for the same colour', () => {
+  it('is symmetric and zero for the same color', () => {
     expect(hexDeltaE('#1b3f8a', '#1b3f8a')).toBe(0);
     expect(hexDeltaE('#1b3f8a', '#36312b')).toBeCloseTo(
       hexDeltaE('#36312b', '#1b3f8a'),
@@ -35,7 +35,7 @@ describe('hexToLab', () => {
     expect(black.L).toBeCloseTo(0, 5);
   });
 
-  it('rejects a colour that is not hex', () => {
+  it('rejects a color that is not hex', () => {
     expect(() => hexToLab('rgb(0,0,0)')).toThrow();
   });
 });

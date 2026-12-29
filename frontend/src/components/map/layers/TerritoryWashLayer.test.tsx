@@ -45,7 +45,7 @@ describe('TerritoryWashLayer', () => {
     expect(screen.queryByTestId('territory-wash')).toBeNull();
   });
 
-  it("paints each power's provinces together in its edge colour", async () => {
+  it("paints each power's provinces together in its edge color", async () => {
     useWash('#123456');
     render(layer({ PAR: 'FRANCE', BUR: 'FRANCE' }));
     const image = await screen.findByTestId('territory-wash');

@@ -1,6 +1,6 @@
-/* Every colour and shape comes from the --icon-button-* tokens a theme package sets
-   (styles/theme-*.css). A tone names one colour (--icon-button-<tone>) and the ink on it
-   (--icon-button-<tone>-ink); rest, hover and pressed tint that colour by the shared mixes, so a
+/* Every color and shape comes from the --icon-button-* tokens a theme package sets
+   (styles/theme-*.css). A tone names one color (--icon-button-<tone>) and the ink on it
+   (--icon-button-<tone>-ink); rest, hover and pressed tint that color by the shared mixes, so a
    theme restyles every icon action by changing a handful of tokens. */
 @layer components {
   .icon-button {
@@ -119,7 +119,7 @@
     --_ink: var(--icon-button-warning-ink);
   }
 
-  /* Over the map: an opaque chip, since the board under it changes colour. */
+  /* Over the map: an opaque chip, since the board under it changes color. */
   .icon-button[data-tone="overlay"] {
     --_tone: var(--icon-button-overlay);
     --_ink: var(--icon-button-overlay-ink);

@@ -16,9 +16,9 @@ Each player picks how the app around the map looks: **1901** (the default — a 
 - **Frutiger Aero is behind a flag** (`ENABLE_AERO_THEME`, off by default in production). While it is off, Theme offers only 1901 and Slate, and a player who had picked Aero sees 1901; their saved choice is kept and comes back when the flag is on. See [Frutiger Aero Behind a Flag](../architecture/feature-flags.md#frutiger-aero-behind-a-flag).
 - The choice is **Theme**, a tab of its own in Display Settings, with a sample drawn in each theme. It works the same on desktop and on a phone.
 - The map is a separate choice, **Map style** under Board Appearance. Changing the theme leaves it as it is, and any map style goes with any theme (see [Map Looks](map-looks.md)).
-- 1901 and Frutiger Aero also bring their own pieces: 1901 painted wooden Kriegsspiel blocks with a field gun or a dreadnought, Frutiger Aero clear soap bubbles with a palm tree or a dolphin inside. Their rings, badges, banners and arrows change to match (ink and brass, glass and glow). With those themes Display Settings shows the theme's pieces in place of the Slate disc piece. The theme's pieces carry its own marks unless the player picks other Army and fleet marks for them (swords and ship, tank and warship, or letters, inked in ivory on a block and in the power's colour in a bubble) (see [Theme Pieces & Markers](../frontend/map-renderer.md#theme-pieces--markers)).
+- 1901 and Frutiger Aero also bring their own pieces: 1901 painted wooden Kriegsspiel blocks with a field gun or a dreadnought, Frutiger Aero clear soap bubbles with a palm tree or a dolphin inside. Their rings, badges, banners and arrows change to match (ink and brass, glass and glow). With those themes Display Settings shows the theme's pieces in place of the Slate disc piece. The theme's pieces carry its own marks unless the player picks other Army and fleet marks for them (swords and ship, tank and warship, or letters, inked in ivory on a block and in the power's color in a bubble) (see [Theme Pieces & Markers](../frontend/map-renderer.md#theme-pieces--markers)).
 - It is saved like every other display preference: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)).
-- A theme restyles the top bar, the sidebars and order panel, the map's zoom bar and floating controls, buttons, tabs, cards, fields, badges, dialogs, press and the toast, and the desk the board lies on. The map keeps its own colours.
+- A theme restyles the top bar, the sidebars and order panel, the map's zoom bar and floating controls, buttons, tabs, cards, fields, badges, dialogs, press and the toast, and the desk the board lies on. The map keeps its own colors.
 - **1901** goes furthest: brass-plate, leather and sealing-wax buttons, letterpress order tabs, rubber-stamp status badges, a wax seal pressed onto the turn footer's Finalize, dialogs as cream letters in sepia ink, every corner cut nearly square, the lobby's featured game mounted in a double brass frame, and press messages and the toast as typewritten telegrams.
 
 ---
@@ -34,7 +34,7 @@ flowchart LR
   T --> L["theme-bridge.css<br/>leftover one-off shades follow the palette"]
 ```
 
-- A theme package is one file, `frontend/src/styles/theme-<id>.css`. It sets the palette and the tokens each shared component reads. Everything a component draws (colour, border, shadow, font, decoration) comes from those tokens; a caller sets only layout.
+- A theme package is one file, `frontend/src/styles/theme-<id>.css`. It sets the palette and the tokens each shared component reads. Everything a component draws (color, border, shadow, font, decoration) comes from those tokens; a caller sets only layout.
 - A surface (`data-surface="letter"` on every dialog, `"card"` on the top bar's menus, `"telegram"` on press messages and the toast) may get a palette of its own, and every control inside follows.
 - The mechanics, the token families and the tests that hold them are in [Styling & Themes](../frontend/styling-and-themes.md#theme-packages).
 
@@ -46,7 +46,7 @@ flowchart LR
 - A theme never enters `GameState` or reaches the backend; it is a display preference like piece style.
 - A theme with pieces of its own always wins over the player's piece style. Its marks are a separate choice (`themeUnitMark`, the theme's own by default), shared by every theme with pieces and kept apart from Slate's `unitMark`, so neither choice changes the other. Only `boardPieces` (`utils/themePieces.ts`) decides what the board draws.
 - Theme pieces take marks, never another theme's or the player's body: a new theme brings one body that draws any `UnitMarkGlyph`, and a new mark costs nothing extra on theme pieces.
-- No component stylesheet holds a colour literal (`styles/themeLiterals.test.ts`), so nothing stays the same colour in every theme.
+- No component stylesheet holds a color literal (`styles/themeLiterals.test.ts`), so nothing stays the same color in every theme.
 - Every theme package declares its tokens on surfaces too (`styles/themeSurfaces.test.ts`), or Default's would win inside every dialog.
 
 ---

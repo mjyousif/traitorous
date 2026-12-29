@@ -71,12 +71,12 @@ export function AccountDropdownMenu({
 
   useEffect(() => {
     if (!open || !authUserId) return;
-    let cancelled = false;
+    let canceled = false;
     loadOwnAvatarUrl().then((url) => {
-      if (!cancelled) setAvatarState({ userId: authUserId, url });
+      if (!canceled) setAvatarState({ userId: authUserId, url });
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [open, authUserId]);
 

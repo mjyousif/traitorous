@@ -256,7 +256,7 @@ describe('useMapGestures', () => {
       const { h, camera, run, result } = setup();
       // Zoomed in, so a clamped pan can't hide the difference between the two fit scales.
       run(() => {
-        result.current.camera.zoomAboutCentre(2);
+        result.current.camera.zoomAboutCenter(2);
         vi.advanceTimersByTime(1000);
       });
       expect(camera().zoom).toBe(2);

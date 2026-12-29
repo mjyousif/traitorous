@@ -6,14 +6,14 @@ import type { DisplayPrefs } from '../../utils/displayPrefs';
 import styles from './DisplaySettings.module.css';
 import { PictureOptionTiles } from './UnitMarkTiles';
 
-/** Three neighbouring lands on a coast, one for each sample power. */
+/** Three neighboring lands on a coast, one for each sample power. */
 const SAMPLE_LANDS = [
   'M-70 -32H-18L-26 -8L-12 14L-24 32H-70Z',
   'M-18 -32H28L20 -12L30 4L-12 14L-26 -8Z',
   'M-12 14L30 4L44 32H-24Z',
 ];
 
-/** A thumbnail of a look: its sea, and the lands of the map's first powers in its colours. */
+/** A thumbnail of a look: its sea, and the lands of the map's first powers in its colors. */
 function MapLookPreview({ look, base }: { look: MapSkin; base: StyleLayer }) {
   const theme = { ...base.theme, ...look.style?.theme };
   const powers = Object.keys(base.powers).slice(0, SAMPLE_LANDS.length);

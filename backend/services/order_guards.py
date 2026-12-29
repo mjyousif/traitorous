@@ -113,7 +113,7 @@ def validate_build_slot(
     game: GameState, order: Order, topology: BoardTopology | None = None
 ) -> None:
     """Refuse an order on a build slot this phase does not have, or one naming a different home
-    centre than its slot. Otherwise the order and its resolution are filed under two slots."""
+    center than its slot. Otherwise the order and its resolution are filed under two slots."""
     if not order.unit_id.startswith("BUILD_"):
         return
     if order.unit_id not in game.orders:

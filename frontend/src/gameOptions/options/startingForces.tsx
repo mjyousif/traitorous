@@ -14,7 +14,7 @@ const LABELS: Record<StartingForces, string> = {
 const DETAILS: Record<StartingForces, string> = {
   standard: "Every country starts with the map's usual units.",
   choose:
-    'Starts with a Setup turn where each player picks armies or fleets for their home centres.',
+    'Starts with a Setup turn where each player picks armies or fleets for their home centers.',
 };
 
 const CHOICES: readonly RadioChoice<StartingForces>[] = (

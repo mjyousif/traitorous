@@ -34,9 +34,9 @@ export function SupplyStar({
 interface UnitMarkGlyphProps {
   unitType: PieceUnitType;
   mark: BoardUnitMark;
-  /** The colour of the details cut out of a mark (the tank's wheels, a ship's waterline). */
+  /** The color of the details cut out of a mark (the tank's wheels, a ship's waterline). */
   color: string;
-  /** The colour the mark itself is drawn in: white, except on a theme's own pieces. */
+  /** The color the mark itself is drawn in: white, except on a theme's own pieces. */
   ink?: string;
   fontSize?: number;
   textY?: number;

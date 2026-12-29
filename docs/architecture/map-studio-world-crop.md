@@ -56,7 +56,7 @@ Clipping, projection, link generation and border drawing are pure TypeScript in 
 ## 4. From Crop to Coastline
 
 1. **Clip**: land and lakes are clipped to the region with Sutherland-Hodgman, and lines (rivers and borders) with Liang-Barsky.
-2. **Project**: a cosine-corrected equirectangular projection centred on the region. The `viewBox` takes the region's own proportions, so there are no empty bars.
+2. **Project**: a cosine-corrected equirectangular projection centered on the region. The `viewBox` takes the region's own proportions, so there are no empty bars.
 3. **Simplify**: Ramer-Douglas-Peucker down to the author's **Vertex Budget**, and lakes are cut out of the land.
 4. **Result**: exact vector land polygons that fix the coastline, plus rivers, borders and barriers as reference underlays that also steer the borders.
 
@@ -100,7 +100,7 @@ A saved map stores its finished borders in `geometry.json`, and the choices behi
 - **One way in**: a new Studio map starts from a crop. Do not add a second starting point.
 - **Only behind the flag**: the crop workspace is rendered only inside `MapStudioPage`, which needs `ENABLE_MAP_STUDIO`.
 - **The coastline is locked**: border generation divides land and never changes its outline.
-- **No uploads**: Studio stores no file from the author's computer. A map is made of choices (crop, provinces, colours, flag designs), and every one is validated by `backend/domain/`.
+- **No uploads**: Studio stores no file from the author's computer. A map is made of choices (crop, provinces, colors, flag designs), and every one is validated by `backend/domain/`.
 - **Deterministic data**: refreshing the world data can shift a rebuilt coastline slightly from a map's saved borders, until those borders are redrawn.
 
 ---

@@ -153,7 +153,7 @@ describe('OrderTypeTabs in a retreat phase', () => {
   });
 
   it('marks Retreat as a warning choice and Disband as a danger one', () => {
-    // The theme colours a chosen tone (orange and red in Default); no colour is set inline.
+    // The theme colors a chosen tone (orange and red in Default); no color is set inline.
     const r = retreat({
       validRetreats: [{ province: 'BUR', coasts: [] }],
       order: orderFor(dislodged, 'RETREAT', { target: 'BUR' }),

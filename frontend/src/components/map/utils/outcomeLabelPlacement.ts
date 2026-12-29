@@ -21,7 +21,7 @@ const ALONG_STEPS = [0.6, 1.2];
 /** A box in map coordinates. */
 export type MapBox = PieceBox;
 
-/** The box of a `width` × `height` label centred on `p`. */
+/** The box of a `width` × `height` label centered on `p`. */
 export function labelBox(p: Point, width: number, height: number): MapBox {
   return {
     x0: p.x - width / 2,

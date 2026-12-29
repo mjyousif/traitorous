@@ -55,7 +55,7 @@ describe('PieceHitArea', () => {
     expect(circle).toHaveAttribute('fill', 'transparent');
   });
 
-  it('takes the larger of the frame and a finger-sized minimum, around the centre', () => {
+  it('takes the larger of the frame and a finger-sized minimum, around the center', () => {
     const frame = getPieceFrame('compact');
     const big = draw(
       <PieceHitArea frame={frame} minRadius={24} />,

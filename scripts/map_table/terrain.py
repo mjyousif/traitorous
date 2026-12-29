@@ -38,7 +38,7 @@ def cached(name: str, url: str) -> bytes:
 
 
 def _mosaic() -> np.ndarray:
-    """Metres above or below sea level over all the tiles."""
+    """Meters above or below sea level over all the tiles."""
     out = np.zeros((len(ROWS) * 256, len(COLUMNS) * 256), np.float32)
 
     def place(tile: tuple[int, int]) -> None:
@@ -120,7 +120,7 @@ def _sample(mosaic, px, py, sharpness: float) -> np.ndarray:
 
 
 def ground(board: Board) -> tuple[np.ndarray, np.ndarray]:
-    """(metres above sea level on land, metres of depth at sea) for every pixel."""
+    """(meters above sea level on land, meters of depth at sea) for every pixel."""
     mosaic = _mosaic()
     across, down = (board.carry(plane, cubic=True) for plane in warp())
     px, py = across * FINER - 0.5 + LEFT, down * FINER - 0.5 + TOP
@@ -143,9 +143,9 @@ def ground(board: Board) -> tuple[np.ndarray, np.ndarray]:
     raw = np.where(real, np.maximum(raw, 1), raw).astype(np.float32)
 
     # Board land the real coast does not reach takes the height of the land around it.
-    metres = np.where(real, raw, 0).astype(np.float32)
+    meters = np.where(real, raw, 0).astype(np.float32)
     known = (real & land).astype(np.float32)
-    metres[_spread(board, metres, known, land & ~real, (4.0, 14.0, 40.0, 110.0), 0.05, 0.55)] = 120
+    meters[_spread(board, meters, known, land & ~real, (4.0, 14.0, 40.0, 110.0), 0.05, 0.55)] = 120
     # The same for board sea where the real map has land.
     depth = np.where(raw < 0, -raw, 0).astype(np.float32)
     deep = (raw < 0).astype(np.float32)
@@ -156,12 +156,12 @@ def ground(board: Board) -> tuple[np.ndarray, np.ndarray]:
     streak = np.clip((board.carry(most / np.maximum(least, 0.15)) - 2) / 2, 0, 1)
     streak = _wide(board, streak, 5.0)
     weight = np.maximum(_wide(board, land.astype(np.float32), 9.0), 0.05)
-    broad = _wide(board, np.where(land, metres, 0).astype(np.float32), 9.0) / weight
-    detail = np.where(land, (metres - broad) ** 2, 0).astype(np.float32)
+    broad = _wide(board, np.where(land, meters, 0).astype(np.float32), 9.0) / weight
+    detail = np.where(land, (meters - broad) ** 2, 0).astype(np.float32)
     rough = np.sqrt(np.maximum(_wide(board, detail, 14.0), 0))
     grown = np.maximum(broad + rough * noise(board, 60, 5, 6, 0.6) * 0.55, 0)
-    metres = np.where(land, metres * (1 - streak) + grown * streak, 0)
+    meters = np.where(land, meters * (1 - streak) + grown * streak, 0)
     weight = np.maximum(_wide(board, (~land).astype(np.float32), 7.0), 0.05)
     soft = _wide(board, np.where(land, 0, depth).astype(np.float32), 7.0) / weight
     depth = np.where(land, 0, depth * (1 - streak) + soft * streak)
-    return np.maximum(metres, 0).astype(np.float32), depth.astype(np.float32)
+    return np.maximum(meters, 0).astype(np.float32), depth.astype(np.float32)

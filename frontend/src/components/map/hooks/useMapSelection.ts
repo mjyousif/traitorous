@@ -36,7 +36,7 @@ export interface UseMapSelectionOptions {
 export interface MapSelection {
   /** The selected winter build slot's order, if a build slot is selected. */
   selectedBuildOrder: Order | null;
-  /** The home centre of the selected build slot. */
+  /** The home center of the selected build slot. */
   selectedBuildProv: string | null;
   /** The selected unit, if the player may command it now. */
   selectedUnit: Unit | null;

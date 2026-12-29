@@ -95,7 +95,7 @@ const SHAFT_STOP = 2.2;
 /**
  * A curved order arrow: the shaft and an arrowhead polygon sized to the shaft's stroke width.
  * The shaft stops inside the head (where the head is still wider than the shaft and its halo),
- * so no line sticks out past the head, and the head can be filled with the shaft's own colour.
+ * so no line sticks out past the head, and the head can be filled with the shaft's own color.
  * `mid` is the same as {@link computeQuadraticCurve}'s, so badges line up with move midpoints.
  */
 export function computeArrow(

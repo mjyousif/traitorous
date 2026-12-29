@@ -73,7 +73,7 @@ def test_winter_counts_only_the_disbands_the_game_picked():
     orders = {u.id: _order(u) for u in units}
     orders[ber.id] = _order(ber, OrderType.DISBAND)
 
-    # One centre and three units: Berlin goes by choice, and the game takes Moscow, farthest away.
+    # One center and three units: Berlin goes by choice, and the game takes Moscow, farthest away.
     assert _losses(units, orders, {"PAR": "FRANCE"}, "Winter", "Adjustments") == {
         ("FRANCE", "MOS"): UnitLossReason.WINTER
     }

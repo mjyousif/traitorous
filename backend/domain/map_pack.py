@@ -34,11 +34,11 @@ class MapArtLayers(CamelModel):
     defs: ArtLayerRef | None = None
     background: ArtLayerRef | None = None
     # Drawn over the province fills and under `foreground`, never hit by the pointer: paper grain,
-    # wear and other textures that should tint the owners' colours too.
+    # wear and other textures that should tint the owners' colors too.
     overlay: ArtLayerRef | None = None
     foreground: ArtLayerRef | None = None
     # The light on the land for a look with `theme.landPaint`: an image laid over the painted
-    # owners' colours in hard light, so mid grey changes nothing.
+    # owners' colors in hard light, so mid gray changes nothing.
     light: ArtLayerRef | None = None
     # The borders between land provinces, one `<path data-between="BUR MAR">` for each run, inked
     # by who holds the two sides (`theme.landBorders`).
@@ -69,9 +69,9 @@ MAX_MAP_SKINS = 8
 class MapSkinStylePatch(CamelModel):
     """What a look changes in `style.json`: theme values and label styling.
 
-    Province placements, coast tags and the countries' colours are never patched, so every look
+    Province placements, coast tags and the countries' colors are never patched, so every look
     of a map keeps the same layout and the same countries. A look sets how light and how
-    colourful it draws them in its theme's `countryTones`. Each entry is merged over the pack's own `style.json` by
+    colorful it draws them in its theme's `countryTones`. Each entry is merged over the pack's own `style.json` by
     `domain.map_skins.apply_skin_style`, which also rejects keys the style layer does not have.
     """
 
@@ -257,7 +257,7 @@ _HEX_COLOR = r"^#[0-9a-fA-F]{6}$"
 class FlagDesignDef(CamelModel):
     """A flag picked in Map Studio's designer, drawn by the client from these choices.
 
-    The colours are written into SVG markup, so only plain hex colours are accepted.
+    The colors are written into SVG markup, so only plain hex colors are accepted.
     """
 
     pattern: Literal[
@@ -276,7 +276,7 @@ class FlagDesignDef(CamelModel):
 
 
 class PowerStyleDef(CamelModel):
-    # The one colour a map gives a country. Its land, arrows and panel colour are worked out from it
+    # The one color a map gives a country. Its land, arrows and panel color are worked out from it
     # in the browser (`MapThemeDef.country_tones`).
     color: str
     flag: ArtLayerRef | None = None

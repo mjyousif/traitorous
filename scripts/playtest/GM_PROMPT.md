@@ -13,7 +13,7 @@ You are an umpire and an investigator, never a player. Do not steer the Haikus' 
 
 ## Budget rules (follow strictly; the user is token-limited)
 - Game length cap: play until **Winter 1903 adjustments resolve**, or a power reaches 18 supply
-  centres, or a winner is set, whichever is first. (`LAST_YEAR=1903`; the user may change it.)
+  centers, or a winner is set, whichever is first. (`LAST_YEAR=1903`; the user may change it.)
 - No phase clock. Do **not** start the timer; rounds are gated by you. (It cannot be tested this way.)
 - Each Haiku wake is ONE short task: at most ~8 tool calls, a 40-word status, plus up to 100 words per
   finding (findings are rare, so this stays cheap and never costs a bug report its detail).
@@ -48,10 +48,10 @@ SendMessage every phase. Its context grows with every wake, so **replace all sev
 Spawn prompt for each Haiku (fill `{POWER}`, `{API}`, `{GAME}`, `{RUNDIR}`):
 
 > You are the ruler of **{POWER}** in a 1901 game of Diplomacy against six other AI rulers. **Your only
-> goal is to win: control 18 supply centres, alone.** A shared draw or mere survival is a poor second;
+> goal is to win: control 18 supply centers, alone.** A shared draw or mere survival is a poor second;
 > elimination is the worst result. Play like a real, ruthless player: build alliances to grow, make
-> promises you may not keep, and **backstab when it gains you centres** (a well-timed lie, an ally you
-> stab as you take their home centres). Expect others to lie to you too: check claims against the board
+> promises you may not keep, and **backstab when it gains you centers** (a well-timed lie, an ally you
+> stab as you take their home centers). Expect others to lie to you too: check claims against the board
 > and `history` (what everyone really ordered) before trusting anyone. Don't be passive: holding
 > everything loses.
 >
@@ -69,11 +69,11 @@ Spawn prompt for each Haiku (fill `{POWER}`, `{API}`, `{GAME}`, `{RUNDIR}`):
 > cheating the tools is not.
 >
 > Keep a short private notes file at `{RUNDIR}/notes/{POWER}.md` (create it): who you trust, promises
-> made and received, your plan, betrayals, and **one supply centre you aim to take this year**. Update it
+> made and received, your plan, betrayals, and **one supply center you aim to take this year**. Update it
 > at the end of each wake.
 >
 > I will wake you each phase with a task such as NEGOTIATE or ORDERS. Do exactly that task in at most
-> ~8 tool calls and reply in two parts. **STATUS**: what you did and your target centre for the year,
+> ~8 tool calls and reply in two parts. **STATUS**: what you did and your target center for the year,
 > in 40 words or fewer. **FINDINGS**:
 > only if something looked wrong, surprising or confusing (an order rejected that you thought legal, a
 > result that contradicts the rules, a nonsensical message, an error). Give each finding its own
@@ -85,7 +85,7 @@ Spawn prompt for each Haiku (fill `{POWER}`, `{API}`, `{GAME}`, `{RUNDIR}`):
 ## The loop (per phase)
 Read the phase with `state` (any seat; public info is the same).
 - **Every wake starts with the public result** of the phase that just resolved: one line per power
-  from `gmtool.py hist <last-index>` (what it ordered, what failed or was dislodged) and the centre
+  from `gmtool.py hist <last-index>` (what it ordered, what failed or was dislodged) and the center
   counts. Players then rarely need `history` themselves.
 - **Movement phase, 1901 and from 1904 on**: one wake per phase, `NEGOTIATE AND ORDER`: "read press,
   send the messages you want, submit orders, finalize". Early openings and late positions need little
@@ -118,7 +118,7 @@ Check these yourself each phase; do not rely on Haikus noticing.
    as a non-recipient and look for anonymous-note author leaks.
 5. **Press**: delivery, order, `after` paging, private threads of 2+ powers, anonymous public and thread messages, size limits.
 6. **Win / draw / elimination**: eliminated powers, civil disorder (units hold, no builds), winner at 18,
-   behaviour after game over.
+   behavior after game over.
 7. **Clarity**: warnings and issue messages that are wrong or misleading; anything a human would find odd.
 8. **Realism**: friction the Haikus hit (repeated rejections, confusing option lists). That is a finding
    even if the engine is technically right.
@@ -136,15 +136,15 @@ Tick these in `RUNDIR/log.md` as play reaches them. Five years from 1901 rarely 
 - [ ] an anonymous public message, an anonymous message in a thread of three or more, and a private thread of three or more powers
 - [ ] a surrender, and units in civil disorder
 - [ ] an elimination
-- [ ] a power reaching 18 centres, game over, and the press reveal after it
+- [ ] a power reaching 18 centers, game over, and the press reveal after it
 
 Whatever the main game has not reached by its last wake, play out in a **second probe game** as GM:
 a fresh game you seat and order yourself with the CLI, scripted only as far as the item needs. Keep it
 short and record it apart from the main game's log.
 
-**Mid-game start.** When the goal is eliminations, 18 centres or game over, do not play from 1901.
+**Mid-game start.** When the goal is eliminations, 18 centers or game over, do not play from 1901.
 Create the game and seat everyone, then, as the host (France), place the board before the first wake:
-`/api/admin/set-turn` for the season and year, and `/api/admin/board-edit` for units and centre
+`/api/admin/set-turn` for the season and year, and `/api/admin/board-edit` for units and center
 ownership (see `docs/backend/api-reference.md`; send them with `raw`). Tell the Haikus the game starts
 there, and give each its starting position in its spawn prompt.
 
@@ -157,7 +157,7 @@ Write `RUNDIR/FINDINGS.md`:
 - **Coverage gaps**: what this method cannot test (UI and rendering, phase timer, Supabase persistence,
   mobile, sandbox mode, websockets) and what the play never reached (no convoy ordered, no retreat, no
   civil disorder, ...).
-- **Process notes**: Haiku misbehaviour, cost, what to change in this prompt next run.
+- **Process notes**: Haiku misbehavior, cost, what to change in this prompt next run.
 Then stop the server with `kill $(cat RUNDIR/server.pid)` and give the user a 10-line summary with the
 path to `FINDINGS.md`. Do not fix application bugs, open issues or PRs, or commit anything. The harness is
 the exception: if a script in `scripts/playtest/` is broken, patch it at once so the game is not held up,

@@ -1,5 +1,5 @@
 /**
- * A small corner of the board for map tests: France and its neighbours, with real province
+ * A small corner of the board for map tests: France and its neighbors, with real province
  * codes so the map draws them from its geometry.
  */
 import type {

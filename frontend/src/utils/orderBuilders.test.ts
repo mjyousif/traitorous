@@ -226,7 +226,7 @@ describe('order builders', () => {
       expect(order?.target_coast ?? null).toBeNull();
     });
 
-    it("ignores a neighbouring unit's move when picking SUPPORT", () => {
+    it("ignores a neighboring unit's move when picking SUPPORT", () => {
       const order = buildDefaultOrderForType({
         unit: aBre,
         newType: 'SUPPORT',

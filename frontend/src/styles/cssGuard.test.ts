@@ -184,7 +184,7 @@ describe('stylesheets', () => {
   });
 
   it('names only variables that are defined in CSS or set from TS, or gives a fallback', () => {
-    // An undefined var() with no fallback drops its declaration, so the component silently loses its colour.
+    // An undefined var() with no fallback drops its declaration, so the component silently loses its color.
     const sourceFiles = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const full = join(dir, entry.name);

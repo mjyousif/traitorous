@@ -119,9 +119,9 @@ flowchart TD
 - [Turn Clock (Phase Timer)](features/turn-clock.md): Movement duration voting, fixed Retreats/Adjustments clocks, extensions, pause/ready-up, and request-driven expiry.
 - [Press & Diplomacy](features/press-and-diplomacy.md): Public and private threads, signed vs. anonymous messages, move suggestions, unread tracking, and independent storage.
 - [Sandbox & Hypothetical Mode](features/sandbox-and-hypothetical-mode.md): Opening and saving sandboxes (New Sandbox, Save Sandbox), ephemeral `sbx_*` multiplayer branches, checkpoints, and board-state export.
-- [Admin & Creator Controls](features/admin-and-creator-controls.md): Turn rollback, set-turn, atomic `board-edit` batches, audit log, and player acknowledgements.
+- [Admin & Creator Controls](features/admin-and-creator-controls.md): Turn rollback, set-turn, atomic `board-edit` batches, audit log, and player acknowledgments.
 - [Display Settings](features/display-settings.md): Every option in the Display Settings dialog (spacing, zoom controls, standings order, theme, piece style, marks, unit size, names, sounds) and how choices are saved on the device and the account.
-- [Map Looks](features/map-looks.md): A map's looks (art and colours over the same provinces): the player picks one, separately from the theme; painted land, each season's snow and close-ups; looks are declared as `skins` in the pack manifest.
+- [Map Looks](features/map-looks.md): A map's looks (art and colors over the same provinces): the player picks one, separately from the theme; painted land, each season's snow and close-ups; looks are declared as `skins` in the pack manifest.
 - [Spring 1901 Openings](features/openings.md): Book openings for the power being ordered on the first turn, with strengths, weaknesses and zine sources, a map preview, and one-click use as the player's orders.
 - [Spectating](features/spectating.md): Read-only observation of public or passcode-unlocked matches, spectator bar, public press, and claiming an open seat.
 - [Surrender, Leaving & Civil Disorder](features/surrender-and-civil-disorder.md): Surrendering (staying to watch or leaving), leaving before, during and after a match, what Civil Disorder does to a power's units, and who can bring it back.
@@ -131,7 +131,7 @@ flowchart TD
 - [Sign-In & Account Settings](features/sign-in-and-account-settings.md): Password, magic link, Google, Discord and passkey sign-in, username rules and changes, profile portraits, and the Account Settings page.
 - [Account Deletion](features/account-deletion.md): Deleting your own account from Account Settings, what happens to live and finished seats, hosted games, sandboxes, admin logs and statistics, and the order the server does it in.
 - [Privacy Policy Page](features/privacy-policy.md): The public `/privacy` page, where it is linked (sign-in modal, account menu), what data it describes and the rule that it changes with what the app stores.
-- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content licence, removal, disclaimers), the DMCA notice-and-takedown process, and why Map Studio takes no uploads.
+- [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content license, removal, disclaimers), the DMCA notice-and-takedown process, and why Map Studio takes no uploads.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators, distinct chimes for press, turns, clock votes and host actions, turn emails, and the notification bell.
 - [Map Options](features/map-options.md): The panel under Fit Map and the Display Settings Map group, starting with Smooth zoom, which eases the zoom buttons between levels.

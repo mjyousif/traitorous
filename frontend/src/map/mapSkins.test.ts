@@ -72,7 +72,7 @@ describe('applySkinStyle', () => {
     expect(europe.style.theme.seaFill).not.toBe('#a7b7b9');
   });
 
-  it('never lets a look recolour a country, even one saved when it could', () => {
+  it('never lets a look recolor a country, even one saved when it could', () => {
     const style = applySkinStyle(europe.style, {
       id: 'x',
       name: 'X',
@@ -134,7 +134,7 @@ describe('europe_1901 on disk', () => {
       expect(look.art.borders?.kind).toBe('svg');
       // No white under the pointer
       expect(theme.highlights?.seaHover).not.toMatch(/^#f{6}$/i);
-      // Every pair of land neighbours has its border, each run short enough to draw quickly
+      // Every pair of land neighbors has its border, each run short enough to draw quickly
       const borders = parseLandBorders(
         look.art.borders?.kind === 'svg' ? look.art.borders.svg : null,
       );

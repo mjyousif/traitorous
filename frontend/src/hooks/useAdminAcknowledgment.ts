@@ -6,7 +6,7 @@ import {
 } from '../utils/adminHelpers';
 import type { ViewMode } from '../utils/viewMode';
 
-export interface UseAdminAcknowledgementParams {
+export interface UseAdminAcknowledgmentParams {
   activeGameId: string;
   viewMode: ViewMode;
   lockedPower: Power | null;
@@ -16,7 +16,7 @@ export interface UseAdminAcknowledgementParams {
   onUpdateGameState: (newState: GameState) => void;
 }
 
-export function useAdminAcknowledgement({
+export function useAdminAcknowledgment({
   activeGameId,
   viewMode,
   lockedPower,
@@ -24,7 +24,7 @@ export function useAdminAcknowledgement({
   authUser,
   passcode,
   onUpdateGameState,
-}: UseAdminAcknowledgementParams) {
+}: UseAdminAcknowledgmentParams) {
   const [acknowledgingAdminEntries, setAcknowledgingAdminEntries] =
     useState(false);
 

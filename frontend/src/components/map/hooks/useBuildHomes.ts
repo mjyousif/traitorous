@@ -23,7 +23,7 @@ export interface UseBuildHomesOptions {
 const NO_HISTORY_ACTIONS: readonly HistoryActionType[] = [];
 
 /**
- * The winter build slots drawn on the map, by home centre, with the power that builds there:
+ * The winter build slots drawn on the map, by home center, with the power that builds there:
  * the slots the player may fill this winter, or on a past winter the builds that were ordered.
  */
 export function useBuildHomes({
@@ -79,7 +79,7 @@ export function useBuildHomes({
   ]);
 }
 
-/** The slots still lit as places to build: a centre left empty on purpose is settled (#985). */
+/** The slots still lit as places to build: a center left empty on purpose is settled (#985). */
 export function useOpenBuildHomes(
   buildHomes: Record<string, Power>,
   orders: Record<string, Order>,

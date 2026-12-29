@@ -282,7 +282,7 @@ describe('sanitizeDisplayPrefs', () => {
     );
   });
 
-  it('drops fields it does not recognise', () => {
+  it('drops fields it does not recognize', () => {
     expect(
       sanitizeDisplayPrefs({ ...COMPACT_AND_TANKS, extra: 'value' }),
     ).toEqual(COMPACT_AND_TANKS);

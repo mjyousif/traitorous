@@ -1,13 +1,13 @@
 """The Setup turn of a game whose players pick their starting forces (issue #293).
 
 Such a game starts with an empty board in a Winter Adjustments the year before the map's start
-year. The `diplomacy` engine then owes each country one build per home centre, so every player
-builds an army or fleet in each of their home centres, with the usual build slots. A player may
-also waive a centre and start a unit short.
+year. The `diplomacy` engine then owes each country one build per home center, so every player
+builds an army or fleet in each of their home centers, with the usual build slots. A player may
+also waive a center and start a unit short.
 
 A slot nobody decided (the server's default, a non-explicit WAIVE) gets the map's usual unit for
-that centre, so a country without a player, or a player who never picked, starts as in a
-classic game. Only an explicit Waive leaves a centre empty.
+that center, so a country without a player, or a player who never picked, starts as in a
+classic game. Only an explicit Waive leaves a center empty.
 """
 
 from domain.board import PowerId, Unit
@@ -26,13 +26,13 @@ def setup_turn_of(topology: BoardTopology) -> tuple[str, int, str]:
 
 
 def standard_units_by_home(topology: BoardTopology) -> dict[str, Unit]:
-    """The map's usual starting unit in each home centre, keyed by province."""
+    """The map's usual starting unit in each home center, keyed by province."""
     return {u.province: u for u in topology.initial_units()}
 
 
 def can_choose_starting_forces(topology: BoardTopology) -> bool:
-    """Whether a map can play a Setup turn: every usual starting unit stands in a home centre of
-    its own country, so building one unit per home centre can give the classic start back."""
+    """Whether a map can play a Setup turn: every usual starting unit stands in a home center of
+    its own country, so building one unit per home center can give the classic start back."""
     provinces = topology.provinces
     return all(
         (prov := provinces.get(u.province)) is not None
@@ -46,7 +46,7 @@ def fill_unpicked_setup_slots(
     orders: dict[str, Order], topology: BoardTopology, power: PowerId | None = None
 ) -> dict[str, Order]:
     """The orders a Setup turn resolves with: each undecided build slot (of `power`, or of every
-    country) builds the map's usual unit for its centre. An explicit Waive and every chosen
+    country) builds the map's usual unit for its center. An explicit Waive and every chosen
     build are kept as they are.
 
     Finalizing confirms a player's orders, so it fills their undecided slots first: otherwise

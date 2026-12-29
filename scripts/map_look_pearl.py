@@ -27,7 +27,7 @@ from map_topo import TopoField
 from map_topo import _blur as blur
 from PIL import Image
 
-# Pearl's inks for the foreground (`foreground_svg`): opaque blue-grey borders on pearl.
+# Pearl's inks for the foreground (`foreground_svg`): opaque blue-gray borders on pearl.
 PEARL = Look(
     id="pearl",
     sea="#0c3b8f",
@@ -47,7 +47,7 @@ PEARL = Look(
 
 YY, XX = np.mgrid[0:H, 0:W].astype(np.float32)
 
-# Window reflections across the land: (centre and half-width along x * 0.62 + y, strength).
+# Window reflections across the land: (center and half-width along x * 0.62 + y, strength).
 REFLECTIONS = (
     (520, 110, 0.2),
     (700, 26, 0.18),
@@ -57,15 +57,15 @@ REFLECTIONS = (
 )
 
 
-# --- Colour helpers ------------------------------------------------------------------------------
+# --- Color helpers ------------------------------------------------------------------------------
 
 
-def rgb(hex_colour: str) -> np.ndarray:
-    return np.array([int(hex_colour[i : i + 2], 16) for i in (1, 3, 5)], np.float32)
+def rgb(hex_color: str) -> np.ndarray:
+    return np.array([int(hex_color[i : i + 2], 16) for i in (1, 3, 5)], np.float32)
 
 
 def vgrad(stops: list[tuple[float, str]]) -> np.ndarray:
-    """A top-to-bottom gradient through `stops` (position 0..1, colour)."""
+    """A top-to-bottom gradient through `stops` (position 0..1, color)."""
     t = YY / H
     out = np.zeros((H, W, 3), np.float32)
     for c in range(3):
@@ -73,8 +73,8 @@ def vgrad(stops: list[tuple[float, str]]) -> np.ndarray:
     return out
 
 
-def mix(base: np.ndarray, colour: str | np.ndarray, a: np.ndarray) -> np.ndarray:
-    col = rgb(colour) if isinstance(colour, str) else colour
+def mix(base: np.ndarray, color: str | np.ndarray, a: np.ndarray) -> np.ndarray:
+    col = rgb(color) if isinstance(color, str) else color
     return base * (1 - a[..., None]) + col * a[..., None]
 
 
@@ -124,8 +124,8 @@ def sparkles(seed: int, count: int) -> np.ndarray:
 # --- RGBA layers (float, alpha 0..1) -------------------------------------------------------------
 
 
-def layer(colour: tuple[int, int, int] | np.ndarray, alpha: np.ndarray) -> np.ndarray:
-    col = np.broadcast_to(np.asarray(colour, np.float32), (H, W, 3))
+def layer(color: tuple[int, int, int] | np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    col = np.broadcast_to(np.asarray(color, np.float32), (H, W, 3))
     return np.dstack([col, np.clip(alpha, 0, 1)])
 
 
@@ -167,7 +167,7 @@ def paint(land: np.ndarray) -> np.ndarray:
 
 def relief(land: np.ndarray, field: TopoField) -> np.ndarray:
     """The shared relief in white and navy: hill shading and contours every 500 m."""
-    m = blur(field.metres, 1.0)
+    m = blur(field.meters, 1.0)
     gy, gx = np.gradient(m / 1000 * 7)
     lit = (gx * 0.5 + gy * 0.5 + 0.7) / np.sqrt(gx * gx + gy * gy + 1)  # light from the north-west
     shade = (lit - 0.7) * 2.6
@@ -198,8 +198,8 @@ def glaze(out: np.ndarray, land: np.ndarray) -> np.ndarray:
     out = over(out, layer((8, 20, 60), bottom_band(land, 5, 1.8) * 0.3))
     d = XX * 0.62 + YY
     streak = np.zeros((H, W), np.float32)
-    for centre, half, strength in REFLECTIONS:
-        streak = np.maximum(streak, (np.abs(d - centre) < half) * strength)
+    for center, half, strength in REFLECTIONS:
+        streak = np.maximum(streak, (np.abs(d - center) < half) * strength)
     out = over(out, layer((255, 255, 255), blur(streak, 1.2) * land))
     sheen = np.clip(1 - np.hypot((XX - 330) / 700, (YY - 150) / 420), 0, 1) ** 2 * 0.25
     return over(out, layer((255, 255, 255), sheen * land))

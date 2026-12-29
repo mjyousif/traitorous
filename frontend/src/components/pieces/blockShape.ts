@@ -10,7 +10,7 @@ export const BLOCK_DEPTH = 5;
 /** The middle of the painted face, which sits high on the block. */
 export const FACE_Y = -BLOCK_DEPTH / 2;
 
-/** An army's whole block, centred on the unit point. */
+/** An army's whole block, centered on the unit point. */
 export const ARMY_BLOCK: PieceBox = { x0: -19, y0: -15, x1: 19, y1: 15 };
 /** A fleet's: square at the stern, pointed at the bow (right). */
 export const FLEET_BLOCK = {

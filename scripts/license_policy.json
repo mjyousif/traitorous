@@ -1,5 +1,5 @@
 {
-  "_comment": "Licences a shipped dependency may carry (SPDX ids). Read by scripts/check_licenses.py. Everything else, and anything unknown, fails CI. See docs/guides/development.md#dependency-licence-check.",
+  "_comment": "Licenses a shipped dependency may carry (SPDX ids). Read by scripts/check_licenses.py. Everything else, and anything unknown, fails CI. See docs/guides/development.md#dependency-license-check.",
   "allowed": [
     "0BSD",
     "AGPL-3.0",

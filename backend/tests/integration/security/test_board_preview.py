@@ -57,7 +57,7 @@ def test_mine_carries_the_board_for_a_player_in_the_game(match):
 
     shown = displayed_owners(state.ownership)
     assert board["ownership"] == {prov: p for prov, p in shown.items()}
-    # Home land nobody has claimed is coloured for its home power, as on the board.
+    # Home land nobody has claimed is colored for its home power, as on the board.
     assert "BUR" not in state.ownership
     assert board["ownership"]["BUR"] == "FRANCE"
     assert len(board["units"]) == len(state.units)

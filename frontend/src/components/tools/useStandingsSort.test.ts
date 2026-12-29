@@ -17,7 +17,7 @@ function setup(
 }
 
 describe('useStandingsSort: counts and ranking', () => {
-  it('ranks by supply centres, highest first', () => {
+  it('ranks by supply centers, highest first', () => {
     const hook = setup({
       PAR: 'FRANCE',
       BRE: 'FRANCE',
@@ -75,7 +75,7 @@ describe('useStandingsSort: counts and ranking', () => {
     ).toEqual([1, 1, 3]);
   });
 
-  it('ignores centres owned by an unknown power', () => {
+  it('ignores centers owned by an unknown power', () => {
     const hook = setup({ PAR: 'NOBODY' as Power }, []);
     expect(
       hook.result.current.displayedPowers.reduce((n, p) => n + p.scCount, 0),

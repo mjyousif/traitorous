@@ -45,7 +45,7 @@ async function api(player: Player, path: string, body?: object) {
   return res.json();
 }
 
-/** A real two-player match that France wins in Fall 1907 by taking Tunis for its 18th centre. */
+/** A real two-player match that France wins in Fall 1907 by taking Tunis for its 18th center. */
 async function winMatch(n: number): Promise<string> {
   const game = await api(HOST, '/api/games', {
     name: `Stats Match ${n}`,
@@ -182,7 +182,7 @@ test.describe('Scenario: Public Statistics page', () => {
       await recorder.recordStep(page, '02_desktop_moves_and_hot_spots');
 
       // 2b. The heatmap: each match ended with France taking Tunis, so Tunis is the hottest
-      // capture, and every measure can be shown. With zero bounces, Tunis stays grey (not blue).
+      // capture, and every measure can be shown. With zero bounces, Tunis stays gray (not blue).
       const heatmap = page.getByTestId('province-heatmap');
       await expect(heatmap).toBeVisible();
       const tunis = heatmap.locator('[data-province-id="TUN"]');

@@ -324,7 +324,7 @@ export interface PreviewUnit {
 
 /**
  * Who owns what and where the units stand, with no orders: what a mini map is drawn from.
- * `ownership` is as a map colours it: it also names the home power of land nobody has claimed.
+ * `ownership` is as a map colors it: it also names the home power of land nobody has claimed.
  */
 export interface BoardPreview {
   ownership: Record<string, Power>;

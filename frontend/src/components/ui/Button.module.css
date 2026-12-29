@@ -1,4 +1,4 @@
-/* Every colour, font and shape comes from the --button-* tokens a theme package sets
+/* Every color, font and shape comes from the --button-* tokens a theme package sets
    (styles/theme-*.css), so a theme restyles the button without touching this file. Each variant
    copies its tokens into the private --_* slots the rules below read. A hover token a theme leaves
    out falls back to the resting one, and a variant's disabled opacity to the shared one. */

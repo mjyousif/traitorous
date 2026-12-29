@@ -236,7 +236,7 @@ Complete server snapshot of a game session.
 | `active_power` | `Power` | Selected power in a sandbox game. A multiplayer game is shared by all its players, so this does not identify any of them: each client uses its own claimed seat. |
 | `units` | `Unit[]` | All military units on the board. |
 | `orders` | `Record<string, Order>` | Map of `unit_id` to `Order`. |
-| `ownership` | `Record<string, Power>` | Map of province code to owning Power: supply centers, plus land provinces that are not supply centers, claimed by the last power whose unit ended a movement or retreat phase there (map colour only, never counted as centers). |
+| `ownership` | `Record<string, Power>` | Map of province code to owning Power: supply centers, plus land provinces that are not supply centers, claimed by the last power whose unit ended a movement or retreat phase there (map color only, never counted as centers). |
 | `finalized_powers` | `Power[]` | Nations that have locked in their orders for the turn. |
 | `surrendered_powers`| `Power[]` | Nations operating under Civil Disorder due to concession. |
 | `issues` | `ValidationIssue[]` | Active diagnostic errors and warnings. |
@@ -322,7 +322,7 @@ The turn selector's data, from `GET /api/history` and `GET /api/history/{index}`
 | :--- | :--- | :--- |
 | `units` | `Unit[]` | The board before the phase resolved. |
 | `orders` | `Record<string, Order>` | Every power's orders for the phase. |
-| `ownership` | `Record<string, Power>` | Supply centre owners before the phase resolved. |
+| `ownership` | `Record<string, Power>` | Supply center owners before the phase resolved. |
 | `builds` | `Record<string, Any>?` | Build quotas, for an Adjustments phase. |
 | `retreats` | `Record<string, Any>?` | Retreat options, for a Retreats phase. |
 | `resolution` | `SimulationResult` | How each order resolved (succeeded, bounced, cut, dislodged). |
@@ -367,7 +367,7 @@ type StartingForces = 'standard' | 'choose';
 interface GameRules {
   start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
   press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
-  inactive_powers: Power[];  // countries left out: no units, neutral home centres, no seat (#551); [] plays every country
+  inactive_powers: Power[];  // countries left out: no units, neutral home centers, no seat (#551); [] plays every country
   assignment: Assignment;    // random: players sign up to a pool and Start draws the countries (#318); start_unlock is then full
   starting_forces: StartingForces; // choose: a Setup turn (Winter before the start year, Adjustments) on an empty board, where players build their own starting units (#293)
 }
@@ -424,7 +424,7 @@ interface PreviewUnit {
 }
 ```
 
-*Note on `board`*: `sync_summary` copies the board from the loaded `GameState` each time the summary is brought up to date, so the homepage can draw a small map of a player's own games without opening them. It holds ownership and unit positions only: no orders, retreats or builds. Its `ownership` is `displayed_owners(GameState.ownership, topology=...)` (`engine/adjudicator/territory.py`): the game's ownership plus the home power of each land province that is not a supply center and that nobody has claimed yet, which is how the board colours them. A country the match leaves out (`rules.inactive_powers`) gets no home land, so `sync_summary` and the lobby row decoder pass the rules' `inactive_powers` too (#750). It is for drawing only; count supply centers by filtering to supply centers. `sanitize_summary_for_viewer` drops it unless `keep_board=True`, which only `GET /api/games/mine` passes. A game saved before this field existed has `board: null` until it is next loaded.
+*Note on `board`*: `sync_summary` copies the board from the loaded `GameState` each time the summary is brought up to date, so the homepage can draw a small map of a player's own games without opening them. It holds ownership and unit positions only: no orders, retreats or builds. Its `ownership` is `displayed_owners(GameState.ownership, topology=...)` (`engine/adjudicator/territory.py`): the game's ownership plus the home power of each land province that is not a supply center and that nobody has claimed yet, which is how the board colors them. A country the match leaves out (`rules.inactive_powers`) gets no home land, so `sync_summary` and the lobby row decoder pass the rules' `inactive_powers` too (#750). It is for drawing only; count supply centers by filtering to supply centers. `sanitize_summary_for_viewer` drops it unless `keep_board=True`, which only `GET /api/games/mine` passes. A game saved before this field existed has `board: null` until it is next loaded.
 
 *Note on `is_draft`*: Draft `solo_` sandboxes created by `POST /api/games/solo-sandbox` (which Studio playtest uses; the lobby no longer does) set `is_draft: true`. Draft sandboxes are hidden from public lobby listings and `/ws/lobby` WebSocket feeds to preserve player isolation, and can be promoted to permanent saved sandboxes (`is_draft: false`) via `POST /api/games/save-sandbox`.
 
@@ -525,7 +525,7 @@ Map Pack files under `maps/<map_id>/` and `/api/maps/*` responses share camelCas
 - **`NodeLayer`**: `{ powers: PowerIdentity[], provinces: Record<string, ProvinceNodeDef>, startingUnits: StartingUnitDef[] }`
 - **`GeometryLayer`**: `{ provinces: Record<string, { path, hitPath?, coastPaths? }>, impassableShapes: ImpassableShapeDef[], crop?: MapCropDef }`. **`MapCropDef`** (`MapCropSource` on the client) is `{ bbox: { minLon, minLat, maxLon, maxLat }, resolution: "110m" | "50m" | "10m", maxVertices, layers }`, the region a Studio map was cropped from; the game never reads it (see [What a Saved Map Keeps](map-studio-world-crop.md#6-what-a-saved-map-keeps))
 - **`StyleLayer`**: `{ theme: MapThemeDef, typography: Record<ProvinceType, NameTypographyDef>, powers: Record<PowerId, PowerStyleDef>, provinces: Record<string, ProvinceStyleDef>, coastTags?: CoastTagDef[] }`
-- **`FlagDesignDef`** (`PowerStyleDef.flagDesign`): `{ pattern, primaryColor, secondaryColor, tertiaryColor, emblem, emblemColor }`, a flag picked in Studio's designer. The colours must be `#rrggbb`, because the client writes them into SVG. It is drawn in place of `flag` when both are set.
+- **`FlagDesignDef`** (`PowerStyleDef.flagDesign`): `{ pattern, primaryColor, secondaryColor, tertiaryColor, emblem, emblemColor }`, a flag picked in Studio's designer. The colors must be `#rrggbb`, because the client writes them into SVG. It is drawn in place of `flag` when both are set.
 - **`OpeningsLayer`**: `{ openings: OpeningDef[] }`
 - **`MapLayerRefs`** (`manifest.layers`): `{ nodes, geometry, style, openings?, art: MapArtLayers }`, file names inside the pack. `MapArtLayers` is `{ defs?, background?, overlay?, foreground? }`, each an **`ArtLayerRef`**: `{ kind: "svg" | "image", asset, offsetX, offsetY, scale, opacity, blendMode? }`.
 

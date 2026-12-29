@@ -40,9 +40,9 @@ export function squaresInView(
   const toBoard = (
     pixel: number,
     offset: number,
-    centre: number,
+    center: number,
     pan: number,
-  ) => centre + ((pixel - offset) / fit.scale - centre - pan) / camera.zoom;
+  ) => center + ((pixel - offset) / fit.scale - center - pan) / camera.zoom;
   const left = toBoard(0, fit.offsetX, centerX, camera.x) - bounds.x;
   const right = toBoard(width, fit.offsetX, centerX, camera.x) - bounds.x;
   const top = toBoard(0, fit.offsetY, centerY, camera.y) - bounds.y;

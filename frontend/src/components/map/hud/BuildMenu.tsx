@@ -36,7 +36,7 @@ interface BuildMenuProps {
   onClose: () => void;
 }
 
-/** The winter build menu for one home centre: an army, a fleet (per coast), or waive. */
+/** The winter build menu for one home center: an army, a fleet (per coast), or waive. */
 export function BuildMenu({
   compact,
   placement,

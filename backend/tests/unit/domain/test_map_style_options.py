@@ -46,7 +46,7 @@ def test_arrow_style_rejects_out_of_range_values(arrows):
 def test_hatch_pattern_defaults_and_limits():
     power = PowerStyleDef.model_validate({**_POWER, "pattern": {"angle": 30}})
     assert power.pattern == HatchPatternDef(angle=30)
-    assert power.pattern.color is None  # the power's own colour
+    assert power.pattern.color is None  # the power's own color
     with pytest.raises(ValidationError):
         PowerStyleDef.model_validate({**_POWER, "pattern": {"spacing": 0}})
     with pytest.raises(ValidationError):
@@ -72,8 +72,8 @@ def test_country_tones_take_some_or_all_of_the_three():
             MapThemeDef.model_validate({"countryTones": {"land": {**land, **bad}}})
 
 
-def test_a_pack_saved_with_the_old_colours_still_loads():
-    """Maps saved before a country had one colour carry several; only `color` is read."""
+def test_a_pack_saved_with_the_old_colors_still_loads():
+    """Maps saved before a country had one color carry several; only `color` is read."""
     old = {**_POWER, "fillColor": "#222222", "borderColor": "#333333", "lightBg": "#444444"}
     assert PowerStyleDef.model_validate(old) == PowerStyleDef.model_validate(_POWER)
 

@@ -9,7 +9,7 @@ export interface ResolvedArrowStyle {
   opacity: number;
   /** Dash pattern for supports and convoys, or null for each layer's own. */
   supportDasharray: string | null;
-  /** The colour of a power's move arrows. */
+  /** The color of a power's move arrows. */
   colorFor: (power: Power) => string;
   /** The path redrawn hand-drawn, seeded so the same order always looks the same. */
   wobble: (d: string, seed: string) => string;

@@ -14,14 +14,14 @@ export function useGlobalStats(mapId: string) {
 
   // `attempt` is never read in the body: it is what makes Retry run the effect again.
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     setState({ status: 'loading' });
     (async () => {
       try {
         const res = await apiFetch('/stats/global', {
           query: { map_id: mapId },
         });
-        if (cancelled) return;
+        if (canceled) return;
         if (!res.ok) {
           setState({
             status: 'error',
@@ -33,9 +33,9 @@ export function useGlobalStats(mapId: string) {
           return;
         }
         const data = (await res.json()) as GlobalStatsResponse;
-        if (!cancelled) setState({ status: 'ready', data });
+        if (!canceled) setState({ status: 'ready', data });
       } catch {
-        if (!cancelled) {
+        if (!canceled) {
           setState({
             status: 'error',
             message: 'Could not reach the server to load the statistics.',
@@ -44,7 +44,7 @@ export function useGlobalStats(mapId: string) {
       }
     })();
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [mapId, attempt]);
 

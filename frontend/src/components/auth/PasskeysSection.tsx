@@ -64,7 +64,7 @@ export const PasskeysSection: React.FC = () => {
       if (res.passkey) {
         setNotice('Passkey added. You can use it to sign in on this device.');
         await load();
-      } else if (!res.cancelled && res.error) {
+      } else if (!res.canceled && res.error) {
         setError(res.error);
       }
     } finally {

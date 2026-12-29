@@ -170,7 +170,7 @@ describe('useMapCamera', () => {
   it('pans on a two-finger trackpad scroll instead of zooming', () => {
     const { result, svg } = setup();
     // Zoomed in, there is room to pan.
-    act(() => result.current.zoomAboutCentre(2));
+    act(() => result.current.zoomAboutCenter(2));
     const before = { ...result.current.cameraRef.current };
     svg.dispatchEvent(
       new WheelEvent('wheel', {
@@ -225,7 +225,7 @@ describe('useMapCamera', () => {
     );
     const afterPinch = result.current.cameraRef.current.zoom;
     expect(afterPinch).toBeCloseTo(partway * Math.exp(0.02), 6);
-    // Advancing frames must not resume the cancelled tween.
+    // Advancing frames must not resume the canceled tween.
     act(() => {
       for (let i = 0; i < 10; i += 1) nextFrame();
     });
@@ -342,8 +342,8 @@ describe('useMapCamera', () => {
       {},
       makeMapSvg(PHONE_BOX),
     );
-    const phoneHome = (centre: typeof PARIS) =>
-      getPhoneDefaultCamera(PHONE_BOX.width, PHONE_BOX.height, centre, {
+    const phoneHome = (center: typeof PARIS) =>
+      getPhoneDefaultCamera(PHONE_BOX.width, PHONE_BOX.height, center, {
         maxZoom: COMPACT_MAX_ZOOM,
       });
 
@@ -513,9 +513,9 @@ describe('useKeepSelectionInView', () => {
     const toBoard = (
       screen: number,
       offset: number,
-      centre: number,
+      center: number,
       pan: number,
-    ) => ((screen - offset) / scale - pan - centre) / camera.zoom + centre;
+    ) => ((screen - offset) / scale - pan - center) / camera.zoom + center;
     const hidden = {
       x: toBoard(PHONE_BOX.width / 2, offsetX, MAP_CENTER_X, camera.x),
       y: toBoard(PHONE_BOX.height - 90, offsetY, MAP_CENTER_Y, camera.y),

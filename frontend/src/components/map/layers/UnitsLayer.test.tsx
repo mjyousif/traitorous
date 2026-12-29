@@ -254,7 +254,7 @@ describe('UnitsLayer', () => {
 });
 
 describe('UnitsLayer highlights', () => {
-  // The body of a classic army: its rim colour shows ownership, selection and status.
+  // The body of a classic army: its rim color shows ownership, selection and status.
   const rimOf = (g: SVGGElement) =>
     g.querySelector('circle[r="17"]')?.getAttribute('stroke');
   const liftOf = (g: SVGGElement) =>

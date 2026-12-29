@@ -120,10 +120,10 @@ describe('useUnitMenuPlacement on a wide screen', () => {
     const toBoard = (
       screen: number,
       offset: number,
-      centre: number,
+      center: number,
       pan: number,
     ) =>
-      ((screen - offset) / scale - pan - centre) / DEFAULT_CAMERA.zoom + centre;
+      ((screen - offset) / scale - pan - center) / DEFAULT_CAMERA.zoom + center;
     POINTS.UNDER = {
       x: toBoard(alone.left + 128, offsetX, 762, DEFAULT_CAMERA.x),
       y: toBoard(alone.top + 49, offsetY, 678, DEFAULT_CAMERA.y),
@@ -193,7 +193,7 @@ describe('useUnitMenuPlacement on a wide screen', () => {
     expect(result.current.showUnitMenu).toBe(true);
   });
 
-  it('makes way for the coast picker, and comes back when it is cancelled (#989)', () => {
+  it('makes way for the coast picker, and comes back when it is canceled (#989)', () => {
     const choice: PendingCoastChoice = { target: 'SPA', coasts: ['NC', 'SC'] };
     const { result, rerender } = setup(select(A_PAR));
     rerender({ pendingCoastChoice: choice });

@@ -71,16 +71,16 @@ export const SaveSandboxPage: React.FC<SaveSandboxPageProps> = ({
       setMaps([]);
       return;
     }
-    let cancelled = false;
+    let canceled = false;
     void fetchMapManifests()
       .then((list) => {
-        if (!cancelled) setMaps(list);
+        if (!canceled) setMaps(list);
       })
       .catch(() => {
         // Offline or refused: the default map stays available.
       });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [isOpen, isNewSandbox, mapStudioEnabled]);
 

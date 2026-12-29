@@ -39,7 +39,7 @@ export const SidebarModeHeader: React.FC<SidebarModeHeaderProps> = ({
 
 export interface SidebarExitButtonProps
   extends Omit<IconButtonProps, 'children' | 'emphasis' | 'size' | 'tone'> {
-  /** The mode's colour: the banner it leaves (danger for Clear all, info for Draw, ...). */
+  /** The mode's color: the banner it leaves (danger for Clear all, info for Draw, ...). */
   tone: NonNullable<IconButtonProps['tone']>;
   icon?: React.ReactNode;
   'data-testid'?: string;

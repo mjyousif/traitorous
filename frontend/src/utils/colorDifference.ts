@@ -1,4 +1,4 @@
-/** A colour in CIE L*a*b* (D65). */
+/** A color in CIE L*a*b* (D65). */
 export interface Lab {
   L: number;
   a: number;
@@ -9,7 +9,7 @@ export interface Lab {
 function hexToRgb(hex: string): [number, number, number] {
   let h = hex.trim().replace(/^#/, '');
   if (h.length === 3) h = [...h].map((c) => c + c).join('');
-  if (!/^[0-9a-f]{6}$/i.test(h)) throw new Error(`Not a hex colour: ${hex}`);
+  if (!/^[0-9a-f]{6}$/i.test(h)) throw new Error(`Not a hex color: ${hex}`);
   return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16) / 255) as [
     number,
     number,
@@ -20,13 +20,13 @@ function hexToRgb(hex: string): [number, number, number] {
 const toLinear = (c: number) =>
   c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 
-/** A hex colour's light, red, green and blue, each 0..1. */
+/** A hex color's light, red, green and blue, each 0..1. */
 export function hexToLinearRgb(hex: string): [number, number, number] {
   const [r, g, b] = hexToRgb(hex);
   return [toLinear(r), toLinear(g), toLinear(b)];
 }
 
-/** A hex colour in L*a*b*, through linear sRGB and XYZ (D65 white). */
+/** A hex color in L*a*b*, through linear sRGB and XYZ (D65 white). */
 export function hexToLab(hex: string): Lab {
   const [r, g, b] = hexToLinearRgb(hex);
   const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
@@ -42,7 +42,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 const deg = (r: number) => (r * 180) / Math.PI;
 
 /**
- * CIEDE2000 colour difference (ΔE00) between two L*a*b* colours: about 1 is the smallest
+ * CIEDE2000 color difference (ΔE00) between two L*a*b* colors: about 1 is the smallest
  * difference most people notice, and two powers' pieces need around 20 to read apart at a glance.
  */
 export function deltaE2000(c1: Lab, c2: Lab): number {
@@ -96,7 +96,7 @@ export function deltaE2000(c1: Lab, c2: Lab): number {
   );
 }
 
-/** ΔE00 between two hex colours. */
+/** ΔE00 between two hex colors. */
 export function hexDeltaE(hex1: string, hex2: string): number {
   return deltaE2000(hexToLab(hex1), hexToLab(hex2));
 }

@@ -62,7 +62,7 @@ describe('DeleteAccountSection', () => {
     expect(screen.getByTestId('delete-account-submit-btn')).toBeEnabled();
   });
 
-  it('cancelling closes the panel and forgets what was typed', async () => {
+  it('canceling closes the panel and forgets what was typed', async () => {
     render(<DeleteAccountSection userId="user-1" onDeleted={vi.fn()} />);
     await userEvent.click(screen.getByTestId('delete-account-open-btn'));
     await userEvent.type(screen.getByLabelText(/to confirm/i), 'DELETE');

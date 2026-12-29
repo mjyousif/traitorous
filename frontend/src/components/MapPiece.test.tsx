@@ -50,7 +50,7 @@ describe('MapPiece: every style, mark, unit type and variant', () => {
           it(`draws ${style} / ${mark} / ${unitType} / ${variant}`, () => {
             const svg = draw({ style, mark, unitType, variant });
             expect(svg.children.length).toBeGreaterThan(0);
-            // Every piece is coloured with the power's colour
+            // Every piece is colored with the power's color
             expect(svg.querySelector('[fill="#336699"]')).not.toBeNull();
             // and a letter mark is drawn exactly once (the other marks are pinned below)
             if (mark === 'letters') {
@@ -129,7 +129,7 @@ describe('MapPiece: discs (compact)', () => {
     ).toHaveAttribute('stroke-width', '2.8');
   });
 
-  it('uses the given rim colour', () => {
+  it('uses the given rim color', () => {
     const svg = draw({ rim: '#ff0000' });
     expect(svg.querySelectorAll('circle')[1]).toHaveAttribute(
       'stroke',
@@ -157,7 +157,7 @@ describe('MapPiece: marks', () => {
     ).toHaveLength(1);
   });
 
-  it('cuts the tank track details out in the piece colour', () => {
+  it('cuts the tank track details out in the piece color', () => {
     const svg = draw({ mark: 'vehicles' });
     expect(
       svg.querySelectorAll('g[fill="#336699"] circle[r="1.5"]'),

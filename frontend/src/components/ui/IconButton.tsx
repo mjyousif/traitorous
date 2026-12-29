@@ -2,7 +2,7 @@ import type React from 'react';
 import { cx } from '../../utils/cx';
 import styles from './IconButton.module.css';
 
-/** The colour family of an icon action. `overlay` is for controls drawn over the map. */
+/** The color family of an icon action. `overlay` is for controls drawn over the map. */
 export type IconButtonTone =
   'neutral' | 'danger' | 'info' | 'success' | 'gold' | 'warning' | 'overlay';
 
@@ -30,7 +30,7 @@ export interface IconButtonProps
 /**
  * A square button holding one icon, such as the order panel's Clear all, Openings, Draw and
  * Hypothetical actions. Every look comes from the active theme's `--icon-button-*` tokens: a
- * tone's colour is tinted for rest, hover and pressed, so callers set layout only.
+ * tone's color is tinted for rest, hover and pressed, so callers set layout only.
  */
 export const IconButton: React.FC<IconButtonProps> = ({
   tone = 'neutral',

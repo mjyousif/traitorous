@@ -18,7 +18,7 @@
         "Holds both northern seas and commits to no one, buying time to choose an ally"
       ],
       "weaknesses": [
-        "Passive: France gets the Channel and Mid-Atlantic for free, and England can stall at four or five centres",
+        "Passive: France gets the Channel and Mid-Atlantic for free, and England can stall at four or five centers",
         "Settles nothing in Scandinavia; expect to bargain with Germany and Russia from 1902"
       ],
       "sources": [
@@ -239,7 +239,7 @@
       "popularity": 13.4,
       "strengths": [
         "Shuts the door on a German stab and still takes Spain in spring",
-        "Both Iberian centres are routine in the fall"
+        "Both Iberian centers are routine in the fall"
       ],
       "weaknesses": [
         "If Germany also tries Burgundy, the bounce leaves Paris stuck and Burgundy contested again",
@@ -282,7 +282,7 @@
       "popularity": 13.4,
       "strengths": [
         "A quiet offer to Germany: Burgundy stays empty, but Picardy keeps a say in Belgium",
-        "Both Iberian centres stay in reach",
+        "Both Iberian centers stay in reach",
         "Fits a Franco-German alliance, which tends to hold up well once England is gone"
       ],
       "weaknesses": [
@@ -353,7 +353,7 @@
       "relations": [],
       "popularity": 5.9,
       "strengths": [
-        "If Marseilles reaches Burgundy, two armies border Belgium and France is the favourite to take it",
+        "If Marseilles reaches Burgundy, two armies border Belgium and France is the favorite to take it",
         "If Germany also moves to Burgundy, the bounce keeps its army in Munich, the usual point of an agreed stand-off"
       ],
       "weaknesses": [
@@ -386,7 +386,7 @@
       "relations": [],
       "popularity": null,
       "strengths": [
-        "Gascony touches all three home centres, so one army can cover whichever is threatened",
+        "Gascony touches all three home centers, so one army can cover whichever is threatened",
         "The armies take Iberia, leaving the fleet free to turn on England or Italy in 1902",
         "Threatens no one in spring and keeps every alliance open"
       ],
@@ -430,7 +430,7 @@
         "Picardy keeps a say in Belgium and can fall back to cover Paris or Brest"
       ],
       "weaknesses": [
-        "Only one Iberian centre is in reach this year, for the fleet",
+        "Only one Iberian center is in reach this year, for the fleet",
         "Burgundy is open to Germany and Paris is empty"
       ],
       "sources": [
@@ -694,7 +694,7 @@
       ],
       "popularity": 0.6,
       "strengths": [
-        "A supported attack on Warsaw before Russia is organised",
+        "A supported attack on Warsaw before Russia is organized",
         "Complete surprise: Russia rarely plans for it"
       ],
       "weaknesses": [
@@ -872,7 +872,7 @@
       "relations": [],
       "popularity": 11.6,
       "strengths": [
-        "Piedmont points at France and Tyrolia at once, and neighbours can\u2019t tell which",
+        "Piedmont points at France and Tyrolia at once, and neighbors can\u2019t tell which",
         "Can be sold to France as a feint on Austria, and to Austria as a feint on France"
       ],
       "weaknesses": [
@@ -918,7 +918,7 @@
         "The army in Trieste joins the Balkan push in the fall"
       ],
       "weaknesses": [
-        "Boom or bust: it only works if Austria trusts Italy with a home centre",
+        "Boom or bust: it only works if Austria trusts Italy with a home center",
         "Venice is empty while the army is away"
       ],
       "sources": [
@@ -961,7 +961,7 @@
         "Venice stays covered behind the attack"
       ],
       "weaknesses": [
-        "Fails against most Austrian defences of Trieste",
+        "Fails against most Austrian defenses of Trieste",
         "Makes Austria an enemy for the rest of the game"
       ],
       "sources": [
@@ -1077,7 +1077,7 @@
       ],
       "weaknesses": [
         "No build in 1901",
-        "A gamble: if Austria guesses right, Italy is stuck on three centres"
+        "A gamble: if Austria guesses right, Italy is stuck on three centers"
       ],
       "followUp": "Same spring as the Tyrolian Attack; in the autumn F ION - ADR instead of taking Tunis.",
       "sources": [
@@ -1473,9 +1473,9 @@
       ]
     },
     {
-      "id": "rus-southern-defence",
+      "id": "rus-southern-defense",
       "power": "RUSSIA",
-      "name": "Southern Defence",
+      "name": "Southern Defense",
       "orders": [
         "F STP/SC - BOT",
         "A WAR - GAL",
@@ -1934,9 +1934,9 @@
       ]
     },
     {
-      "id": "tur-russian-defence",
+      "id": "tur-russian-defense",
       "power": "TURKEY",
-      "name": "Russian Defence",
+      "name": "Russian Defense",
       "orders": [
         "F ANK - BLA",
         "A CON - BUL",
@@ -1951,7 +1951,7 @@
       ],
       "weaknesses": [
         "Usually ends in a Black Sea bounce",
-        "Puts no pressure on Russia\u2019s centres"
+        "Puts no pressure on Russia\u2019s centers"
       ],
       "sources": [
         {

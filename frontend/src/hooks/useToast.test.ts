@@ -51,7 +51,7 @@ describe('useToast', () => {
     act(() => result.current.triggerToast('Same'));
     act(() => vi.advanceTimersByTime(3000));
     act(() => result.current.triggerToast('Same'));
-    // The first message's timer was cancelled, so the repeat stays its full time.
+    // The first message's timer was canceled, so the repeat stays its full time.
     act(() => vi.advanceTimersByTime(TOAST_DURATION_MS - 1));
     expect(result.current.toastBanner).toBe('Same');
     act(() => vi.advanceTimersByTime(1));

@@ -30,7 +30,7 @@ displacement field of `WOBBLE` map units. The field depends only on the point's 
 border and the coastline it ends on move together and still meet. Nothing is filtered at run
 time (no SVG filters), and whatever never changes is baked into `background.webp`.
 
-The looks' colours for fills, names and arrows live in `maps/europe_1901/manifest.json`; this
+The looks' colors for fills, names and arrows live in `maps/europe_1901/manifest.json`; this
 script only makes the art. It needs numpy, Pillow, contourpy, the terrain tiles (`map_topo.py`
 fetches them once) and the frontend's Playwright with Chrome (via
 `scripts/rasterize_svg.mjs`), which the app does not: they are only needed to rebuild the art.
@@ -54,7 +54,7 @@ from map_art import (
     land_mask,
     parse_path,
     polyline_d,
-    province_centres,
+    province_centers,
     rasterize_webp,
     simplify,
     write_path,
@@ -76,7 +76,7 @@ CLASSIC_BACKGROUND_CSS = """
 
 
 # Each look's paper and inks. Lamplit was made to sit beside the 1901 interface theme, so its
-# colours come from that palette (`frontend/src/styles/theme-1901.css`): umber paper, brass ink,
+# colors come from that palette (`frontend/src/styles/theme-1901.css`): umber paper, brass ink,
 # cream.
 LOOKS = (
     Look(
@@ -171,7 +171,7 @@ def graticule(look: Look) -> str:
         lines.append(f"M{fmt(x_bottom)},{HEIGHT}L{fmt(x_top)},0")
     for k in range(1, 12):
         radius = HEIGHT - pole_y - k * 125 + 60
-        # The arc's ends sit where it leaves the map; a gentle bow, centred on the pole.
+        # The arc's ends sit where it leaves the map; a gentle bow, centered on the pole.
         half = math.asin(min(1.0, (WIDTH * 0.75) / radius))
         x0, y0 = cx - radius * math.sin(half), pole_y + radius * math.cos(half)
         x1 = cx + radius * math.sin(half)
@@ -194,7 +194,7 @@ def main() -> None:
     print(f"classic: background.webp {classic_webp.stat().st_size // 1024} KB")
 
     mask = land_mask(background, foreground)
-    field = build_field(mask, province_centres())
+    field = build_field(mask, province_centers())
 
     for look in LOOKS:
         out = ART / "skins" / look.id

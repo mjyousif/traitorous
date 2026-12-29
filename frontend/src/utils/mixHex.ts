@@ -1,6 +1,6 @@
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** `amount` (0 to 1) of `other` stirred into `color`, both `#rrggbb`. Any other colour is kept. */
+/** `amount` (0 to 1) of `other` stirred into `color`, both `#rrggbb`. Any other color is kept. */
 export function mixHex(color: string, other: string, amount: number): string {
   if (!HEX.test(color) || !HEX.test(other)) return color;
   const channels = [1, 3, 5].map((i) => {

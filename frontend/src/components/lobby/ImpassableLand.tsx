@@ -32,7 +32,7 @@ function Shapes({
 
 /**
  * Land nobody can enter (e.g. Iceland, Ireland, Switzerland, Cyprus and small islands): a flat
- * colour of its own, so it never reads as neutral land a player could move into. With `striped`
+ * color of its own, so it never reads as neutral land a player could move into. With `striped`
  * the board's faint stripes go on top, as the board draws them.
  */
 export const ImpassableLand: React.FC<{

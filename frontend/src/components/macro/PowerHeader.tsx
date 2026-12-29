@@ -79,8 +79,8 @@ export const PhaseContext: React.FC<{
     scCountByPower,
   } = progress;
   const { setupTurn } = useMatchRules();
-  // The server lowers the build count to the open home centres, so a build with nowhere to go
-  // shows only as more centres than units (#986).
+  // The server lowers the build count to the open home centers, so a build with nowhere to go
+  // shows only as more centers than units (#986).
   const blockedBuilds =
     buildHomes.length === 0
       ? scCountByPower[activePower] - myActiveFieldUnits.length
@@ -108,7 +108,7 @@ export const PhaseContext: React.FC<{
           data-phase="setup"
         >
           <strong>SETUP:</strong>{' '}
-          {`Pick a unit for each home centre, or leave one empty (${assignedBuildsCount}/${maxAllowedBuilds} assigned). A centre left unpicked gets its usual unit.`}
+          {`Pick a unit for each home center, or leave one empty (${assignedBuildsCount}/${maxAllowedBuilds} assigned). A center left unpicked gets its usual unit.`}
         </div>
       )}
       {isAdjustmentPhase && !setupTurn && (

@@ -12,7 +12,7 @@ Find ways a stranger, or a signed-in player acting in bad faith, can harm the si
 
 This skill reviews; it does not fix. Offer the fixes at the end.
 
-Read first: [identity-and-auth.md](../../../docs/architecture/identity-and-auth.md), [secrecy-and-authorization.md](../../../docs/architecture/secrecy-and-authorization.md) and, for SQL, [database.md](../../../docs/architecture/database.md). Behaviour documented there as a decision is not a finding unless its reasoning is wrong. For hidden orders, press and seats, run the `secrecy-review` skill as well; it is not repeated here.
+Read first: [identity-and-auth.md](../../../docs/architecture/identity-and-auth.md), [secrecy-and-authorization.md](../../../docs/architecture/secrecy-and-authorization.md) and, for SQL, [database.md](../../../docs/architecture/database.md). Behavior documented there as a decision is not a finding unless its reasoning is wrong. For hidden orders, press and seats, run the `secrecy-review` skill as well; it is not repeated here.
 
 ## Who attacks, and what they want
 
@@ -21,7 +21,7 @@ Read first: [identity-and-auth.md](../../../docs/architecture/identity-and-auth.
 | Stranger | Send any HTTP request or open any socket, from many addresses, with no token |
 | Signed-in player | Make free accounts, call every route directly, and call Supabase directly with the public anon key and their own token, skipping the backend |
 | Opponent or host | Hold a seat or run a match, and want another seat's orders or press |
-| Map author | Publish names, colours and SVG that other players' browsers draw |
+| Map author | Publish names, colors and SVG that other players' browsers draw |
 | Pull request author | Change code, workflows and dependencies, and write text that an AI reviewer reads |
 
 Worth protecting: accounts and sessions, emails, hidden orders and press, the service role key and other secrets, and availability. The whole site is **one small process** (`--max-instances 1`), so one request that blocks the event loop or fills memory is an outage for everyone.
@@ -60,7 +60,7 @@ Skip sections the change cannot affect, and say which you skipped.
 ### 5. Untrusted content in the browser
 - `dangerouslySetInnerHTML`, `href`, `src`, `style` and CSS values: trace each back to who can write it.
 - A server-side sanitizer must see markup the way a **browser** does. If it parses with different rules (XML against HTML), test comments, CDATA, namespaces and unclosed tags in a real browser. Prefer an allowlist and serving re-serialized output over the original text.
-- The CSP in `backend/main.py` is a second line of defence: a finding it blocks is still a finding, at lower severity. Loosening it needs a reason in the PR.
+- The CSP in `backend/main.py` is a second line of defense: a finding it blocks is still a finding, at lower severity. Loosening it needs a reason in the PR.
 - Outside URLs shown to other players reveal their address to whoever runs that host.
 
 ### 6. Requests, files and errors
@@ -91,7 +91,7 @@ Never attack the live site, real accounts or real data. Plain `GET`s of public p
 | :--- | :--- |
 | Critical | A stranger takes over accounts, reads secrets or the database, or runs code |
 | High | Any player can take the site down cheaply, break into a specific account or match, or read hidden orders, press or emails |
-| Medium | Real harm that needs special conditions, or a broken defence with another still holding |
+| Medium | Real harm that needs special conditions, or a broken defense with another still holding |
 | Low | Small leak or hardening with no direct attack |
 
 Rate the site as deployed. A hole behind a flag that is off is rated for today, with a note on what it becomes when the flag is turned on.

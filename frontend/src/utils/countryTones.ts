@@ -1,12 +1,12 @@
 import type { CountryColors, CountryTones, Tone } from '../types/mapLook';
 import { hexToLinearRgb } from './colorDifference';
 
-/** A colour in Oklab, where equal steps look equal and a hue keeps its name as it gets lighter. */
+/** A color in Oklab, where equal steps look equal and a hue keeps its name as it gets lighter. */
 type Oklab = [lightness: number, a: number, b: number];
 type Rgb = [number, number, number];
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-/** How light a country's colour must be to read as a line or a word on the app's dark panels. */
+/** How light a country's color must be to read as a line or a word on the app's dark panels. */
 const PANEL_LIGHTNESS = 0.62;
 
 function toOklab([r, g, b]: Rgb): Oklab {
@@ -44,7 +44,7 @@ function toHex(rgb: Rgb): string {
 
 const onScreen = (rgb: Rgb) => rgb.every((c) => c > -1e-4 && c < 1 + 1e-4);
 
-/** `color` moved to `tone`, in its own hue. As colourful as asked, or as a screen can show. */
+/** `color` moved to `tone`, in its own hue. As colorful as asked, or as a screen can show. */
 export function toneColor(color: string, tone: Tone): string {
   if (!HEX.test(color)) return color;
   const [own, a, b] = toOklab(hexToLinearRgb(color));
@@ -70,7 +70,7 @@ function panelColor(color: string): string {
     : toneColor(color, { lightness: PANEL_LIGHTNESS, keep: 0, chroma: 1 });
 }
 
-/** Everything drawn in a country's colour, worked out from that one colour and a look's tones. */
+/** Everything drawn in a country's color, worked out from that one color and a look's tones. */
 export function countryColors(
   color: string,
   tones?: CountryTones | null,

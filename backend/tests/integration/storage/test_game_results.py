@@ -39,7 +39,7 @@ def _match() -> str:
 
 
 def _win(game_id: str) -> None:
-    """France takes its eighteenth centre this turn."""
+    """France takes its eighteenth center this turn."""
     _put_game_one_center_from_a_solo(game_id)
     asyncio.run(execute_adjudication(GAMES[game_id]))
     assert GAMES[game_id].winner == "FRANCE"

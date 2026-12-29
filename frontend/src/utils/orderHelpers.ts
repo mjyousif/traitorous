@@ -178,7 +178,7 @@ export function isUnitKept(
 }
 
 /**
- * The colour of each kind of order, as theme tokens (`--order-*` in `styles/theme-default.css`),
+ * The color of each kind of order, as theme tokens (`--order-*` in `styles/theme-default.css`),
  * so a theme package restyles the order cards without a code change.
  */
 export const ORDER_COLOR = {

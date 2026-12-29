@@ -281,7 +281,7 @@ describe('CampaignStats components', () => {
     );
   });
 
-  it('keeps the last label and clears every neighbouring pair for 1 to 100 checkpoints', () => {
+  it('keeps the last label and clears every neighboring pair for 1 to 100 checkpoints', () => {
     for (let count = 1; count <= 100; count++) {
       const indices = pickTimelineLabelIndices(count, PLOT_WIDTH);
       expect(indices[0]).toBe(0);

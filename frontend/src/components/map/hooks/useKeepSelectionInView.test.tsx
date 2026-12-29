@@ -142,7 +142,7 @@ describe('useKeepSelectionInView (#778)', () => {
     expect(syncCameraDOM).not.toHaveBeenCalled();
   });
 
-  it('restores the original pre-selection camera when switching units before cancelling', () => {
+  it('restores the original pre-selection camera when switching units before canceling', () => {
     const { camera, cameraRef, syncCameraDOM, svgRef, containerRef } =
       makeCameraHarness(initialCamera);
 

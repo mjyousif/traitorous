@@ -87,7 +87,7 @@ def _page(title: str, body: str, status_code: int = 200) -> HTMLResponse:
 
 
 def _not_found() -> HTMLResponse:
-    return _page("Link not recognised", "<p>This unsubscribe link is not valid.</p>", 404)
+    return _page("Link not recognized", "<p>This unsubscribe link is not valid.</p>", 404)
 
 
 @router.get(

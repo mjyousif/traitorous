@@ -14,7 +14,7 @@ GAME_ID = "mp_abc123"
 
 
 def _won_campaign() -> tuple[list[GameState], GameState]:
-    """The dev 1901-1906 campaign played one more turn, so France takes its 18th centre."""
+    """The dev 1901-1906 campaign played one more turn, so France takes its 18th center."""
     from scenarios.dev_campaigns import _simulate_one_turn_from_win_campaign
 
     history, last = _simulate_one_turn_from_win_campaign(GAME_ID)

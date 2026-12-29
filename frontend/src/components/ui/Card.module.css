@@ -1,4 +1,4 @@
-/* Every colour and shape comes from the --card-* tokens a theme package sets (styles/theme-*.css). */
+/* Every color and shape comes from the --card-* tokens a theme package sets (styles/theme-*.css). */
 @layer components {
   .card {
     background: var(--card-bg);
@@ -22,7 +22,7 @@
     box-shadow: var(--card-selected-ring);
   }
 
-  /* After hover and selection, so the stripe keeps its colour through both. */
+  /* After hover and selection, so the stripe keeps its color through both. */
   .card[data-accent="warning"] {
     border-left: 4px solid var(--card-accent-warning);
   }

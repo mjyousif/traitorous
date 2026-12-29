@@ -2,7 +2,7 @@
   /* The map fills the whole workspace, under both sidebars, so collapsing one only uncovers
      more of it and never moves the board. */
   /* The wooden desk is painted into an image and set as the background from script
-     (`map/desk/useMapDesk`); until then it is the flat base colour. Nothing behind the map may
+     (`map/desk/useMapDesk`); until then it is the flat base color. Nothing behind the map may
      paint gradients or blurred shadows: without a GPU they are redrawn under every frame of a
      pan or zoom (#621). */
   .map-viewport-container {

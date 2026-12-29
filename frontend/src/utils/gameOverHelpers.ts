@@ -105,7 +105,7 @@ export function getSupplyCenterCounts(
     counts[owner] = (counts[owner] ?? 0) + 1;
   }
 
-  // Countries that sat the match out never had a centre, so they are not standings.
+  // Countries that sat the match out never had a center, so they are not standings.
   return powersInPlay(
     getAllPowers(gameState.map_id),
     gameState.rules?.inactive_powers,

@@ -47,7 +47,7 @@ const DEFAULT_POWERS: Power[] = [
   'TURKEY',
 ];
 
-/** Names and colours shown before any map has loaded: the bundled 1901 map's own. */
+/** Names and colors shown before any map has loaded: the bundled 1901 map's own. */
 const DEFAULT_POWER_META: Record<string, PowerMeta> = Object.fromEntries(
   (
     [
@@ -264,7 +264,7 @@ export const MapPackProvider: React.FC<MapPackProviderProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     setError(null);
     if (packsById.has(mapId)) {
       if (activeMapId !== mapId) {
@@ -274,14 +274,14 @@ export const MapPackProvider: React.FC<MapPackProviderProps> = ({
       return;
     }
     activateMapPack(mapId).catch((err: unknown) => {
-      if (!cancelled) {
+      if (!canceled) {
         setError(
           err instanceof Error ? err.message : 'Failed to load map pack',
         );
       }
     });
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [mapId]);
 

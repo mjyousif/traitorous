@@ -1062,7 +1062,7 @@ begin
   end;
   reset role;
 
-  -- Deleting the game keeps its record, anonymised: game_id becomes NULL, power rows stay.
+  -- Deleting the game keeps its record, anonymized: game_id becomes NULL, power rows stay.
   delete from public.multiplayer_games where id = v_game;
   select game_id into kept_game from public.game_results where id = v_second;
   if not found then

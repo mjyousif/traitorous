@@ -49,7 +49,7 @@ describe('MiniMap', () => {
     expect(map.querySelectorAll('[fill^="url("]')).toHaveLength(0);
   });
 
-  it("leans to the edge's colour on a map whose land is painted, dim inside", () => {
+  it("leans to the edge's color on a map whose land is painted, dim inside", () => {
     const base = getLoadedMapPack();
     const draw = (painted: boolean) => {
       const pack = structuredClone(base);
@@ -97,7 +97,7 @@ describe('MiniMap', () => {
     expect(province('NTH')).not.toHaveAttribute('data-owner');
   });
 
-  it('colours a province by its owner and leaves the rest parchment', () => {
+  it('colors a province by its owner and leaves the rest parchment', () => {
     render(<MiniMap board={BOARD} label="Board" />);
     expect(province('PAR')).toHaveAttribute('data-owner', 'FRANCE');
     expect(province('MUN')).toHaveAttribute('data-owner', 'GERMANY');
@@ -173,7 +173,7 @@ describe('MiniMap', () => {
     it('keeps its own sage under the seas when the look names no sea backdrop', () => {
       render(<MiniMap board={BOARD} label="Board" />);
       expect(screen.getByTestId('mini-map').style.background).toBe('');
-      // Each sea carries the look's own sea colour, which the stylesheet no longer overrides.
+      // Each sea carries the look's own sea color, which the stylesheet no longer overrides.
       expect(province('NTH')).toHaveAttribute(
         'fill',
         europePack.style.theme.seaFill,

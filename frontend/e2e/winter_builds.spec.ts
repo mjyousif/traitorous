@@ -220,7 +220,7 @@ test.describe('On a phone', () => {
       await expect(stpBar).toHaveCount(0);
       await recorder.recordStep(page, '00b_stp_build_bar_closed');
 
-      // Tap the open home centre in Paris on the map.
+      // Tap the open home center in Paris on the map.
       await page.locator('[data-testid="build-token"][data-home-province="PAR"]').tap();
       const dockedBar = page.locator('[data-testid="unit-docked-bar"]');
       await expect(dockedBar).toBeVisible();

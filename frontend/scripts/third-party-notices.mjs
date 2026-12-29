@@ -1,8 +1,8 @@
-// Writes dist/third-party-notices/frontend.txt: the name, version, licence and licence files
+// Writes dist/third-party-notices/frontend.txt: the name, version, license and license files
 // of every production npm package (the ones that can end up in the bundle), so the MIT, ISC
-// and BSD notices those licences require ship with the build. `npm run build` runs it after
+// and BSD notices those licenses require ship with the build. `npm run build` runs it after
 // `vite build`; the server serves it at /third-party-notices/frontend.txt.
-// Which licences are allowed is checked separately by scripts/check_licenses.py in CI.
+// Which licenses are allowed is checked separately by scripts/check_licenses.py in CI.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +30,7 @@ const lines = [
   '',
   'Traitorous is licensed under the GNU Affero General Public License v3.0; its source',
   'and ATTRIBUTION.md are at https://github.com/mjyousif/traitorous. The packages below',
-  'are distributed with it under their own licences, reproduced here as they require.',
+  'are distributed with it under their own licenses, reproduced here as they require.',
   '',
 ];
 for (const pkg of packages) {
@@ -46,7 +46,7 @@ for (const pkg of packages) {
   for (const file of files) {
     lines.push('', `--- ${file} ---`, readFileSync(join(dir, file), 'utf8').trimEnd(), '');
   }
-  if (files.length === 0) lines.push('', '(This package ships no licence file.)', '');
+  if (files.length === 0) lines.push('', '(This package ships no license file.)', '');
 }
 
 mkdirSync(dirname(out), { recursive: true });

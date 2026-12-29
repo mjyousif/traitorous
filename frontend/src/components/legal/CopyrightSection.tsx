@@ -56,11 +56,11 @@ export const CopyrightSection: React.FC<CopyrightSectionProps> = ({
       <li>your name, postal address, phone number and email address;</li>
       <li>
         a statement that you believe in good faith that the use is not
-        authorised by the copyright owner, its agent or the law; and
+        authorized by the copyright owner, its agent or the law; and
       </li>
       <li>
         a statement that the information in your notice is accurate and, under
-        penalty of perjury, that you are the copyright owner or authorised to
+        penalty of perjury, that you are the copyright owner or authorized to
         act for them.
       </li>
     </ol>

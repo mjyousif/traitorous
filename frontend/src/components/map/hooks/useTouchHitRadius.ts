@@ -21,7 +21,7 @@ export interface UseTouchHitRadiusOptions {
 
 /**
  * How big each piece's tap target is on a phone: at least a finger's width on screen, but never
- * reaching a neighbour's. Returns 0 on a wide screen, where pieces keep their own hit areas, and
+ * reaching a neighbor's. Returns 0 on a wide screen, where pieces keep their own hit areas, and
  * while the player picks a target: a grown circle reaches over the border into provinces with no
  * piece of their own, so a tap there would order the wrong move (#973). The province under the
  * finger answers instead, which also reaches any unit standing in it.
@@ -38,7 +38,7 @@ export function useTouchHitRadius({
   // The hit area is drawn inside the piece's scaled group, so it is worked out in board units
   // and divided back out.
   const pieceScale = usePieceScale();
-  // Phone: how far each piece's tap target may grow before it would reach a neighbour's.
+  // Phone: how far each piece's tap target may grow before it would reach a neighbor's.
   const touchHitCaps = useMemo(() => {
     if (!compact || pickingTarget) return null;
     const points: Record<string, Point> = {};

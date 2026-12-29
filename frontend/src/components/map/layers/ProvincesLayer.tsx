@@ -29,7 +29,7 @@ interface ProvincesLayerProps {
   isAdjustmentPhase: boolean;
   directEditActive?: boolean;
   relocatingUnit?: Unit | null;
-  /** Home centres with a build slot drawn this winter. */
+  /** Home centers with a build slot drawn this winter. */
   buildHomes: Record<string, Power>;
   selectedUnit: Unit | null;
   selectedUnitOptions?: UnitMoveOptions | null;

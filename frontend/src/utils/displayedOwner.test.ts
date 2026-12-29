@@ -7,7 +7,7 @@ const BUR: ProvinceInfo = { ...FRANCE_PROVINCES.BUR, home_power: 'FRANCE' };
 const PAR = FRANCE_PROVINCES.PAR;
 
 describe('displayedOwner', () => {
-  it('prefers a claim, then home land, and keeps unowned centres neutral', () => {
+  it('prefers a claim, then home land, and keeps unowned centers neutral', () => {
     expect(displayedOwner('BUR', BUR, { BUR: 'GERMANY' }, true)).toBe(
       'GERMANY',
     );

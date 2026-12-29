@@ -33,7 +33,7 @@ export interface UseMapInteractionOptions {
   isRetreatPhase: boolean;
   unitsByProv: Record<string, Unit>;
   dislodgedByProv: Record<string, Unit>;
-  /** Home centres the player may build in this winter, with the power that would build. */
+  /** Home centers the player may build in this winter, with the power that would build. */
   controllableBuildHomes: Record<string, Power>;
   selection: MapSelection;
   gestures: Pick<MapGestures, 'isPanningRef' | 'dragMovedRef'>;

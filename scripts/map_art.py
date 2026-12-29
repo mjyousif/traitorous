@@ -244,10 +244,10 @@ def rasterize_webp(
     img.convert("RGB").save(out, "WEBP", quality=82, method=6)
 
 
-def province_centres() -> dict[str, tuple[float, float]]:
+def province_centers() -> dict[str, tuple[float, float]]:
     """Each province's area centroid on the board, from `geometry.json` (the topo layer's anchors)."""
     geometry = json.loads((PACK / "geometry.json").read_text(encoding="utf-8"))
-    centres = {}
+    centers = {}
     for pid, shape in geometry["provinces"].items():
         area = cx = cy = 0.0
         for line in flatten(parse_path(shape["path"])):
@@ -256,8 +256,8 @@ def province_centres() -> dict[str, tuple[float, float]]:
                 area += cross
                 cx += (x0 + x1) * cross
                 cy += (y0 + y1) * cross
-        centres[pid] = (cx / (3 * area), cy / (3 * area))
-    return centres
+        centers[pid] = (cx / (3 * area), cy / (3 * area))
+    return centers
 
 
 def land_mask(background: str, foreground: str) -> np.ndarray:
@@ -287,11 +287,11 @@ def land_mask(background: str, foreground: str) -> np.ndarray:
 
 
 def blend(ink: str, paper: str, alpha: float) -> str:
-    """`ink` laid over `paper` at `alpha`, as one opaque colour.
+    """`ink` laid over `paper` at `alpha`, as one opaque color.
 
     The map draws long outlines in overlapping pieces (`splitLongStrokes`), so a translucent
     stroke would need a group of its own, which costs a layer on every frame. An opaque stroke in
-    the blended colour looks the same on the paper.
+    the blended color looks the same on the paper.
     """
     a = [int(ink[i : i + 2], 16) for i in (1, 3, 5)]
     b = [int(paper[i : i + 2], 16) for i in (1, 3, 5)]

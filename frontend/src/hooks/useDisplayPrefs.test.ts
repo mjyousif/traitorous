@@ -46,7 +46,7 @@ describe('useDisplayPrefs in this browser', () => {
     expect(result.current.prefs).toEqual(DEFAULT_DISPLAY_PREFS);
   });
 
-  it('writes the theme on <html> so portalled modals follow it', () => {
+  it('writes the theme on <html> so portaled modals follow it', () => {
     const { result } = renderHook(() => useDisplayPrefs());
     expect(document.documentElement.dataset.theme).toBe('1901');
     act(() => result.current.updatePrefs({ theme: 'slate' }));

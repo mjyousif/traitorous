@@ -8,7 +8,7 @@ from functools import cache
 
 import cv2
 import numpy as np
-from map_art import HEIGHT, PACK, WIDTH, flatten, parse_path, province_centres
+from map_art import HEIGHT, PACK, WIDTH, flatten, parse_path, province_centers
 from map_topo import _cached_warp, terrain_mosaic
 
 GEOMETRY = json.loads((PACK / "geometry.json").read_text(encoding="utf-8"))
@@ -122,4 +122,4 @@ def warp() -> tuple[np.ndarray, np.ndarray]:
     # The board's edges are never a coast.
     land[:, -1], land[:, 0] = land[:, -2], land[:, 1]
     land[-1], land[0] = land[-2], land[1]
-    return _cached_warp(province_centres(), land, terrain_mosaic())
+    return _cached_warp(province_centers(), land, terrain_mosaic())

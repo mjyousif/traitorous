@@ -30,7 +30,7 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Zoom controls | Top left, Top right, Bottom left, Bottom right, Hidden | Where the zoom and Fit Map buttons sit on a wide screen; Hidden removes them (phones too) | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
 | Scrolling on the map | Automatic, Zoom, Move the map | Whether scrolling pans (trackpad) or zooms (mouse wheel); pinch always zooms | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
-| Standings order | By Score, Default | Standings sorted by centres and units with ranks, or in the standard order of the Great Powers | |
+| Standings order | By Score, Default | Standings sorted by centers and units with ranks, or in the standard order of the Great Powers | |
 | Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look and the pieces, never the map | [Themes](themes.md) |
 | Map style | The looks of the map on screen, starting on its default; for Europe: Map Table, Map Table, light, Classic, Lamplit, Pearl | Which look the map is drawn in, whatever the theme. Left out when the map has fewer than two | [Map Looks](map-looks.md) |
 | Army and fleet marks | Swords and ship, Tank and warship, A and F letters | The mark on each piece, and the unit icons in the order panel | |
@@ -40,7 +40,7 @@ Every change applies to the board behind the dialog at once. A status line says 
 
 - **A theme with pieces of its own wins.** The 1901 theme draws blocks and Frutiger Aero draws bubbles in place of the Default disc piece. Their Army and fleet marks offer the theme's own marks (the default) and the three marks above; that choice is saved apart from the Default theme's, so switching themes keeps both.
 - **Army and fleet marks are picture tiles**, every choice on show as an army and a fleet, so one click picks a mark.
-- **The piece preview** shows the chosen marks: a stretch of board with an army on a supply centre, an empty centre and a fleet at sea, drawn with the map's own pieces, in the colours of the look the player picked.
+- **The piece preview** shows the chosen marks: a stretch of board with an army on a supply center, an empty center and a fleet at sea, drawn with the map's own pieces, in the colors of the look the player picked.
 - **Phones** use the same settings. Spacing and the piece settings apply there too; the phone's zoom buttons sit in the bottom-right corner unless Hidden is picked.
 
 ## How Choices Are Saved
@@ -63,7 +63,7 @@ sequenceDiagram
 - **In this browser only.** Every change is written to `localStorage` at once, and nothing is written to or read from the account or the game server. Whoever uses the browser (a guest or any account) shares the same settings, and signing in, out or into another account changes nothing. The dialog says "Saved in this browser. Other devices keep their own settings."
 - **Only the changed setting is written.** It is merged into what is saved, so a tab that has not yet heard of another tab's choice, or an older version that does not know a newer setting, cannot put back a stale copy of the rest. Saved settings a version does not know are kept.
 - **Open tabs follow each other** through the `storage` event, and clearing site data puts them back on the defaults.
-- **Everything read back is checked.** The player can edit `localStorage`, so every value passes through `sanitizeDisplayPrefs`, which replaces any value it does not recognise with the default and keeps the unit size in range. A version that renames a value maps the old name here, the one place to migrate.
+- **Everything read back is checked.** The player can edit `localStorage`, so every value passes through `sanitizeDisplayPrefs`, which replaces any value it does not recognize with the default and keeps the unit size in range. A version that renames a value maps the old name here, the one place to migrate.
 
 ### What is stored where
 
@@ -83,7 +83,7 @@ sequenceDiagram
 
 ## Not Yet
 
-- **A colour scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested for the Classic map. **Map style** is where it would go: another look of the map.
+- **A color scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested for the Classic map. **Map style** is where it would go: another look of the map.
 - **A show/hide orders toggle** (#670) would belong here too.
 - **Opt-in sync between devices**, if players ask for it, backed by an owner-only table rather than `user_metadata`.
 

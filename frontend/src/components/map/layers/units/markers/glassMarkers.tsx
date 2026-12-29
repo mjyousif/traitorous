@@ -137,7 +137,7 @@ function Rings({
   );
 }
 
-/** A glossy round badge: its colour, a white rim and a highlight across the top. */
+/** A glossy round badge: its color, a white rim and a highlight across the top. */
 function GlossBadge({
   r,
   color,

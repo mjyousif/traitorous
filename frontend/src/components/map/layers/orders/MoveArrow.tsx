@@ -15,7 +15,7 @@ import type { OrderLayerContext } from './orderLayerContext';
 import { GlassTube, pathStart, ThemedBadge, ThemedTag } from './themedArrows';
 
 /**
- * A move or retreat arrow, a constant width however many supports it receives, coloured by its issues or simulated
+ * A move or retreat arrow, a constant width however many supports it receives, colored by its issues or simulated
  * outcome, with a +N support badge, a BOUNCED tag and a ghost piece where a simulated move lands.
  */
 export function MoveArrow({

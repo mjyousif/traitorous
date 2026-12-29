@@ -31,7 +31,7 @@ export interface BuildSlotCardProps {
 }
 
 /**
- * A free home centre in Winter, drawn like a unit card: the piece it will build (faint until a
+ * A free home center in Winter, drawn like a unit card: the piece it will build (faint until a
  * build is chosen) and the province, the choice in a pill on the right, and Army / Fleet / Waive
  * tabs below (Detailed) or at the end of the row (Compact). The server's default WAIVE is shown
  * as unordered, like a dislodged unit's default DISBAND.
@@ -106,7 +106,7 @@ export const BuildSlotCard: React.FC<BuildSlotCardProps> = ({
         title={
           built
             ? `${unitTypeName(unitType)} to be built in ${name}`
-            : `Free home centre: ${name}`
+            : `Free home center: ${name}`
         }
       />
     </span>

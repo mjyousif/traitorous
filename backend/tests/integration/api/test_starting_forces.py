@@ -1,7 +1,7 @@
 """Players pick their own starting forces in a Setup turn (issue #293).
 
-The board starts empty in Winter 1900 Adjustments: every country owes a build per home centre.
-A player builds an army or fleet in each, or waives one; a centre nobody decided gets the map's
+The board starts empty in Winter 1900 Adjustments: every country owes a build per home center.
+A player builds an army or fleet in each, or waives one; a center nobody decided gets the map's
 usual unit. The picks stay secret until the turn resolves.
 """
 
@@ -58,7 +58,7 @@ def units_at(gid: str) -> dict[str, str]:
     return {u.province: u.unit_type.value for u in GAMES[gid].units}
 
 
-def test_a_setup_game_starts_with_an_empty_board_and_a_build_per_home_centre():
+def test_a_setup_game_starts_with_an_empty_board_and_a_build_per_home_center():
     gid = setup_game()
     game = GAMES[gid]
     assert (game.season, game.year, game.phase) == ("Winter", 1900, "Adjustments")
@@ -70,7 +70,7 @@ def test_a_setup_game_starts_with_an_empty_board_and_a_build_per_home_centre():
     assert game.builds["TURKEY"]["count"] == 3
 
 
-def test_picks_unpicked_centres_and_waives_resolve_together_into_spring():
+def test_picks_unpicked_centers_and_waives_resolve_together_into_spring():
     gid = setup_game()
     # France: fleets in Marseilles and Brest, waives Paris.
     assert build(gid, ALICE_ID, "FRANCE", "MAR", "F").status_code == 200
@@ -80,7 +80,7 @@ def test_picks_unpicked_centres_and_waives_resolve_together_into_spring():
     assert build(gid, BOB_ID, "GERMANY", "KIE", "A").status_code == 200
 
     assert finalize(gid, ALICE_ID, "FRANCE").status_code == 200
-    # Finalizing seals Germany's undecided centres as their usual units, not as waives.
+    # Finalizing seals Germany's undecided centers as their usual units, not as waives.
     assert finalize(gid, BOB_ID, "GERMANY").status_code == 200
 
     game = GAMES[gid]
@@ -106,7 +106,7 @@ def test_a_player_never_sees_another_players_picks_before_the_turn_resolves():
     assert own["orders"]["BUILD_GERMANY_KIE"]["order_type"] == "BUILD"
 
 
-def test_a_fleet_cannot_be_built_inland_or_on_a_coast_the_centre_lacks():
+def test_a_fleet_cannot_be_built_inland_or_on_a_coast_the_center_lacks():
     gid = new_game({"starting_forces": "choose", "inactive_powers": []})
     assert join(gid, DAVE_ID, "RUSSIA").status_code == 200
     assert start(gid).status_code == 200

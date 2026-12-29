@@ -7,14 +7,14 @@ const draw = (node: React.ReactNode) =>
   render(<svg>{node}</svg>).container.querySelector('svg') as SVGSVGElement;
 
 describe('SupplyStar', () => {
-  it('is a grey star on a pale disc when nobody owns the centre', () => {
+  it('is a gray star on a pale disc when nobody owns the center', () => {
     const svg = draw(<SupplyStar />);
     expect(svg.querySelector('g')?.hasAttribute('transform')).toBe(false);
     expect(svg.querySelector('circle')).toHaveAttribute('fill', DEFAULT_RIM);
     expect(svg.querySelector('polygon')).toHaveAttribute('fill', '#57534e');
   });
 
-  it('takes the owner colour and a gold star, and scales when asked', () => {
+  it('takes the owner color and a gold star, and scales when asked', () => {
     const svg = draw(<SupplyStar ownerColor="#112233" scale={0.5} />);
     expect(svg.querySelector('g')).toHaveAttribute('transform', 'scale(0.5)');
     expect(svg.querySelector('circle')).toHaveAttribute('fill', '#112233');

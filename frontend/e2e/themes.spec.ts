@@ -223,7 +223,7 @@ test.describe('Scenario: Themes and map looks', () => {
         settings.getByTestId('display-map-look-table'),
       ).toBeChecked();
 
-      // 2b. The light Map Table, then Lamplit, whose colours glow along each frontier.
+      // 2b. The light Map Table, then Lamplit, whose colors glow along each frontier.
       await closeSettings(page, false);
       const picture = page.getByTestId('painted-map').first();
       await expectPaintedMap(page);
@@ -506,7 +506,7 @@ test.describe('Scenario: Themes and map looks', () => {
         'data:image/svg+xml',
       );
 
-      // 2. The game's card in the lobby, its map in the Map Table's colours: the sea dark like the
+      // 2. The game's card in the lobby, its map in the Map Table's colors: the sea dark like the
       //    board's, impassable land in dark stone.
       await desktop.goto('/');
       await expectLobbyCard(desktop, TABLE_CARD);

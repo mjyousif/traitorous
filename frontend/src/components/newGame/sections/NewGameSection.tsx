@@ -43,7 +43,7 @@ export interface SectionFieldProps {
   children: React.ReactNode;
 }
 
-/** A labelled row inside a section. */
+/** A labeled row inside a section. */
 export const SectionField: React.FC<SectionFieldProps> = ({
   label,
   htmlFor,
