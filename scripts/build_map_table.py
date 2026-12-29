@@ -11,7 +11,7 @@
 #     "shapely",
 # ]
 # ///
-"""Paint the Map Table, the 1901 theme's map, dark and light.
+"""Paint the Map Table, Europe's default look, dark and light.
 
     uv run scripts/build_map_table.py
 

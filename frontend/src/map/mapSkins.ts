@@ -5,32 +5,17 @@ import type {
   StyleLayer,
 } from '../types/mapPack';
 
-/** The look made for an interface theme: the first that names it, else the map's default look. */
-export function themeSkin(
-  manifest: MapManifest,
-  theme: string | null | undefined,
-): MapSkin | null {
-  const skins = manifest.skins ?? [];
-  return (
-    (theme && skins.find((skin) => skin.themes?.includes(theme))) ||
-    skins.find((skin) => skin.id === manifest.defaultSkin) ||
-    null
-  );
-}
-
 /**
- * The look a map is drawn in: the player's pick (`look`) when the map has it, else the one made
- * for their theme, else null (the pack's own art and style). The backend's `find_skin` agrees.
+ * The look a map is drawn in: the player's pick (`look`) when the map has it, else the map's
+ * default look, else its first. Null for a map without looks: its own art and style.
  */
 export function resolveSkin(
   manifest: MapManifest,
-  theme: string | null | undefined,
   look?: string | null,
 ): MapSkin | null {
-  return (
-    manifest.skins?.find((skin) => skin.id === look) ??
-    themeSkin(manifest, theme)
-  );
+  const skins = manifest.skins ?? [];
+  const named = (id?: string | null) => skins.find((skin) => skin.id === id);
+  return named(look) ?? named(manifest.defaultSkin) ?? skins[0] ?? null;
 }
 
 /** The pack's art with each slot the look sets replaced; a slot it leaves out keeps the pack's. */

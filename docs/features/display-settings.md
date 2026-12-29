@@ -31,8 +31,8 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
 | Scrolling on the map | Automatic, Zoom, Move the map | Whether scrolling pans (trackpad) or zooms (mouse wheel); pinch always zooms | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Standings order | By Score, Default | Standings sorted by centres and units with ranks, or in the standard order of the Great Powers | |
-| Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look, and the map's until a map style is picked | [Themes](themes.md), [Map Looks](map-looks.md) |
-| Map style | Match theme, then every look of the map on screen; for Europe: Classic, Map Table, Map Table, light, Lamplit, and Pearl while `ENABLE_AERO_THEME` is on | Which look the map is drawn in, whatever the theme. Left out when the map has fewer than two | [Map Looks](map-looks.md) |
+| Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look and the pieces, never the map | [Themes](themes.md) |
+| Map style | The looks of the map on screen, starting on its default; for Europe: Map Table, Map Table, light, Classic, Lamplit, Pearl | Which look the map is drawn in, whatever the theme. Left out when the map has fewer than two | [Map Looks](map-looks.md) |
 | Army and fleet marks | Swords and ship, Tank and warship, A and F letters | The mark on each piece, and the unit icons in the order panel | |
 | Unit size | 155%, from 75% to 200% in steps of 5 | Every piece, supply-center star, and by a third as much the order arrows and badges | |
 | Territory names | Full names, Abbreviations | Map labels, the order panel and press links | [Territory Names](territory-names.md) |
@@ -83,7 +83,7 @@ sequenceDiagram
 
 ## Not Yet
 
-- **A colour scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested for the Slate theme's Classic map. The Map setting is where it would go: another look for that theme.
+- **A colour scheme option for the map** (#677), to take the yellow-brown sheen off the board so white areas look like paper, is requested for the Classic map. **Map style** is where it would go: another look of the map.
 - **A show/hide orders toggle** (#670) would belong here too.
 - **Opt-in sync between devices**, if players ask for it, backed by an owner-only table rather than `user_metadata`.
 

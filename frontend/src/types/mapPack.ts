@@ -70,9 +70,6 @@ export interface MapSkinStylePatch {
 export interface MapSkin {
   id: string;
   name: string;
-  /** Interface themes (`DisplayPrefs.theme`) this look is made for. A theme draws the map in the
-   * first look that names it, until the player picks one (`DisplayPrefs.mapLook`). */
-  themes?: string[];
   art?: MapArtLayers;
   style?: MapSkinStylePatch;
 }
@@ -89,7 +86,7 @@ export interface MapManifest {
   layers: MapLayerRefs;
   /** The looks a player can pick for this map. */
   skins?: MapSkin[];
-  /** The look a player sees until they pick one; absent means the pack's own art and style. */
+  /** The look a player sees until they pick one (`DisplayPrefs.mapLook`); absent means the first. */
   defaultSkin?: string | null;
 }
 

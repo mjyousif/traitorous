@@ -20,16 +20,12 @@ import { markPreSplitAsset, splitLongStrokes } from './splitLongStrokes';
 
 export const DEFAULT_MAP_ID = 'europe_1901';
 
-// Keyed by map id and what it was drawn for (`packKey`), so switching back is instant.
+// Keyed by map id and the look asked for (`packKey`), so switching back is instant.
 const packCache = new Map<string, LoadedMapPack>();
 const inFlight = new Map<string, Promise<LoadedMapPack>>();
 
-function packKey(
-  mapId: string,
-  theme: string | null | undefined,
-  look: string | null | undefined,
-): string {
-  return `${mapId}:${theme ?? ''}:${look ?? ''}`;
+function packKey(mapId: string, look: string | null | undefined): string {
+  return `${mapId}:${look ?? ''}`;
 }
 
 function deleteMapEntries<T>(cache: Map<string, T>, mapId: string): void {
@@ -167,15 +163,14 @@ async function loadFlagAsset(
 }
 
 /**
- * Load and cache a 4-layer Map Pack from `/api/maps/<mapId>`, in the look the interface
- * `theme` and the player's pick (`look`) draw it in (see `resolveSkin`).
+ * Load and cache a 4-layer Map Pack from `/api/maps/<mapId>`, in the player's pick
+ * among its looks (`look`), or its default look (see `resolveSkin`).
  */
 export async function fetchMapPack(
   mapId: string = DEFAULT_MAP_ID,
-  theme: string | null = null,
   look: string | null = null,
 ): Promise<LoadedMapPack> {
-  const key = packKey(mapId, theme, look);
+  const key = packKey(mapId, look);
   const cached = packCache.get(key);
   if (cached) return cached;
   const pending = inFlight.get(key);
@@ -188,7 +183,7 @@ export async function fetchMapPack(
     );
 
     const version = packVersion(manifest);
-    const skin = resolveSkin(manifest, theme, look);
+    const skin = resolveSkin(manifest, look);
     const art = applySkinArt(manifest.layers.art, skin);
     const manifestFlags = manifest.layers.flags;
     const hasManifestFlags =
@@ -302,19 +297,17 @@ export async function fetchMapPack(
 
 export function getCachedMapPack(
   mapId: string,
-  theme: string | null = null,
   look: string | null = null,
 ): LoadedMapPack | undefined {
-  return packCache.get(packKey(mapId, theme, look));
+  return packCache.get(packKey(mapId, look));
 }
 
-/** Caches a pack built elsewhere (tests, the Studio preview) as the one drawn for `theme`. */
+/** Caches a pack built elsewhere (tests, the Studio preview) as the one drawn for `look`. */
 export function setCachedMapPack(
   pack: LoadedMapPack,
-  theme: string | null = null,
   look: string | null = null,
 ): void {
-  packCache.set(packKey(pack.manifest.id, theme, look), pack);
+  packCache.set(packKey(pack.manifest.id, look), pack);
 }
 
 /** Fetch summaries for all publicly available Map Packs from `/api/maps`. */

@@ -1,7 +1,7 @@
 import { useOptionalMapPack } from '../../map/mapPackStore';
 import type { Point } from '../../types/mapPack';
 import { cx } from '../../utils/cx';
-import type { TerritoryNames, Theme } from '../../utils/displayPrefs';
+import type { TerritoryNames } from '../../utils/displayPrefs';
 import type { BoardPieceStyle, BoardUnitMark } from '../../utils/themePieces';
 import {
   getPieceStyleSpec,
@@ -134,7 +134,6 @@ export function PiecePreviewCard({
   className,
   label,
   scale = 1,
-  theme = 'slate',
   mapLook,
 }: {
   style: BoardPieceStyle;
@@ -146,13 +145,11 @@ export function PiecePreviewCard({
   label?: string;
   /** The player's unit size, so the preview shows pieces as big as the map will. */
   scale?: number;
-  /** The interface theme, whose own map look colours the preview until the player picks one. */
-  theme?: Theme;
-  /** The player's pick among the map's looks. */
+  /** The player's pick among the map's looks, which colours the board. */
   mapLook?: string | null;
 }) {
   const spec = getPieceStyleSpec(style);
-  const palette = previewPalette(useOptionalMapPack(), theme, mapLook);
+  const palette = previewPalette(useOptionalMapPack(), mapLook);
   return (
     <figure
       className={cx(styles.card, className)}
@@ -167,7 +164,6 @@ export function PiecePreviewCard({
         }
         data-piece-style={style}
         data-unit-mark={mark}
-        data-preview-theme={theme}
       >
         <rect width={WIDTH} height={HEIGHT} fill={palette.sea} />
         {SAMPLE.map(

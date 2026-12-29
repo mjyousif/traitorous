@@ -19,7 +19,7 @@ flowchart LR
     Hand -->|"MAP_STORE_BACKEND=local / no Supabase"| Store
     Store --> Topo["BoardTopology +<br/>diplomacy.Map (adjudication)"]
     Store --> API["/api/maps/&lt;id&gt;/*<br/>versioned (?v=) layers and art"]
-    API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by theme and player)"]
+    API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by the player)"]
 ```
 
 ## Contents
@@ -71,7 +71,7 @@ All JSON files use **camelCase** keys mapped to Pydantic v2 models via `_CamelMo
 | `geometry.json` | `provinces` | `impassableShapes`, `crop` |
 | `style.json` | `theme` (may be `{}`), `typography` (`fontStyle`, `fontWeight`, `uppercase`, `halo` of each type), `powers` (`color` of each), `provinces` (`unit` of each) | Everything else |
 | `art/`, `openings.json` | Nothing | All of it |
-| A look in `skins` | `id`, `name` | `themes`, `art`, `style` |
+| A look in `skins` | `id`, `name` | `art`, `style` |
 
 A look that paints its land needs more: see [Painted land](../features/map-looks.md#painted-land). A misspelled key is an error in a look's `style`, but `style.json` itself ignores it, so check the spelling when an option seems to do nothing.
 
@@ -88,8 +88,8 @@ A look that paints its land needs more: see [Painted land](../features/map-looks
 | `startSeason` | `"Spring" \| "Fall"` | Starting season when a new game initializes on this map. |
 | `startYear` | `number` | Starting year (supports historical eras prior to 1000 AD; `adjudicator/translator.py` zero-pads keys as `f"{s_abbr}{year:04d}{p_abbr}"`). |
 | `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills; `light`, `borders`, `snowSpring`, `snowFall` and `snowWinter` are for a look with [painted land](../features/map-looks.md#painted-land)). |
-| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, themes?, art?, style? }`, any of which the player can pick. `themes` names the interface themes a look is made for: a map matched to a theme uses the first look that names it. `art` slots replace the pack's; `style` patches `theme`, `typography` and `powers` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
-| `defaultSkin` | `string \| null` | The look for every theme no look names; must be one of `skins`. Omitted means the pack's own art and style. |
+| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, art?, style? }`, any of which the player can pick, with any interface theme. `art` slots replace the pack's; `style` patches `theme` and `typography` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
+| `defaultSkin` | `string \| null` | The look every player starts on; must be one of `skins`. Omitted means the first. |
 
 ### Node Layer (`nodes.json` / `NodeLayer`)
 
@@ -166,7 +166,6 @@ Looks are pack data, so a map gets them from its `manifest.json` and `art/` alon
   {
     "id": "night",
     "name": "Bronze night",
-    "themes": ["1901"],
     "art": { "light": { "kind": "image", "asset": "art/light.webp" } },
     "style": {
       "theme": {
@@ -179,14 +178,15 @@ Looks are pack data, so a map gets them from its `manifest.json` and `art/` alon
       }
     }
   },
-  { "id": "day", "name": "Marble day", "themes": ["1901"] }
-]
+  { "id": "day", "name": "Marble day" }
+],
+"defaultSkin": "night"
 ```
 
 - **Tones, fonts, arrows, highlights and supply pins** need no art. Each country keeps the one `color` of `style.json` in every look.
 - **[Painted land](../features/map-looks.md#painted-land)** needs an image `background` and an image `light` (grey relief, where mid grey changes nothing). `borders`, the snow pictures and `light.tileSize` are optional.
 - **The art is the work.** `scripts/build_map_table.py` paints Europe only: its terrain is fitted to that board's provinces. Another map brings its own pictures.
-- **Not yet pack data**: the sample board on the Display Settings page (`PiecePreviewCard.tsx`) has its own colours for Europe's looks and shows the ones made for the theme for any other. A player has one saved pick for all maps, so choosing a look on one map replaces the pick made on another.
+- **One pick for all maps**: choosing a look on one map replaces the pick made on another.
 
 ---
 

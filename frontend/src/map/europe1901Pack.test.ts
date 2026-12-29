@@ -33,7 +33,7 @@ describe('Europe 1901 Map Pack & Cartography (Issues #42-#48, #201)', () => {
     for (const [power, colour] of Object.entries(colours))
       expect(getPowerMeta(power).color).toBe(colour);
     for (const { id } of pack.manifest.skins ?? []) {
-      const look = loadMapPackFromDisk('europe_1901', null, id);
+      const look = loadMapPackFromDisk('europe_1901', id);
       for (const [power, colour] of Object.entries(colours))
         expect(look.powerMeta[power].color, `${power} in ${id}`).toBe(colour);
     }

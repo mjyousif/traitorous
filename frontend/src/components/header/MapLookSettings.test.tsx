@@ -8,14 +8,14 @@ import type { LoadedMapPack, MapSkin } from '../../types/mapPack';
 import {
   DEFAULT_DISPLAY_PREFS,
   type DisplayPrefs,
+  THEMES,
 } from '../../utils/displayPrefs';
 import { MapLookSettings } from './MapLookSettings';
 
 const LOOKS: MapSkin[] = [
   { id: 'classic', name: 'Classic' },
-  { id: 'dusk', name: 'Dusk', themes: ['1901'] },
-  { id: 'dawn', name: 'Dawn', themes: ['1901'] },
-  { id: 'foam', name: 'Foam', themes: ['aero'] },
+  { id: 'dusk', name: 'Dusk' },
+  { id: 'dawn', name: 'Dawn' },
 ];
 
 describe('MapLookSettings', () => {
@@ -24,21 +24,16 @@ describe('MapLookSettings', () => {
     original = getLoadedMapPack();
     setLoadedMapPack({
       ...original,
-      manifest: { ...original.manifest, skins: LOOKS },
+      manifest: { ...original.manifest, skins: LOOKS, defaultSkin: 'dusk' },
     });
   });
   afterEach(() => setLoadedMapPack(original));
 
-  const draw = (
-    prefs: Partial<DisplayPrefs>,
-    aeroThemeEnabled = false,
-    onChange = vi.fn(),
-  ) => {
+  const draw = (prefs: Partial<DisplayPrefs>, onChange = vi.fn()) => {
     cleanup();
     render(
       <MapLookSettings
         prefs={{ ...DEFAULT_DISPLAY_PREFS, ...prefs }}
-        aeroThemeEnabled={aeroThemeEnabled}
         onChange={onChange}
       />,
     );
@@ -49,42 +44,35 @@ describe('MapLookSettings', () => {
       .getAllByRole('radio')
       .map((radio) => radio.closest('label')?.textContent);
 
-  it('offers every look with any theme, and starts matched to the theme', async () => {
-    for (const theme of ['1901', 'slate'] as const) {
+  it('offers the same looks and starts on the same one, whatever the theme', async () => {
+    for (const theme of THEMES) {
       const onChange = draw({ theme });
-      expect(names()).toEqual(['Match theme', 'Classic', 'Dusk', 'Dawn']);
-      expect(screen.getByRole('radio', { name: 'Match theme' })).toBeChecked();
+      expect(names()).toEqual(['Classic', 'Dusk', 'Dawn']);
+      expect(screen.getByRole('radio', { name: 'Dusk' })).toBeChecked();
       await userEvent.click(screen.getByRole('radio', { name: 'Dawn' }));
       expect(onChange).toHaveBeenLastCalledWith({ mapLook: 'dawn' });
     }
   });
 
+  it("shows the player's pick, or the default for one this map does not have", () => {
+    draw({ mapLook: 'dawn' });
+    expect(screen.getByRole('radio', { name: 'Dawn' })).toBeChecked();
+    draw({ mapLook: 'marble' });
+    expect(screen.getByRole('radio', { name: 'Dusk' })).toBeChecked();
+  });
+
   it('draws each look in its own colours, whichever is on the board', () => {
     const classicSea = () =>
       document
-        .querySelector('label:nth-child(2) [data-map-look="classic"] rect')
+        .querySelector('[data-map-look="classic"] rect')
         ?.getAttribute('fill');
-    const onBoard = (theme: string) => {
-      setLoadedMapPack(loadMapPackFromDisk('europe_1901', theme));
+    const onBoard = (look: string) => {
+      setLoadedMapPack(loadMapPackFromDisk('europe_1901', look));
       draw({});
       return classicSea();
     };
-    expect(onBoard('1901')).toBe('#9ec5d6');
-    expect(onBoard('default')).toBe('#9ec5d6');
-  });
-
-  it('goes back to matching the theme', async () => {
-    const onChange = draw({ mapLook: 'dawn' });
-    expect(screen.getByRole('radio', { name: 'Dawn' })).toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: 'Match theme' }));
-    expect(onChange).toHaveBeenLastCalledWith({ mapLook: null });
-  });
-
-  it('offers the look of a theme that is switched off only to a player who has it', () => {
-    draw({}, true);
-    expect(names()).toContain('Foam');
-    draw({ mapLook: 'foam' });
-    expect(screen.getByRole('radio', { name: 'Foam' })).toBeChecked();
+    expect(onBoard('table')).toBe('#9ec5d6');
+    expect(onBoard('classic')).toBe('#9ec5d6');
   });
 
   it('stays out of the way on a map with one look', () => {

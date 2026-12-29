@@ -5,7 +5,7 @@ import math
 
 import pytest
 from domain.map_pack import ART_SLOTS, MapManifest, MapSkinStylePatch, StyleLayer
-from domain.map_skins import apply_skin_style, check_skins, find_skin
+from domain.map_skins import apply_skin_style, check_skins
 from domain.studio import StudioMapBundle
 from pydantic import ValidationError
 from storage.map_store import DEFAULT_MAP_ID, LocalFileMapStore, _default_maps_dir
@@ -40,16 +40,11 @@ def _manifest(**extra) -> MapManifest:
     )
 
 
-def test_europe_draws_the_map_table_for_1901_pearl_for_aero_and_classic_otherwise(europe):
+def test_europe_starts_as_the_map_table_and_offers_its_other_looks(europe):
     manifest, style = europe
     ids = [skin.id for skin in manifest.skins]
-    assert ids == ["classic", "table", "table-light", "lamplit", "pearl"]
-    assert manifest.default_skin == "classic"
-    assert find_skin(manifest, "1901").id == "table"
-    assert find_skin(manifest, "1901", "table-light").id == "table-light"
-    assert find_skin(manifest, "1901", "lamplit").id == "lamplit"
-    assert find_skin(manifest, "aero").id == "pearl"
-    assert find_skin(manifest, "default").id == "classic"
+    assert ids == ["table", "table-light", "classic", "lamplit", "pearl"]
+    assert manifest.default_skin == "table"
     check_skins(manifest, style)
 
 
@@ -180,7 +175,6 @@ def test_check_skins_names_the_broken_look(europe):
         ({"skins": [{"id": "Survey", "name": "Survey"}]}, "Invalid map look id"),
         ({"skins": [{"id": "a", "name": ""}]}, "at least 1 character"),
         ({"skins": [{"id": f"s{i}", "name": "S"} for i in range(9)]}, "at most 8 looks"),
-        ({"skins": [{"id": "a", "name": "A", "themes": ["Not A Theme"]}]}, "invalid theme"),
     ],
 )
 def test_manifest_rejects_bad_looks(extra, message):
@@ -188,29 +182,10 @@ def test_manifest_rejects_bad_looks(extra, message):
         _manifest(**extra)
 
 
-def test_find_skin_picks_the_themes_look_then_the_default_then_none():
-    with_default = _manifest(
-        skins=[{"id": "a", "name": "A", "themes": ["1901"]}, {"id": "b", "name": "B"}],
-        defaultSkin="b",
-    )
-    assert find_skin(with_default, "1901").id == "a"
-    assert find_skin(with_default, "aero").id == "b"
-    assert find_skin(with_default, None).id == "b"
-    assert find_skin(_manifest(skins=[{"id": "a", "name": "A"}]), "default") is None
-    assert find_skin(_manifest(), None) is None
-
-
-def test_find_skin_draws_the_players_pick_whatever_the_theme():
-    manifest = _manifest(
-        skins=[
-            {"id": "a", "name": "A", "themes": ["1901"]},
-            {"id": "b", "name": "B", "themes": ["1901", "aero"]},
-        ]
-    )
-    assert find_skin(manifest, "1901").id == "a"
-    assert find_skin(manifest, "1901", "b").id == "b"
-    assert find_skin(manifest, "1901", "gone").id == "a"
-    assert find_skin(manifest, "aero", "a").id == "a"
+def test_a_look_saved_when_themes_picked_the_map_still_loads_without_them():
+    """`public.map_packs` rows keep the old key until the next deploy seeds them again."""
+    manifest = _manifest(skins=[{"id": "a", "name": "A", "themes": ["1901"]}])
+    assert manifest.skins[0].model_dump(by_alias=True).keys() == {"id", "name", "art", "style"}
 
 
 def test_studio_bundles_carry_no_looks(europe):

@@ -1,5 +1,5 @@
 // @scenario themes
-// @description Interface themes and the map looks they pick: Display Settings' Theme choice (starting on 1901 by default with Kriegsspiel blocks over the painted Map Table), Board Appearance's Map style choice (matching the theme at first, then the light Map Table and Lamplit, which stays when the theme changes), Slate's own piece marks on the Classic map, Frutiger Aero's glass bubbles over the Pearl map (vivid countries over pearl land, a deep blue sea), the player's own army and fleet marks on the theme's pieces, and the chosen theme kept after a reload; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card's map in the Map Table's dark sea and stone, and Slate left as it was. Desktop and phone.
+// @description Interface themes and map looks, two separate choices: Display Settings' Theme (starting on 1901 with Kriegsspiel blocks) restyles the app and the pieces and leaves the map as it is, and Board Appearance's Map style (starting on the painted Map Table, whatever the theme) changes only the map: the light Map Table, Lamplit, Classic, and Pearl (vivid countries over pearl land, a deep blue sea). Slate's own piece marks, Frutiger Aero's glass bubbles, the player's own army and fleet marks on a theme's pieces, and both choices kept after a reload; then in a 1901 match, the wax seal on Finalize (gone once finalized, back on unlock), the lobby card's map in the Map Table's dark sea and stone, and Slate's plain button with the Classic card. Desktop and phone.
 // @alias map_looks
 import { type Browser, expect, type Page, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
@@ -8,6 +8,8 @@ import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
 
 const LAMPLIT = /\/art\/skins\/lamplit\//;
 const PEARL = /\/art\/skins\/pearl\//;
+/** Classic is the pack's own art, outside `skins`. */
+const CLASSIC = /\/art\/background\.webp/;
 /** A map step waits this long for the look's art to paint before its picture. */
 const ART = { settleMs: 800 };
 
@@ -34,12 +36,13 @@ const ENGLAND: Player = {
   power: 'ENGLAND',
 };
 
-/** France's seat in the match, in a desktop or phone browser already set to `theme`. */
+/** France's seat in the match, in a desktop or phone browser already set to `theme` (and `mapLook`). */
 async function openMatchInTheme(
   browser: Browser,
   gameId: string,
   theme: 'slate' | '1901',
   phone: boolean,
+  mapLook?: string,
 ) {
   const context = await browser.newContext(
     phone
@@ -50,12 +53,12 @@ async function openMatchInTheme(
         }
       : { viewport: { width: 1440, height: 900 } },
   );
-  await context.addInitScript((picked) => {
-    localStorage.setItem(
-      'traitorous_display_prefs',
-      JSON.stringify({ theme: picked }),
-    );
-  }, theme);
+  await context.addInitScript(
+    (picked) => {
+      localStorage.setItem('traitorous_display_prefs', JSON.stringify(picked));
+    },
+    { theme, mapLook },
+  );
   const page = await context.newPage();
   await openMatch(page, FRANCE, gameId);
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -128,7 +131,7 @@ async function openSettings(
   return settings;
 }
 
-/** Picks a map style, or `@theme` to match the theme, on the open Board Appearance tab. */
+/** Picks a map style on the open Board Appearance tab. */
 async function pickMap(page: Page, look: string) {
   const radio = page.getByTestId(`display-map-look-${look}`);
   await radio.scrollIntoViewIfNeeded();
@@ -194,7 +197,7 @@ async function openBoard(
 }
 
 test.describe('Scenario: Themes and map looks', () => {
-  test('each theme restyles the app, its pieces and the map look, on desktop and phone', async ({
+  test('a theme restyles the app and its pieces, a map style only the map, on desktop and phone', async ({
     browser,
   }) => {
     // Every theme and map look, on desktop and then on a phone.
@@ -212,12 +215,12 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
       await rec.recordStep(page, '01_1901_map_table_default', ART);
 
-      // 2. The Theme tab: each theme drawn in its own style. The map matches it until picked.
+      // 2. The Theme tab: each theme drawn in its own style. Map style starts on the Map Table.
       const settings = await openSettings(page, false, 'theme');
       await rec.recordStep(page, '02_theme_choice');
       await openSettings(page, false, 'board');
       await expect(
-        settings.getByTestId('display-map-look-@theme'),
+        settings.getByTestId('display-map-look-table'),
       ).toBeChecked();
 
       // 2b. The light Map Table, then Lamplit, whose colours glow along each frontier.
@@ -242,31 +245,35 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(page.getByTestId('territory-wash')).toHaveCount(1);
       await rec.recordStep(page, '02d_lamplit_board', ART);
 
-      // 3. Slate: the player's own pieces replace the theme blocks. The picked map stays, and
-      // matching the theme again swaps Europe to Classic.
+      // 3. Slate: the player's own pieces replace the theme blocks and the map stays Lamplit. Then
+      // the Classic map.
       await openSettings(page, false, 'theme');
       await pickTheme(page, 'slate');
       await closeSettings(page, false);
       await expect(backgroundArt(page)).toHaveAttribute('href', LAMPLIT);
       await openSettings(page, false, 'board');
-      await pickMap(page, '@theme');
+      await pickMap(page, 'classic');
       await expect(settings.getByTestId('display-unit-mark-icons')).toHaveCount(
         1,
       );
       await rec.recordStep(page, '03_slate_settings');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(0);
-      await expect(page.getByTestId('painted-map')).toHaveCount(0, {
+      await expect(backgroundArt(page)).toHaveAttribute('href', CLASSIC, {
         timeout: 15000,
       });
       await rec.recordStep(page, '04_slate_classic_board', ART);
 
-      // 4. Frutiger Aero: glass bubbles replace the standard pieces, and the map swaps to Pearl.
+      // 4. Frutiger Aero: glass bubbles replace the standard pieces, still on Classic. Then Pearl.
       await openSettings(page, false, 'theme');
       await pickTheme(page, 'aero');
       await rec.recordStep(page, '05_aero_settings');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'bubble')).toHaveCount(22);
+      await expect(backgroundArt(page)).toHaveAttribute('href', CLASSIC);
+      await openSettings(page, false, 'board');
+      await pickMap(page, 'pearl');
+      await closeSettings(page, false);
       await expect(backgroundArt(page)).toHaveAttribute('href', PEARL, {
         timeout: 15000,
       });
@@ -280,10 +287,12 @@ test.describe('Scenario: Themes and map looks', () => {
       await rec.recordStep(page, '06a_aero_selected_unit');
       await page.keyboard.press('Escape');
 
-      // 5. Back to 1901: a selected unit and its targets in 1901.
+      // 5. Back to 1901 and the Map Table: a selected unit and its targets.
       await openSettings(page, false, 'theme');
       await pickTheme(page, '1901');
       await rec.recordStep(page, '06b_1901_settings_letter');
+      await openSettings(page, false, 'board');
+      await pickMap(page, 'table');
       await closeSettings(page, false);
       await expect(piecesOf(page, 'block')).toHaveCount(22);
       await expect(piecesOf(page, 'bubble')).toHaveCount(0);
@@ -311,7 +320,8 @@ test.describe('Scenario: Themes and map looks', () => {
       await expect(letteredPiecesOf(page, 'block')).toHaveCount(0);
       await rec.recordStep(page, '07d_1901_theme_marks_again', ART);
 
-      // 6. The theme is kept: switch to Slate, reload, and both lobby and board stay in Slate.
+      // 6. Both choices are kept: switch to Slate, reload, and the lobby and board stay in Slate,
+      // with the Map Table.
       await openSettings(page, false, 'theme');
       await pickTheme(page, 'slate');
       await closeSettings(page, false);
@@ -324,10 +334,10 @@ test.describe('Scenario: Themes and map looks', () => {
         timeout: 15000,
       });
       await expect(piecesOf(page, 'block')).toHaveCount(0);
-      await expect(page.getByTestId('painted-map')).toHaveCount(0);
+      await expectPaintedMap(page);
       await rec.recordStep(page, '09_slate_board_after_reload', ART);
 
-      // 8. Phone: starts in 1901 by default, then switches to Aero and Slate.
+      // 8. Phone: starts in 1901 on the Map Table, then Aero with Pearl, then Slate, still on Pearl.
       const phone = await openBoard(browser, board, true);
       rec.attachListeners(phone);
       await expect(phone.locator('html')).toHaveAttribute('data-theme', '1901');
@@ -354,6 +364,11 @@ test.describe('Scenario: Themes and map looks', () => {
       await pickTheme(phone, 'aero');
       await closeSettings(phone, true);
       await expect(piecesOf(phone, 'bubble')).toHaveCount(22);
+      await expectPaintedMap(phone);
+      await openSettings(phone, true, 'board');
+      await pickMap(phone, 'pearl');
+      await rec.recordStep(phone, '11d_phone_map_style');
+      await closeSettings(phone, true);
       await expect(backgroundArt(phone)).toHaveAttribute('href', PEARL, {
         timeout: 15000,
       });
@@ -372,7 +387,8 @@ test.describe('Scenario: Themes and map looks', () => {
       await pickTheme(phone, 'slate');
       await closeSettings(phone, true);
       await expect(piecesOf(phone, 'bubble')).toHaveCount(0);
-      await rec.recordStep(phone, '13_phone_slate_classic', ART);
+      await expect(backgroundArt(phone)).toHaveAttribute('href', PEARL);
+      await rec.recordStep(phone, '13_phone_slate_pearl', ART);
 
       rec.finalize('PASSED');
     } catch (err) {
@@ -507,8 +523,14 @@ test.describe('Scenario: Themes and map looks', () => {
       await expectLobbyCard(phone, TABLE_CARD);
       await rec.recordStep(phone, '05_phone_1901_lobby_map_table_card', ART);
 
-      // 4. Slate keeps its look: no seal, the Classic card's sage sea and stone.
-      const plain = await openMatchInTheme(browser, gameId, 'slate', false);
+      // 4. Slate has no seal. With the Classic map, the card has its sage sea and pale stone.
+      const plain = await openMatchInTheme(
+        browser,
+        gameId,
+        'slate',
+        false,
+        'classic',
+      );
       rec.attachListeners(plain);
       await expect(sealOf(plain, 'btn-finalize-orders')).resolves.toBe('none');
       await rec.recordStep(plain, '06_slate_no_seal');

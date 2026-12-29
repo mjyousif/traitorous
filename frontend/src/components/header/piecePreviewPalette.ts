@@ -6,7 +6,6 @@ import type {
 } from '../../types/mapLook';
 import type { LoadedMapPack } from '../../types/mapPack';
 import { countryColors } from '../../utils/countryTones';
-import type { Theme } from '../../utils/displayPrefs';
 
 interface LabelInk {
   fill: string;
@@ -40,17 +39,16 @@ const PLAIN: Pick<
   defaultFillOpacity: 0.62,
 };
 
-/** The palette of the look that `mapLook`, or the theme without a pick, draws this map in. */
+/** The palette of this map in the look the player picked, or in its default look. */
 export function previewPalette(
   pack: LoadedMapPack | null,
-  uiTheme: Theme,
   mapLook?: string | null,
 ): PreviewPalette {
   const style =
     pack &&
     applySkinStyle(
       pack.packStyle ?? pack.style,
-      resolveSkin(pack.manifest, uiTheme, mapLook),
+      resolveSkin(pack.manifest, mapLook),
     );
   const theme = style?.theme ?? PLAIN;
   const names = { ...style?.typography.COAST };

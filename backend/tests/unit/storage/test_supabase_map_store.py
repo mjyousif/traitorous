@@ -27,7 +27,6 @@ from domain.map_pack import (
     StartingUnitDef,
     StyleLayer,
 )
-from domain.map_skins import find_skin
 from storage.map_store import InvalidMapAssetError, LocalFileMapStore, MapNotFoundError
 from storage.map_store_codec import MANIFEST_SELECT, manifest_from_row
 from storage.supabase_map_store import SupabaseMapStore
@@ -246,7 +245,6 @@ def test_a_maps_looks_survive_the_round_trip_through_map_packs():
                 MapSkinDef(
                     id="lamplit",
                     name="Lamplit",
-                    themes=["1901"],
                     art=MapArtLayers(
                         background=ArtLayerRef(kind="image", asset="art/skins/lamplit/paper.webp")
                     ),
@@ -269,7 +267,6 @@ def test_a_maps_looks_survive_the_round_trip_through_map_packs():
     read_back = manifest_from_row({k: v for k, v in row.items() if k in selected})
     assert read_back.skins == manifest.skins
     assert read_back.default_skin == "classic"
-    assert find_skin(read_back, "1901").id == "lamplit"
 
 
 def test_a_row_saved_before_looks_existed_reads_as_a_map_without_looks():

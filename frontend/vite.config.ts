@@ -109,7 +109,7 @@ const ISOLATED_MOCK_TESTS = [
   'src/lib/notificationStore.test.ts',
   'src/lib/passkeys.test.ts',
   'src/lib/supabase.test.ts',
-  'src/map/mapTheme.test.tsx',
+  'src/map/mapLook.test.tsx',
 ];
 
 export default defineConfig({

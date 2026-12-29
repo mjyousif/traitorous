@@ -30,15 +30,8 @@
   },
   "skins": [
     {
-      "id": "classic",
-      "name": "Classic"
-    },
-    {
       "id": "table",
       "name": "Map Table",
-      "themes": [
-        "1901"
-      ],
       "art": {
         "background": {
           "kind": "image",
@@ -234,9 +227,6 @@
     {
       "id": "table-light",
       "name": "Map Table, light",
-      "themes": [
-        "1901"
-      ],
       "art": {
         "background": {
           "kind": "image",
@@ -422,11 +412,12 @@
       }
     },
     {
+      "id": "classic",
+      "name": "Classic"
+    },
+    {
       "id": "lamplit",
       "name": "Lamplit",
-      "themes": [
-        "1901"
-      ],
       "art": {
         "background": {
           "kind": "image",
@@ -513,9 +504,6 @@
     {
       "id": "pearl",
       "name": "Pearl",
-      "themes": [
-        "aero"
-      ],
       "art": {
         "background": {
           "kind": "image",
@@ -564,5 +552,5 @@
       }
     }
   ],
-  "defaultSkin": "classic"
+  "defaultSkin": "table"
 }

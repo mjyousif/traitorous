@@ -63,7 +63,6 @@ class MapLayerRefs(CamelModel):
 
 
 _SKIN_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
-_THEME_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MAX_MAP_SKINS = 8
 
 
@@ -84,14 +83,11 @@ class MapSkinDef(CamelModel):
     """One look of a map: art slots that replace the pack's, plus a style patch.
 
     An art slot the look leaves out keeps the pack's own art for that slot. A player can
-    pick any look in Display Settings; until they do, the map is drawn in the first look that
-    names their interface theme in its `themes`.
+    pick any look in Display Settings; until they do, the map is drawn in its default look.
     """
 
     id: str
     name: str = Field(min_length=1, max_length=40)
-    # Interface themes (`DisplayPrefs.theme`, e.g. "1901") this look is made for.
-    themes: list[str] = Field(default_factory=list, max_length=8)
     art: MapArtLayers = Field(default_factory=MapArtLayers)
     style: MapSkinStylePatch = Field(default_factory=MapSkinStylePatch)
 
@@ -99,9 +95,6 @@ class MapSkinDef(CamelModel):
     def _check_id(self) -> "MapSkinDef":
         if not _SKIN_ID_PATTERN.match(self.id):
             raise ValueError(f"Invalid map look id '{self.id}'.")
-        for theme in self.themes:
-            if not _THEME_ID_PATTERN.match(theme):
-                raise ValueError(f"Map look '{self.id}' names an invalid theme '{theme}'.")
         return self
 
 
@@ -115,9 +108,9 @@ class MapManifest(CamelModel):
     start_season: str = "Spring"
     start_year: int = 1901
     layers: MapLayerRefs
-    # The map's looks, each made for the interface themes it names (never game state).
+    # The map's looks, any of which a player can pick (never game state).
     skins: list[MapSkinDef] = Field(default_factory=list)
-    # The look for a theme no look names; None means the pack's own art and style.
+    # The look a player sees until they pick one; None means the first.
     default_skin: str | None = None
 
     @model_validator(mode="after")

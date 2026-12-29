@@ -3,19 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { parseLandBorders } from '../components/map/layers/landBorders';
 import { loadMapPackFromDisk } from '../test/loadMapPackFromDisk';
 import type { MapManifest, MapSkin } from '../types/mapPack';
-import {
-  applySkinArt,
-  applySkinStyle,
-  resolveSkin,
-  themeSkin,
-} from './mapSkins';
+import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
 
-const europe = loadMapPackFromDisk('europe_1901', 'default');
+const europe = loadMapPackFromDisk('europe_1901', 'classic');
 
 const SEPIA: MapSkin = {
   id: 'sepia',
   name: 'Sepia',
-  themes: ['1901'],
   art: {
     background: { kind: 'svg', asset: 'art/skins/sepia/background.svg' },
   },
@@ -25,50 +19,30 @@ const SEPIA: MapSkin = {
   },
 };
 
-const withLooks = (extra: Partial<MapManifest>): MapManifest => ({
-  ...europe.manifest,
-  skins: [{ id: 'classic', name: 'Classic' }, SEPIA],
-  defaultSkin: 'classic',
-  ...extra,
-});
-
 describe('resolveSkin', () => {
-  it("uses the theme's look, else the default, else none", () => {
-    const manifest = withLooks({});
-    expect(resolveSkin(manifest, '1901')?.id).toBe('sepia');
-    expect(resolveSkin(manifest, 'aero')?.id).toBe('classic');
-    // A look is found by the themes it names, never by its own id
-    expect(resolveSkin(manifest, 'sepia')?.id).toBe('classic');
-    expect(resolveSkin(manifest, null)?.id).toBe('classic');
-    expect(resolveSkin(withLooks({ defaultSkin: null }), 'gone')).toBeNull();
-    expect(
-      resolveSkin({ ...europe.manifest, skins: undefined }, 'x'),
-    ).toBeNull();
-  });
-});
+  const drawn = (extra: Partial<MapManifest>, look?: string | null) =>
+    resolveSkin(
+      {
+        ...europe.manifest,
+        skins: [{ id: 'classic', name: 'Classic' }, SEPIA],
+        defaultSkin: 'sepia',
+        ...extra,
+      },
+      look,
+    )?.id;
 
-describe('a theme with several looks', () => {
-  const manifest = withLooks({
-    skins: [
-      { id: 'classic', name: 'Classic' },
-      SEPIA,
-      { id: 'ink', name: 'Ink', themes: ['1901', 'slate'] },
-    ],
-  });
-
-  it("draws the player's pick whatever the theme, else the theme's first look", () => {
-    expect(resolveSkin(manifest, '1901')?.id).toBe('sepia');
-    expect(resolveSkin(manifest, '1901', 'ink')?.id).toBe('ink');
-    expect(resolveSkin(manifest, '1901', 'classic')?.id).toBe('classic');
-    expect(resolveSkin(manifest, 'aero', 'ink')?.id).toBe('ink');
+  it("draws the player's pick, else the map's default look, else its first", () => {
+    expect(drawn({}, 'classic')).toBe('classic');
+    expect(drawn({})).toBe('sepia');
+    expect(drawn({}, null)).toBe('sepia');
     // A pick from another map is ignored
-    expect(resolveSkin(manifest, 'slate', 'marble')?.id).toBe('ink');
+    expect(drawn({}, 'marble')).toBe('sepia');
+    expect(drawn({ defaultSkin: null })).toBe('classic');
   });
 
-  it('names the look made for a theme, else the default', () => {
-    expect(themeSkin(manifest, '1901')?.id).toBe('sepia');
-    expect(themeSkin(manifest, 'slate')?.id).toBe('ink');
-    expect(themeSkin(manifest, null)?.id).toBe('classic');
+  it('is none for a map without looks', () => {
+    for (const skins of [undefined, []])
+      expect(drawn({ skins, defaultSkin: null }, 'sepia')).toBeUndefined();
   });
 });
 
@@ -115,21 +89,15 @@ describe('applySkinStyle', () => {
 });
 
 describe('europe_1901 on disk', () => {
-  it('draws the Map Table for 1901, Pearl for Aero and Classic for the others', () => {
+  it('starts as the Map Table and offers its other looks', () => {
     expect(europe.manifest.skins?.map((skin) => skin.id)).toEqual([
-      'classic',
       'table',
       'table-light',
+      'classic',
       'lamplit',
       'pearl',
     ]);
-    expect(loadMapPackFromDisk('europe_1901', '1901').activeSkin).toBe('table');
-    expect(loadMapPackFromDisk('europe_1901', 'aero').activeSkin).toBe('pearl');
-    for (const theme of ['default', null]) {
-      expect(loadMapPackFromDisk('europe_1901', theme).activeSkin).toBe(
-        'classic',
-      );
-    }
+    expect(loadMapPackFromDisk('europe_1901').activeSkin).toBe('table');
   });
 
   it('draws Classic with the pack style unchanged', () => {
@@ -140,7 +108,7 @@ describe('europe_1901 on disk', () => {
   });
 
   it("washes Lamplit's land along each power's border", () => {
-    const look = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
+    const look = loadMapPackFromDisk('europe_1901', 'lamplit');
     expect(look.activeSkin).toBe('lamplit');
     expect(look.art.background).toEqual({
       kind: 'image',
@@ -156,7 +124,7 @@ describe('europe_1901 on disk', () => {
   it.each(['table', 'table-light'])(
     'paints the land in the %s look, with everything that needs',
     (id) => {
-      const look = loadMapPackFromDisk('europe_1901', '1901', id);
+      const look = loadMapPackFromDisk('europe_1901', id);
       expect(look.activeSkin).toBe(id);
       const { theme } = look.style;
       expect(theme.landPaint).toBeDefined();
@@ -186,7 +154,7 @@ describe('europe_1901 on disk', () => {
   );
 
   it("bakes Pearl's texture under its vivid fills, with no overlay", () => {
-    const look = loadMapPackFromDisk('europe_1901', 'aero');
+    const look = loadMapPackFromDisk('europe_1901', 'pearl');
     expect(look.art.background).toEqual({
       kind: 'image',
       url: 'art/skins/pearl/background.webp',

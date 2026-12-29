@@ -46,14 +46,13 @@ describe('PiecePreviewCard', () => {
     expect(screen.getByText('Tokens with separate stars.')).toBeInTheDocument();
   });
 
-  it('shows the map look the player picked, whatever the theme', () => {
-    const seaOf = (theme: 'slate' | '1901', mapLook: string | null) => {
+  it('shows the map look the player picked, else the default look', () => {
+    const draw = (mapLook: string | null) => {
       const { container, unmount } = render(
         <PiecePreviewCard
           style="kriegsspiel"
           mark="kriegsspiel"
           names="full"
-          theme={theme}
           mapLook={mapLook}
         />,
       );
@@ -62,19 +61,23 @@ describe('PiecePreviewCard', () => {
       unmount();
       return { sea, pins };
     };
-    const own = seaOf('1901', null);
-    const light = seaOf('1901', 'table-light');
-    const lamplit = seaOf('1901', 'lamplit');
-    expect(new Set([own.sea, light.sea, lamplit.sea]).size).toBe(3);
-    expect([own.pins, light.pins, lamplit.pins]).toEqual([2, 2, 0]);
-    expect(seaOf('1901', 'gone')).toEqual(own);
-    expect(seaOf('slate', 'table-light')).toEqual(light);
-    expect(seaOf('slate', 'classic')).toEqual(seaOf('slate', null));
+    const table = draw('table');
+    const light = draw('table-light');
+    const lamplit = draw('lamplit');
+    expect(new Set([table.sea, light.sea, lamplit.sea]).size).toBe(3);
+    expect([table.pins, light.pins, lamplit.pins]).toEqual([2, 2, 0]);
+    expect(draw(null)).toEqual(table);
+    expect(draw('gone')).toEqual(table);
   });
 
   it("paints Italy and Austria in the map's own colours", () => {
     const { container } = render(
-      <PiecePreviewCard style="compact" mark="icons" names="full" />,
+      <PiecePreviewCard
+        style="compact"
+        mark="icons"
+        names="full"
+        mapLook="classic"
+      />,
     );
     const fills = [...container.querySelectorAll('path[fill-opacity]')].map(
       (path) => path.getAttribute('fill'),

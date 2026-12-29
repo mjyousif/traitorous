@@ -69,11 +69,11 @@ export const SOUND_WHENS = ['always', 'background'] as const;
 export type SoundWhen = (typeof SOUND_WHENS)[number];
 
 export interface DisplayPrefs {
-  /** The theme package that styles the app around the map. */
+  /** The theme package that styles the app around the map. It never changes the map's look. */
   theme: Theme;
   /**
-   * The map look the player picked, by its id in the map's manifest, or null to match their
-   * theme. A map without that look matches the theme too.
+   * The map look the player picked, by its id in the map's manifest, or null until they pick
+   * one. A map is drawn in its own default look for null, or when it lacks the look picked.
    */
   mapLook: string | null;
   pieceStyle: PieceStyle;

@@ -1,14 +1,10 @@
 import { useOptionalMapPack } from '../../map/mapPackStore';
-import { themeSkin } from '../../map/mapSkins';
+import { resolveSkin } from '../../map/mapSkins';
 import type { MapSkin, StyleLayer } from '../../types/mapPack';
 import { countryColors } from '../../utils/countryTones';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
-import { availableThemes } from '../../utils/themeFlags';
 import styles from './DisplaySettings.module.css';
 import { PictureOptionTiles } from './UnitMarkTiles';
-
-/** The tile that saves no pick. A look's id cannot start with `@`. */
-const MATCH_THEME = '@theme';
 
 /** Three neighbouring lands on a coast, one for each sample power. */
 const SAMPLE_LANDS = [
@@ -58,37 +54,19 @@ function MapLookPreview({ look, base }: { look: MapSkin; base: StyleLayer }) {
 }
 
 /**
- * The looks of the map on screen, as picture tiles: any of them goes with any theme, and the
- * first tile follows the theme. A map with fewer than two looks has nothing to choose, so the
- * group is left out.
+ * The looks of the map on screen, as picture tiles, starting on the map's default. A look goes
+ * with any theme. A map with fewer than two has nothing to choose, so the group is left out.
  */
 export function MapLookSettings({
   prefs,
-  aeroThemeEnabled,
   onChange,
 }: {
   prefs: DisplayPrefs;
-  aeroThemeEnabled: boolean;
   onChange: (change: Partial<DisplayPrefs>) => void;
 }) {
   const pack = useOptionalMapPack();
-  if (!pack) return null;
-  // A look made for a theme that is switched off is not offered, but a saved pick of it stays.
-  const themes: string[] = availableThemes(aeroThemeEnabled);
-  const looks = (pack.manifest.skins ?? []).filter(
-    ({ id, themes: madeFor = [] }) =>
-      id === prefs.mapLook ||
-      madeFor.length === 0 ||
-      madeFor.some((theme) => themes.includes(theme)),
-  );
-  if (looks.length < 2) return null;
-  const matching = themeSkin(pack.manifest, prefs.theme);
-  const picked = looks.find((look) => look.id === prefs.mapLook);
-  const tile = (value: string, label: string, look: MapSkin) => ({
-    value,
-    label,
-    preview: <MapLookPreview look={look} base={pack.packStyle ?? pack.style} />,
-  });
+  const looks = pack?.manifest.skins ?? [];
+  if (!pack || looks.length < 2) return null;
   return (
     <fieldset
       className={styles.displaySettingsGroup}
@@ -97,13 +75,16 @@ export function MapLookSettings({
       <legend>Map style</legend>
       <PictureOptionTiles
         name="display-map-look"
-        value={picked?.id ?? MATCH_THEME}
+        value={resolveSkin(pack.manifest, prefs.mapLook)?.id ?? looks[0].id}
         testIdPrefix="display-map-look"
-        onChange={(id) => onChange({ mapLook: id === MATCH_THEME ? null : id })}
-        tiles={[
-          tile(MATCH_THEME, 'Match theme', matching ?? looks[0]),
-          ...looks.map((look) => tile(look.id, look.name, look)),
-        ]}
+        onChange={(mapLook) => onChange({ mapLook })}
+        tiles={looks.map((look) => ({
+          value: look.id,
+          label: look.name,
+          preview: (
+            <MapLookPreview look={look} base={pack.packStyle ?? pack.style} />
+          ),
+        }))}
       />
     </fieldset>
   );

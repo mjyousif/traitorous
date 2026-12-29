@@ -5,7 +5,6 @@ unless `TEST_POSTGREST_URL` is set, like `test_postgrest_live.py`, whose fixture
 """
 
 from domain.map_pack import GeometryLayer, OpeningsLayer, StyleLayer
-from domain.map_skins import find_skin
 from storage.map_store import LocalFileMapStore
 from storage.supabase_map_store import SupabaseMapStore
 from tests.integration.storage.test_postgrest_live import (  # noqa: F401 (fixture)
@@ -34,8 +33,6 @@ def test_europes_looks_survive_a_seed_and_read_against_live_postgrest(live_postg
         read_back = SupabaseMapStore(ttl_seconds=0).get_manifest(LIVE_MAP_ID)
         assert read_back.skins == europe.skins
         assert read_back.default_skin == europe.default_skin
-        assert find_skin(read_back, "1901").id == "table"
-        assert find_skin(read_back, "default").id == europe.default_skin
     finally:
         writer.delete_map_pack(LIVE_MAP_ID)
         writer.close()

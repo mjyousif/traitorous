@@ -53,7 +53,6 @@ export function ThemePiecesSettings({
           names={prefs.territoryNames}
           scale={prefs.unitSize / 100}
           label={`${THEME_PIECE_NAMES[piece]} preview`}
-          theme={prefs.theme}
           mapLook={prefs.mapLook}
         />
       )}

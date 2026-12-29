@@ -56,11 +56,16 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
     ),
   ];
 
-  it.each(looks)(
-    `keeps every pair of piece colours at least ΔE00 ${PIECE_MIN} apart in the %s look`,
-    (_look, look) => {
+  // A look never changes a country's colour. The 1901 theme's blocks are painted deeper than the
+  // colour itself, which draws greens together.
+  it.each([
+    ['piece colours', (color: string) => color],
+    ['painted blocks', blockPaint],
+  ] as const)(
+    `keeps every pair of %s at least ΔE00 ${PIECE_MIN} apart`,
+    (_what, paint) => {
       const colours = Object.fromEntries(
-        Object.entries(look.powers).map(([p, s]) => [p, s.color]),
+        Object.entries(style.powers).map(([p, s]) => [p, paint(s.color)]),
       );
       const known = KNOWN_CLOSE[mapId] ?? [];
       const close = tooClose(colours, PIECE_MIN);
@@ -71,21 +76,6 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
       expect(
         known.filter((pair) => !close.some((c) => c.startsWith(`${pair} `))),
       ).toEqual([]);
-    },
-  );
-
-  // The 1901 theme's blocks are painted deeper than the colour itself, which draws greens together.
-  it.each(
-    looks.filter(([id]) =>
-      manifest.skins?.some((s) => s.id === id && s.themes?.includes('1901')),
-    ),
-  )(
-    `keeps painted blocks at least ΔE00 ${PIECE_MIN} apart in the %s look`,
-    (_look, look) => {
-      const paints = Object.fromEntries(
-        Object.entries(look.powers).map(([p, s]) => [p, blockPaint(s.color)]),
-      );
-      expect(tooClose(paints, PIECE_MIN)).toEqual([]);
     },
   );
 

@@ -112,7 +112,6 @@ export function DisplaySettingsOptions({
       <BoardAppearanceSettings
         key="board"
         prefs={prefs}
-        aeroThemeEnabled={aeroThemeEnabled}
         onChange={onChange}
         hidePreview={hidePreview}
         variant={variant}

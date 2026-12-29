@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMapTheme } from '../map/mapPackStore';
+import { getMapLook } from '../map/mapPackStore';
 import {
   DEFAULT_DISPLAY_PREFS,
   type DisplayPrefs,
+  THEMES,
 } from '../utils/displayPrefs';
 import { useDisplayPrefs } from './useDisplayPrefs';
 
@@ -112,7 +113,6 @@ describe('useDisplayPrefs in this browser', () => {
     );
     expect(result.current.prefs.theme).toBe('1901');
     expect(document.documentElement.dataset.theme).toBe('1901');
-    expect(getMapTheme()).toBe('1901');
 
     // Changing something else must not write the stand-in theme over the saved one
     act(() => result.current.updatePrefs({ unitMark: 'letters' }));
@@ -121,7 +121,18 @@ describe('useDisplayPrefs in this browser', () => {
     rerender({ aeroTheme: true });
     expect(result.current.prefs.theme).toBe('aero');
     expect(document.documentElement.dataset.theme).toBe('aero');
-    expect(getMapTheme()).toBe('aero');
+  });
+
+  it('changes the map only for a map style, never for a theme', () => {
+    const { result } = renderHook(() => useDisplayPrefs(true));
+    act(() => result.current.updatePrefs({ mapLook: 'lamplit' }));
+    expect(getMapLook()).toBe('lamplit');
+    for (const theme of THEMES) {
+      act(() => result.current.updatePrefs({ theme }));
+      expect(getMapLook()).toBe('lamplit');
+    }
+    act(() => result.current.updatePrefs({ mapLook: null }));
+    expect(getMapLook()).toBeNull();
   });
 
   it('follows a change made in another tab', () => {

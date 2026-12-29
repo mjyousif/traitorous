@@ -30,18 +30,15 @@ beforeAll(async () => {
 });
 const getLoadedMapPack = () => store.getLoadedMapPack();
 const setLoadedMapPack = (pack: LoadedMapPack) => store.setLoadedMapPack(pack);
-const setMapTheme = (
-  theme: '1901' | 'slate' | 'aero',
-  look: string | null = null,
-) => store.setMapTheme(theme, look);
+const setMapLook = (look: string | null) => store.setMapLook(look);
 
-const base = loadMapPackFromDisk('europe_1901', 'slate');
+const base = loadMapPackFromDisk('europe_1901', 'classic');
 const manifest: MapManifest = {
   ...base.manifest,
   skins: [
     { id: 'classic', name: 'Classic' },
-    { id: 'lamplit', name: 'Lamplit', themes: ['1901'] },
-    { id: 'ink', name: 'Ink', themes: ['1901'] },
+    { id: 'lamplit', name: 'Lamplit' },
+    { id: 'ink', name: 'Ink' },
   ],
   defaultSkin: 'classic',
 };
@@ -53,81 +50,70 @@ const asLook = (skin: string): LoadedMapPack => ({
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe('the theme the store starts on', () => {
-  const startWith = async (theme: string) => {
-    localStorage.setItem('traitorous_display_prefs', JSON.stringify({ theme }));
-    vi.resetModules();
-    const fresh = await import('./mapPackStore');
-    localStorage.clear();
-    return fresh.getMapTheme();
-  };
-
-  it('is the saved one, but never Aero before the server says it is on', async () => {
-    expect(await startWith('slate')).toBe('slate');
-    expect(await startWith('aero')).toBe('1901');
+describe('the look the store starts on', () => {
+  it("is the player's saved pick, whatever their theme", async () => {
+    const startWith = async (prefs: object) => {
+      localStorage.setItem('traitorous_display_prefs', JSON.stringify(prefs));
+      vi.resetModules();
+      const fresh = await import('./mapPackStore');
+      localStorage.clear();
+      return fresh.getMapLook();
+    };
+    expect(await startWith({ theme: 'slate' })).toBeNull();
+    expect(await startWith({ theme: 'slate', mapLook: 'ink' })).toBe('ink');
   });
 });
 
-describe('setMapTheme', () => {
+describe('setMapLook', () => {
   beforeEach(() => {
-    setMapTheme('slate');
+    setMapLook(null);
     setLoadedMapPack(asLook('classic'));
     fetchMock.mockReset();
   });
-  afterEach(() => {
-    setMapTheme('slate');
+  afterEach(async () => {
+    fetchMock.mockResolvedValue(asLook('classic'));
+    setMapLook(null);
+    await flush();
     setLoadedMapPack(base);
   });
 
-  it('loads the map in the theme’s look and swaps it in once ready', async () => {
+  it('loads the map in the look picked and swaps it in once ready', async () => {
     const lamplit = asLook('lamplit');
     fetchMock.mockResolvedValue(lamplit);
-    setMapTheme('1901');
-    expect(store.getMapTheme()).toBe('1901');
-    expect(fetchMock).toHaveBeenCalledWith('europe_1901', '1901', null);
+    setMapLook('lamplit');
+    expect(store.getMapLook()).toBe('lamplit');
+    expect(fetchMock).toHaveBeenCalledWith('europe_1901', 'lamplit');
     // The old look stays on screen until the new one has loaded
     expect(getLoadedMapPack().activeSkin).toBe('classic');
     await flush();
     expect(getLoadedMapPack()).toBe(lamplit);
   });
 
-  it("loads the player's own pick among the theme's looks", async () => {
-    fetchMock.mockResolvedValue(asLook('ink'));
-    setMapTheme('1901', 'ink');
-    expect(fetchMock).toHaveBeenCalledWith('europe_1901', '1901', 'ink');
-    await flush();
-    expect(getLoadedMapPack().activeSkin).toBe('ink');
-    // A pick the theme does not offer draws its own look
-    fetchMock.mockResolvedValue(asLook('lamplit'));
-    setMapTheme('1901', 'gone');
-    await flush();
-    expect(getLoadedMapPack().activeSkin).toBe('lamplit');
-  });
-
-  it('does nothing for a theme drawn in the same look', () => {
-    setMapTheme('aero');
-    setMapTheme('slate');
+  it('does nothing for a pick drawn in the same look', () => {
+    setMapLook('classic');
+    // Another map's look: this map keeps its default
+    setMapLook('marble');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('keeps only the latest theme when looks load out of order', async () => {
+  it('keeps only the latest pick when looks load out of order', async () => {
     let finishLamplit: (pack: LoadedMapPack) => void = () => {};
     fetchMock.mockImplementationOnce(
       () => new Promise((resolve) => (finishLamplit = resolve)),
     );
-    fetchMock.mockResolvedValueOnce(asLook('classic'));
-    setMapTheme('1901');
-    setMapTheme('slate');
+    fetchMock.mockResolvedValueOnce(asLook('ink'));
+    setMapLook('lamplit');
+    setMapLook('ink');
     await flush();
     finishLamplit(asLook('lamplit'));
     await flush();
-    expect(getLoadedMapPack().activeSkin).toBe('classic');
+    expect(getLoadedMapPack().activeSkin).toBe('ink');
   });
 
   it('keeps the current look if the new one fails to load', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     fetchMock.mockRejectedValue(new Error('offline'));
-    setMapTheme('1901');
+    setMapLook('lamplit');
     await flush();
     expect(getLoadedMapPack().activeSkin).toBe('classic');
     expect(warn).toHaveBeenCalled();

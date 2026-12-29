@@ -18,7 +18,7 @@ Writes:
     `map_look_relief.py` (hill shading, sea depth, water-lining, paper tooth) composited in, edge
     to edge (avoiding a full-board translucent `overlay` layer at render time).
   - `foreground.svg`: the coastline (sub-pixel simplified) and classic borders, wobbled and re-inked.
-- `maps/europe_1901/art/skins/pearl/`: the Aero theme's look, whose `background.webp` is painted
+- `maps/europe_1901/art/skins/pearl/`: the glossy look, whose `background.webp` is painted
   in Python with its texture baked in (`map_look_pearl.py`), and its `foreground.svg`.
 
 The shared helpers (paths, wobble, rasterizing, the land mask, the foreground) are in
@@ -75,8 +75,9 @@ CLASSIC_BACKGROUND_CSS = """
 """.strip()
 
 
-# Each look's paper and inks. Lamplit is the 1901 interface theme's map, so its colours are
-# that theme's palette (`frontend/src/styles/theme-1901.css`): umber paper, brass ink, cream.
+# Each look's paper and inks. Lamplit was made to sit beside the 1901 interface theme, so its
+# colours come from that palette (`frontend/src/styles/theme-1901.css`): umber paper, brass ink,
+# cream.
 LOOKS = (
     Look(
         id="lamplit",
@@ -211,7 +212,7 @@ def main() -> None:
         sizes = ", ".join(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(out.iterdir()))
         print(f"{look.id}: {sizes}")
 
-    # Pearl (the Aero theme's look) paints its background in Python, texture and all.
+    # Pearl paints its background in Python, texture and all.
     out = ART / "skins" / PEARL.id
     out.mkdir(parents=True, exist_ok=True)
     bake_pearl(out, mask, field)

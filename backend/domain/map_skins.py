@@ -7,7 +7,7 @@ copy is what checks a pack's looks before they are served.
 from typing import Any
 
 from domain.map_look import MapThemeDef, NameTypographyDef
-from domain.map_pack import MapManifest, MapSkinDef, MapSkinStylePatch, StyleLayer
+from domain.map_pack import MapManifest, MapSkinStylePatch, StyleLayer
 from pydantic import BaseModel
 
 
@@ -43,19 +43,6 @@ def apply_skin_style(style: StyleLayer, patch: MapSkinStylePatch) -> StyleLayer:
         merged["typography"][kind] = {**merged["typography"][kind], **values}
 
     return StyleLayer.model_validate(merged)
-
-
-def find_skin(
-    manifest: MapManifest, theme: str | None, look: str | None = None
-) -> MapSkinDef | None:
-    """The look a map is drawn in: the player's pick (`look`) when the map has it, else the first
-    look that names their theme, else the map's default look, else None (its own art).
-
-    The frontend's `resolveSkin` (`frontend/src/map/mapSkins.ts`) picks the same way.
-    """
-    by_id = {skin.id: skin for skin in manifest.skins}
-    for_theme = (skin for skin in manifest.skins if theme and theme in skin.themes)
-    return by_id.get(look or "") or next(for_theme, None) or by_id.get(manifest.default_skin or "")
 
 
 def check_skins(manifest: MapManifest, style: StyleLayer) -> None:

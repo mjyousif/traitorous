@@ -5,10 +5,10 @@ import { FRANCE_PROVINCES } from '../../../test/mapFixtures';
 import type { Power } from '../../../types/diplomacy';
 import { describePainting, snowAfter } from './landPainting';
 
-const table = loadMapPackFromDisk('europe_1901', '1901');
+const table = loadMapPackFromDisk('europe_1901', 'table');
 const pathOf = (id: string) =>
   table.allProvinceGeometries.find((geom) => geom.id === id)!.path;
-const lamplit = loadMapPackFromDisk('europe_1901', '1901', 'lamplit');
+const lamplit = loadMapPackFromDisk('europe_1901', 'lamplit');
 const describeTable = (owners: Record<string, Power>, season = 'Spring') =>
   describePainting(table, FRANCE_PROVINCES, owners, season);
 
