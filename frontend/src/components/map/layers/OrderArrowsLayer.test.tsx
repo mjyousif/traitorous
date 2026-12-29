@@ -261,6 +261,47 @@ describe('OrderArrowsLayer', () => {
     expect(ring).toHaveAttribute('fill', 'none');
   });
 
+  it('aims a support-to-hold at a fleet on its split coast, not the default province spot', () => {
+    const F_STP_NC = unitAt('RUSSIA', 'F', 'STP', { coast: 'NC' });
+    const A_FIN = unitAt('FRANCE', 'A', 'FIN');
+    const stpDefault = { x: 900, y: 400 };
+    const stpNc = { x: 940, y: 310 };
+    const finPos = { x: 820, y: 330 };
+
+    const { arrow } = draw(
+      [F_STP_NC, A_FIN],
+      {
+        [A_FIN.id]: orderFor(A_FIN, 'SUPPORT', {
+          aux_unit_origin: 'STP',
+          target: 'STP',
+        }),
+      },
+      {
+        getUnitPoint: (u) => {
+          if (u.province === 'STP' && u.coast === 'NC') return stpNc;
+          if (u.province === 'FIN') return finPos;
+          return stpDefault;
+        },
+        getProvincePoint: (p, coast) => {
+          if (p === 'STP') return coast === 'NC' ? stpNc : stpDefault;
+          if (p === 'FIN') return finPos;
+          return POINTS[p];
+        },
+      },
+    );
+
+    const line = arrow(A_FIN).querySelector('[data-testid="support-line"]')!;
+    expect(line).toHaveAttribute(
+      'd',
+      `M ${finPos.x},${finPos.y} L ${stpNc.x},${stpNc.y}`,
+    );
+    const ring = arrow(A_FIN).querySelector('circle')!;
+    expect(ring.parentElement).toHaveAttribute(
+      'transform',
+      `translate(${stpNc.x}, ${stpNc.y})`,
+    );
+  });
+
   it('draws a projected move arrow and +N badge when supporting a foreign unit move', () => {
     const F_PIC_GER = unitAt('GERMANY', 'F', 'PIC');
     const { arrow } = draw([F_PIC_GER, A_BUR, A_PAR], {

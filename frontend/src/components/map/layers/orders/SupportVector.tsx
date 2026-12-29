@@ -86,7 +86,9 @@ export function SupportVector({
     ? look.wobble(projectedMove.path, `${unit.id}:projected`)
     : '';
   const targetPoint = isSupportHold
-    ? getProvincePoint(target)
+    ? supportedUnit
+      ? getUnitPoint(supportedUnit)
+      : getProvincePoint(target)
     : (matchingMoveMid ?? projectedMove?.mid ?? getProvincePoint(target));
 
   const unitIssues = issuesByUnit[unit.id] || [];
