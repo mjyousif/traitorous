@@ -6,6 +6,7 @@ import {
 import { Button } from '../../ui/Button';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../../ui/SegmentedControl';
+import { NumberInput } from '../inspectors/NumberInput';
 import styles from './WorldCropWorkspace.module.css';
 import type { WorldInteractionMode } from './WorldSelectorCanvas';
 
@@ -32,11 +33,8 @@ export function WorldSelectInspector({
   canReturnToSilhouette = false,
   onReturnToSilhouette,
 }: WorldSelectInspectorProps) {
-  const updateBBoxField = (key: keyof GeoBBox, raw: string) => {
-    const val = Number(raw);
-    if (!Number.isFinite(val)) return;
-    onChangeBBox({ ...bbox, [key]: val });
-  };
+  const updateBBoxField = (key: keyof GeoBBox, next: number) =>
+    onChangeBBox({ ...bbox, [key]: next });
 
   return (
     <div
@@ -88,50 +86,46 @@ export function WorldSelectInspector({
         <div className={styles.grid2}>
           <label className={styles.field}>
             <span>Min Lon</span>
-            <input
-              type="number"
+            <NumberInput
               className={styles.input}
               min={-180}
               max={180}
               step={0.5}
               value={bbox.minLon}
-              onChange={(e) => updateBBoxField('minLon', e.target.value)}
+              onCommit={(next) => updateBBoxField('minLon', next)}
             />
           </label>
           <label className={styles.field}>
             <span>Max Lon</span>
-            <input
-              type="number"
+            <NumberInput
               className={styles.input}
               min={-180}
               max={180}
               step={0.5}
               value={bbox.maxLon}
-              onChange={(e) => updateBBoxField('maxLon', e.target.value)}
+              onCommit={(next) => updateBBoxField('maxLon', next)}
             />
           </label>
           <label className={styles.field}>
             <span>Min Lat</span>
-            <input
-              type="number"
+            <NumberInput
               className={styles.input}
               min={-85}
               max={85}
               step={0.5}
               value={bbox.minLat}
-              onChange={(e) => updateBBoxField('minLat', e.target.value)}
+              onCommit={(next) => updateBBoxField('minLat', next)}
             />
           </label>
           <label className={styles.field}>
             <span>Max Lat</span>
-            <input
-              type="number"
+            <NumberInput
               className={styles.input}
               min={-85}
               max={85}
               step={0.5}
               value={bbox.maxLat}
-              onChange={(e) => updateBBoxField('maxLat', e.target.value)}
+              onCommit={(next) => updateBBoxField('maxLat', next)}
             />
           </label>
         </div>

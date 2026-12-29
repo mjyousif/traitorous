@@ -34,6 +34,29 @@ const stages = (page: Page) =>
 const openStage = (page: Page, name: string) =>
   stages(page).getByRole('tab', { name }).click();
 
+/** Empties Min Lon and types a negative longitude, screenshots it, then restores the default. */
+async function typeNegativeLongitude(page: Page, record: () => Promise<void>) {
+  const minLon = page.getByLabel('Min Lon');
+  await minLon.fill('');
+  await minLon.pressSequentially('-12');
+  await expect(minLon).toHaveValue('-12');
+  await expect(page.getByTestId('world-bbox-readout')).toContainText('[-12.0,');
+  await record();
+  await minLon.fill(String(CROP.minLon));
+}
+
+/** Zooms in with the wheel, then swipes sideways, which must leave the zoom alone. */
+async function swipeSideways(page: Page, canvasTestId: string) {
+  const zoom = page.getByText(/^\d+%$/);
+  await page.getByTestId(canvasTestId).hover();
+  await page.mouse.wheel(0, -100);
+  await expect(zoom).toHaveText('115%');
+  await page.mouse.wheel(60, 0);
+  // Nothing on screen marks a wheel event as handled, so give a wrong zoom time to show
+  await page.waitForTimeout(300);
+  await expect(zoom).toHaveText('115%');
+}
+
 /** Crops the default region and places `provinces` on it. */
 async function cropAndPlace(page: Page, provinces: typeof PROVINCES) {
   await expect(page.getByTestId('world-crop-workspace')).toBeVisible();
@@ -106,6 +129,12 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
         page.getByTestId('world-generate-silhouette-btn'),
       ).toBeEnabled({ timeout: 15000 });
       await recorder.recordStep(page, '02_studio_crop_world');
+      await typeNegativeLongitude(page, () =>
+        recorder.recordStep(page, '02b_studio_negative_longitude'),
+      );
+      await swipeSideways(page, 'world-selector-svg');
+      await recorder.recordStep(page, '02c_studio_sideways_swipe_keeps_zoom');
+      await page.getByRole('button', { name: 'Reset view' }).click();
 
       await cropAndPlace(page, PROVINCES);
       await recorder.recordStep(page, '03_studio_provinces_placed');
@@ -337,6 +366,9 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
         mobilePage.getByTestId('world-generate-silhouette-btn'),
       ).toBeEnabled({ timeout: 15000 });
       await recorder.recordStep(mobilePage, '17_mobile_crop_390x844');
+      await typeNegativeLongitude(mobilePage, () =>
+        recorder.recordStep(mobilePage, '17b_mobile_negative_longitude'),
+      );
       await cropAndPlace(mobilePage, PROVINCES.slice(0, 4));
       await recorder.recordStep(mobilePage, '18_mobile_placed_390x844');
       const mobileNext = mobilePage.getByTestId(

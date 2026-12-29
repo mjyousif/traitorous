@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -202,5 +208,53 @@ describe('WorldCropWorkspace', () => {
       width: 1200,
       height: 556,
     });
+  });
+
+  it('keeps a minus sign typed into each emptied bounding box field', async () => {
+    const user = userEvent.setup();
+    render(<Workspace onHandoffToStudio={vi.fn()} />);
+
+    for (const label of ['Min Lon', 'Max Lon', 'Min Lat', 'Max Lat']) {
+      const box = screen.getByLabelText(label);
+      await user.clear(box);
+      expect(box).toHaveValue(null);
+      await user.type(box, '-12');
+      expect(box).toHaveValue(-12);
+    }
+    expect(screen.getByTestId('world-bbox-readout')).toHaveTextContent(
+      '[-12.0, -12.0] → [-12.0, -12.0]',
+    );
+  });
+
+  it('zooms both crop canvases on vertical wheel only, and never the page', async () => {
+    const user = userEvent.setup();
+    render(<Workspace onHandoffToStudio={vi.fn()} />);
+    const checkWheel = (svg: Element, readout: () => string | null) => {
+      const wheel = (init: WheelEventInit) => {
+        const event = new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        });
+        act(() => {
+          svg.dispatchEvent(event);
+        });
+        expect(event.defaultPrevented).toBe(true);
+      };
+      wheel({ deltaY: -100 });
+      expect(readout()).toBe('115%');
+      wheel({ deltaX: 60, deltaY: 0 });
+      expect(readout()).toBe('115%');
+      wheel({ deltaY: -5, ctrlKey: true });
+      expect(readout()).toBe('121%');
+    };
+    const percent = () => screen.getByText(/^\d+%$/).textContent;
+
+    checkWheel(screen.getByTestId('world-selector-svg'), percent);
+
+    const generate = screen.getByTestId('world-generate-silhouette-btn');
+    await waitFor(() => expect(generate).toBeEnabled());
+    await user.click(generate);
+    checkWheel(await screen.findByTestId('silhouette-author-svg'), percent);
   });
 });
