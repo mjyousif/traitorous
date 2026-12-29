@@ -35,6 +35,7 @@ def test_a_new_match_keeps_the_rules_it_was_created_with():
         "inactive_powers": [],
         "assignment": "choose",
         "starting_forces": "standard",
+        "end_year": None,
     }
     assert GAMES[gid].rules == GameRules(press=PressRule.PUBLIC)
     assert GAME_SUMMARIES[gid].rules == GameRules(press=PressRule.PUBLIC)
@@ -45,6 +46,7 @@ def test_a_new_match_keeps_the_rules_it_was_created_with():
         "inactive_powers": [],
         "assignment": "choose",
         "starting_forces": "standard",
+        "end_year": None,
     }
     assert loaded["summary"]["rules"] == {
         "press": "public",
@@ -52,6 +54,7 @@ def test_a_new_match_keeps_the_rules_it_was_created_with():
         "inactive_powers": [],
         "assignment": "choose",
         "starting_forces": "standard",
+        "end_year": None,
     }
 
 
@@ -84,6 +87,7 @@ def test_the_lobby_lists_a_matchs_rules():
         "inactive_powers": [],
         "assignment": "choose",
         "starting_forces": "standard",
+        "end_year": None,
     }
 
 

@@ -266,6 +266,7 @@ class LobbyGameRow(BaseModel):
     # A waiting room whose countries are drawn at Start: its seats are a pool's places, not
     # countries, so a row shows how full the pool is and the country filter skips it.
     draw_pending: bool = False
+    end_year: int | None = None  # `GameRules.end_year`: the last year played, if the host set one
 
 
 class LobbyBrowsePage(BaseModel):

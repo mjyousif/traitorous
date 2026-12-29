@@ -80,6 +80,7 @@ def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
         open_powers=open_seats,
         # Inline, not `services.waiting_room.draw_pending`: storage does not import services.
         draw_pending=summary.status == "pregame" and summary.rules.draws_countries(),
+        end_year=summary.rules.end_year,
     )
 
 

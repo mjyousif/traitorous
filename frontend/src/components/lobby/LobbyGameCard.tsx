@@ -1,4 +1,4 @@
-import { Clock, FlaskConical } from 'lucide-react';
+import { Clock, Flag, FlaskConical } from 'lucide-react';
 import type React from 'react';
 import type {
   AuthUser,
@@ -90,6 +90,12 @@ export const LobbyGameCard: React.FC<LobbyGameCardProps> = ({
             />
             <span>{copy.turn}</span>
           </p>
+          {game.rules?.end_year && (
+            <p className={styles.meta} data-testid="my-game-end-year">
+              <Flag size={13} aria-hidden="true" />
+              <span>Ends in {game.rules.end_year}</span>
+            </p>
+          )}
           {due && (
             <p className={styles.meta} data-testid="my-game-due">
               <Clock size={13} aria-hidden="true" />

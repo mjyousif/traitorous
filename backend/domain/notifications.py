@@ -1,7 +1,7 @@
 """In-app notices (#683): the bell's feed of what happened in a player's matches while away.
 
 A notice says only what a turn email may say (#494): the match's name, the turn, the reader's own
-power, the deadline, and the winner or agreed draw powers. Never orders, press, another player's
+power, the deadline, and the winner or the powers sharing a draw. Never orders, press, another player's
 name or a passcode.
 """
 
@@ -34,6 +34,7 @@ class Notification(BaseModel):
     deadline: float | None = None  # Unix time the phase's clock ends; None without a clock
     winner_name: str | None = None
     draw_powers: list[str] | None = None
+    end_year: int | None = None  # Set when the match ended because its end year ran out
     created_at: str
     read: bool = False
 

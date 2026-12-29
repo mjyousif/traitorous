@@ -4,6 +4,7 @@ import type {
   Power,
   ProvinceInfo,
 } from '../../../types/diplomacy';
+import { pressReopens } from '../../../utils/quietPhases';
 import { turnLabel } from '../../../utils/timerHelpers';
 import type { PressSectionProps } from '../PressSection';
 import type { PressDrawContext } from './PressDrawCard';
@@ -33,6 +34,7 @@ export function buildPressSectionProps(
   const { gameId, seatPower, gameState, gameOver } = input;
   if (!gameId) return undefined;
   const turn = turnLabel(gameState);
+  const quietUntil = gameOver ? null : pressReopens(gameState);
   return {
     gameId,
     power: seatPower,
@@ -45,8 +47,9 @@ export function buildPressSectionProps(
     drawnSeats: gameState.rules?.assignment === 'random',
     turn,
     // Orders can be suggested, shown and taken while the live turn is on the board.
-    suggestTurn: !gameOver && input.liveBoard ? turn : null,
+    suggestTurn: !gameOver && !quietUntil && input.liveBoard ? turn : null,
     pressRule: gameState.rules?.press ?? 'full',
+    quietUntil,
     gameOver,
     onHighlightProvinces: input.onHighlightProvinces,
     onProvincePicked: input.onProvincePicked,

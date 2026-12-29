@@ -49,6 +49,8 @@ def build_drafts(game: GameState) -> tuple[NotificationKind, list[NoticeDraft]]:
             base["winner_name"] = None
             if snap.draw_powers:
                 base["draw_powers"] = list(snap.draw_powers)
+        if snap.end_year is not None:
+            base["end_year"] = snap.end_year
     else:
         base["deadline"] = snap.deadline
     drafts = [

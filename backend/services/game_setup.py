@@ -59,6 +59,7 @@ def check_new_game(req: CreateGameRequest, topo: BoardTopology) -> None:
         raise HTTPException(status_code=422, detail="A private game needs a passcode.")
     _check_inactive_powers(req, topo)
     _check_clock(req.clock)
+    _check_end_year(req, topo)
     if req.rules.chooses_starting_forces() and not can_choose_starting_forces(topo):
         raise HTTPException(
             status_code=422,
@@ -97,6 +98,21 @@ def _check_clock(clock: TimerSettings) -> None:
                 status_code=422,
                 detail="A long game's Orders, Retreats and Builds each run 1 to 7 days.",
             )
+
+
+# The last end year a host may pick, in years after the map's first. Mirrored by the client's
+# `gameOptions/options/endYear.tsx`.
+MAX_END_YEAR_SPAN = 30
+
+
+def _check_end_year(req: CreateGameRequest, topo: BoardTopology) -> None:
+    """An end year must be one the game reaches, and not so far off that it means nothing."""
+    first, last = topo.start_year, topo.start_year + MAX_END_YEAR_SPAN
+    if req.rules.end_year is not None and not first <= req.rules.end_year <= last:
+        raise HTTPException(
+            status_code=422,
+            detail=f"The end year must be from {first} to {last} on map '{topo.map_id}'.",
+        )
 
 
 def _check_inactive_powers(req: CreateGameRequest, topo: BoardTopology) -> None:

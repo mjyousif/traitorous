@@ -15,12 +15,15 @@ export interface MatchRules {
   customStart: boolean;
   /** The live turn is that game's Setup turn, where those forces are built. */
   setupTurn: boolean;
+  /** The last year played (`GameRules.end_year`), or null when the game has none. */
+  endYear: number | null;
 }
 
 const CLASSIC: MatchRules = {
   inactive: [],
   customStart: false,
   setupTurn: false,
+  endYear: null,
 };
 
 export const MatchRulesContext = createContext<MatchRules>(CLASSIC);
@@ -50,6 +53,7 @@ export function useMatchRulesValue(gameState: GameState | null): MatchRules {
         year !== undefined &&
         phase !== undefined &&
         isSetupTurn({ season, year, phase }, startYear),
+      endYear: rules.end_year ?? null,
     };
   }, [rules, season, year, phase, startYear]);
 }

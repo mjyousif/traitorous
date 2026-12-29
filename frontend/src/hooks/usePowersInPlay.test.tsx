@@ -14,7 +14,12 @@ import { usePowersInPlay } from './usePowersInPlay';
 const OUT = ['ITALY', 'GERMANY'];
 const sittingOut = ({ children }: { children: React.ReactNode }) => (
   <MatchRulesContext.Provider
-    value={{ inactive: OUT, customStart: false, setupTurn: false }}
+    value={{
+      inactive: OUT,
+      customStart: false,
+      setupTurn: false,
+      endYear: null,
+    }}
   >
     {children}
   </MatchRulesContext.Provider>

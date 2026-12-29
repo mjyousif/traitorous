@@ -56,7 +56,9 @@ export interface PressSectionProps {
   suggestTurn: string | null;
   /** The match's press rule (`GameRules.press`); a classic game's is `full`. */
   pressRule?: PressRule;
-  /** The game has a winner or an agreed draw, which opens the public box under every rule. */
+  /** With quiet phases, when press reopens (`pressReopens`); null while it is open. */
+  quietUntil?: string | null;
+  /** The game has a winner or a shared draw, which opens the public box under every rule. */
   gameOver?: boolean;
   onHighlightProvinces: (ids: string[]) => void;
   /** A province link was picked (the phone closes the drawer or sheet to show the map). */
@@ -102,6 +104,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   turn,
   suggestTurn,
   pressRule = 'full',
+  quietUntil = null,
   gameOver = false,
   onHighlightProvinces,
   onProvincePicked,
@@ -196,6 +199,8 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   const rule = pressRuleNote(pressRule, gameOver);
   let blocked: string | null = null;
   if (!rule.anyAllowed) blocked = rule.note;
+  else if (quietUntil)
+    blocked = `Press is closed during retreats and builds. It reopens ${quietUntil}.`;
   else if (!rule.privateAllowed && recipients.length > 0)
     blocked = 'This match allows public press only.';
   else if (active.kind === 'backchannel')
@@ -449,6 +454,15 @@ export function pressRuleNote(
 ): { anyAllowed: boolean; privateAllowed: boolean; note: string | null } {
   if (rule === 'full')
     return { anyAllowed: true, privateAllowed: true, note: null };
+  if (rule === 'quiet') {
+    return {
+      anyAllowed: true,
+      privateAllowed: true,
+      note: gameOver
+        ? null
+        : 'Quiet phases: no press during retreats and builds.',
+    };
+  }
   if (rule === 'public') {
     return {
       anyAllowed: true,

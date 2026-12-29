@@ -10,6 +10,8 @@ from domain.game_state import AdminActionLogEntry, GameState, TimerStage
 from domain.orders import UnitLoss
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.adjudicator.territory import powers_in_game
+from engine.end_year import end_year_line, end_year_victors, is_past_end_year
+from engine.game_over import is_game_over
 from engine.order_utils import (
     create_default_orders,
     refresh_diagnostics_and_simulation,
@@ -195,6 +197,13 @@ async def _resolve_phase(
     next_season = result.next_season or ("Fall" if game.season == "Spring" else "Spring")
     next_year = result.next_year or (game.year if game.season == "Spring" else game.year + 1)
     next_phase = result.next_phase or "Movement"
+    out_of_years = not result.winner and is_past_end_year(
+        game.rules.end_year, next_season, next_year, next_phase
+    )
+    if out_of_years:
+        # The game ends on the turn just played, as an outright win does: no builds follow.
+        next_season, next_year, next_phase = game.season, game.year, game.phase
+        result.builds = None
 
     new_orders = create_default_orders(result.new_units, next_phase, result.builds)
     history_entry = (
@@ -221,14 +230,12 @@ async def _resolve_phase(
     if admin_entry:
         game.admin_log.append(admin_entry)
     if result.winner:
-        game.winner = result.winner
-        game.timer = None
-        game.turn_history.insert(0, f"{result.winner} has won the game in {prev_label}.")
-        if summary := GAME_SUMMARIES.get(gid):
-            summary.winner = result.winner
-            summary.status = "completed"
-            if not summary.completed_at:
-                summary.completed_at = datetime.now(UTC).isoformat()
+        _conclude(game, [result.winner], f"{result.winner} has won the game in {prev_label}.")
+    elif out_of_years:
+        victors = end_year_victors(game, _seated_powers(gid))
+        game.end_year_reached = True
+        _conclude(game, victors, end_year_line(game, victors))
+    if is_game_over(game):
         # Stored once, from the same pass that fills the War Ledger (best effort).
         await record_completion(game)
     if game.timer:
@@ -238,6 +245,31 @@ async def _resolve_phase(
     if gid not in PRIVATE_SANDBOXES and SANDBOX_CHECKPOINTS.get(gid) is None:
         clear_ephemeral_sandboxes_for(gid)
     await publish_game_state(game, lobby=True)
+
+
+def _seated_powers(gid: str) -> set[PowerId]:
+    """The countries that have a player; a Hypothetical Mode copy's are its match's."""
+    match_id = PRIVATE_SANDBOXES[gid][0] if gid in PRIVATE_SANDBOXES else gid
+    summary = GAME_SUMMARIES.get(match_id)
+    if summary is None or summary.is_sandbox:
+        return set()
+    return {part.power for part in summary.participants.values()}
+
+
+def _conclude(game: GameState, victors: list[PowerId], line: str) -> None:
+    """End the game: one victor wins it, several share a draw."""
+    if len(victors) == 1:
+        game.winner = victors[0]
+    else:
+        game.draw_powers = list(victors)
+    game.timer = None
+    game.turn_history.insert(0, line)
+    if summary := GAME_SUMMARIES.get(game.game_id):
+        summary.winner = game.winner
+        summary.draw_powers = list(game.draw_powers)
+        summary.status = "completed"
+        if not summary.completed_at:
+            summary.completed_at = datetime.now(UTC).isoformat()
 
 
 async def tick_timer(game: GameState) -> None:

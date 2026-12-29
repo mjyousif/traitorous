@@ -7,14 +7,14 @@ interface GameResult {
 }
 
 /**
- * True once the game has a solo winner or an agreed draw. Anything that means "the game is
+ * True once the game has a winner or a shared draw. Anything that means "the game is
  * finished" asks this; anything that means "who won" reads `winner` and `draw_powers`.
  */
 export function isGameOver(game: GameResult | null | undefined): boolean {
   return Boolean(game?.winner) || (game?.draw_powers?.length ?? 0) > 0;
 }
 
-/** The powers sharing an agreed draw, or an empty list. */
+/** The powers sharing a draw, or an empty list. */
 export function drawPowersOf(game: GameResult | null | undefined): Power[] {
   return game?.winner ? [] : (game?.draw_powers ?? []);
 }

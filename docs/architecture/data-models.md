@@ -252,7 +252,8 @@ Complete server snapshot of a game session.
 | `admin_log` | `AdminActionLogEntry[]` | Host actions players must acknowledge (see [Administrator Schemas](#administrator-schemas)). Sent through `sanitize_admin_log`, which strips other players' ids from `acknowledged_by` and clears `actor_id`. |
 | `state_revision` | `number` | Bumped on every authoritative change; the client ignores a response older than what it has (`isStaleServerState`). See [Optimistic Concurrency](consistency-and-persistence.md#optimistic-concurrency-state_revision--board_revision). |
 | `board_revision` | `number` | Bumped only when the board or turn changes (adjudication, board edit, set-turn, rollback, scenario load). `POST /api/admin/board-edit` sends it back as `expected_revision`. |
-| `draw_powers` | `Power[]` | Set once a draw is agreed: the powers sharing it (`winner` stays `null`). Like a win, the game is then over (`is_game_over`). Empty otherwise. |
+| `end_year_reached` | `boolean` | The game ended because `rules.end_year` ran out, not by an outright win or an agreed draw. |
+| `draw_powers` | `Power[]` | Set once the game ends in a draw, agreed or tied at the end year: the powers sharing it (`winner` stays `null`). Like a win, the game is then over (`is_game_over`). Empty otherwise. |
 | `draw_proposal` | `DrawProposal?` | The draw on the table: `{ proposer, powers, accepted, season, year, phase }`. Public. It holds for the turn it names and is cleared when that phase resolves, a member declines, leaves or surrenders, or the draw is agreed. |
 | `unit_losses` | `UnitLoss[]` | Units lost without their player ordering a disband when the last phase resolved: `{ power, unit_type, province, season, year, phase, reason }`, with `reason` one of `no_retreat`, `retreat_failed`, `no_order`, `winter`. Public, since the resolved turn already shows it. Replaced when the next phase resolves and cleared by set-turn. |
 | `unit_options` | `Record<string, UnitMoveOptions>` | Server-computed move, convoy and support options per unit ID (`direct_moves`, `active_convoys`, `potential_convoys`, `own_fleet_convoys`, `convoyable_armies`, `convoy_targets`, `valid_supports`). Rebuilt on every refresh, on load, and from masked orders in `sanitize_game_state_for_viewer`; excluded from Supabase persistence (`DERIVED_STATE_FIELDS`). |
@@ -359,17 +360,18 @@ Press is not part of `GameState`. See [Press in the API reference](../backend/ap
 The game options a host picks on the new game page (`backend/domain/game_rules.py`, `frontend/src/types/newGame.ts`). Every field defaults to how games played before the option existed, so a save without `rules`, or without one of its fields, loads as a classic game. Unknown fields are ignored on read.
 
 ```typescript
-type PressRule = 'full' | 'public' | 'none';
+type PressRule = 'full' | 'public' | 'none' | 'quiet';
 type StartUnlock = 'two_players' | 'full';
 type Assignment = 'choose' | 'random';
 type StartingForces = 'standard' | 'choose';
 
 interface GameRules {
   start_unlock: StartUnlock; // when the host's Start unlocks in the waiting room: two seated players, or every country seated
-  press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over
+  press: PressRule;          // full: public box and private threads; public: the public box only; none: no press until the game is over; quiet: full, but closed in Retreats and Adjustments
   inactive_powers: Power[];  // countries left out: no units, neutral home centers, no seat (#551); [] plays every country
   assignment: Assignment;    // random: players sign up to a pool and Start draws the countries (#318); start_unlock is then full
   starting_forces: StartingForces; // choose: a Setup turn (Winter before the start year, Adjustments) on an empty board, where players build their own starting units (#293)
+  end_year: number | null;   // the last year played: after its Fall turn and retreats the most centers win, and a tie is a shared draw; null plays until someone wins
 }
 ```
 

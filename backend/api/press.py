@@ -128,7 +128,13 @@ async def _loaded_cursors(game_id: str) -> dict[PowerId, dict[str, int]]:
 
 def _refuse_by_press_rule(game: GameState, recipients: list[PowerId]) -> None:
     """The host's press rule (`GameRules.press`), picked when the match was created. Once the
-    game is over the public box opens under every rule, so players can talk about the game."""
+    game is over the public box opens under every rule, so players can talk about the game, and
+    quiet phases no longer stop private press either."""
+    if game.rules.press_paused_in(game.phase) and not is_game_over(game):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Press is closed during retreats and builds. It reopens with the next orders.",
+        )
     if recipients and not game.rules.private_press_allowed():
         detail = (
             "This match has no press."
@@ -307,7 +313,7 @@ async def mark_press_read(
         "signed private messages, and one-to-one backchannels may carry `orders` in any active "
         "phase (Movement, Retreats, or Adjustments), which change nobody's real orders. The "
         "match's press rule may refuse private threads (`public`) or all press until the game "
-        "is over (`none`) with 403."
+        "is over (`none`) with 403. `quiet` refuses all press during Retreats and Adjustments."
     ),
 )
 async def send_press(

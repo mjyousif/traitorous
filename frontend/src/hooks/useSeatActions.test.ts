@@ -41,6 +41,7 @@ describe('useSeatActions: creating and joining', () => {
       inactive_powers: [],
       assignment: 'choose',
       starting_forces: 'standard',
+      end_year: null,
     },
     ...over,
   });
@@ -75,6 +76,7 @@ describe('useSeatActions: creating and joining', () => {
             inactive_powers: [],
             assignment: 'choose',
             starting_forces: 'standard',
+            end_year: null,
           },
         }),
       );
@@ -99,6 +101,7 @@ describe('useSeatActions: creating and joining', () => {
         inactive_powers: [],
         assignment: 'choose',
         starting_forces: 'standard',
+        end_year: null,
       },
     });
     // The host picks a country in the waiting room: opening it claims nothing.

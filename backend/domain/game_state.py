@@ -222,6 +222,8 @@ class GameState(BaseModel):
     # Set once a draw is agreed: the powers that share it. Like `winner`, the game is then over.
     draw_powers: list[PowerId] = Field(default_factory=list)
     draw_proposal: DrawProposal | None = None
+    # The game ended because `rules.end_year` ran out, not by an outright win or an agreed draw.
+    end_year_reached: bool = False
     timer: PhaseTimer | None = None  # None until the host starts the clock
     timer_settings: TimerSettings = Field(default_factory=TimerSettings)
     # The options the host picked at creation (issue #292). Match settings: fixed for the game.

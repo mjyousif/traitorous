@@ -41,12 +41,14 @@ describe('the game options registry', () => {
       inactive_powers: [],
       assignment: 'choose',
       starting_forces: 'standard',
+      end_year: null,
     } satisfies GameRules);
   });
 
-  it('puts press and starting forces among the variants, and the draw, countries and start rule with the players', () => {
+  it('puts press, the end year and starting forces among the variants, and the draw, countries and start rule with the players', () => {
     expect(optionsInSection('variants', EUROPE).map((o) => o.key)).toEqual([
       'press',
+      'end_year',
       'starting_forces',
     ]);
     expect(optionsInSection('players', EUROPE).map((o) => o.key)).toEqual([
@@ -67,6 +69,22 @@ describe('the game options registry', () => {
     );
   });
 
+  it('summarizes quiet phases and an end year', () => {
+    expect(
+      ruleChips(
+        { ...defaultGameRules(), press: 'quiet', end_year: 1907 },
+        EUROPE,
+      ).map((c) => c.label),
+    ).toEqual(['Quiet phases', 'Ends in 1907']);
+  });
+
+  it('refuses an end year the map does not reach, once the map is known', () => {
+    const rules = { ...defaultGameRules(), end_year: 1850 };
+    expect(rulesProblem(rules, { ...EUROPE, startYear: 1901 })).toMatch(/1850/);
+    expect(rulesProblem(rules, { ...EUROPE, startYear: 1830 })).toBeNull();
+    expect(sanitizeGameRules({ end_year: 'soon' }).end_year).toBeNull();
+  });
+
   it('summarizes a start that waits for every seat', () => {
     expect(
       ruleChips({ ...defaultGameRules(), start_unlock: 'full' }, EUROPE),
@@ -85,6 +103,7 @@ describe('the game options registry', () => {
       inactive_powers: [],
       assignment: 'choose',
       starting_forces: 'standard',
+      end_year: null,
     });
     expect(sanitizeGameRules({ start_unlock: 'whenever' })).toEqual(
       defaultGameRules(),

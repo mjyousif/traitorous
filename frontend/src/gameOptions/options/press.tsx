@@ -9,6 +9,13 @@ const LABELS: Record<PressRule, string> = {
   full: 'Full press',
   public: 'Public only',
   none: 'No press',
+  quiet: 'Quiet phases',
+};
+
+/** Each non-classic rule as a chip. */
+const CHIPS: Record<PressRule, string> = {
+  ...LABELS,
+  public: 'Public press only',
 };
 
 /** Each choice's description, tooltip, and chip detail. */
@@ -16,10 +23,11 @@ const DETAILS: Record<PressRule, string> = {
   full: 'Players can message publicly and privately.',
   public: 'Only the public box is open.',
   none: 'No press until the game ends.',
+  quiet: 'Full press during order turns, none during retreats and builds.',
 };
 
 const CHOICES: readonly RadioChoice<PressRule>[] = (
-  ['full', 'public', 'none'] as const
+  ['full', 'quiet', 'public', 'none'] as const
 ).map((value) => ({
   value,
   label: LABELS[value],
@@ -41,7 +49,7 @@ function PressControl({ value, onChange }: GameOptionControlProps<'press'>) {
 }
 
 function isPressRule(value: unknown): value is PressRule {
-  return value === 'full' || value === 'public' || value === 'none';
+  return typeof value === 'string' && Object.hasOwn(LABELS, value);
 }
 
 /** `GameRules.press`: which press players may send while the match is on. */
@@ -57,7 +65,7 @@ export const pressOption: GameOptionDef<'press'> = {
       ? null
       : {
           key: 'press',
-          label: rules.press === 'public' ? 'Public press only' : 'No press',
+          label: CHIPS[rules.press],
           detail: DETAILS[rules.press],
         },
 };

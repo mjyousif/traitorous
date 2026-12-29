@@ -23,6 +23,7 @@ class PressRule(str, Enum):
     FULL = "full"  # The public box and private threads
     PUBLIC = "public"  # The public box only
     NONE = "none"  # No press at all ("gunboat")
+    QUIET = "quiet"  # Full press in Movement, none in Retreats or Adjustments
 
 
 class StartUnlock(str, Enum):
@@ -67,6 +68,11 @@ class GameRules(BaseModel):
     # fleet in each home center, or waives it. A center left unpicked gets the map's usual unit.
     starting_forces: StartingForces = StartingForces.STANDARD
 
+    # The last year played, or None to play until someone wins. The game ends once that year's Fall
+    # turn and any retreats have resolved: the most centers win, and a tie is a shared draw
+    # (`engine/end_year.py`).
+    end_year: int | None = None
+
     def powers_in_play(self, powers: Iterable[PowerId]) -> list[PowerId]:
         """The map's powers this match is played with, in the map's order."""
         left_out = set(self.inactive_powers)
@@ -79,7 +85,11 @@ class GameRules(BaseModel):
         return self.starting_forces == StartingForces.CHOOSE
 
     def private_press_allowed(self) -> bool:
-        return self.press == PressRule.FULL
+        return self.press in (PressRule.FULL, PressRule.QUIET)
 
     def any_press_allowed(self) -> bool:
         return self.press != PressRule.NONE
+
+    def press_paused_in(self, phase: str) -> bool:
+        """Whether quiet phases stop press in `phase`: they do in all but the order turns."""
+        return self.press == PressRule.QUIET and phase != "Movement"

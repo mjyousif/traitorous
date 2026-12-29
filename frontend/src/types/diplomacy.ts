@@ -193,10 +193,12 @@ export interface GameState {
   /** Units lost without a disband order when the last turn resolved. */
   unit_losses?: UnitLoss[];
   winner?: Power | null;
-  /** Set once a draw is agreed: the powers sharing it. The game is then over, like a win. */
+  /** Set once the game ends in a draw: the powers sharing it. The game is then over, like a win. */
   draw_powers?: Power[];
   /** The draw on the table, public to everyone in the match. */
   draw_proposal?: DrawProposal | null;
+  /** The game ended because its end year ran out, not by an outright win or an agreed draw. */
+  end_year_reached?: boolean;
   timer?: PhaseTimer | null;
   timer_settings?: TimerSettings;
   /** The options the host picked when creating the match. Absent from an older save. */

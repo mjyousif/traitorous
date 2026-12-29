@@ -33,6 +33,7 @@ const room = (
     inactive_powers: [],
     assignment: 'choose',
     starting_forces: 'standard',
+    end_year: null,
   },
 });
 
@@ -67,6 +68,7 @@ describe('a random draw', () => {
         ...(r.rules as NonNullable<typeof r.rules>),
         assignment: 'random',
         starting_forces: 'standard',
+        end_year: null,
       },
     };
   };

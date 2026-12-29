@@ -93,6 +93,27 @@ describe('PressSection under a press rule', () => {
     expect(screen.getByTestId('press-send')).toBeEnabled();
   });
 
+  it('closes the message box in a quiet phase, says when it reopens, and keeps the draft', async () => {
+    const { rerender } = render(
+      <PressSection {...base({ pressRule: 'quiet' })} />,
+    );
+    open();
+    expect(note()).toHaveTextContent('Quiet phases');
+    await userEvent.type(screen.getByTestId('press-input'), 'Hold Munich');
+
+    const quiet = base({
+      pressRule: 'quiet',
+      quietUntil: 'with the Fall 1901 orders',
+    });
+    rerender(<PressSection {...quiet} />);
+    expect(screen.getByTestId('press-input')).toBeDisabled();
+    expect(screen.getByTestId('press-input')).toHaveValue('Hold Munich');
+    expect(screen.getByTestId('press-send')).toBeDisabled();
+    expect(screen.getByTestId('press-destination')).toHaveTextContent(
+      'It reopens with the Fall 1901 orders.',
+    );
+  });
+
   it('keeps public press sendable, but blocks a private recipient', async () => {
     render(<PressSection {...base({ pressRule: 'public' })} />);
     open();

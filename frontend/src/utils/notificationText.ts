@@ -31,10 +31,18 @@ export function notificationText(
     if (notice.winner_name) {
       return {
         title: `${match}: the game is over`,
-        detail: `${notice.winner_name} has won in ${notice.turn}.`,
+        detail: notice.end_year
+          ? `${notice.winner_name} has won: the most centers at the end year, ${notice.end_year}.`
+          : `${notice.winner_name} has won in ${notice.turn}.`,
       };
     }
     const drawPowers = notice.draw_powers ?? [];
+    if (notice.end_year) {
+      return {
+        title: `${match}: the game is over`,
+        detail: `Draw between ${formatPowerList(drawPowers)}: tied for the most centers at the end year, ${notice.end_year}.`,
+      };
+    }
     return {
       title: `${match}: draw agreed`,
       detail:

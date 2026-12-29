@@ -181,6 +181,12 @@
       color-mix(in srgb, var(--info-primary) 30%, transparent);
   }
 
+  .end-year-note {
+    margin: 0 0 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
   .press-pick-btn:focus-visible {
     outline: 2px solid var(--info-text);
     outline-offset: 1px;

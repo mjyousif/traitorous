@@ -17,6 +17,7 @@ import type {
   ProvinceInfo,
   ValidationIssue,
 } from '../types/diplomacy';
+import { isGameOver } from '../utils/gameOver';
 import {
   applyOptimisticOrderWithMeta,
   formatRevertedAdjustmentToast,
@@ -430,9 +431,11 @@ export function useMatchActions({
         triggerToast(
           st.winner
             ? `${getPowerMeta(st.winner).name} has won the game!`
-            : sandboxGameId
-              ? `Hypothetical turn stepped to ${st.season} ${st.year} (${st.phase} Phase).`
-              : `Turn resolved! Now in ${st.season} ${st.year} (${st.phase} Phase).`,
+            : isGameOver(st)
+              ? 'The game ended in a draw.'
+              : sandboxGameId
+                ? `Hypothetical turn stepped to ${st.season} ${st.year} (${st.phase} Phase).`
+                : `Turn resolved! Now in ${st.season} ${st.year} (${st.phase} Phase).`,
         );
         if (!sandboxGameId) {
           fetchGamesList();

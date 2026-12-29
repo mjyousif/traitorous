@@ -86,6 +86,7 @@ describe('NewGamePage', () => {
         inactive_powers: [],
         assignment: 'choose',
         starting_forces: 'standard',
+        end_year: null,
       },
     });
   });
@@ -265,6 +266,7 @@ describe('NewGamePage', () => {
         inactive_powers: [],
         assignment: 'choose',
         starting_forces: 'standard',
+        end_year: null,
       },
     });
     expect(sessionStorage.getItem(NEW_GAME_DRAFT_KEY)).toBeNull();
