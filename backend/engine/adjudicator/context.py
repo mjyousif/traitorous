@@ -37,5 +37,4 @@ class ResolutionContext:
     def province_name(self, code: str | None) -> str:
         if not code:
             return ""
-        provinces = self.active_topology.provinces
-        return provinces[code].name if code in provinces else code
+        return self.active_topology.province_name(code)

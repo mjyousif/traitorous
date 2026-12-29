@@ -18,7 +18,9 @@ from domain.orders import Order
 from domain.press import PressMessage, number_messages
 from engine.topology.registry import get_topology
 from storage import supabase
+from storage.postgrest import postgrest_read_all_pages
 from storage.supabase import SupabaseUnavailable
+from storage.write_coalescer import CoalescedGameWriter, is_persisted_game_id
 from telemetry import record_supabase_query
 
 logger = logging.getLogger("diplomacy.server")
@@ -28,9 +30,10 @@ MAX_PRESS_MESSAGES = 2000
 
 # Press (chat) per game, oldest first (re-exported by storage.store).
 GAME_PRESS: dict[str, list[PressMessage]] = {}
-PRESS_UNSAVED: set[str] = set()
+PRESS_WRITER = CoalescedGameWriter()
+PRESS_UNSAVED: set[str] = PRESS_WRITER.unsaved
 
-_PRESS_SAVES_RUNNING: dict[str, bool] = {}
+_PRESS_SAVES_RUNNING: dict[str, bool] = PRESS_WRITER.running
 _PERSISTED_PRESS_SEQ: dict[str, int] = {}
 _PERSISTED_THREAD_IDS: dict[str, dict[str, str]] = {}
 
@@ -40,18 +43,14 @@ def clear_press_tracking(game_id: str) -> None:
     from storage.press_cursors import clear_press_cursors
 
     GAME_PRESS.pop(game_id, None)
-    PRESS_UNSAVED.discard(game_id)
+    PRESS_WRITER.discard(game_id)
     _PERSISTED_PRESS_SEQ.pop(game_id, None)
     _PERSISTED_THREAD_IDS.pop(game_id, None)
     clear_press_cursors(game_id)
 
 
 def _is_saved_game(game_id: str) -> bool:
-    return (
-        supabase.is_persistence_enabled()
-        and not game_id.startswith("sbx_")
-        and supabase.is_valid_room_code(game_id)
-    )
+    return is_persisted_game_id(game_id)
 
 
 def thread_identity(sender: PowerId, recipients: list[PowerId]) -> tuple[str, str, list[PowerId]]:
@@ -143,17 +142,9 @@ async def load_press_from_db(
         f"&order=seq.asc"
     )
     headers = supabase.get_headers()
-    start_time = time.perf_counter()
-    try:
-        rows, status_code = await supabase.fetch_all_pages(url, headers, client=client)
-    except SupabaseUnavailable:
-        record_supabase_query("load_press", "error", 0, (time.perf_counter() - start_time) * 1000.0)
-        raise
-    except Exception as ex:
-        record_supabase_query("load_press", "error", 0, (time.perf_counter() - start_time) * 1000.0)
-        raise SupabaseUnavailable(str(ex)) from ex
-
-    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
+    rows = await postgrest_read_all_pages(
+        "load_press", url, headers, client=client, label="press read"
+    )
     messages: list[PressMessage] = []
     for raw in rows:
         try:
@@ -162,7 +153,6 @@ async def load_press_from_db(
             logger.debug("Skipping unparseable press message for %s: %s", game_id, ex)
     if messages:
         _PERSISTED_PRESS_SEQ[game_id] = max(m.seq for m in messages)
-    record_supabase_query("load_press", "ok", status_code, elapsed_ms)
     return messages
 
 
@@ -386,32 +376,22 @@ def next_press_seq(game_id: str) -> int:
 
 async def persist_press(game_id: str) -> None:
     """Save a game's press incrementally. A failed save is retried by the next one."""
-    from storage.store import GAMES, PRIVATE_SANDBOXES, UNSAVED_GAMES, persist_game
+    from storage.store import GAME_WRITER, GAMES, PRIVATE_SANDBOXES, UNSAVED_GAMES, persist_game
 
     if not _is_saved_game(game_id) or game_id in PRIVATE_SANDBOXES or game_id not in GAMES:
         return
-    PRESS_UNSAVED.add(game_id)
-    if game_id in _PRESS_SAVES_RUNNING:
-        _PRESS_SAVES_RUNNING[game_id] = True
-        return
 
-    saved = False
-    try:
-        repeat = True
-        while repeat:
-            _PRESS_SAVES_RUNNING[game_id] = False
-            if game_id in UNSAVED_GAMES:
-                # Ensure the parent multiplayer_games row exists before inserting press rows.
-                await persist_game(game_id)
-            messages = GAME_PRESS.get(game_id)
-            if messages is None:
-                return
-            saved = await save_press_to_db(game_id, list(messages))
-            repeat = _PRESS_SAVES_RUNNING[game_id]
-    finally:
-        _PRESS_SAVES_RUNNING.pop(game_id, None)
-    if saved:
-        PRESS_UNSAVED.discard(game_id)
+    async def _write_once(gid: str) -> bool | None:
+        if gid in UNSAVED_GAMES:
+            # Ensure the parent multiplayer_games row is committed before inserting press rows.
+            await persist_game(gid)
+            await GAME_WRITER.wait_if_running(gid)
+        messages = GAME_PRESS.get(gid)
+        if messages is None:
+            return None
+        return await save_press_to_db(gid, list(messages))
+
+    await PRESS_WRITER.save(game_id, _write_once)
 
 
 async def delete_press(game_id: str) -> bool:

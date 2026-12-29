@@ -497,6 +497,7 @@ def _resolve_turn(game_id):
 
 def _rollback_headers():
     import os
+    import time
 
     import jwt
 
@@ -504,7 +505,12 @@ def _rollback_headers():
     return {
         "Authorization": "Bearer "
         + jwt.encode(
-            {"sub": HOST["user_id"], "email": HOST["email"], "aud": "authenticated"},
+            {
+                "sub": HOST["user_id"],
+                "email": HOST["email"],
+                "aud": "authenticated",
+                "exp": int(time.time()) + 3600,
+            },
             secret,
             algorithm="HS256",
         )

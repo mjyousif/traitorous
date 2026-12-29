@@ -8,6 +8,8 @@ from engine.adjudicator.resolver import (
     compute_current_builds,
     create_diplomacy_game,
 )
+from engine.adjustments import build_slot_power as build_slot_power
+from engine.adjustments import build_slot_province as build_slot_province
 from engine.game_over import is_game_over
 from engine.reachability import compute_unit_options
 from engine.topology.registry import get_topology
@@ -244,45 +246,20 @@ def get_required_finalizing_powers(game: GameState, summary: Any | None) -> list
         return [p for p in claimed_powers if p in dislodged_powers]
 
     elif game.phase == "Adjustments":
+        from engine.adjustments import adjustment_allowance
+
         adj_powers: set[PowerId] = set()
         if game.builds:
-            for p_str, b_dict in game.builds.items():
-                count = b_dict.get("count", 0) if isinstance(b_dict, dict) else 0
-                if count < 0 or (count > 0 and b_dict.get("homes")):
-                    try:
-                        adj_powers.add(validate_power_id(p_str))
-                    except ValueError:
-                        pass
+            for p_str in game.builds:
+                try:
+                    pid = validate_power_id(p_str)
+                except ValueError:
+                    continue
+                if adjustment_allowance(game.builds, pid).has_adjustment:
+                    adj_powers.add(pid)
         return [p for p in claimed_powers if p in adj_powers]
 
     return claimed_powers
-
-
-def _parse_build_slot(slot_id: str) -> tuple[str, str] | None:
-    if not slot_id.startswith("BUILD_"):
-        return None
-    rest = slot_id.removeprefix("BUILD_")
-    if "_" not in rest:
-        return None
-    pwr, prov = rest.rsplit("_", 1)
-    return pwr, prov
-
-
-def build_slot_province(slot_id: str) -> str | None:
-    """The home centre a build slot (`BUILD_<POWER>_<PROVINCE>`) is for."""
-    parsed = _parse_build_slot(slot_id)
-    return (parsed[1] or None) if parsed else None
-
-
-def build_slot_power(slot_id: str) -> PowerId | None:
-    """The power a build slot (`BUILD_<POWER>_<PROVINCE>`) belongs to, whatever an order claims."""
-    parsed = _parse_build_slot(slot_id)
-    if not parsed:
-        return None
-    try:
-        return validate_power_id(parsed[0])
-    except ValueError:
-        return None
 
 
 def turn_label(game: GameState) -> str:
@@ -301,50 +278,32 @@ def cap_adjustment_orders(game: GameState, power: PowerId) -> list[Order]:
     if game.phase != "Adjustments":
         return []
 
-    b_info = (game.builds or {}).get(power, {})
-    count = b_info.get("count", 0)
-    homes = b_info.get("homes", [])
+    from engine.adjustments import (
+        adjustment_allowance,
+        select_build_orders,
+        select_disband_orders,
+        sort_by_pick_priority,
+    )
+
+    allowance = adjustment_allowance(game.builds, power)
     reverted: list[Order] = []
 
-    max_disbands = abs(count) if count < 0 else 0
-    disbands = [
-        game.orders[u.id]
-        for u in game.units
-        if u.power == power
-        and u.id in game.orders
-        and game.orders[u.id].order_type == OrderType.DISBAND
-    ]
-    if len(disbands) > max_disbands:
-        disbands.sort(key=lambda o: (o.is_explicit, o.picked_seq))
-        for o in disbands[: len(disbands) - max_disbands]:
+    disbands = select_disband_orders(game.units, game.orders, power)
+    if len(disbands) > allowance.disbands_needed:
+        for o in sort_by_pick_priority(disbands, keep_first=False)[
+            : len(disbands) - allowance.disbands_needed
+        ]:
             o.order_type = OrderType.HOLD
             o.is_explicit = False
             o.picked_seq = 0
             reverted.append(o)
 
-    max_builds = min(count, len(homes)) if count > 0 and homes else 0
     unit_ids = {u.id for u in game.units}
-    seen_build_ids: set[str] = set()
-    builds: list[Order] = []
-    for h in homes:
-        slot_id = f"BUILD_{power}_{h}"
-        ord_obj = game.orders.get(slot_id)
-        if ord_obj is not None and ord_obj.order_type == OrderType.BUILD:
-            builds.append(ord_obj)
-            seen_build_ids.add(slot_id)
-    for ord_key, ord_obj in game.orders.items():
-        if (
-            ord_key not in unit_ids
-            and ord_key not in seen_build_ids
-            and ord_key.startswith("BUILD_")
-            and ord_obj.power == power
-            and ord_obj.order_type == OrderType.BUILD
-        ):
-            builds.append(ord_obj)
-            seen_build_ids.add(ord_key)
-    if len(builds) > max_builds:
-        builds.sort(key=lambda o: (o.is_explicit, o.picked_seq))
-        for o in builds[: len(builds) - max_builds]:
+    builds = select_build_orders(unit_ids, game.orders, power, allowance.homes, require_prefix=True)
+    if len(builds) > allowance.max_builds:
+        for o in sort_by_pick_priority(builds, keep_first=False)[
+            : len(builds) - allowance.max_builds
+        ]:
             o.order_type = OrderType.WAIVE
             o.is_explicit = False
             o.picked_seq = 0

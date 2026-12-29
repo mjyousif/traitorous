@@ -33,13 +33,13 @@ from storage.map_store_codec import (
     summary_from_pack,
     summary_from_row,
 )
+from storage.postgrest import sync_postgrest_get_list
 from storage.supabase_http import (
     SUPABASE_KEEPALIVE_EXPIRY_SECONDS,
     get_headers,
     get_supabase_url,
 )
 from storage.supabase_map_assets import SupabaseMapAssetsMixin
-from telemetry import record_supabase_query
 
 _DEFAULT_CACHE_TTL_SECONDS = 300.0
 logger = logging.getLogger(__name__)
@@ -53,10 +53,6 @@ def _cache_ttl_seconds() -> float:
         return max(0.0, float(raw))
     except ValueError:
         return _DEFAULT_CACHE_TTL_SECONDS
-
-
-def _elapsed_ms(start: float) -> float:
-    return (time.perf_counter() - start) * 1000.0
 
 
 class SupabaseMapStore(SupabaseMapAssetsMixin):
@@ -119,23 +115,41 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
 
     def _rest_get(self, operation: str, path_and_query: str) -> list[dict[str, Any]]:
         url = f"{get_supabase_url()}/rest/v1/{path_and_query}"
-        start, status_code = time.perf_counter(), 0
+        return sync_postgrest_get_list(operation, url, client=self._client, error_cls=RuntimeError)
+
+    def _read_versioned_pack_part(
+        self,
+        map_id: str,
+        *,
+        cache: PackCache[Any],
+        cache_key: Any,
+        operation: str,
+        select: str,
+        parse: Any,
+        fallback_fn: Any,
+        not_found_msg: str,
+    ) -> Any:
+        safe_id = _validate_map_id(map_id)
+        version = self._pack_version(safe_id)
+        cached = cache.get(cache_key, version)
+        if cached is not None:
+            return cached
         try:
-            resp = self._client.get(url, headers=get_headers())
-            status_code = resp.status_code
-            if status_code != 200:
-                record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
-                raise RuntimeError(f"PostgREST HTTP {status_code}: {resp.text}")
-            rows = resp.json()
-            if not isinstance(rows, list):
-                record_supabase_query(operation, "error", status_code, _elapsed_ms(start))
-                raise RuntimeError(f"Unexpected PostgREST payload: {rows!r}")
-            record_supabase_query(operation, "ok", status_code, _elapsed_ms(start))
-            return rows
+            rows = self._rest_get(
+                operation,
+                f"map_packs?id=eq.{quote(safe_id, safe='')}&select={select}",
+            )
+            if rows:
+                parsed = parse(rows[0])
+                if parsed is not None:
+                    cache.put(cache_key, version, parsed)
+                    return parsed
         except Exception:
-            if status_code == 0:
-                record_supabase_query(operation, "error", 0, _elapsed_ms(start))
-            raise
+            if self._fallback is None:
+                raise
+        if self._fallback is not None:
+            return fallback_fn(self._fallback, safe_id)
+        raise MapNotFoundError(not_found_msg)
 
     def is_bundled(self, map_id: str) -> bool:
         safe_id = _validate_map_id(map_id)
@@ -255,75 +269,53 @@ class SupabaseMapStore(SupabaseMapAssetsMixin):
 
     def get_manifest(self, map_id: str) -> MapManifest:
         safe_id = _validate_map_id(map_id)
-        version = self._pack_version(safe_id)
-        cached = self._manifest_cache.get(safe_id, version)
-        if cached is not None:
-            return cached
-        try:
-            rows = self._rest_get(
-                "map_packs_manifest",
-                f"map_packs?id=eq.{quote(safe_id, safe='')}&select={MANIFEST_SELECT}",
-            )
-            if rows:
-                manifest = manifest_from_row(rows[0])
-                self._manifest_cache.put(safe_id, version, manifest)
-                return manifest
-        except Exception:
-            if self._fallback is None:
-                raise
-        if self._fallback is not None:
-            return self._fallback.get_manifest(safe_id)
-        raise MapNotFoundError(f"Map pack '{map_id}' not found.")
+        return self._read_versioned_pack_part(
+            map_id,
+            cache=self._manifest_cache,
+            cache_key=safe_id,
+            operation="map_packs_manifest",
+            select=MANIFEST_SELECT,
+            parse=manifest_from_row,
+            fallback_fn=lambda fb, sid: fb.get_manifest(sid),
+            not_found_msg=f"Map pack '{map_id}' not found.",
+        )
 
     def get_nodes(self, map_id: str) -> NodeLayer:
         safe_id = _validate_map_id(map_id)
-        version = self._pack_version(safe_id)
-        cached = self._nodes_cache.get(safe_id, version)
-        if cached is not None:
-            return cached
-        try:
-            rows = self._rest_get(
-                "map_packs_nodes",
-                f"map_packs?id=eq.{quote(safe_id, safe='')}&select=nodes",
-            )
-            if rows and rows[0].get("nodes") is not None:
-                nodes = NodeLayer.model_validate(rows[0]["nodes"])
-                self._nodes_cache.put(safe_id, version, nodes)
-                return nodes
-        except Exception:
-            if self._fallback is None:
-                raise
-        if self._fallback is not None:
-            return self._fallback.get_nodes(safe_id)
-        raise MapNotFoundError(f"Map pack '{map_id}' nodes not found.")
+        return self._read_versioned_pack_part(
+            map_id,
+            cache=self._nodes_cache,
+            cache_key=safe_id,
+            operation="map_packs_nodes",
+            select="nodes",
+            parse=lambda row: (
+                NodeLayer.model_validate(row["nodes"]) if row.get("nodes") is not None else None
+            ),
+            fallback_fn=lambda fb, sid: fb.get_nodes(sid),
+            not_found_msg=f"Map pack '{map_id}' nodes not found.",
+        )
 
     def _get_json_layer_bytes(self, map_id: str, column: str, operation: str) -> bytes:
         safe_id = _validate_map_id(map_id)
-        cache_key = (safe_id, column)
-        version = self._pack_version(safe_id)
-        cached = self._bytes_cache.get(cache_key, version)
-        if cached is not None:
-            return cached
-        try:
-            rows = self._rest_get(
-                operation,
-                f"map_packs?id=eq.{quote(safe_id, safe='')}&select={column}",
-            )
-            if rows and rows[0].get(column) is not None:
-                payload = json.dumps(rows[0][column], separators=(",", ":")).encode("utf-8")
-                self._bytes_cache.put(cache_key, version, payload)
-                return payload
-        except Exception:
-            if self._fallback is None:
-                raise
-        if self._fallback is not None:
-            if column == "geometry":
-                return self._fallback.get_geometry_bytes(safe_id)
-            if column == "style":
-                return self._fallback.get_style_bytes(safe_id)
-            if column == "openings":
-                return self._fallback.get_openings_bytes(safe_id)
-        raise MapNotFoundError(f"Map pack '{map_id}' layer '{column}' not found.")
+        fallback_getters = {
+            "geometry": lambda fb, sid: fb.get_geometry_bytes(sid),
+            "style": lambda fb, sid: fb.get_style_bytes(sid),
+            "openings": lambda fb, sid: fb.get_openings_bytes(sid),
+        }
+        return self._read_versioned_pack_part(
+            map_id,
+            cache=self._bytes_cache,
+            cache_key=(safe_id, column),
+            operation=operation,
+            select=column,
+            parse=lambda row: (
+                json.dumps(row[column], separators=(",", ":")).encode("utf-8")
+                if row.get(column) is not None
+                else None
+            ),
+            fallback_fn=fallback_getters[column],
+            not_found_msg=f"Map pack '{map_id}' layer '{column}' not found.",
+        )
 
     def get_geometry_bytes(self, map_id: str) -> bytes:
         return self._get_json_layer_bytes(map_id, "geometry", "map_packs_geometry")

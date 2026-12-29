@@ -12,6 +12,7 @@ from domain.game_state import MultiplayerGameSummary
 from domain.requests import LobbyBrowsePage, LobbyGameRow
 from engine.game_over import is_game_over
 from engine.topology.registry import find_topology, get_topology
+from security.creator import is_creator
 from storage.profiles import resolve_host_name
 from storage.store import GAME_SUMMARIES
 
@@ -51,7 +52,7 @@ def _listed_for(summary: MultiplayerGameSummary, user_id: str) -> bool:
     seats = [p for p in summary.participants.values() if p.user_id == user_id]
     if seats:
         return any(p.hidden_at is None for p in seats)
-    return summary.creator_id == user_id
+    return is_creator(summary, user_id)
 
 
 def open_powers(summary: MultiplayerGameSummary) -> list[PowerId]:
@@ -84,11 +85,9 @@ def to_row(summary: MultiplayerGameSummary) -> LobbyGameRow:
 
 def _when(stamp: str) -> datetime:
     """Parse a stored ISO time. Unreadable ones sort last rather than failing the whole lobby."""
-    try:
-        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    except ValueError:
-        return datetime.min.replace(tzinfo=UTC)
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+    from domain.time_utils import parse_iso_utc
+
+    return parse_iso_utc(stamp) or datetime.min.replace(tzinfo=UTC)
 
 
 def _turn_key(season: str, year: int) -> tuple[int, int]:

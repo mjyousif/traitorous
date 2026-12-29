@@ -17,14 +17,10 @@ from storage.map_store import (
     _validate_map_id,
     sanitize_art_rel_path,
 )
-from storage.supabase_http import get_headers, get_supabase_url
+from storage.supabase_http import elapsed_ms, get_auth_headers, get_headers, get_supabase_url
 from telemetry import record_supabase_query
 
 logger = logging.getLogger(__name__)
-
-
-def _elapsed_ms(start: float) -> float:
-    return (time.perf_counter() - start) * 1000.0
 
 
 class SupabaseMapAssetsMixin:
@@ -57,23 +53,20 @@ class SupabaseMapAssetsMixin:
             headers: dict[str, str] = {}
         else:
             url = f"{get_supabase_url()}/storage/v1/object/map-assets/{safe_id}/{encoded_path}"
-            headers = {
-                "apikey": get_headers()["apikey"],
-                "Authorization": get_headers()["Authorization"],
-            }
+            headers = get_auth_headers()
 
         start, status_code = time.perf_counter(), 0
         try:
             resp = self._client.get(url, headers=headers)
             status_code = resp.status_code
             if status_code == 200:
-                record_supabase_query("map_assets_get", "ok", status_code, _elapsed_ms(start))
+                record_supabase_query("map_assets_get", "ok", status_code, elapsed_ms(start))
                 data = resp.content
                 self._art_cache.put(cache_key, version, (data, mime))
                 return data, mime
-            record_supabase_query("map_assets_get", "error", status_code, _elapsed_ms(start))
+            record_supabase_query("map_assets_get", "error", status_code, elapsed_ms(start))
         except Exception:
-            record_supabase_query("map_assets_get", "error", 0, _elapsed_ms(start))
+            record_supabase_query("map_assets_get", "error", 0, elapsed_ms(start))
             if self._fallback is None:
                 raise
 
@@ -90,8 +83,7 @@ class SupabaseMapAssetsMixin:
         encoded_path = "/".join(quote(seg, safe="") for seg in rel.split("/"))
         url = f"{get_supabase_url()}/storage/v1/object/map-assets/{safe_id}/{encoded_path}"
         headers = {
-            "apikey": get_headers()["apikey"],
-            "Authorization": get_headers()["Authorization"],
+            **get_auth_headers(),
             "Content-Type": mime,
             "x-upsert": "true",
             "Cache-Control": "public, max-age=3600",

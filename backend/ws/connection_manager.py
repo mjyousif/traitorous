@@ -12,6 +12,9 @@ from fastapi import WebSocket
 from security.auth import DELETED_ACCOUNT_IDS, AuthUser
 from security.press import can_read, spectator_view, view_of
 from security.secrecy import (
+    caller_holds_seat,
+    caller_owns_saved_sandbox,
+    has_active_host_ban,
     sanitize_admin_log,
     sanitize_game_state_for_viewer,
     sanitize_summary_for_viewer,
@@ -20,7 +23,14 @@ from security.secrecy import (
 )
 from starlette.websockets import WebSocketDisconnect
 from storage.lobby import public_summaries
-from storage.store import GAME_SUMMARIES, GAMES, is_multiplayer_match, sync_summary
+from storage.store import (
+    GAME_SUMMARIES,
+    GAMES,
+    PRIVATE_SANDBOXES,
+    is_multiplayer_match,
+    lacks_summary,
+    sync_summary,
+)
 
 logger = logging.getLogger("diplomacy.ws")
 
@@ -148,23 +158,33 @@ class ConnectionManager:
         ws: WebSocket,
         summary: MultiplayerGameSummary | None = None,
     ) -> bool:
-        """Return False when an open game socket's user was deleted or lost private-match access."""
+        """Return False when an open game socket's user was deleted or lost access."""
         binding = self.socket_bindings.get(ws)
         if binding is None:
             return True
         user = binding.current_user
         if user and (user.user_id in DELETED_ACCOUNT_IDS or user.user_id == DELETED_ACCOUNT_ID):
             return False
+        if game_id in PRIVATE_SANDBOXES:
+            match_id, seat_power = PRIVATE_SANDBOXES[game_id]
+            return caller_holds_seat(GAME_SUMMARIES.get(match_id), seat_power, user)
+        if lacks_summary(game_id):
+            return False
         resolved_summary = summary if summary is not None else GAME_SUMMARIES.get(game_id)
+        if game_id not in GAMES and resolved_summary is None:
+            return False
+        if resolved_summary and resolved_summary.is_sandbox:
+            return caller_owns_saved_sandbox(resolved_summary, user)
         if resolved_summary and resolved_summary.has_passcode and is_multiplayer_match(game_id):
-            if user and any(
-                b.user_id == user.user_id and b.reason == "host_ban" and b.lifted_at is None
-                for b in resolved_summary.bans
-            ):
+            if has_active_host_ban(resolved_summary, user):
                 return False
             if not binding.passcode_verified and not seated_or_host(resolved_summary, user):
                 return False
         return True
+
+    async def close_game_sockets(self, game_id: str, code: int = CLOSE_FORBIDDEN) -> None:
+        """Disconnect and close every open game socket connected to `game_id`."""
+        await self.close_revoked(game_id, list(self.game_connections.get(game_id, ())), code=code)
 
     async def close_revoked(
         self, game_id: str, sockets: Collection[WebSocket], code: int = CLOSE_FORBIDDEN
@@ -230,14 +250,45 @@ class ConnectionManager:
     def has_game_connections(self, game_id: str) -> bool:
         return bool(self.game_connections.get(game_id))
 
+    def _resolve_active_sockets(
+        self,
+        game_id: str,
+        summary: MultiplayerGameSummary | None,
+    ) -> tuple[list[tuple[WebSocket, PowerId | None]], list[WebSocket]]:
+        connections = self.game_connections.get(game_id)
+        if not connections:
+            return [], []
+        active: list[tuple[WebSocket, PowerId | None]] = []
+        revoked: list[WebSocket] = []
+        for ws, cached_power in list(connections.items()):
+            if not self.socket_has_access(game_id, ws, summary=summary):
+                revoked.append(ws)
+                continue
+            active.append(
+                (ws, self._resolve_socket_power(game_id, ws, cached_power, summary=summary))
+            )
+        return active, revoked
+
+    async def _flush_game_sends(
+        self,
+        game_id: str,
+        sends: list[tuple[WebSocket, dict]],
+        revoked: list[WebSocket],
+    ) -> None:
+        if revoked:
+            await self.close_revoked(game_id, revoked)
+        if not sends:
+            return
+        for ws in await send_to_all(sends):
+            self.disconnect_game(game_id, ws)
+
     async def broadcast_game(
         self,
         game_id: str,
         state: GameState | None = None,
         summary: MultiplayerGameSummary | None = None,
     ) -> None:
-        connections = self.game_connections.get(game_id)
-        if not connections:
+        if not self.game_connections.get(game_id):
             return
 
         if state is None and game_id in GAMES:
@@ -256,15 +307,11 @@ class ConnectionManager:
             if summary
             else None
         )
+        active, revoked = self._resolve_active_sockets(game_id, summary)
         payload_by_power: dict[PowerId | None, dict] = {}
         payload_by_viewer: dict[tuple[PowerId | None, tuple[str, ...]], dict] = {}
-        revoked: list[WebSocket] = []
         sends: list[tuple[WebSocket, dict]] = []
-        for ws, cached_power in list(connections.items()):
-            if not self.socket_has_access(game_id, ws, summary=summary):
-                revoked.append(ws)
-                continue
-            ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
+        for ws, ws_power in active:
             if ws_power not in payload_by_power:
                 payload_by_power[ws_power] = build_game_update_payload(
                     game_id,
@@ -276,8 +323,6 @@ class ConnectionManager:
                     use_summary_json=True,
                 )
             payload = payload_by_power[ws_power]
-            # Only the admin log differs between sockets of one power: it keeps the viewer's own
-            # acknowledgement tokens. Players with an account are the only ones with any.
             # The admin log and the summary differ between sockets of one power: each keeps the
             # viewer's own ids. Players with an account are the only ones with any.
             viewer_ids = self.socket_viewers.get(ws, ())
@@ -299,27 +344,19 @@ class ConnectionManager:
                 payload = payload_by_viewer[key]
             sends.append((ws, payload))
 
-        if revoked:
-            await self.close_revoked(game_id, revoked)
-        for ws in await send_to_all(sends):
-            self.disconnect_game(game_id, ws)
+        await self._flush_game_sends(game_id, sends, revoked)
 
     async def broadcast_press(self, game_id: str, message: PressMessage) -> None:
         """Send a new press message to each seated player's socket that may read it, as that
         player may see it. A socket with no seat (a spectator) is sent public messages alone, as
         a spectator may see them, with `power` null."""
-        connections = self.game_connections.get(game_id)
-        if not connections:
+        if not self.game_connections.get(game_id):
             return
 
         summary = GAME_SUMMARIES.get(game_id)
-        revoked: list[WebSocket] = []
+        active, revoked = self._resolve_active_sockets(game_id, summary)
         sends: list[tuple[WebSocket, dict]] = []
-        for ws, cached_power in list(connections.items()):
-            if not self.socket_has_access(game_id, ws, summary=summary):
-                revoked.append(ws)
-                continue
-            ws_power = self._resolve_socket_power(game_id, ws, cached_power, summary=summary)
+        for ws, ws_power in active:
             if ws_power is None:
                 # The waiting room's chat is for its seated players until the game starts.
                 if message.recipients or message.waiting_room:
@@ -329,25 +366,25 @@ class ConnectionManager:
                 view = view_of(message, ws_power)
             else:
                 continue
-            payload = {
-                "type": "press",
-                "game_id": game_id,
-                "power": ws_power if ws_power else None,
-                "messages": [view.model_dump(mode="json")],
-            }
-            sends.append((ws, payload))
+            sends.append(
+                (
+                    ws,
+                    {
+                        "type": "press",
+                        "game_id": game_id,
+                        "power": ws_power if ws_power else None,
+                        "messages": [view.model_dump(mode="json")],
+                    },
+                )
+            )
 
-        if revoked:
-            await self.close_revoked(game_id, revoked)
-        for ws in await send_to_all(sends):
-            self.disconnect_game(game_id, ws)
+        await self._flush_game_sends(game_id, sends, revoked)
 
     async def broadcast_press_read(
         self, game_id: str, power: PowerId, last_read: dict[str, int]
     ) -> None:
         """Push updated read cursors strictly to open sockets holding `power`'s seat."""
-        connections = self.game_connections.get(game_id)
-        if not connections:
+        if not self.game_connections.get(game_id):
             return
 
         payload = {
@@ -357,20 +394,9 @@ class ConnectionManager:
             "last_read": dict(last_read),
         }
         summary = GAME_SUMMARIES.get(game_id)
-        revoked: list[WebSocket] = []
-        sends: list[tuple[WebSocket, dict]] = []
-        for ws, cached_power in list(connections.items()):
-            if not self.socket_has_access(game_id, ws, summary=summary):
-                revoked.append(ws)
-                continue
-            if self._resolve_socket_power(game_id, ws, cached_power, summary=summary) == power:
-                sends.append((ws, payload))
-        if revoked:
-            await self.close_revoked(game_id, revoked)
-        if not sends:
-            return
-        for ws in await send_to_all(sends):
-            self.disconnect_game(game_id, ws)
+        active, revoked = self._resolve_active_sockets(game_id, summary)
+        sends = [(ws, payload) for ws, ws_power in active if ws_power == power]
+        await self._flush_game_sends(game_id, sends, revoked)
 
     async def notify_accounts(self, user_ids: Collection[str]) -> None:
         """Tell these accounts' open game sockets that their notices changed (#683).

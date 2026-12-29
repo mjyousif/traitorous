@@ -1,44 +1,26 @@
 """Full structural, topological, geometric, and DATC validation for custom Map Packs."""
 
-import os
 import re
-import tempfile
 
-from diplomacy.engine.map import Map
 from domain.board import ProvinceType, UnitType, validate_power_id
 from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, StyleLayer
-from domain.studio import MapValidationIssue, MapValidationReport, MapValidationStats
+from domain.studio import (
+    MapValidationIssue,
+    MapValidationReport,
+    MapValidationStats,
+)
+from domain.studio import append_validation_issue as _add_issue
 from engine.map_graph_validator import validate_topology_and_edges
 from engine.map_keywords import validate_datc_naming
-from engine.topology.diplomacy_map import compile_map_text
+from engine.topology.diplomacy_map import compile_map_text, load_diplomacy_map_from_text
 from security.map_assets import sanitize_svg_fragment
+from storage.map_store import MAP_ID_PATTERN as _MAP_ID_RE
 from storage.map_store import InvalidMapAssetError
 
-_MAP_ID_RE = re.compile(r"^[a-z0-9_-]{1,64}$")
 _LIVE_SVG_FILTER_RE = re.compile(r"<\s*(?:filter|fe[a-z]+)\b", re.IGNORECASE)
 _SVG_PATH_D_RE = re.compile(r'\bd="([^"]*)"')
 _SVG_PATH_CMD_RE = re.compile(r"[MLHVCQSTAZmlhvcqstaz]")
 _FOREGROUND_CMD_BUDGET = 18_000
-
-
-def _add_issue(
-    bucket: list[MapValidationIssue],
-    severity: str,
-    code: str,
-    message: str,
-    *,
-    province_id: str | None = None,
-    power_id: str | None = None,
-) -> None:
-    bucket.append(
-        MapValidationIssue(
-            code=code,
-            severity=severity,  # type: ignore[arg-type]
-            message=message,
-            province_id=province_id,
-            power_id=power_id,
-        )
-    )
 
 
 def _validate_manifest_and_powers(
@@ -330,11 +312,8 @@ def _validate_diplomacy_compile(
         )
         return
 
-    fd, tmp_path = tempfile.mkstemp(prefix=f"val_{manifest.id}_", suffix=".map")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(map_text)
-        map_obj = Map(tmp_path, use_cache=False)
+        map_obj = load_diplomacy_map_from_text(map_text, prefix=f"val_{manifest.id}_")
     except Exception as ex:
         _add_issue(
             errors,
@@ -343,9 +322,6 @@ def _validate_diplomacy_compile(
             f"DATC engine rejected compiled map: {ex}",
         )
         return
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
 
     for err in map_obj.error:
         _add_issue(errors, "error", "DATC_MAP_ERROR", f"DATC engine error: {err}")

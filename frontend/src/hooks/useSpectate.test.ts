@@ -156,6 +156,18 @@ describe('useSpectate', () => {
     expect(o.setViewMode).not.toHaveBeenCalled();
 
     plainFetch.mockReturnValue(
+      reply(403, {
+        detail: 'You have been banned from this match by the host.',
+      }),
+    );
+    await expect(result.current.watchGame('mp_1')).rejects.toThrow(
+      'You have been banned from this match by the host.',
+    );
+    expect(o.triggerToast).toHaveBeenCalledWith(
+      'You have been banned from this match by the host.',
+    );
+
+    plainFetch.mockReturnValue(
       reply(200, { state: STATE, summary: summary({ is_sandbox: true }) }),
     );
     await expect(result.current.watchGame('saved_1')).rejects.toThrow(

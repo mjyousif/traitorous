@@ -12,7 +12,8 @@ import html
 from domain.requests import NotificationSettingsResponse, UpdateNotificationSettingsRequest
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
-from security.auth import AuthUser, get_current_user
+from security.auth import AuthUser
+from security.deps import require_account_user
 from services.notifications.resend import email_config
 from storage.notifications import (
     UNSET,
@@ -21,19 +22,17 @@ from storage.notifications import (
     unsubscribe_by_token,
 )
 from storage.supabase_codec import is_valid_uuid
-from storage.supabase_http import is_persistence_enabled
 
 router = APIRouter(tags=["Notifications"])
 
 
-def _account_id(current_user: AuthUser | None) -> str:
-    """The caller's account id. With Supabase only a real account (a uuid) has a setting; without
-    it (local development) a demo sign-in gets one in memory, so the card can be tried out."""
-    if not current_user or not current_user.is_authenticated or not current_user.user_id:
-        raise HTTPException(status_code=401, detail="Sign in to manage notification settings.")
-    if is_persistence_enabled() and not is_valid_uuid(current_user.user_id):
-        raise HTTPException(status_code=401, detail="Sign in to manage notification settings.")
-    return current_user.user_id
+def _settings_response(setting) -> NotificationSettingsResponse:
+    return NotificationSettingsResponse(
+        email_on_adjudication=setting.enabled if setting else True,
+        push_on_adjudication=setting.push_enabled if setting else False,
+        timezone=setting.timezone if setting else None,
+        delivery_enabled=email_config() is not None,
+    )
 
 
 @router.get(
@@ -41,20 +40,14 @@ def _account_id(current_user: AuthUser | None) -> str:
     response_model=NotificationSettingsResponse,
     summary="The caller's notification channel settings",
 )
-async def get_notification_settings(current_user: AuthUser | None = Depends(get_current_user)):
-    user_id = _account_id(current_user)
+async def get_notification_settings(current_user: AuthUser = Depends(require_account_user)):
+    user_id = current_user.user_id
     settings = await load_email_settings([user_id])
     if settings is None:
         raise HTTPException(
             status_code=503, detail="Notification settings are unavailable right now."
         )
-    setting = settings.get(user_id)
-    return NotificationSettingsResponse(
-        email_on_adjudication=setting.enabled if setting else True,
-        push_on_adjudication=setting.push_enabled if setting else False,
-        timezone=setting.timezone if setting else None,
-        delivery_enabled=email_config() is not None,
-    )
+    return _settings_response(settings.get(user_id))
 
 
 @router.put(
@@ -64,9 +57,9 @@ async def get_notification_settings(current_user: AuthUser | None = Depends(get_
 )
 async def update_notification_settings(
     req: UpdateNotificationSettingsRequest,
-    current_user: AuthUser | None = Depends(get_current_user),
+    current_user: AuthUser = Depends(require_account_user),
 ):
-    user_id = _account_id(current_user)
+    user_id = current_user.user_id
     tz_update = req.timezone if "timezone" in req.model_fields_set else UNSET
     saved = await save_notification_settings(
         user_id,
@@ -76,12 +69,7 @@ async def update_notification_settings(
     )
     if saved is None:
         raise HTTPException(status_code=503, detail="Could not save your notification settings.")
-    return NotificationSettingsResponse(
-        email_on_adjudication=saved.enabled,
-        push_on_adjudication=saved.push_enabled,
-        timezone=saved.timezone,
-        delivery_enabled=email_config() is not None,
-    )
+    return _settings_response(saved)
 
 
 def _page(title: str, body: str, status_code: int = 200) -> HTMLResponse:

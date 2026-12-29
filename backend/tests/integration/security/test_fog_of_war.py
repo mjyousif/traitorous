@@ -134,11 +134,11 @@ def test_saving_a_live_match_copies_only_what_the_caller_sees():
 
 def test_private_sandbox_opens_only_for_your_own_seat():
     gid = secret_plan_match()
-    for headers in (bob_headers(), {}):
+    for headers, expected in ((bob_headers(), 403), ({}, 401)):
         res = client.post(
             f"/api/sandbox/enter?game_id={gid}", json={"power": "FRANCE"}, headers=headers
         )
-        assert res.status_code == 403
+        assert res.status_code == expected
 
     own = client.post(
         f"/api/sandbox/enter?game_id={gid}", json={"power": "GERMANY"}, headers=bob_headers()
@@ -159,10 +159,13 @@ def test_private_sandbox_only_responds_to_seat_holder_and_never_mutates_match():
     )
 
     # An unauthenticated caller or another player cannot inspect or mutate Bob's private sandbox.
-    for headers in ({}, alice_headers()):
-        assert client.get(f"/api/game?game_id={sandbox_id}", headers=headers).status_code == 403
+    for headers, expected in (({}, 401), (alice_headers(), 403)):
         assert (
-            client.post(f"/api/adjudicate?game_id={sandbox_id}", headers=headers).status_code == 403
+            client.get(f"/api/game?game_id={sandbox_id}", headers=headers).status_code == expected
+        )
+        assert (
+            client.post(f"/api/adjudicate?game_id={sandbox_id}", headers=headers).status_code
+            == expected
         )
 
     # Exiting (even from an unauthenticated caller or by Bob) never carries sandbox edits into the match.
@@ -259,10 +262,14 @@ def test_turn_history_of_a_private_sandbox_is_owner_only():
     # Alice steps her private copy forward, so its history holds her live plan.
     client.post(f"/api/adjudicate?game_id={sandbox_id}", headers=alice_headers())
 
-    for headers in (bob_headers(), {}):
-        assert client.get(f"/api/history?game_id={sandbox_id}", headers=headers).status_code == 403
+    for headers, expected in ((bob_headers(), 403), ({}, 401)):
         assert (
-            client.get(f"/api/history/0?game_id={sandbox_id}", headers=headers).status_code == 403
+            client.get(f"/api/history?game_id={sandbox_id}", headers=headers).status_code
+            == expected
+        )
+        assert (
+            client.get(f"/api/history/0?game_id={sandbox_id}", headers=headers).status_code
+            == expected
         )
         assert (
             client.get(f"/api/history/stats?game_id={sandbox_id}", headers=headers).status_code

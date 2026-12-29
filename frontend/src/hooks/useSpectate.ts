@@ -59,13 +59,24 @@ export interface SpectatorControls {
 }
 
 /** Why a match could not be opened to watch, from the server's answer. */
-export function watchRefusal(status: number): string {
-  if (status === 403)
+export function watchRefusal(status: number, detail?: string | null): string {
+  if (status === 403) {
+    if (detail && /banned/i.test(detail)) return detail;
     return 'This campaign is private: its passcode is missing or wrong.';
+  }
   if (status === 429)
     return 'Too many wrong passcodes. Try again in a few minutes.';
   if (status === 404) return 'No campaign has that Game ID.';
   return `Could not open this campaign (${status}).`;
+}
+
+/** Read a refusal message from a failed `/game` or `/games/{id}` response. */
+export async function readWatchRefusal(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as {
+    detail?: unknown;
+  } | null;
+  const detail = typeof body?.detail === 'string' ? body.detail : null;
+  return watchRefusal(res.status, detail);
 }
 
 /**
@@ -105,7 +116,7 @@ export function useSpectate({
       query: { game_id: gameId },
       passcode: typed,
     });
-    if (!res.ok) throw new Error(watchRefusal(res.status));
+    if (!res.ok) throw new Error(await readWatchRefusal(res));
     const data = await res.json();
     const summary: MultiplayerGameSummary | null = data.summary ?? null;
     if (!summary || summary.is_sandbox) {

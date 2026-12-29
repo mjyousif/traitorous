@@ -58,7 +58,7 @@ def _rollback_headers(user_id: str = HOST["user_id"], email: str = HOST["email"]
     from tests.auth_helpers import TEST_JWT_SECRET, auth_headers
 
     secret = os.getenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
-    return auth_headers(user_id, email, secret=secret, exp_offset=None)
+    return auth_headers(user_id, email, secret=secret)
 
 
 def _start_rest_v1_proxy(target_base: str) -> tuple[ThreadingHTTPServer, threading.Thread]:

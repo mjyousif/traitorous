@@ -288,3 +288,11 @@ def test_accepting_a_draw_announces_linked_message_in_private_thread():
     assert accept_msg["sender"] == "ENGLAND"
     assert accept_msg["draw_action"] == "accept"
     assert accept_msg["reply_to_id"] == proposal_msg["id"]
+
+
+def test_unauthenticated_draw_actions_return_401_in_hosted_mode(monkeypatch):
+    gid = _three_player_game()
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    for verb in ("propose", "accept", "decline"):
+        res = client.post(f"/api/games/{gid}/draw/{verb}", json={"power": "FRANCE"})
+        assert res.status_code == 401, f"{verb} returned {res.status_code}: {res.text}"

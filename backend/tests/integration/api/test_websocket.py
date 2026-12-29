@@ -165,7 +165,7 @@ def test_ws_lobby_hears_about_resolved_turns():
         secret = os.getenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
         res = client.post(
             f"/api/adjudicate?game_id={game_id}",
-            headers=auth_headers("host", "host@test.com", secret=secret, exp_offset=None),
+            headers=auth_headers("host", "host@test.com", secret=secret),
         )
         assert res.status_code == 200
 
@@ -201,3 +201,28 @@ def test_unexpected_socket_failure_is_logged_and_the_socket_dropped(
         for r in caplog.records
     )
     assert not manager.game_connections.get(sandbox_id)
+
+
+def test_ws_closes_with_1013_on_supabase_outage_cold_cache(monkeypatch):
+    """Cold-cache WebSocket connect during a Supabase outage closes cleanly with 1013."""
+    from unittest.mock import AsyncMock
+
+    from starlette.websockets import WebSocketDisconnect
+    from storage import supabase
+    from storage.supabase_http import SupabaseUnavailable
+
+    monkeypatch.setattr(supabase, "is_persistence_enabled", lambda: True)
+    monkeypatch.setattr(
+        supabase,
+        "load_game_from_db",
+        AsyncMock(side_effect=SupabaseUnavailable("HTTP 503 upstream down")),
+    )
+
+    client = TestClient(app)
+    with (
+        pytest.raises(WebSocketDisconnect) as exc_info,
+        client.websocket_connect("/ws/games/COLD99"),
+    ):
+        pass
+
+    assert exc_info.value.code == 1013

@@ -5,6 +5,7 @@ from typing import Any
 from domain.board import Unit
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
+from engine.adjustments import adjustment_allowance, build_slot_id, select_build_orders
 from engine.validator.issues import IssueCollector
 
 
@@ -29,13 +30,11 @@ def validate_adjustments(
     )
 
     for pwr in powers:
-        b_info = (builds or {}).get(pwr, {})
+        allowance = adjustment_allowance(builds, pwr)
         p_label = collector.power_name(pwr)
-        count = b_info.get("count", 0)
-        homes = b_info.get("homes", [])
         pwr_units = [u for u in units if u.power == pwr]
 
-        needed_disbands = abs(count) if count < 0 else 0
+        needed_disbands = allowance.disbands_needed
         disbanding_units = [
             u
             for u in pwr_units
@@ -51,24 +50,20 @@ def validate_adjustments(
                 [u.province for u in disbanding_units],
                 pwr,
             )
-        elif count < 0 and len(disbanding_units) < needed_disbands:
+        elif needed_disbands and len(disbanding_units) < needed_disbands:
             rem = needed_disbands - len(disbanding_units)
             add_issue(
                 IssueSeverity.WARNING,
                 IssueCode.UNASSIGNED_UNIT,
                 f"Select {rem} More Unit{'s' if rem > 1 else ''} to Disband",
-                f"{p_label} has {len(pwr_units)} units but fewer supply centers and must disband {needed_disbands} unit{'s' if needed_disbands > 1 else ''} ({len(disbanding_units)}/{needed_disbands} selected). If you don't choose, the game disbands the units farthest from home.",
+                f"{p_label} has {len(pwr_units)} units but fewer supply centers and must disband {needed_disbands} unit{'s' if needed_disbands != 1 else ''} ({len(disbanding_units)}/{needed_disbands} selected). If you don't choose, the game disbands the units farthest from home.",
                 [u.id for u in pwr_units],
                 [u.province for u in pwr_units],
                 pwr,
             )
 
-        max_builds = min(count, len(homes)) if count > 0 and homes else 0
-        chosen_build_orders = [
-            o
-            for k, o in orders.items()
-            if k not in unit_ids and o.power == pwr and o.order_type == OrderType.BUILD
-        ]
+        max_builds = allowance.max_builds
+        chosen_build_orders = select_build_orders(unit_ids, orders, pwr, allowance.homes)
         if len(chosen_build_orders) > max_builds:
             add_issue(
                 IssueSeverity.ERROR,
@@ -79,20 +74,20 @@ def validate_adjustments(
                 [o.origin for o in chosen_build_orders],
                 pwr,
             )
-        elif count > 0 and homes and include_unassigned_warnings:
-            slots = min(count, len(homes))
+        elif max_builds and include_unassigned_warnings:
+            slots = max_builds
             chosen = [
                 h
-                for h in homes
-                if orders.get(f"BUILD_{pwr}_{h}")
-                and orders[f"BUILD_{pwr}_{h}"].order_type == OrderType.BUILD
+                for h in allowance.homes
+                if (slot := orders.get(build_slot_id(pwr, h))) is not None
+                and slot.order_type == OrderType.BUILD
             ]
             undecided = [
                 h
-                for h in homes
-                if orders.get(f"BUILD_{pwr}_{h}")
-                and orders[f"BUILD_{pwr}_{h}"].order_type == OrderType.WAIVE
-                and not orders[f"BUILD_{pwr}_{h}"].is_explicit
+                for h in allowance.homes
+                if (slot := orders.get(build_slot_id(pwr, h))) is not None
+                and slot.order_type == OrderType.WAIVE
+                and not slot.is_explicit
             ]
             # A centre waived on purpose is decided, so it is never one of the unused builds (#985).
             unused = min(slots - len(chosen), len(undecided))
@@ -107,7 +102,7 @@ def validate_adjustments(
                         if setup
                         else "Builds not ordered are waived."
                     ),
-                    [f"BUILD_{pwr}_{h}" for h in undecided],
+                    [build_slot_id(pwr, h) for h in undecided],
                     undecided,
                     pwr,
                 )

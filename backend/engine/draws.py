@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 from domain.board import PowerId
 from domain.game_state import DrawProposal, GameState, MultiplayerGameSummary
-from engine.adjudicator.territory import supply_center_owners
+from engine.adjudicator.territory import powers_in_game
 from engine.game_over import is_game_over
 from engine.order_utils import turn_label
 from engine.topology.registry import get_topology
@@ -23,9 +23,7 @@ def remaining_powers(game: GameState, summary: MultiplayerGameSummary) -> list[P
     """The powers with a vote on a draw, in map order: seated, not surrendered, and still in the
     game (holding a supply centre or a unit)."""
     topo = get_topology(game.map_id)
-    in_game = {u.power for u in game.units} | set(
-        supply_center_owners(game.ownership, topology=topo).values()
-    )
+    in_game = powers_in_game(game.units, game.ownership, topology=topo)
     seated = {
         part.power
         for part in summary.participants.values()

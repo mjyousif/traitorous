@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import Any
 
-from domain.board import PowerId, Unit, UnitType
+from domain.board import PowerId, Unit, UnitType, format_location
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.topology.graph import split_province_code
@@ -55,9 +55,7 @@ def validate_retreats(
                 )
                 continue
 
-            dest_loc = (
-                f"{order.target}/{order.target_coast}" if order.target_coast else order.target
-            )
+            dest_loc = format_location(order.target, order.target_coast).upper()
             targ_coasts = provinces[order.target].coasts
 
             def _add_missing_coast_issue(u: Unit = unit, dest: str = order.target) -> None:
@@ -72,12 +70,9 @@ def validate_retreats(
                 )
 
             if retreats:
-                u_loc = f"{unit.province}/{unit.coast}" if unit.coast else unit.province
-                u_key = f"{unit.unit_type.value} {u_loc}"
-                p_ret = retreats.get(unit.power, {})
-                valid_locs = p_ret.get(
-                    u_key, p_ret.get(f"{unit.unit_type.value} {unit.province}", [])
-                )
+                from engine.reachability.moves import retreat_codes
+
+                valid_locs = retreat_codes(unit, retreats)
                 valid_bases = {split_province_code(loc)[0] for loc in valid_locs}
                 if order.target not in valid_bases:
                     add_issue(

@@ -3,15 +3,9 @@
 from dataclasses import dataclass
 
 from domain.board import PowerId, ProvinceInfo, ProvinceType, Unit
+from domain.board import split_province_code as _split_code
 from domain.map_pack import MapManifest, NodeLayer, PowerIdentity
 from engine.topology.diplomacy_map import register_diplomacy_map
-
-
-def _split_code(code: str) -> tuple[str, str | None]:
-    if "/" in code:
-        parts = code.split("/", 1)
-        return parts[0].upper(), parts[1].upper()
-    return code.upper(), None
 
 
 def _build_sea_tables(

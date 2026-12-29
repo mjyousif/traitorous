@@ -11,8 +11,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from storage.supabase_http import get_http_client, is_persistence_enabled
-from telemetry import emit_telemetry
+from storage.supabase_http import elapsed_ms, get_http_client, is_persistence_enabled
+from telemetry import record_email_batch
 
 logger = logging.getLogger("diplomacy.notifications")
 
@@ -46,16 +46,7 @@ def email_config() -> EmailConfig | None:
 
 
 def _record(outcome: str, status_code: int, count: int, start: float) -> None:
-    ms = round((time.perf_counter() - start) * 1000.0, 2)
-    emit_telemetry(
-        "WARNING" if outcome == "error" else "INFO",
-        "email_batch",
-        f"Turn email batch [{outcome}] ({count} emails, HTTP {status_code}) in {ms:.2f}ms",
-        outcome=outcome,
-        status_code=status_code,
-        email_count=count,
-        latency_ms=ms,
-    )
+    record_email_batch(outcome, status_code, count, elapsed_ms(start))
 
 
 async def send_batch(

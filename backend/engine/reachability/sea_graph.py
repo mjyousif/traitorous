@@ -4,11 +4,11 @@ from collections import defaultdict, deque
 from collections.abc import Callable
 from weakref import finalize
 
-from domain.board import ProvinceType, Unit, UnitType
+from diplomacy.utils.convoy_paths import MAX_CONVOY_LENGTH as _MAX_CONVOY_LENGTH
+from domain.board import PowerId, ProvinceType, Unit, UnitType
+from domain.orders import Order, OrderType
 from engine.topology.board import BoardTopology
 from engine.topology.registry import get_topology
-
-_MAX_CONVOY_LENGTH = 13
 
 # Per-topology cache of inclusion-minimal convoy paths keyed by `id(topo)`,
 # cleaned up via `weakref.finalize` when the `BoardTopology` is garbage-collected.
@@ -136,6 +136,52 @@ def has_stationed_convoy_path(
     starts = topo.seas_by_coast.get(origin_coast, frozenset()) & sea_fleets
     ends = topo.seas_by_coast.get(target_coast, frozenset()) & sea_fleets
     return bool(starts and ends and (connected_seas(starts, sea_fleets, topology=topo) & ends))
+
+
+def _is_convoying_pair(order: Order | None, army_origin: str, army_target: str) -> bool:
+    return bool(
+        order
+        and order.order_type == OrderType.CONVOY
+        and order.aux_unit_origin == army_origin
+        and order.target == army_target
+    )
+
+
+def has_active_convoy_chain(
+    army_origin: str,
+    army_target: str,
+    units: list[Unit],
+    orders: dict[str, Order],
+    power: PowerId | None = None,
+    topology: BoardTopology | None = None,
+) -> bool:
+    """True when a connected chain of sea fleets is ordered to CONVOY `army_origin -> army_target`."""
+    topo = topology or get_topology()
+    convoying = {
+        sea
+        for sea, u in stationed_sea_fleets(units, topology=topo).items()
+        if (power is None or u.power == power)
+        and _is_convoying_pair(orders.get(u.id), army_origin, army_target)
+    }
+    return has_stationed_convoy_path(army_origin, army_target, convoying, topology=topo)
+
+
+def has_potential_convoy_chain(
+    army_origin: str,
+    army_target: str,
+    units: list[Unit],
+    orders: dict[str, Order],
+    army_power: PowerId,
+    topology: BoardTopology | None = None,
+) -> bool:
+    """True when friendly convoying fleets plus any present foreign sea fleets connect `origin -> target`."""
+    topo = topology or get_topology()
+    convoying = {
+        sea
+        for sea, u in stationed_sea_fleets(units, topology=topo).items()
+        if u.power != army_power or _is_convoying_pair(orders.get(u.id), army_origin, army_target)
+    }
+    return has_stationed_convoy_path(army_origin, army_target, convoying, topology=topo)
 
 
 def _menger_two_disjoint_paths(

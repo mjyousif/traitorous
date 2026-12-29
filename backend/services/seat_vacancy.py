@@ -1,5 +1,6 @@
 """What happens to a power whose player is gone from a live match (leaving or deleting an account)."""
 
+from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -91,10 +92,13 @@ def lift_game_ban(
     return lifted
 
 
-def evict_seat_private_sandboxes(game_id: str, power: PowerId) -> None:
-    """Delete ephemeral Hypothetical Mode copies (`sbx_*`) belonging to a surrendered seat."""
+def evict_seat_private_sandboxes(game_id: str, powers: PowerId | Collection[PowerId]) -> None:
+    """Delete ephemeral Hypothetical Mode copies (`sbx_*`) belonging to vacated seat(s)."""
+    target = {powers} if isinstance(powers, str) else set(powers)
+    if not target:
+        return
     for sandbox_id, (match_id, sbx_power) in list(PRIVATE_SANDBOXES.items()):
-        if match_id == game_id and sbx_power == power:
+        if match_id == game_id and sbx_power in target:
             evict_game(sandbox_id)
 
 
@@ -150,18 +154,3 @@ def vacate_seat_mid_match(
     if len(summary.participants) < 2 and summary.status == "active":
         summary.status = "waiting"
     refresh_timer(game)
-
-
-def put_vacated_powers_into_civil_disorder(game: GameState, powers: list[PowerId]) -> None:
-    """Unfinalize each vacated power, put its units into civil disorder and drop it from a draw.
-
-    The caller has already removed the seats from the summary; this only touches the board.
-    """
-    for power in powers:
-        if power in game.finalized_powers:
-            game.finalized_powers.remove(power)
-        put_into_civil_disorder(game, power)
-        drop_draw_member(game, power)
-        game.turn_history.append(
-            f"The envoy of {power} has vacated their seat and left the campaign. Imperial units stand in Civil Disorder."
-        )

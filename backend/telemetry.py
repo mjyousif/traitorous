@@ -7,14 +7,16 @@ import sys
 import time
 from typing import Any
 
+from features import parse_bool_env
+
 telemetry_logger = logging.getLogger("diplomacy.telemetry")
 
 
 def _is_gcp_stdout_enabled() -> bool:
     """Return True when running in Cloud Run or explicitly enabled via env var."""
-    if os.environ.get("K_SERVICE"):
+    if os.environ.get("K_SERVICE") or os.environ.get("K_REVISION"):
         return True
-    return os.environ.get("ENABLE_GCP_TELEMETRY", "").strip().lower() in ("1", "true", "yes")
+    return parse_bool_env("ENABLE_GCP_TELEMETRY", default=False)
 
 
 def emit_telemetry(
@@ -155,5 +157,25 @@ def record_supabase_query(
         operation=operation,
         outcome=outcome,
         status_code=status_code,
+        latency_ms=ms,
+    )
+
+
+def record_email_batch(
+    outcome: str,
+    status_code: int,
+    email_count: int,
+    latency_ms: float,
+) -> dict[str, Any]:
+    """Emit turn-notification email batch timing and outcome telemetry."""
+    ms = round(latency_ms, 2)
+    severity = "WARNING" if outcome == "error" else "INFO"
+    return emit_telemetry(
+        severity,
+        "email_batch",
+        f"Turn email batch [{outcome}] ({email_count} emails, HTTP {status_code}) in {ms:.2f}ms",
+        outcome=outcome,
+        status_code=status_code,
+        email_count=email_count,
         latency_ms=ms,
     )

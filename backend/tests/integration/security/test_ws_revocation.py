@@ -159,6 +159,21 @@ def test_banned_passcode_spectator_ws_closed_with_4403():
         _assert_closed_forbidden(ws_carol)
 
 
+def test_banned_player_cannot_open_private_ws_even_with_passcode():
+    gid = _create_private_match(name="Ban Reconnect Private WS")
+    ban_res = client.post(
+        f"/api/games/{gid}/ban",
+        json={"power": "FRANCE", "user_id": ALICE_ID},
+        headers=alice_headers(),
+    )
+    assert ban_res.status_code == 200, ban_res.text
+
+    bob_token = make_jwt(BOB_ID, "bob@test.com")
+    with client.websocket_connect(f"/ws/games/{gid}?handshake=1") as ws_bob:
+        ws_bob.send_json({"type": "auth", "token": bob_token, "passcode": PASSCODE})
+        _assert_closed_forbidden(ws_bob)
+
+
 def test_deleted_account_ws_closed_with_4403_on_refresh_and_broadcast():
     gid = _create_private_match(name="Delete Private WS")
     bob_token = make_jwt(BOB_ID, "bob@test.com")
@@ -320,3 +335,58 @@ def test_lobby_ws_refresh_is_throttled(monkeypatch):
         ws.send_json({"type": "refresh"})
         assert receive_json(ws)["type"] == "lobby_update"
         assert calls == 3
+
+
+def test_ws_fails_closed_when_game_lacks_summary():
+    gid = _create_private_match(name="Missing Summary WS")
+    del GAME_SUMMARIES[gid]
+    alice_token = make_jwt(ALICE_ID, "alice@test.com")
+    with client.websocket_connect(f"/ws/games/{gid}?handshake=1&power=GERMANY") as ws:
+        ws.send_json({"type": "auth", "token": alice_token})
+        _assert_closed_forbidden(ws)
+
+
+def test_private_sandbox_ws_revoked_when_seat_lost():
+    gid = _create_private_match(name="Private Sandbox WS Revoke")
+    enter = client.post(
+        f"/api/sandbox/enter?game_id={gid}",
+        json={"power": "FRANCE"},
+        headers=bob_headers(),
+    )
+    assert enter.status_code == 200, enter.text
+    sbx_id = enter.json()["game_id"]
+    bob_token = make_jwt(BOB_ID, "bob@test.com")
+
+    with client.websocket_connect(f"/ws/games/{sbx_id}?handshake=1&power=FRANCE") as ws_sbx:
+        ws_sbx.send_json({"type": "auth", "token": bob_token})
+        assert receive_json(ws_sbx)["type"] == "game_update"
+
+        # Removing Bob's seat invalidates private sandbox socket access on refresh.
+        GAME_SUMMARIES[gid].participants.pop("FRANCE", None)
+        ws_sbx.send_json({"type": "refresh"})
+        _assert_closed_forbidden(ws_sbx)
+
+
+@pytest.mark.waiting_room
+def test_deleting_lobby_closes_open_game_sockets():
+    res = client.post(
+        "/api/games",
+        json={
+            "name": "Deletable Lobby WS",
+            "creator_power": "GERMANY",
+            "user_id": ALICE_ID,
+            "is_private": False,
+        },
+        headers=alice_headers(),
+    )
+    assert res.status_code == 200, res.text
+    gid = res.json()["game_id"]
+    alice_token = make_jwt(ALICE_ID, "alice@test.com")
+
+    with client.websocket_connect(f"/ws/games/{gid}?handshake=1&power=GERMANY") as ws_alice:
+        ws_alice.send_json({"type": "auth", "token": alice_token})
+        assert receive_json(ws_alice)["type"] == "game_update"
+
+        del_res = client.delete(f"/api/games/{gid}", headers=alice_headers())
+        assert del_res.status_code == 200, del_res.text
+        _assert_closed_forbidden(ws_alice)

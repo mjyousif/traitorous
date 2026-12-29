@@ -3,17 +3,10 @@
 from collections import deque
 
 from domain.board import ProvinceType
+from domain.board import base_province as _base_prov
+from domain.board import split_province_code as _split_target
 from domain.map_pack import NodeLayer, ProvinceNodeDef
-from domain.studio import MapValidationIssue
-
-
-def _base_prov(target: str) -> str:
-    return target.split("/", 1)[0].strip().upper()
-
-
-def _split_target(target: str) -> tuple[str, str | None]:
-    parts = target.strip().upper().split("/", 1)
-    return parts[0], (parts[1] if len(parts) == 2 and parts[1] else None)
+from domain.studio import MapValidationIssue, append_validation_issue
 
 
 def _issue(
@@ -23,13 +16,12 @@ def _issue(
     message: str,
     province_id: str | None = None,
 ) -> None:
-    bucket.append(
-        MapValidationIssue(
-            code=code,
-            severity=severity,  # type: ignore[arg-type]
-            message=message,
-            province_id=province_id,
-        )
+    append_validation_issue(
+        bucket,
+        severity,  # type: ignore[arg-type]
+        code,
+        message,
+        province_id=province_id,
     )
 
 

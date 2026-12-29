@@ -7,6 +7,7 @@ from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from domain.press import PressPostRequest
 from engine.adjudicator.resolver import compute_current_builds
+from engine.adjustments import validate_fleet_build_location
 from engine.game_over import is_game_over
 from engine.order_utils import (
     build_slot_power,
@@ -24,6 +25,20 @@ PHASE_UNIT_ORDER_TYPES: dict[str, set[OrderType]] = {
     "Adjustments": {OrderType.DISBAND},
 }
 BUILD_SLOT_ORDER_TYPES = {OrderType.BUILD, OrderType.WAIVE}
+
+
+def _require_thread_member(
+    unit_id: str, owner: PowerId, members: set[PowerId], *, anonymous: bool
+) -> None:
+    if owner in members:
+        return
+    detail = (
+        f"{unit_id} belongs to {owner}; anonymous backchannel "
+        "suggestions may only include the recipient's units."
+        if anonymous
+        else f"{unit_id} belongs to {owner}, who is not in this thread."
+    )
+    raise HTTPException(status_code=422, detail=detail)
 
 
 def build_suggested_orders(
@@ -91,46 +106,16 @@ def build_suggested_orders(
                     status_code=422,
                     detail=f"There is no build slot {order.unit_id} this phase.",
                 )
-            if slot_power not in members:
-                detail = (
-                    f"{order.unit_id} belongs to {slot_power}; anonymous backchannel "
-                    "suggestions may only include the recipient's units."
-                    if req.anonymous
-                    else f"{order.unit_id} belongs to {slot_power}, who is not in this thread."
-                )
-                raise HTTPException(status_code=422, detail=detail)
+            _require_thread_member(order.unit_id, slot_power, members, anonymous=req.anonymous)
             if order.order_type not in BUILD_SLOT_ORDER_TYPES:
                 raise HTTPException(
                     status_code=422,
                     detail=f"A {order.order_type.value} order cannot be suggested for a build slot.",
                 )
-            if order.order_type == OrderType.BUILD:
-                if order.unit_type == UnitType.FLEET:
-                    if provinces[home].type == "LAND":
-                        raise HTTPException(
-                            status_code=422,
-                            detail=f"Cannot build a fleet in inland province '{home}'.",
-                        )
-                    coasts = provinces[home].coasts
-                    if coasts:
-                        if order.origin_coast not in coasts:
-                            raise HTTPException(
-                                status_code=422,
-                                detail=(
-                                    f"A fleet built in {home} needs one of its coasts: "
-                                    f"{', '.join(coasts)}."
-                                ),
-                            )
-                        origin_coast = order.origin_coast
-                    else:
-                        if order.origin_coast:
-                            raise HTTPException(
-                                status_code=422,
-                                detail=f"'{home}' has no coast '{order.origin_coast}'.",
-                            )
-                        origin_coast = None
-                else:
-                    origin_coast = None
+            if order.order_type == OrderType.BUILD and order.unit_type == UnitType.FLEET:
+                if err := validate_fleet_build_location(provinces[home], home, order.origin_coast):
+                    raise HTTPException(status_code=422, detail=err)
+                origin_coast = order.origin_coast if provinces[home].coasts else None
             else:
                 origin_coast = None
 
@@ -149,14 +134,7 @@ def build_suggested_orders(
         unit = units.get(order.unit_id)
         if unit is None:
             raise HTTPException(status_code=422, detail=f"There is no unit {order.unit_id}.")
-        if unit.power not in members:
-            detail = (
-                f"{order.unit_id} belongs to {unit.power}; anonymous backchannel "
-                "suggestions may only include the recipient's units."
-                if req.anonymous
-                else f"{order.unit_id} belongs to {unit.power}, who is not in this thread."
-            )
-            raise HTTPException(status_code=422, detail=detail)
+        _require_thread_member(order.unit_id, unit.power, members, anonymous=req.anonymous)
         if order.order_type not in PHASE_UNIT_ORDER_TYPES[game.phase]:
             raise HTTPException(
                 status_code=422,

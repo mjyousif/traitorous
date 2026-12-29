@@ -14,55 +14,25 @@ Who is emailed:
 
 import asyncio
 import logging
-from collections.abc import Callable, Collection
+from collections.abc import Collection
 
-from domain.game_state import ClockMode, GameState, TimerStage
-from engine.game_over import is_game_over
-from engine.order_utils import get_required_finalizing_powers, turn_label
-from engine.topology.registry import get_topology
+from domain.game_state import ClockMode, GameState
+from engine.order_utils import turn_label
+from services.notifications.common import (
+    build_turn_snapshot,
+    is_notifiable_match,
+)
+from services.notifications.common import turn_recipients as turn_recipients
 from services.notifications.resend import EmailConfig, email_config, send_batch
 from services.notifications.turn_email import TurnEmail, build_message
 from storage.notifications import load_confirmed_email, load_email_settings
-from storage.store import GAME_SUMMARIES
-from storage.supabase_codec import is_valid_uuid
 
 logger = logging.getLogger("diplomacy.notifications")
 
 
 def emails_turns(game: GameState) -> bool:
     """Whether a resolution in this match is emailed at all (before anyone's own setting)."""
-    summary = GAME_SUMMARIES.get(game.game_id)
-    return bool(
-        summary
-        and game.game_id.startswith("mp_")
-        and not summary.is_sandbox
-        and not summary.is_draft
-        and summary.status in ("active", "completed")
-        and game.timer_settings.mode == ClockMode.LONG
-    )
-
-
-def turn_recipients(
-    game: GameState, is_account: Callable[[str], bool] = is_valid_uuid
-) -> dict[str, str]:
-    """user_id -> power for every signed-in seat this resolution should tell (by email, or in the
-    app with `is_account` widened to local demo sign-ins)."""
-    summary = GAME_SUMMARIES.get(game.game_id)
-    if summary is None:
-        return {}
-    if is_game_over(game):
-        wanted = None  # Everyone still seated hears how it ended
-    else:
-        wanted = set(get_required_finalizing_powers(game, summary))
-    out: dict[str, str] = {}
-    for part in summary.participants.values():
-        if part.power in game.surrendered_powers:
-            continue
-        if not is_account(part.user_id):  # A guest has no account to email
-            continue
-        if wanted is None or part.power in wanted:
-            out[part.user_id] = part.power
-    return out
+    return is_notifiable_match(game) and game.timer_settings.mode == ClockMode.LONG
 
 
 async def notify_turn_resolved(
@@ -96,37 +66,30 @@ async def _notify(config: EmailConfig, game: GameState, resolved: str, inserted:
         return 0
     addresses = await asyncio.gather(*(load_confirmed_email(uid) for uid in order))
 
-    summary = GAME_SUMMARIES[game.game_id]
-    topo = get_topology(game.map_id)
+    snap = build_turn_snapshot(game)
     game_link = f"{config.app_url}/game/{game.game_id}"
-    timer = game.timer
-    deadline = timer.deadline if timer and timer.stage == TimerStage.RUNNING else None
-    over = is_game_over(game)
-    winner = topo.power_name(game.winner) if game.winner else None
-    is_draw = not winner and bool(game.draw_powers)
-    draw_powers = tuple(topo.power_name(p) for p in game.draw_powers) if is_draw else ()
     messages = []
     for uid, address in zip(order, addresses, strict=True):
         if not address:
             continue
         email = TurnEmail(
-            game_name=summary.name or "Your match",
+            game_name=snap.summary.name or "Your match",
             resolved=resolved,
-            power_name=topo.power_name(recipients[uid]),
+            power_name=snap.topology.power_name(recipients[uid]),
             game_link=game_link,
             unsubscribe_link=(
                 f"{config.app_url}/api/notifications/unsubscribe/{settings[uid].unsubscribe_token}"
             ),
-            next_turn=None if over else turn_label(game),
-            deadline=None if over else deadline,
-            winner_name=winner,
-            is_draw=is_draw,
-            draw_powers=draw_powers,
+            next_turn=None if snap.game_over else turn_label(game),
+            deadline=None if snap.game_over else snap.deadline,
+            winner_name=snap.winner_name,
+            is_draw=snap.is_draw,
+            draw_powers=snap.draw_powers,
             timezone=settings[uid].timezone,
         )
         messages.append(build_message(email, config.sender, address))
     if not messages:
         return 0
-    prefix = "draw" if is_draw else "adj"
+    prefix = "draw" if snap.is_draw else "adj"
     key = f"{prefix}-{game.game_id}-{resolved.replace(' ', '-')}"
     return await send_batch(config, messages, key)

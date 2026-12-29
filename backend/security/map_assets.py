@@ -4,13 +4,10 @@ import re
 import xml.etree.ElementTree as ET  # noqa: S405 - DOCTYPE/ENTITY declarations rejected before parsing
 from xml.sax.saxutils import escape
 
-from storage.map_store import InvalidMapAssetError
-
-_ALLOWED_EXTENSIONS: dict[str, str] = {
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".webp": "image/webp",
-}
+from storage.map_store import (
+    InvalidMapAssetError,
+    sanitize_art_rel_path,
+)
 
 _SVG_NS = "http://www.w3.org/2000/svg"
 _XLINK_HREF = "{http://www.w3.org/1999/xlink}href"
@@ -81,20 +78,10 @@ def _check_css(css: str, where: str) -> None:
 
 def sanitize_art_asset_path(asset_path: str, content_type: str) -> tuple[str, str]:
     """Validate relative art path and ensure its extension matches `content_type`."""
-    rel = asset_path.strip().lstrip("/")
-    if rel.startswith("art/"):
-        rel = rel[4:]
-    if not rel or "\\" in rel or ".." in rel.split("/") or "//" in rel:
-        raise InvalidMapAssetError(f"Invalid art asset path '{asset_path}'.")
-    segments = rel.split("/")
-    if any(not seg or seg in (".", "..") for seg in segments):
-        raise InvalidMapAssetError(f"Invalid art asset path '{asset_path}'.")
-    dot_idx = rel.rfind(".")
-    suffix = rel[dot_idx:].lower() if dot_idx != -1 else ""
-    expected_mime = _ALLOWED_EXTENSIONS.get(suffix)
-    if not expected_mime:
-        raise InvalidMapAssetError(f"Unsupported art asset extension '{suffix}'.")
+    rel, expected_mime = sanitize_art_rel_path(asset_path)
     if expected_mime != content_type:
+        dot_idx = rel.rfind(".")
+        suffix = rel[dot_idx:].lower() if dot_idx != -1 else ""
         raise InvalidMapAssetError(
             f"Asset extension '{suffix}' does not match content type '{content_type}'."
         )

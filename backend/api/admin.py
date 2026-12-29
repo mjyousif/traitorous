@@ -35,15 +35,11 @@ from runtime_mode import is_hosted, is_local_dev
 from scenarios.presets import SCENARIO_IDS, build_scenario, build_scenario_history
 from security.auth import AuthUser, get_current_user
 from security.creator import is_creator
+from security.deps import require_game_viewer, require_host_access
 from security.passcode import client_address
 from security.secrecy import (
     caller_holds_seat,
     require_saved_sandbox_owner,
-    require_view_access,
-    sanitize_game_state_for_viewer,
-    verify_admin_access,
-    viewer_power_for,
-    with_sanitized_admin_log,
 )
 from services.order_guards import reject_if_not_started
 from services.turn_service import publish_game_state, timer_players
@@ -64,7 +60,6 @@ from storage.store import (
     is_multiplayer_match,
     load_saved_game,
     persist_game,
-    resolve_game,
     sync_summary,
 )
 from storage.supabase_codec import is_valid_uuid
@@ -139,6 +134,7 @@ async def seed_test_scenario(
             map_id=new_game.map_id,
             status="active",
             created_at=datetime.now(UTC).isoformat(),
+            creator_id="guest",
             is_sandbox=True,
             is_draft=True,
         )
@@ -165,11 +161,12 @@ async def get_admin_status(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Check creator/admin privileges and rollback history depth for the given game."""
-    gid = game_id
-    await resolve_game(gid)
-    summary = GAME_SUMMARIES.get(gid)
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    gid = viewer.game.game_id
     entries = await list_phase_entries(gid)
+    _, summary = viewer.reverify()
 
     if not summary or summary.is_sandbox:
         return AdminStatusResponse(
@@ -209,53 +206,60 @@ async def admin_rollback_turn(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Roll back to the previous turn snapshot in history (Creator Only)."""
-    gid = game_id
-    reject_if_not_started(await resolve_game(gid))
-    verify_admin_access(gid, current_user)
+    host = await require_host_access(game_id, current_user)
+    gid = host.game.game_id
+    actor_id = resolve_admin_actor(gid, current_user)
+    await ensure_profile_loaded(actor_id)
+    async with host.locked() as (game, _):
+        reject_if_not_started(game)
 
-    history_stack = await ensure_history_loaded(gid)
-    if not history_stack:
-        raise HTTPException(
-            status_code=400, detail="No previous turn snapshots in history to roll back to."
+        history_stack = await ensure_history_loaded(gid)
+        game, _ = host.reverify()
+        if not history_stack:
+            raise HTTPException(
+                status_code=400, detail="No previous turn snapshots in history to roll back to."
+            )
+
+        idx = (
+            req.snapshot_index if req and req.snapshot_index is not None else len(history_stack) - 1
         )
+        if idx < 0 or idx >= len(history_stack):
+            raise HTTPException(status_code=400, detail=f"Invalid rollback snapshot index {idx}.")
 
-    idx = req.snapshot_index if req and req.snapshot_index is not None else len(history_stack) - 1
-    if idx < 0 or idx >= len(history_stack):
-        raise HTTPException(status_code=400, detail=f"Invalid rollback snapshot index {idx}.")
+        prev_state = history_stack[idx].model_copy(deep=True)
+        truncate_phases_from(gid, idx)
+        current = GAMES.get(gid)
 
-    prev_state = history_stack[idx].model_copy(deep=True)
-    truncate_phases_from(gid, idx)
-    current = GAMES.get(gid)
+        if prev_state.phase == "Admin":
+            restore_admin_snapshot(prev_state)
 
-    if prev_state.phase == "Admin":
-        restore_admin_snapshot(prev_state)
+        prev_state.finalized_powers = []
+        prev_state.draw_proposal = None
+        keep_match_fields(prev_state, current)
+        if current and current.timer:
+            prev_state.timer = current.timer
+            start_phase_clock(prev_state, timer_players(prev_state), time.time())
 
-    prev_state.finalized_powers = []
-    prev_state.draw_proposal = None
-    keep_match_fields(prev_state, current)
-    if current and current.timer:
-        prev_state.timer = current.timer
-        start_phase_clock(prev_state, timer_players(prev_state), time.time())
+        if not prev_state.turn_history and current and current.turn_history:
+            prev_state.turn_history = list(current.turn_history)
+        summary_line = f"[ADMIN OVERRIDE] Rolled back turn to {turn_label(prev_state)} Phase."
+        if current and current.admin_log:
+            prev_state.admin_log = list(current.admin_log)
+        from api.admin_utils import append_admin_log_sync
+        from engine.order_utils import bump_revisions
 
-    if not prev_state.turn_history and current and current.turn_history:
-        prev_state.turn_history = list(current.turn_history)
-    summary_line = f"[ADMIN OVERRIDE] Rolled back turn to {turn_label(prev_state)} Phase."
-    if current and current.admin_log:
-        prev_state.admin_log = list(current.admin_log)
-    from api.admin_utils import append_admin_log
-    from engine.order_utils import bump_revisions
+        append_admin_log_sync(prev_state, [summary_line], actor_id)
+        if current is not None:
+            bump_revisions(prev_state, current)
+        else:
+            prev_state.state_revision = max(prev_state.state_revision, 1) + 1
+            prev_state.board_revision = max(prev_state.board_revision, 1) + 1
 
-    await append_admin_log(prev_state, [summary_line], current_user)
-    if current is not None:
-        bump_revisions(prev_state, current)
-    else:
-        prev_state.state_revision = max(prev_state.state_revision, 1) + 1
-        prev_state.board_revision = max(prev_state.board_revision, 1) + 1
-
-    clear_ephemeral_sandboxes_for(gid)
-    GAMES[gid] = prev_state
-    await publish_game_state(prev_state, lobby=True)
-    return with_sanitized_admin_log(prev_state, current_user)
+        clear_ephemeral_sandboxes_for(gid)
+        refresh_diagnostics_and_simulation(prev_state)
+        GAMES[gid] = prev_state
+    await publish_game_state(prev_state, refresh=False, lobby=True)
+    return host.sanitize_state()
 
 
 @router.post(
@@ -270,53 +274,55 @@ async def admin_set_turn(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Arbitrarily adjust season, year, or phase (Creator Only)."""
-    gid = game_id
-    game = await resolve_game(gid)
-    verify_admin_access(gid, current_user)
-    reject_if_not_started(game)
-
-    valid_seasons = ["Spring", "Fall", "Winter"]
-    valid_phases = ["Movement", "Retreats", "Adjustments"]
-    if req.season not in valid_seasons:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid season '{req.season}'. Must be one of {valid_seasons}.",
-        )
-    if req.phase not in valid_phases:
-        raise HTTPException(
-            status_code=400, detail=f"Invalid phase '{req.phase}'. Must be one of {valid_phases}."
-        )
-    if req.phase not in PHASES_BY_SEASON[req.season]:
-        raise HTTPException(status_code=400, detail=f"{req.season} has no {req.phase} phase.")
-    topo = get_topology(game.map_id)
-    if req.year < topo.start_year:
-        raise HTTPException(status_code=400, detail=f"Year must be {topo.start_year} or later.")
-
-    before_state = game.model_copy(deep=True)
-    game.season = req.season
-    game.year = req.year
-    game.phase = req.phase
-    game.finalized_powers = []
-    game.draw_proposal = None
-    game.unit_losses = []
-    reset_phase_state(game)
-    clear_ephemeral_sandboxes_for(gid)
-    if game.timer:
-        start_phase_clock(game, timer_players(game), time.time())
-    summary_line = f"[ADMIN OVERRIDE] Adjusted game clock to {turn_label(game)} Phase."
-    game.turn_history.insert(0, summary_line)
-    refresh_diagnostics_and_simulation(game)
-
+    host = await require_host_access(game_id, current_user)
+    gid = host.game.game_id
     actor_id = resolve_admin_actor(gid, current_user)
     await ensure_profile_loaded(actor_id)
-    await record_admin_history_and_log(
-        gid,
-        before_state,
-        game,
-        [summary_line],
-        actor_id=actor_id,
-    )
-    return sanitize_game_state_for_viewer(game, viewer_power_for(gid, current_user))
+    async with host.locked() as (game, _):
+        reject_if_not_started(game)
+
+        valid_seasons = ["Spring", "Fall", "Winter"]
+        valid_phases = ["Movement", "Retreats", "Adjustments"]
+        if req.season not in valid_seasons:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid season '{req.season}'. Must be one of {valid_seasons}.",
+            )
+        if req.phase not in valid_phases:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid phase '{req.phase}'. Must be one of {valid_phases}.",
+            )
+        if req.phase not in PHASES_BY_SEASON[req.season]:
+            raise HTTPException(status_code=400, detail=f"{req.season} has no {req.phase} phase.")
+        topo = get_topology(game.map_id)
+        if req.year < topo.start_year:
+            raise HTTPException(status_code=400, detail=f"Year must be {topo.start_year} or later.")
+
+        before_state = game.model_copy(deep=True)
+        game.season = req.season
+        game.year = req.year
+        game.phase = req.phase
+        game.finalized_powers = []
+        game.draw_proposal = None
+        game.unit_losses = []
+        reset_phase_state(game)
+        clear_ephemeral_sandboxes_for(gid)
+        if game.timer:
+            start_phase_clock(game, timer_players(game), time.time())
+        summary_line = f"[ADMIN OVERRIDE] Adjusted game clock to {turn_label(game)} Phase."
+        game.turn_history.insert(0, summary_line)
+        refresh_diagnostics_and_simulation(game)
+        await record_admin_history_and_log(
+            gid,
+            before_state,
+            game,
+            [summary_line],
+            actor_id=actor_id,
+            publish=False,
+        )
+    await publish_game_state(game, refresh=False, lobby=True)
+    return host.sanitize_state()
 
 
 @router.post(
@@ -332,15 +338,17 @@ async def acknowledge_admin_actions(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     """Persist per-player dismissal of admin action warning modals."""
-    gid = game_id
-    game = await resolve_game(gid)
-    require_view_access(gid, current_user, x_passcode, client=client_address(request))
+    viewer = await require_game_viewer(
+        game_id, current_user, x_passcode, client=client_address(request)
+    )
+    game = viewer.game
+    gid = game.game_id
 
     # Who is acknowledging comes from the token, and from the seats that token holds. A body
     # field naming another user, email or power is never believed: it would dismiss that
     # player's warning for them. A caller without a token is a guest, who can only speak for a
     # seat claimed without an account.
-    summary = GAME_SUMMARIES.get(gid)
+    summary = viewer.summary
     named_power = req.power if req else None
     if current_user:
         ack_id = current_user.user_id

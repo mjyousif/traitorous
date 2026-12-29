@@ -16,12 +16,14 @@ from domain.map_skins import check_skins
 from domain.studio import MapPackMeta, StudioMapSummary
 from storage.map_store_codec import summary_from_pack
 
-_MAP_ID_PATTERN = re.compile(r"^[a-z0-9_-]{1,64}$")
-_ALLOWED_ART_MIME_TYPES: dict[str, str] = {
+MAP_ID_PATTERN = re.compile(r"^[a-z0-9_-]{1,64}$")
+ALLOWED_ART_MIME_TYPES: dict[str, str] = {
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".webp": "image/webp",
 }
+_MAP_ID_PATTERN = MAP_ID_PATTERN
+_ALLOWED_ART_MIME_TYPES = ALLOWED_ART_MIME_TYPES
 
 
 class MapNotFoundError(FileNotFoundError):
@@ -106,20 +108,21 @@ def _default_custom_maps_dir() -> Path:
 
 
 def _validate_map_id(map_id: str) -> str:
-    if not _MAP_ID_PATTERN.match(map_id):
+    if not MAP_ID_PATTERN.match(map_id):
         raise InvalidMapAssetError(f"Invalid map id '{map_id}'.")
     return map_id
 
 
 def sanitize_art_rel_path(asset_path: str) -> tuple[str, str]:
-    rel = asset_path.lstrip("/")
+    rel = asset_path.strip().lstrip("/")
     if rel.startswith("art/"):
         rel = rel[4:]
-    if not rel or "\\" in rel or ".." in rel.split("/"):
+    segments = rel.split("/")
+    if not rel or "\\" in rel or "//" in rel or any(seg in ("", ".", "..") for seg in segments):
         raise InvalidMapAssetError(f"Invalid art asset path '{asset_path}'.")
     dot_idx = rel.rfind(".")
     suffix = rel[dot_idx:].lower() if dot_idx != -1 else ""
-    mime = _ALLOWED_ART_MIME_TYPES.get(suffix)
+    mime = ALLOWED_ART_MIME_TYPES.get(suffix)
     if not mime:
         raise InvalidMapAssetError(f"Unsupported art asset extension '{suffix}'.")
     return rel, mime
@@ -355,13 +358,17 @@ class LocalFileMapStore:
         self.invalidate_cache(safe_id)
         return meta
 
-    def upload_art_asset(self, map_id: str, asset_path: str, content: bytes) -> None:
+    def _require_custom_dir(self, map_id: str, bundled_detail: str) -> tuple[str, Path]:
         safe_id = _validate_map_id(map_id)
         if self._bundled_dir(safe_id) is not None:
-            raise InvalidMapAssetError(f"Bundled map '{safe_id}' cannot be modified.")
+            raise InvalidMapAssetError(bundled_detail.format(safe_id=safe_id))
         cdir = self._custom_dir_for(safe_id)
         if cdir is None:
             raise MapNotFoundError(f"Map pack '{map_id}' not found.")
+        return safe_id, cdir
+
+    def upload_art_asset(self, map_id: str, asset_path: str, content: bytes) -> None:
+        _, cdir = self._require_custom_dir(map_id, "Bundled map '{safe_id}' cannot be modified.")
         rel, _ = sanitize_art_rel_path(asset_path)
         art_root = (cdir / "art").resolve()
         target = (art_root / rel).resolve()
@@ -371,12 +378,9 @@ class LocalFileMapStore:
         target.write_bytes(content)
 
     def set_map_pack_public(self, map_id: str, is_public: bool) -> MapPackMeta:
-        safe_id = _validate_map_id(map_id)
-        if self._bundled_dir(safe_id) is not None:
-            raise InvalidMapAssetError(f"Bundled map '{safe_id}' visibility cannot be changed.")
-        cdir = self._custom_dir_for(safe_id)
-        if cdir is None:
-            raise MapNotFoundError(f"Map pack '{map_id}' not found.")
+        safe_id, cdir = self._require_custom_dir(
+            map_id, "Bundled map '{safe_id}' visibility cannot be changed."
+        )
         current = self.get_pack_meta(safe_id)
         updated = current.model_copy(
             update={"is_public": is_public, "updated_at": datetime.now(UTC).isoformat()}
@@ -389,12 +393,9 @@ class LocalFileMapStore:
         return updated
 
     def delete_map_pack(self, map_id: str) -> None:
-        safe_id = _validate_map_id(map_id)
-        if self._bundled_dir(safe_id) is not None:
-            raise InvalidMapAssetError(f"Bundled map '{safe_id}' cannot be deleted.")
-        cdir = self._custom_dir_for(safe_id)
-        if cdir is None:
-            raise MapNotFoundError(f"Map pack '{map_id}' not found.")
+        safe_id, cdir = self._require_custom_dir(
+            map_id, "Bundled map '{safe_id}' cannot be deleted."
+        )
         shutil.rmtree(cdir)
         self.invalidate_cache(safe_id)
 

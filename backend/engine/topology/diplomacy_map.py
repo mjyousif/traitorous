@@ -15,8 +15,17 @@ from domain.board import ProvinceType
 from domain.map_pack import MapManifest, NodeLayer, ProvinceNodeDef
 
 
-def _safe_alias_label(name: str) -> str:
+def normalize_map_alias(name: str) -> str:
+    """Normalize a province or power label for dpjudge `.map` syntax."""
     return " ".join(name.replace("=", "-").split())
+
+
+def normalize_power_adjective(adjective: str, fallback: str = "") -> str:
+    """Normalize a power's adjective token exactly as compiled into `.map` files."""
+    return normalize_map_alias(adjective).upper().replace(" ", "_") or fallback
+
+
+_safe_alias_label = normalize_map_alias
 
 
 def _format_coast_abuts(
@@ -166,6 +175,18 @@ def build_convoy_paths(map_obj: Map, max_convoy_length: int) -> dict[int, list]:
     return buckets
 
 
+def load_diplomacy_map_from_text(map_text: str, *, prefix: str = "traitorous_") -> Map:
+    """Compile dpjudge `.map` text into a `diplomacy.engine.map.Map` via a cleaned-up temp file."""
+    fd, tmp_path = tempfile.mkstemp(prefix=prefix, suffix=".map")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(map_text)
+        return Map(tmp_path, use_cache=False)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
 def register_diplomacy_map(manifest: MapManifest, nodes: NodeLayer) -> str:
     """Compile, validate, and register an in-memory `diplomacy.Map`, returning its cache key."""
     map_text = compile_map_text(manifest, nodes)
@@ -174,14 +195,7 @@ def register_diplomacy_map(manifest: MapManifest, nodes: NodeLayer) -> str:
     if cache_key in MAP_CACHE:
         return cache_key
 
-    fd, tmp_path = tempfile.mkstemp(prefix=f"{manifest.id}_", suffix=".map")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(map_text)
-        map_obj = Map(tmp_path, use_cache=False)
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
+    map_obj = load_diplomacy_map_from_text(map_text, prefix=f"{manifest.id}_")
 
     if map_obj.error:
         raise ValueError(

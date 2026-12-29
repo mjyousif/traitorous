@@ -41,6 +41,17 @@ def supply_center_owners(
     }
 
 
+def powers_in_game(
+    units: Iterable[Unit],
+    ownership: dict[str, PowerId],
+    topology: BoardTopology | None = None,
+) -> set[PowerId]:
+    """Powers still alive on the board (holding at least one unit or supply center)."""
+    return {u.power for u in units} | set(
+        supply_center_owners(ownership, topology=topology).values()
+    )
+
+
 def claim_occupied_territory(
     ownership: dict[str, PowerId],
     units: list[Unit],
