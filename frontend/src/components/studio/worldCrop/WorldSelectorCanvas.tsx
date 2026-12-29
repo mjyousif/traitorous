@@ -9,6 +9,7 @@ import type {
   NaturalEarthResolution,
 } from '../../../utils/studio/worldCrop/types';
 import { IconButton } from '../../ui/IconButton';
+import { useStudioWheel } from '../hooks/useStudioWheel';
 import styles from './WorldCropWorkspace.module.css';
 
 export type WorldInteractionMode = 'pan' | 'select-region';
@@ -131,6 +132,8 @@ export function WorldSelectorCanvas({
     });
   };
 
+  useStudioWheel(svgRef, (delta) => zoomBy(1 + delta));
+
   const resetView = () => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
@@ -215,10 +218,6 @@ export function WorldSelectorCanvas({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onWheel={(e) => {
-          e.preventDefault();
-          zoomBy(e.deltaY < 0 ? 1.25 : 0.8);
-        }}
       >
         <rect x={-180} y={-90} width={360} height={180} fill="#183244" />
 

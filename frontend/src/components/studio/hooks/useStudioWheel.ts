@@ -11,8 +11,8 @@ const MAX_STEP = 0.15;
 type SafariGesture = Event & { scale: number };
 
 /**
- * Wheel and pinch zoom on the Studio canvas. Native and non-passive, so the page
- * itself never scrolls or zooms (as `useMapWheel` does for the game map).
+ * Wheel and pinch zoom on the Studio canvas and the two world crop canvases. Native and
+ * non-passive, so the page itself never scrolls or zooms (as `useMapWheel` does for the game map).
  */
 export function useStudioWheel(
   svgRef: React.RefObject<SVGSVGElement | null>,

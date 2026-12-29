@@ -8,6 +8,7 @@ import type {
   SilhouetteNode,
 } from '../../../utils/studio/worldCrop/types';
 import { IconButton } from '../../ui/IconButton';
+import { useStudioWheel } from '../hooks/useStudioWheel';
 import { NODE_COLORS, SilhouetteGraphLayer } from './SilhouetteGraphLayer';
 import styles from './WorldCropWorkspace.module.css';
 
@@ -63,6 +64,10 @@ export function SilhouetteAuthorCanvas({
     startPan: Point;
   } | null>(null);
   const [dragNodeId, setDragNodeId] = useState<string | null>(null);
+
+  useStudioWheel(svgRef, (delta) =>
+    setZoom((prev) => Math.max(0.5, Math.min(8, prev * (1 + delta)))),
+  );
 
   const vb = silhouette.viewBox;
   const viewW = vb.width / zoom;
@@ -199,12 +204,6 @@ export function SilhouetteAuthorCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={(e) => {
-          e.preventDefault();
-          setZoom((prev) =>
-            Math.max(0.5, Math.min(8, prev * (e.deltaY < 0 ? 1.2 : 0.84))),
-          );
-        }}
       >
         <defs>
           <clipPath id={landClipId}>
