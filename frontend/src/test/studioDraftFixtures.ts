@@ -231,24 +231,9 @@ export function makeAegeanDraft(mapId = 'aegean_test'): StudioDraft {
       theme: { ...DEFAULT_STUDIO_THEME },
       typography: { ...DEFAULT_STUDIO_TYPOGRAPHY },
       powers: {
-        ATHENS: {
-          color: '#2563eb',
-          fillColor: '#60a5fa',
-          borderColor: '#1d4ed8',
-          lightBg: 'rgba(37, 99, 235, 0.16)',
-        },
-        SPARTA: {
-          color: '#b91c1c',
-          fillColor: '#f87171',
-          borderColor: '#991b1b',
-          lightBg: 'rgba(185, 28, 28, 0.16)',
-        },
-        PERSIA: {
-          color: '#a16207',
-          fillColor: '#fbbf24',
-          borderColor: '#854d0e',
-          lightBg: 'rgba(161, 98, 7, 0.16)',
-        },
+        ATHENS: { color: '#2563eb' },
+        SPARTA: { color: '#b91c1c' },
+        PERSIA: { color: '#a16207' },
       },
       provinces: provinceStyles,
       coastTags: [],

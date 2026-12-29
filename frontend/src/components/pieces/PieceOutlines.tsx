@@ -1,5 +1,5 @@
+import { ARMY_BLOCK, BLOCK_DEPTH, FLEET_BLOCK } from './blockShape';
 import type { PieceFrame, PieceUnitType } from './pieceFrame';
-import { ARMY_BLOCK, FLEET_BLOCK } from './styles/BlockPiece';
 
 interface OutlinePaint {
   fill: string;
@@ -21,7 +21,7 @@ const toPoints = (points: Pt[]) =>
 
 /**
  * A Kriegsspiel block at `scale`, grown by `pad`: an army's rectangle, or a fleet's block with
- * its bow, every edge moved straight out so the bow stays pointed.
+ * its bow, every edge moved straight out. The bow's tip is as tall as the block is deep.
  */
 function blockOutline(
   scale: number,
@@ -38,17 +38,19 @@ function blockOutline(
     ];
   }
   const { x0, x1, y1, bowStart } = FLEET_BLOCK;
-  const hh = y1 * scale;
+  const half = (BLOCK_DEPTH / 2) * scale;
+  const hh = y1 * scale - half;
   const point = (x1 - bowStart) * scale;
   const slant = Math.hypot(point, hh);
   const corner = bowStart * scale + (pad * (slant - point)) / hh;
   const tip = x1 * scale + (pad * slant) / hh;
-  const top = hh + pad;
+  const top = hh + pad + half;
   const stern = x0 * scale - pad;
   return [
     [stern, -top],
     [corner, -top],
-    [tip, 0],
+    [tip, -half],
+    [tip, half],
     [corner, top],
     [stern, top],
   ];

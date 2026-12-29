@@ -68,7 +68,7 @@ sequenceDiagram
 | Env Var | `GET /api/features` Field | Frontend Property (`FeatureFlags`) | Production Default | Local Dev Launcher Default | Gated Surface | Explicitly Not Gated |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints, bundled maps (including `europe_1901`), and the public-domain world data under `/studio-geo/` |
-| `ENABLE_AERO_THEME` | `aero_theme` | `aeroTheme` | `false` | `true` (overridable via shell env) | The **Frutiger Aero** choice in Display Settings, and drawing the app, pieces and maps in it (see [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)) | The saved choice, which is kept; the Pearl map look's files under `/api/maps/*` |
+| `ENABLE_AERO_THEME` | `aero_theme` | `aeroTheme` | `false` | `true` (overridable via shell env) | The **Frutiger Aero** choice in Display Settings, and drawing the app and pieces in it (see [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)) | The saved choice, which is kept. Map looks, Pearl included, which are no part of a theme |
 
 ---
 
@@ -114,7 +114,7 @@ sequenceDiagram
 A theme is drawn only in the browser, so `ENABLE_AERO_THEME` has no endpoint to guard and no `404`. [`frontend/src/utils/themeFlags.ts`](../../frontend/src/utils/themeFlags.ts) is the only place that decides what the flag means:
 
 - `availableThemes(aeroTheme)` lists the themes Display Settings offers.
-- `shownTheme(saved, aeroTheme)` is the theme drawn for a saved choice: 1901, the default, in place of a saved Aero while the flag is off. `useDisplayPrefs(aeroTheme)` applies it, so `<html data-theme>`, the pieces and the map look all follow. It never writes to `localStorage`, so a player's saved Aero comes back when the flag is turned on.
+- `shownTheme(saved, aeroTheme)` is the theme drawn for a saved choice: 1901, the default, in place of a saved Aero while the flag is off. `useDisplayPrefs(aeroTheme)` applies it, so `<html data-theme>` and the pieces follow. It never writes to `localStorage`, so a player's saved Aero comes back when the flag is turned on.
 - Until `/api/features` answers, the flag counts as off. With the flag on, a player on Aero sees 1901 for that moment on each load.
 
 ---

@@ -2,4 +2,13 @@
   :global([data-map-dragging="true"]) .interactive-provinces-layer {
     pointer-events: none;
   }
+
+  /* As long as the painted land takes to come in (`TURN_FADE_MS`). */
+  @media (prefers-reduced-motion: no-preference) {
+    .interactive-provinces-layer[data-tints="leaving"] path {
+      transition:
+        fill 500ms ease-in-out,
+        fill-opacity 500ms ease-in-out;
+    }
+  }
 }

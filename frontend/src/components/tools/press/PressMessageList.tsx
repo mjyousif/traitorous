@@ -3,7 +3,6 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useGameLinkName } from '../../../lib/gameLinkCache';
-import { getPowerMeta } from '../../../map/mapPackStore';
 import type {
   GameParticipant,
   Order,
@@ -12,7 +11,10 @@ import type {
   ProvinceInfo,
 } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
-import { powerShortName } from '../../../utils/powerHelpers';
+import {
+  accessiblePowerColor,
+  powerShortName,
+} from '../../../utils/powerHelpers';
 import {
   pressAuthor,
   sameDivider,
@@ -287,7 +289,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         const hidden = message.sender === null;
         const color =
           !nameOnly && message.sender
-            ? getPowerMeta(message.sender)?.fillColor
+            ? accessiblePowerColor(message.sender)
             : undefined;
         const repliedTo = message.reply_to_id
           ? messagesById.get(message.reply_to_id)
@@ -399,7 +401,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
         );
       })}
       {pendingMessages.map((pending) => {
-        const color = viewer ? getPowerMeta(viewer)?.fillColor : undefined;
+        const color = viewer ? accessiblePowerColor(viewer) : undefined;
         return (
           <div key={pending.id} className={styles.messageWrap}>
             <article

@@ -95,12 +95,7 @@ export function NationsInspector({
         ...prev.style,
         powers: {
           ...prev.style.powers,
-          [candidate]: {
-            color,
-            fillColor: color,
-            borderColor: color,
-            lightBg: 'rgba(100, 116, 139, 0.16)',
-          },
+          [candidate]: { color },
         },
       },
     }));
@@ -340,86 +335,32 @@ export function NationsInspector({
               </div>
             )}
 
-            <div className={styles.row3}>
-              <label className={styles.colorField}>
-                <span>Badge</span>
-                <input
-                  type="color"
-                  className={styles.colorInput}
-                  value={activeStyle.color}
-                  onChange={(e) =>
-                    onCommitDraft(
-                      (prev) => ({
-                        ...prev,
-                        style: {
-                          ...prev.style,
-                          powers: {
-                            ...prev.style.powers,
-                            [activePower.id]: {
-                              ...activeStyle,
-                              color: e.target.value,
-                            },
+            <label className={styles.colorField}>
+              <span>Nation Color</span>
+              <input
+                type="color"
+                className={styles.colorInput}
+                value={activeStyle.color}
+                onChange={(e) =>
+                  onCommitDraft(
+                    (prev) => ({
+                      ...prev,
+                      style: {
+                        ...prev.style,
+                        powers: {
+                          ...prev.style.powers,
+                          [activePower.id]: {
+                            ...activeStyle,
+                            color: e.target.value,
                           },
                         },
-                      }),
-                      { coalesceKey: `power-${activePower.id}-color` },
-                    )
-                  }
-                />
-              </label>
-              <label className={styles.colorField}>
-                <span>Fill</span>
-                <input
-                  type="color"
-                  className={styles.colorInput}
-                  value={activeStyle.fillColor}
-                  onChange={(e) =>
-                    onCommitDraft(
-                      (prev) => ({
-                        ...prev,
-                        style: {
-                          ...prev.style,
-                          powers: {
-                            ...prev.style.powers,
-                            [activePower.id]: {
-                              ...activeStyle,
-                              fillColor: e.target.value,
-                            },
-                          },
-                        },
-                      }),
-                      { coalesceKey: `power-${activePower.id}-fill` },
-                    )
-                  }
-                />
-              </label>
-              <label className={styles.colorField}>
-                <span>Border</span>
-                <input
-                  type="color"
-                  className={styles.colorInput}
-                  value={activeStyle.borderColor}
-                  onChange={(e) =>
-                    onCommitDraft(
-                      (prev) => ({
-                        ...prev,
-                        style: {
-                          ...prev.style,
-                          powers: {
-                            ...prev.style.powers,
-                            [activePower.id]: {
-                              ...activeStyle,
-                              borderColor: e.target.value,
-                            },
-                          },
-                        },
-                      }),
-                      { coalesceKey: `power-${activePower.id}-border` },
-                    )
-                  }
-                />
-              </label>
-            </div>
+                      },
+                    }),
+                    { coalesceKey: `power-${activePower.id}-color` },
+                  )
+                }
+              />
+            </label>
           </div>
 
           <FlagDesignerCard

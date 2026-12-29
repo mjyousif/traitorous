@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { authedFetch } from '../lib/supabase';
 import { DEFAULT_MAP_ID, setPackFetch } from '../map/mapPackLoader';
 import { activateMapPack } from '../map/mapPackStore';
-import type { ViewMode } from '../utils/viewMode';
+import { isBoardView, type ViewMode } from '../utils/viewMode';
 
 /**
  * Keeps the active workspace Map Pack synchronized with the currently opened board's `map_id`
- * without unmounting `<App />`. Returns to the default map pack in the lobby.
+ * without unmounting `<App />`. Returns to the default map pack in the lobby. Display Settings
+ * keeps the map the player came from, so it offers that map's looks.
  */
 export function useActiveMapSync(
   viewMode: ViewMode,
@@ -18,10 +19,12 @@ export function useActiveMapSync(
     viewMode === 'terms' ||
     viewMode === 'settings' ||
     viewMode === 'notifications';
-  const targetMapId =
-    viewMode === 'sandbox' || viewMode === 'multiplayer'
-      ? mapId || DEFAULT_MAP_ID
-      : DEFAULT_MAP_ID;
+  const [cameFrom, setCameFrom] = useState(DEFAULT_MAP_ID);
+  const ownMapId = isBoardView(viewMode)
+    ? mapId || DEFAULT_MAP_ID
+    : DEFAULT_MAP_ID;
+  const targetMapId = viewMode === 'display' ? cameFrom : ownMapId;
+  if (viewMode !== 'display' && cameFrom !== ownMapId) setCameFrom(ownMapId);
 
   useEffect(() => {
     setPackFetch(authedFetch);

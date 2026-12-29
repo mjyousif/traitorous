@@ -2,12 +2,11 @@ import type React from 'react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Power, PowerMeta } from '../types/diplomacy';
 import type { LoadedMapPack } from '../types/mapPack';
+import { countryColors } from '../utils/countryTones';
 import {
   DEFAULT_DISPLAY_PREFS,
   readStoredDisplayPrefs,
-  type Theme,
 } from '../utils/displayPrefs';
-import { shownTheme } from '../utils/themeFlags';
 import {
   DEFAULT_MAP_ID,
   fetchMapPack,
@@ -22,14 +21,11 @@ let activeMapId: string = DEFAULT_MAP_ID;
 const listeners = new Set<() => void>();
 const pendingMapRequests = new Map<string, Promise<LoadedMapPack>>();
 
-// The player's interface theme, which picks the look every map is drawn in (a look names the
-// themes it serves). Read from the device at start so the first load is already in the right
-// look; `setMapTheme` keeps it current. The server's flags are not known yet, so a saved Frutiger
-// Aero starts as the default theme.
-let mapTheme: Theme = shownTheme(
-  readStoredDisplayPrefs()?.theme ?? DEFAULT_DISPLAY_PREFS.theme,
-  false,
-);
+// The map look the player picked (`DisplayPrefs.mapLook`), or null for each map's default. Read
+// from the device at start so the first load is already in the right look; `setMapLook` keeps it
+// current.
+let mapLook: string | null = (readStoredDisplayPrefs() ?? DEFAULT_DISPLAY_PREFS)
+  .mapLook;
 
 function emitChange(): void {
   for (const listener of listeners) {
@@ -51,78 +47,23 @@ const DEFAULT_POWERS: Power[] = [
   'TURKEY',
 ];
 
-const DEFAULT_POWER_META: Record<string, PowerMeta> = {
-  FRANCE: {
-    id: 'FRANCE',
-    name: 'French Republic',
-    shortName: 'France',
-    adjective: 'French',
-    color: '#34789e',
-    fillColor: '#6aa9c9',
-    borderColor: '#215473',
-    lightBg: 'rgba(52, 120, 158, 0.16)',
-  },
-  ENGLAND: {
-    id: 'ENGLAND',
-    name: 'United Kingdom',
-    shortName: 'England',
-    adjective: 'British',
-    color: '#1b3f8a',
-    fillColor: '#24488f',
-    borderColor: '#0f2556',
-    lightBg: 'rgba(27, 63, 138, 0.18)',
-  },
-  GERMANY: {
-    id: 'GERMANY',
-    name: 'German Empire',
-    shortName: 'Germany',
-    adjective: 'German',
-    color: '#36312b',
-    fillColor: '#7d756b',
-    borderColor: '#1f1c18',
-    lightBg: 'rgba(54, 49, 43, 0.18)',
-  },
-  ITALY: {
-    id: 'ITALY',
-    name: 'Kingdom of Italy',
-    shortName: 'Italy',
-    adjective: 'Italian',
-    color: '#2f6e49',
-    fillColor: '#5da177',
-    borderColor: '#1e4d31',
-    lightBg: 'rgba(47, 110, 73, 0.16)',
-  },
-  AUSTRIA: {
-    id: 'AUSTRIA',
-    name: 'Austria-Hungary',
-    shortName: 'Austria',
-    adjective: 'Austro-Hungarian',
-    color: '#9c3333',
-    fillColor: '#c96565',
-    borderColor: '#6e1f1f',
-    lightBg: 'rgba(156, 51, 51, 0.16)',
-  },
-  RUSSIA: {
-    id: 'RUSSIA',
-    name: 'Russian Empire',
-    shortName: 'Russia',
-    adjective: 'Russian',
-    color: '#74356f',
-    fillColor: '#83507e',
-    borderColor: '#4c1f48',
-    lightBg: 'rgba(116, 53, 111, 0.16)',
-  },
-  TURKEY: {
-    id: 'TURKEY',
-    name: 'Ottoman Empire',
-    shortName: 'Turkey',
-    adjective: 'Ottoman',
-    color: '#c9a635',
-    fillColor: '#e8d074',
-    borderColor: '#8c721c',
-    lightBg: 'rgba(201, 166, 53, 0.16)',
-  },
-};
+/** Names and colours shown before any map has loaded: the bundled 1901 map's own. */
+const DEFAULT_POWER_META: Record<string, PowerMeta> = Object.fromEntries(
+  (
+    [
+      ['FRANCE', 'French Republic', 'France', 'French', '#34789e'],
+      ['ENGLAND', 'United Kingdom', 'England', 'British', '#852115'],
+      ['GERMANY', 'German Empire', 'Germany', 'German', '#36312b'],
+      ['ITALY', 'Kingdom of Italy', 'Italy', 'Italian', '#94a445'],
+      ['AUSTRIA', 'Austria-Hungary', 'Austria', 'Austro-Hungarian', '#cf6480'],
+      ['RUSSIA', 'Russian Empire', 'Russia', 'Russian', '#266351'],
+      ['TURKEY', 'Ottoman Empire', 'Turkey', 'Ottoman', '#b88328'],
+    ] as const
+  ).map(([id, name, shortName, adjective, color]) => [
+    id,
+    { id, name, shortName, adjective, ...countryColors(color) },
+  ]),
+);
 
 export function findLoadedMapPack(mapId?: string): LoadedMapPack | null {
   const targetId = mapId ?? activeMapId;
@@ -141,45 +82,39 @@ export function getLoadedMapPack(mapId?: string): LoadedMapPack {
 
 export function setLoadedMapPack(pack: LoadedMapPack): void {
   packsById.set(pack.manifest.id, pack);
-  setCachedMapPack(pack, mapTheme);
+  setCachedMapPack(pack, mapLook);
   activeMapId = pack.manifest.id;
   emitChange();
 }
 
-export function getMapTheme(): Theme {
-  return mapTheme;
+export function getMapLook(): string | null {
+  return mapLook;
 }
 
 /**
- * Draws every map in the look the theme `next` asks for. A loaded map whose look changes is
- * fetched in the new look and swapped in once ready, so the board never goes blank; if that
- * fetch fails the map stays in the look it had.
+ * Draws every map in the look the player picked, or in its default look for null. A loaded map
+ * whose look changes is fetched in the new look and swapped in once ready, so the board never
+ * goes blank; if that fetch fails the map stays in the look it had.
  */
-export function setMapTheme(next: Theme): void {
-  const previous = mapTheme;
-  mapTheme = next;
+export function setMapLook(next: string | null): void {
+  const previous = mapLook;
+  mapLook = next;
   for (const [mapId, pack] of packsById) {
     if (pack.manifest.id !== mapId) continue;
-    const before = resolveSkin(pack.manifest, previous)?.id ?? null;
-    const after = resolveSkin(pack.manifest, next)?.id ?? null;
+    const before = resolveSkin(pack.manifest, previous)?.id;
+    const after = resolveSkin(pack.manifest, next)?.id;
     if (before === after) continue;
     pendingMapRequests.delete(mapId);
     fetchMapPack(mapId, next)
       .then((loaded) => {
-        // Only the latest theme lands, if the player clicked through several
-        if (
-          (loaded.activeSkin ?? null) !==
-          (resolveSkin(loaded.manifest, mapTheme)?.id ?? null)
-        )
-          return;
+        // Only the latest choice lands, if the player clicked through several
+        const wanted = resolveSkin(loaded.manifest, mapLook)?.id ?? null;
+        if ((loaded.activeSkin ?? null) !== wanted) return;
         packsById.set(mapId, loaded);
         emitChange();
       })
       .catch((err: unknown) => {
-        console.warn(
-          `Could not load the ${next} theme's look for ${mapId}`,
-          err,
-        );
+        console.warn(`Could not load the ${after} look for ${mapId}`, err);
       });
   }
 }
@@ -207,7 +142,7 @@ export function subscribeMapPack(listener: () => void): () => void {
 export async function ensureMapPackLoaded(
   mapId: string = DEFAULT_MAP_ID,
 ): Promise<LoadedMapPack> {
-  const existing = packsById.get(mapId) ?? getCachedMapPack(mapId, mapTheme);
+  const existing = packsById.get(mapId) ?? getCachedMapPack(mapId, mapLook);
   if (existing) {
     if (!packsById.has(mapId)) {
       packsById.set(mapId, existing);
@@ -219,7 +154,7 @@ export async function ensureMapPackLoaded(
   const inflight = pendingMapRequests.get(mapId);
   if (inflight) return inflight;
 
-  const task = fetchMapPack(mapId, mapTheme)
+  const task = fetchMapPack(mapId, mapLook)
     .then((loaded) => {
       packsById.set(loaded.manifest.id, loaded);
       if (loaded.manifest.id !== mapId) {
@@ -276,9 +211,9 @@ export function useMapPackById(mapId?: string): LoadedMapPack | null {
   const cached = useSyncExternalStore(
     subscribeMapPack,
     () =>
-      packsById.get(targetId) ?? getCachedMapPack(targetId, mapTheme) ?? null,
+      packsById.get(targetId) ?? getCachedMapPack(targetId, mapLook) ?? null,
     () =>
-      packsById.get(targetId) ?? getCachedMapPack(targetId, mapTheme) ?? null,
+      packsById.get(targetId) ?? getCachedMapPack(targetId, mapLook) ?? null,
   );
 
   useEffect(() => {
@@ -306,10 +241,7 @@ export function getPowerMeta(power: Power, mapId?: string): PowerMeta {
     name: power,
     shortName: power,
     adjective: power,
-    color: '#64748b',
-    fillColor: '#94a3b8',
-    borderColor: '#334155',
-    lightBg: 'rgba(100, 116, 139, 0.16)',
+    ...countryColors('#64748b'),
   };
 }
 

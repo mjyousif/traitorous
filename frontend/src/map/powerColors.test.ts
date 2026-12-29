@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { blockPaint } from '../components/pieces/styles/BlockPiece';
 import type { MapManifest, StyleLayer } from '../types/mapPack';
 import { hexDeltaE } from '../utils/colorDifference';
+import { countryColors } from '../utils/countryTones';
 import { applySkinStyle } from './mapSkins';
 
 // Two powers' pieces must read apart at a glance on the board and in the sidebar (#550), so
@@ -54,11 +56,16 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
     ),
   ];
 
-  it.each(looks)(
-    `keeps every pair of piece colours at least ΔE00 ${PIECE_MIN} apart in the %s look`,
-    (_look, look) => {
+  // A look never changes a country's colour. The 1901 theme's blocks are painted deeper than the
+  // colour itself, which draws greens together.
+  it.each([
+    ['piece colours', (color: string) => color],
+    ['painted blocks', blockPaint],
+  ] as const)(
+    `keeps every pair of %s at least ΔE00 ${PIECE_MIN} apart`,
+    (_what, paint) => {
       const colours = Object.fromEntries(
-        Object.entries(look.powers).map(([p, s]) => [p, s.color]),
+        Object.entries(style.powers).map(([p, s]) => [p, paint(s.color)]),
       );
       const known = KNOWN_CLOSE[mapId] ?? [];
       const close = tooClose(colours, PIECE_MIN);
@@ -76,7 +83,10 @@ describe.each(packs)('power colours in the %s map pack', (mapId) => {
     `keeps territory fills apart, and off the land and sea, in the %s look`,
     (_look, look) => {
       const fills = Object.fromEntries(
-        Object.entries(look.powers).map(([p, s]) => [p, s.fillColor]),
+        Object.entries(look.powers).map(([p, s]) => [
+          p,
+          countryColors(s.color, look.theme.countryTones).fillColor,
+        ]),
       );
       expect(tooClose(fills, FILL_MIN)).toEqual([]);
       const ground = [look.theme.neutralFill, look.theme.seaFill];

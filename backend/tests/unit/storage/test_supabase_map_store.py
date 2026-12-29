@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from domain.board import ProvinceType, UnitType
+from domain.map_look import MapThemeDef, NameTypographyDef
 from domain.map_pack import (
     ArtLayerRef,
     GeometryLayer,
@@ -16,9 +17,7 @@ from domain.map_pack import (
     MapManifest,
     MapSkinDef,
     MapSkinStylePatch,
-    MapThemeDef,
     MapViewBox,
-    NameTypographyDef,
     NodeLayer,
     OpeningsLayer,
     PowerIdentity,
@@ -28,7 +27,6 @@ from domain.map_pack import (
     StartingUnitDef,
     StyleLayer,
 )
-from domain.map_skins import find_skin
 from storage.map_store import InvalidMapAssetError, LocalFileMapStore, MapNotFoundError
 from storage.map_store_codec import MANIFEST_SELECT, manifest_from_row
 from storage.supabase_map_store import SupabaseMapStore
@@ -92,12 +90,8 @@ def _sample_layers() -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer,
         ),
         typography={t: typography for t in ProvinceType},
         powers={
-            "ALPHA": PowerStyleDef(
-                color="#f00", fill_color="#f00", border_color="#900", light_bg="#fee"
-            ),
-            "BETA": PowerStyleDef(
-                color="#00f", fill_color="#00f", border_color="#009", light_bg="#eef"
-            ),
+            "ALPHA": PowerStyleDef(color="#f00"),
+            "BETA": PowerStyleDef(color="#00f"),
         },
         provinces={"AAA": ProvinceStyleDef(unit=(10, 10)), "BBB": ProvinceStyleDef(unit=(80, 80))},
     )
@@ -251,7 +245,6 @@ def test_a_maps_looks_survive_the_round_trip_through_map_packs():
                 MapSkinDef(
                     id="lamplit",
                     name="Lamplit",
-                    themes=["1901"],
                     art=MapArtLayers(
                         background=ArtLayerRef(kind="image", asset="art/skins/lamplit/paper.webp")
                     ),
@@ -274,7 +267,6 @@ def test_a_maps_looks_survive_the_round_trip_through_map_packs():
     read_back = manifest_from_row({k: v for k, v in row.items() if k in selected})
     assert read_back.skins == manifest.skins
     assert read_back.default_skin == "classic"
-    assert find_skin(read_back, "1901").id == "lamplit"
 
 
 def test_a_row_saved_before_looks_existed_reads_as_a_map_without_looks():

@@ -1,9 +1,8 @@
-import { usePieceGradientId, WoodGradient } from '../pieceGradients';
+import { SolidBlock } from '../SolidBlock';
 import { BLOCK_INK } from '../themeMarks';
-import { ARMY_BODY, ARMY_SHADOW } from './BlockPiece';
 
 const WALNUT = '#4a3120';
-const INLAY = '#b99a68';
+const INLAY = '#d9b97e';
 const LIT = '#e0b83a';
 
 /**
@@ -20,43 +19,27 @@ export function WalnutSlot({
   lit: boolean;
   waived: boolean;
 }) {
-  const wood = `${usePieceGradientId()}-walnut`;
   return (
     <g
       transform={scale === 1 ? undefined : `scale(${scale})`}
       opacity={waived ? 0.55 : undefined}
       data-piece-body="walnut-slot"
     >
-      <defs>
-        <WoodGradient id={wood} />
-      </defs>
-      <path d={ARMY_SHADOW} fill="rgba(10, 6, 2, 0.55)" />
-      <path
-        d={ARMY_BODY}
-        fill={WALNUT}
-        stroke={lit ? LIT : INLAY}
-        strokeWidth={lit ? 2.4 : 1.3}
-      />
-      <path d={ARMY_BODY} fill={`url(#${wood})`} />
-      <rect
-        x="-15"
-        y="-8.5"
-        width="30"
-        height="17"
-        rx="1"
-        fill="none"
-        stroke={INLAY}
-        strokeOpacity="0.5"
-        strokeWidth="0.8"
-      />
-      {!waived && (
-        <path
-          d="M-5 0H5M0 -5V5"
-          stroke={lit ? LIT : BLOCK_INK}
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      )}
+      <SolidBlock
+        unitType="A"
+        paint={WALNUT}
+        frame={lit ? LIT : null}
+        inlay={INLAY}
+      >
+        {!waived && (
+          <path
+            d="M-5 0H5M0 -5V5"
+            stroke={lit ? LIT : BLOCK_INK}
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        )}
+      </SolidBlock>
     </g>
   );
 }

@@ -8,6 +8,7 @@ import {
 } from '../../utils/displayPrefs';
 import { themePieceFor } from '../../utils/themePieces';
 import styles from './DisplaySettings.module.css';
+import { MapLookSettings } from './MapLookSettings';
 import { PiecePreviewCard } from './PiecePreviewCard';
 import { ThemePiecesSettings } from './ThemePiecesSettings';
 import { type UnitMarkTile, UnitMarkTiles } from './UnitMarkTiles';
@@ -20,7 +21,7 @@ const UNIT_MARK_TILES: UnitMarkTile<UnitMark>[] = UNIT_MARKS.map((mark) => ({
 }));
 
 /**
- * The Board Appearance pane: piece marks beside a preview of the chosen ones, unit size,
+ * The Board Appearance pane: the map's look, piece marks beside a preview of the chosen ones, unit size,
  * and territory names.
  */
 export function BoardAppearanceSettings({
@@ -39,6 +40,7 @@ export function BoardAppearanceSettings({
 
   return (
     <div className={styles.categoryPane} data-variant={variant}>
+      <MapLookSettings prefs={prefs} onChange={onChange} />
       {/* The heading spans the tiles and the preview beside them (stacked on phones). */}
       <fieldset className={styles.displaySettingsGroup}>
         <legend>Army and fleet marks</legend>
@@ -58,7 +60,7 @@ export function BoardAppearanceSettings({
                 mark={prefs.unitMark}
                 names={prefs.territoryNames}
                 scale={prefs.unitSize / 100}
-                theme={prefs.theme}
+                mapLook={prefs.mapLook}
               />
             )}
             <UnitMarkTiles

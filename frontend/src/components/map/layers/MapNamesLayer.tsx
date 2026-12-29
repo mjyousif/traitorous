@@ -1,9 +1,10 @@
-import { type CSSProperties, memo } from 'react';
+import { type CSSProperties, memo, useId } from 'react';
 import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import { showsAbbreviations } from '../../../data/provinceAbbreviations';
 import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
-import type { MapNamePlacement, NameTypography } from '../../../types/mapPack';
+import type { NameTypography } from '../../../types/mapLook';
+import type { MapNamePlacement } from '../../../types/mapPack';
 import { InlineSvg } from '../../ui/InlineSvg';
 import styles from './MapNamesLayer.module.css';
 
@@ -13,6 +14,56 @@ interface NameLine {
   spacing: number;
   /** Offset of the line's centre from the name's centre, along the name's own axis. */
   dy: number;
+}
+
+/** A line this long takes the whole of its placement's `bend`; a shorter one bends less. */
+const FULL_BEND_LENGTH = 180;
+
+/** The curve a line is set along: its ends stay put while its middle moves by about `bend`. */
+function curvePath({ text, size, spacing, dy }: NameLine, bend: number) {
+  const length = text.length * (size * 0.6 + spacing);
+  const b = bend * Math.min(1, length / FULL_BEND_LENGTH);
+  const half = length / 2 + 14;
+  const [end, middle] = [dy - b / 4, dy + (b * 3) / 4].map((v) => v.toFixed(1));
+  return `M${(-half).toFixed(1)} ${end}Q0 ${middle} ${half.toFixed(1)} ${end}`;
+}
+
+/** A type's typography with its own setting for supply centres laid over it. */
+function typographyFor(
+  { supplyCenter, ...typography }: NameTypography,
+  isSupplyCenter: boolean,
+): NameTypography {
+  if (!supplyCenter || !isSupplyCenter) return typography;
+  return {
+    ...typography,
+    fontWeight: supplyCenter.fontWeight ?? typography.fontWeight,
+    uppercase: supplyCenter.uppercase ?? typography.uppercase,
+    sizeScale: supplyCenter.sizeScale ?? typography.sizeScale,
+    letterSpacing: supplyCenter.letterSpacing ?? typography.letterSpacing,
+  };
+}
+
+/** Where a name is set in this typography: at the look's scale, on a curve if it asks for one. */
+function placementFor(
+  placement: MapNamePlacement,
+  typography: NameTypography,
+): MapNamePlacement {
+  const scale = typography.sizeScale ?? 1;
+  const { wrap } = placement;
+  return {
+    ...placement,
+    size: placement.size * scale,
+    spacing:
+      (typography.curved ? placement.bendSpacing : undefined) ??
+      placement.spacing ??
+      typography.letterSpacing ??
+      undefined,
+    wrap: wrap && {
+      ...wrap,
+      leading: wrap.leading * scale,
+      size2: wrap.size2 && wrap.size2 * scale,
+    },
+  };
 }
 
 /**
@@ -55,6 +106,7 @@ export const MapNamesLayer = memo<{
   const { allProvinceGeometries, layout, style } = useMapPack();
   const coastTagsSvg = style.coastTags.map((tag) => tag.svg).join('');
   const abbreviated = showsAbbreviations(provinces);
+  const curveId = useId().replace(/:/g, '');
 
   return (
     <g className="authentic-names-layer" pointerEvents="none">
@@ -68,10 +120,16 @@ export const MapNamesLayer = memo<{
         />
       )}
       {allProvinceGeometries.map((geom) => {
-        const placement = layout[geom.id]?.name;
+        const set = layout[geom.id]?.name;
         const pInfo = provinces[geom.id];
-        if (!placement || !pInfo) return null;
-        const typography = style.typography[pInfo.type];
+        if (!set || !pInfo) return null;
+        const typography = typographyFor(
+          style.typography[pInfo.type],
+          pInfo.is_supply_center,
+        );
+        const placement = placementFor(set, typography);
+        // A code is too short to curve.
+        const bend = (typography.curved && !abbreviated && placement.bend) || 0;
 
         const shown = typography.uppercase
           ? pInfo.name.toUpperCase()
@@ -99,14 +157,25 @@ export const MapNamesLayer = memo<{
             key={`name_${geom.id}`}
             transform={`translate(${placement.x + dx}, ${placement.y + dy}) rotate(${angle})`}
           >
-            {lines.map((line) => (
+            {bend !== 0 && (
+              <defs>
+                {lines.map((line, i) => (
+                  <path
+                    key={line.text}
+                    id={`${curveId}${geom.id}${i}`}
+                    d={curvePath(line, bend)}
+                  />
+                ))}
+              </defs>
+            )}
+            {lines.map((line, i) => (
               <text
                 key={line.text}
                 className={
                   typography.halo ? styles.mapProvinceName : styles.mapSeaName
                 }
-                x={line.spacing / 2}
-                y={line.dy}
+                x={bend ? undefined : line.spacing / 2}
+                y={bend ? undefined : line.dy}
                 textAnchor="middle"
                 dominantBaseline="central"
                 style={nameInk(typography)}
@@ -116,7 +185,16 @@ export const MapNamesLayer = memo<{
                 fontSize={line.size}
                 letterSpacing={line.spacing || undefined}
               >
-                {line.text}
+                {bend ? (
+                  <textPath
+                    href={`#${curveId}${geom.id}${i}`}
+                    startOffset="50%"
+                  >
+                    {line.text}
+                  </textPath>
+                ) : (
+                  line.text
+                )}
               </text>
             ))}
           </g>
@@ -127,11 +205,19 @@ export const MapNamesLayer = memo<{
 });
 
 /** A look's own ink and halo, as inline style so it beats the module's defaults. */
-function nameInk(typography: NameTypography): CSSProperties | undefined {
-  if (!typography.color && !typography.haloColor) return undefined;
+function nameInk({
+  color,
+  halo,
+  haloColor,
+  haloWidth,
+}: NameTypography): CSSProperties | undefined {
+  if (!color && !haloColor && !haloWidth) return undefined;
   return {
-    fill: typography.color ?? undefined,
-    stroke: typography.halo ? (typography.haloColor ?? undefined) : undefined,
+    fill: color ?? undefined,
+    ...(halo && {
+      stroke: haloColor ?? undefined,
+      strokeWidth: haloWidth ?? undefined,
+    }),
   };
 }
 

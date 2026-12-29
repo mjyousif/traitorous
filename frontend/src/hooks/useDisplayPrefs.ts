@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { setMapTheme } from '../map/mapPackStore';
+import { setMapLook } from '../map/mapPackStore';
 import {
   DEFAULT_DISPLAY_PREFS,
   DISPLAY_PREFS_STORAGE_KEY,
@@ -48,12 +48,14 @@ export function useDisplayPrefs(aeroTheme = false): UseDisplayPrefsResult {
     return theme === savedPrefs.theme ? savedPrefs : { ...savedPrefs, theme };
   }, [savedPrefs, aeroTheme]);
 
-  // The theme sits on <html> so portalled modals, toasts and the loading screen follow it,
-  // and the map store draws each map in the look the theme asks for.
+  // The theme sits on <html> so portalled modals, toasts and the loading screen follow it.
   useEffect(() => {
     document.documentElement.dataset.theme = prefs.theme;
-    setMapTheme(prefs.theme);
   }, [prefs.theme]);
+
+  useEffect(() => {
+    setMapLook(prefs.mapLook);
+  }, [prefs.mapLook]);
 
   const updatePrefs = useCallback((change: Partial<DisplayPrefs>) => {
     const next = { ...prefsRef.current, ...change };

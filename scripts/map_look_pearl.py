@@ -1,4 +1,4 @@
-"""Pearl, the Frutiger Aero theme's map look: painted in Python, with its texture baked in.
+"""Pearl, a glossy map look: painted in Python, with its texture baked in.
 
 `build_map_looks.py` calls `bake_pearl`. Pearl's land is the skin of a soap bubble, like the
 Aero pieces: pearl white with a faint iridescent film and a rainbow rim at every coast, on a

@@ -20,9 +20,15 @@ function hexToRgb(hex: string): [number, number, number] {
 const toLinear = (c: number) =>
   c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 
+/** A hex colour's light, red, green and blue, each 0..1. */
+export function hexToLinearRgb(hex: string): [number, number, number] {
+  const [r, g, b] = hexToRgb(hex);
+  return [toLinear(r), toLinear(g), toLinear(b)];
+}
+
 /** A hex colour in L*a*b*, through linear sRGB and XYZ (D65 white). */
 export function hexToLab(hex: string): Lab {
-  const [r, g, b] = hexToRgb(hex).map(toLinear);
+  const [r, g, b] = hexToLinearRgb(hex);
   const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
   const y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
   const z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883;

@@ -213,26 +213,26 @@ export function StudioCanvas({
               const isHighlighted =
                 selectedProvinceId === pid ||
                 highlightedProvinceIds.includes(pid);
-              const pStyle = prov.homePower
-                ? draft.style.powers[prov.homePower]
-                : undefined;
+              const homeFill =
+                prov.homePower &&
+                liveMapPack.powerMeta[prov.homePower]?.fillColor;
               const fill = isSea
                 ? theme.seaFill
-                : pStyle
-                  ? pStyle.fillColor
-                  : theme.neutralFill;
-              const fillOpacity = hasBgArt
-                ? isSea
+                : (homeFill ?? theme.neutralFill);
+              const fillOpacity = isSea
+                ? hasBgArt
                   ? 0.28
-                  : pStyle
-                    ? (pStyle.fillOpacity ?? theme.defaultFillOpacity)
-                    : 0.35
-                : isSea || !pStyle
-                  ? 1
-                  : (pStyle.fillOpacity ?? theme.defaultFillOpacity);
+                  : 1
+                : homeFill
+                  ? theme.defaultFillOpacity
+                  : hasBgArt
+                    ? 0.35
+                    : 1;
               const pathEl = (
                 <path
-                  key={hasBgArt || isSea || !pStyle ? `poly_${pid}` : undefined}
+                  key={
+                    hasBgArt || isSea || !homeFill ? `poly_${pid}` : undefined
+                  }
                   data-studio-prov={pid}
                   d={geom.path}
                   fill={fill}
@@ -268,7 +268,7 @@ export function StudioCanvas({
                   }}
                 />
               );
-              if (!hasBgArt && !isSea && pStyle) {
+              if (!hasBgArt && !isSea && homeFill) {
                 return (
                   <g key={`poly_${pid}`}>
                     <path

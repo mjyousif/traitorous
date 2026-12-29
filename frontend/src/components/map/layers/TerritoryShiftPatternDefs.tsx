@@ -7,12 +7,11 @@ function stripeColor(
   pack: LoadedMapPack,
   power: Power | null,
 ): { fill: string; opacity: number } {
-  if (!power) return { fill: pack.style.theme.neutralFill, opacity: 0.25 };
-  const meta = pack.powerMeta[power];
-  const pStyle = pack.powerStyles[power];
+  const { neutralFill, defaultShiftOpacity } = pack.style.theme;
+  if (!power) return { fill: neutralFill, opacity: 0.25 };
   return {
-    fill: meta?.fillColor ?? pack.style.theme.neutralFill,
-    opacity: pStyle?.shiftOpacity ?? pack.style.theme.defaultShiftOpacity,
+    fill: pack.powerMeta[power]?.fillColor ?? neutralFill,
+    opacity: defaultShiftOpacity,
   };
 }
 

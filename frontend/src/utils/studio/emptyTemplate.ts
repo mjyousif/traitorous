@@ -47,18 +47,8 @@ export function createEmptyScratchDraft(id?: string): StudioDraft {
       theme: { ...DEFAULT_STUDIO_THEME },
       typography: { ...DEFAULT_STUDIO_TYPOGRAPHY },
       powers: {
-        ALPHA: {
-          color: '#2563eb',
-          fillColor: '#60a5fa',
-          borderColor: '#1d4ed8',
-          lightBg: 'rgba(37, 99, 235, 0.16)',
-        },
-        OMEGA: {
-          color: '#dc2626',
-          fillColor: '#f87171',
-          borderColor: '#b91c1c',
-          lightBg: 'rgba(220, 38, 38, 0.16)',
-        },
+        ALPHA: { color: '#2563eb' },
+        OMEGA: { color: '#dc2626' },
       },
       provinces: {},
       coastTags: [],

@@ -37,7 +37,7 @@ def test_list_and_load_europe_1901_pack():
     style = json.loads(store.get_style_bytes(DEFAULT_MAP_ID))
     assert len(style["provinces"]) == 76
     assert len(style["coastTags"]) == 6
-    assert style["powers"]["ENGLAND"]["fillOpacity"] == 0.65
+    assert style["powers"]["ENGLAND"]["color"] == "#852115"
 
     openings = json.loads(store.get_openings_bytes(DEFAULT_MAP_ID))
     assert len(openings["openings"]) == 53
@@ -130,7 +130,7 @@ def test_manifest_with_a_look_that_fits_the_style_loads(tmp_path: Path):
 def test_manifest_with_a_broken_look_is_refused(tmp_path: Path):
     store = _copy_europe_with_looks(
         tmp_path,
-        [{"id": "survey", "name": "Survey", "style": {"powers": {"ATHENS": {"color": "#000"}}}}],
+        [{"id": "survey", "name": "Survey", "style": {"theme": {"seaFil": "#000"}}}],
     )
     with pytest.raises(InvalidMapAssetError, match="Map look 'survey'"):
         store.get_manifest("looks_map")

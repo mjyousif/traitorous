@@ -39,9 +39,6 @@
   "powers": {
     "ATHENS": {
       "color": "#2563eb",
-      "fillColor": "#5b9bd5",
-      "borderColor": "#1d4ed8",
-      "lightBg": "rgba(37, 99, 235, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/athens.svg"
@@ -49,9 +46,6 @@
     },
     "SPARTA": {
       "color": "#b91c1c",
-      "fillColor": "#d96b6b",
-      "borderColor": "#991b1b",
-      "lightBg": "rgba(185, 28, 28, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/sparta.svg"
@@ -59,9 +53,6 @@
     },
     "THEBES": {
       "color": "#d97706",
-      "fillColor": "#e9b949",
-      "borderColor": "#b45309",
-      "lightBg": "rgba(217, 119, 6, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/thebes.svg"
@@ -69,9 +60,6 @@
     },
     "MACEDONIA": {
       "color": "#7c3aed",
-      "fillColor": "#a78bfa",
-      "borderColor": "#5b21b6",
-      "lightBg": "rgba(124, 58, 237, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/macedonia.svg"
@@ -79,9 +67,6 @@
     },
     "PERSIA": {
       "color": "#0d9488",
-      "fillColor": "#4db6ac",
-      "borderColor": "#115e59",
-      "lightBg": "rgba(13, 148, 136, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/persia.svg"

@@ -4,9 +4,9 @@
     "neutralFill": "#f4d7b5",
     "neutralHoverFill": "#fffbeb",
     "seaFill": "#9ec5d6",
-    "defaultFillOpacity": 0.48,
-    "defaultHoverOpacity": 0.68,
-    "defaultShiftOpacity": 0.54
+    "defaultFillOpacity": 0.62,
+    "defaultHoverOpacity": 0.8,
+    "defaultShiftOpacity": 0.66
   },
   "typography": {
     "LAND": {
@@ -39,62 +39,41 @@
   "powers": {
     "FRANCE": {
       "color": "#34789e",
-      "fillColor": "#6aa9c9",
-      "borderColor": "#215473",
-      "lightBg": "rgba(52, 120, 158, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/france.svg"
       }
     },
     "ENGLAND": {
-      "color": "#1b3f8a",
-      "fillColor": "#24488f",
-      "borderColor": "#0f2556",
-      "lightBg": "rgba(27, 63, 138, 0.18)",
+      "color": "#852115",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/england.svg"
-      },
-      "fillOpacity": 0.65,
-      "hoverOpacity": 0.8,
-      "shiftOpacity": 0.68
+      }
     },
     "GERMANY": {
       "color": "#36312b",
-      "fillColor": "#7d756b",
-      "borderColor": "#1f1c18",
-      "lightBg": "rgba(54, 49, 43, 0.18)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/germany.svg"
       }
     },
     "ITALY": {
-      "color": "#2f6e49",
-      "fillColor": "#5da177",
-      "borderColor": "#1e4d31",
-      "lightBg": "rgba(47, 110, 73, 0.16)",
+      "color": "#94a445",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/italy.svg"
       }
     },
     "AUSTRIA": {
-      "color": "#9c3333",
-      "fillColor": "#c96565",
-      "borderColor": "#6e1f1f",
-      "lightBg": "rgba(156, 51, 51, 0.16)",
+      "color": "#cf6480",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/austria.svg"
       }
     },
     "RUSSIA": {
-      "color": "#74356f",
-      "fillColor": "#83507e",
-      "borderColor": "#4c1f48",
-      "lightBg": "rgba(116, 53, 111, 0.16)",
+      "color": "#266351",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/russia.svg"
@@ -102,9 +81,6 @@
     },
     "TURKEY": {
       "color": "#b88328",
-      "fillColor": "#d9aa55",
-      "borderColor": "#825a14",
-      "lightBg": "rgba(184, 131, 40, 0.16)",
       "flag": {
         "kind": "svg",
         "asset": "art/flags/turkey.svg"
@@ -380,7 +356,8 @@
         "y": 1103,
         "angle": 0,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bendSpacing": 2.2
       },
       "shortName": "Lyon"
     },
@@ -460,7 +437,9 @@
         "abbreviationOffset": [
           0,
           -5
-        ]
+        ],
+        "bend": -6,
+        "bendSpacing": 2.2
       },
       "shortName": "Channel"
     },
@@ -478,7 +457,9 @@
         "wrap": {
           "after": 1,
           "leading": 14.1
-        }
+        },
+        "bend": -10,
+        "bendSpacing": 3.4
       },
       "shortName": "Mid Atlantic"
     },
@@ -536,7 +517,9 @@
         "y": 1222.64,
         "angle": -6,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 26,
+        "bendSpacing": 3.4
       },
       "shortName": "W. Med"
     },
@@ -598,7 +581,8 @@
         "y": 533.2,
         "angle": -13,
         "size": 9.2,
-        "spacing": 1.5
+        "spacing": 1.5,
+        "bendSpacing": 2.0
       },
       "shortName": "Skagerrak"
     },
@@ -628,7 +612,9 @@
         "wrap": {
           "after": 2,
           "leading": 13.9
-        }
+        },
+        "bend": -34,
+        "bendSpacing": 6.7
       },
       "shortName": "N. Atlantic"
     },
@@ -674,7 +660,9 @@
         "y": 997.51,
         "angle": -8,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -26,
+        "bendSpacing": 5.0
       },
       "shortName": "Black Sea"
     },
@@ -744,7 +732,9 @@
         "y": 1184,
         "angle": 0,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 6,
+        "bendSpacing": 2.2
       },
       "shortName": "Tyrrhenian"
     },
@@ -758,7 +748,8 @@
         "y": 1221.82,
         "angle": 47,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bendSpacing": 1.9
       },
       "shortName": "Aegean"
     },
@@ -800,7 +791,9 @@
         "y": 207.69,
         "angle": -5,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -40,
+        "bendSpacing": 7.9
       },
       "shortName": "Norwegian"
     },
@@ -854,7 +847,9 @@
         "y": 562.83,
         "angle": -9,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -8,
+        "bendSpacing": 4.6
       },
       "shortName": "North Sea"
     },
@@ -922,7 +917,8 @@
         "y": 1066.04,
         "angle": 42,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bendSpacing": 2.2
       },
       "shortName": "Adriatic"
     },
@@ -936,7 +932,9 @@
         "y": 1325.05,
         "angle": 0,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -8,
+        "bendSpacing": 4.0
       },
       "shortName": "E. Med"
     },
@@ -1010,7 +1008,9 @@
         "y": 58.9,
         "angle": 16,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 16,
+        "bendSpacing": 4.3
       },
       "shortName": "Barents"
     },
@@ -1068,7 +1068,9 @@
         "y": 702.91,
         "angle": -16,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": -4,
+        "bendSpacing": 2.4
       },
       "shortName": "Irish Sea"
     },
@@ -1086,7 +1088,8 @@
         "wrap": {
           "after": 2,
           "leading": 14
-        }
+        },
+        "bendSpacing": 2.2
       },
       "shortName": "Bothnia"
     },
@@ -1105,7 +1108,8 @@
           "after": 1,
           "leading": 13.5,
           "size2": 7.39
-        }
+        },
+        "bendSpacing": 2.0
       },
       "shortName": "Helgoland"
     },
@@ -1143,7 +1147,9 @@
         "y": 1305.58,
         "angle": -8,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 10,
+        "bendSpacing": 3.7
       },
       "shortName": "Ionian"
     },
@@ -1215,7 +1221,9 @@
         "y": 614.14,
         "angle": -24,
         "size": 10.8,
-        "spacing": 2.2
+        "spacing": 2.2,
+        "bend": 10,
+        "bendSpacing": 2.2
       },
       "shortName": "Baltic"
     },

@@ -47,7 +47,7 @@ const DEFAULT_DESK: DeskPalette = {
   frameShadow: { blur: 42, color: 'rgba(8,3,1,0.78)' },
 };
 
-/** 1901's umber desk matching its sidebars (#241910 / #1c130b), with no frame shadow over Lamplit. */
+/** 1901's umber desk matching its sidebars (#241910 / #1c130b), with no frame shadow over the map. */
 const UMBER_DESK: DeskPalette = {
   base: '#1c130b',
   grain: [

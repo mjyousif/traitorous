@@ -97,9 +97,6 @@ describe('fetchMapPack', () => {
       powers: {
         FRANCE: {
           color: '#34789e',
-          fillColor: '#6aa9c9',
-          borderColor: '#215473',
-          lightBg: 'rgba(52, 120, 158, 0.16)',
           flag: { kind: 'svg', asset: 'art/flags/france.svg' },
         },
       },
@@ -190,6 +187,8 @@ describe('fetchMapPack', () => {
             asset: `/api/maps/versioned/art/bg.svg?v=${v}`,
           },
           foreground: { kind: 'svg', asset: 'art/fg.svg' },
+          light: { kind: 'image', asset: 'art/light.webp', tileSize: 256 },
+          snowSpring: { kind: 'image', asset: 'art/snow.webp' },
         },
       },
     };
@@ -211,9 +210,6 @@ describe('fetchMapPack', () => {
       powers: {
         FRANCE: {
           color: '#000',
-          fillColor: '#000',
-          borderColor: '#000',
-          lightBg: '#000',
           flag: { kind: 'svg', asset: 'art/flags/france.svg' },
         },
       },
@@ -237,7 +233,7 @@ describe('fetchMapPack', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    await fetchMapPack('versioned');
+    const pack = await fetchMapPack('versioned');
     const urls = fetchMock.mock.calls.map(([input]) => String(input));
     expect(urls).toContainEqual(
       expect.stringMatching(/\/art\/flags\/france\.svg\?v=abc123$/),
@@ -248,6 +244,16 @@ describe('fetchMapPack', () => {
     expect(urls).toContainEqual(
       expect.stringMatching(/\/art\/bg\.svg\?v=abc123$/),
     );
+    // A painted look's pictures are not fetched with the pack, only named
+    expect(pack.art.light).toEqual({
+      kind: 'image',
+      url: expect.stringMatching(/\/art\/light\.webp\?v=abc123$/),
+      tileSize: 256,
+    });
+    expect(pack.art.snowSpring).toMatchObject({
+      url: expect.stringMatching(/\/art\/snow\.webp\?v=abc123$/),
+    });
+    expect(urls.some((url) => url.includes('.webp'))).toBe(false);
   });
 
   it('fetches flags in parallel with layers when manifest.layers.flags is present', async () => {
@@ -313,12 +319,7 @@ describe('fetchMapPack', () => {
               theme: {},
               typography: {},
               powers: {
-                FRANCE: {
-                  color: '#000',
-                  fillColor: '#000',
-                  borderColor: '#000',
-                  lightBg: '#000',
-                },
+                FRANCE: { color: '#000' },
               },
               provinces: {},
               coastTags: [],

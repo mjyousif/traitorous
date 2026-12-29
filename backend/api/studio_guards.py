@@ -1,8 +1,8 @@
 """Ownership, rules-lock, and update validation guards for Map Creator Studio routes."""
 
 from domain.map_pack import (
+    ART_SLOTS,
     GeometryLayer,
-    MapArtLayers,
     MapManifest,
     NodeLayer,
     StyleLayer,
@@ -16,8 +16,6 @@ from services.map_validator import validate_map_pack
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore
 from storage.map_usage import has_multiplayer_games
 from storage.supabase_http import SupabaseUnavailable
-
-ART_SLOTS: tuple[str, ...] = tuple(MapArtLayers.model_fields)
 
 
 def load_studio_layers(

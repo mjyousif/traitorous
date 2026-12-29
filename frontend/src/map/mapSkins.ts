@@ -6,21 +6,16 @@ import type {
 } from '../types/mapPack';
 
 /**
- * The look a map is drawn in for an interface theme: the look that names the theme, else the
- * map's default look, else null (the pack's own art and style). The backend's `find_skin`
- * agrees.
+ * The look a map is drawn in: the player's pick (`look`) when the map has it, else the map's
+ * default look, else its first. Null for a map without looks: its own art and style.
  */
 export function resolveSkin(
   manifest: MapManifest,
-  theme: string | null | undefined,
+  look?: string | null,
 ): MapSkin | null {
   const skins = manifest.skins ?? [];
-  const forTheme = theme
-    ? skins.find((skin) => skin.themes?.includes(theme))
-    : undefined;
-  return (
-    forTheme ?? skins.find((skin) => skin.id === manifest.defaultSkin) ?? null
-  );
+  const named = (id?: string | null) => skins.find((skin) => skin.id === id);
+  return named(look) ?? named(manifest.defaultSkin) ?? skins[0] ?? null;
 }
 
 /** The pack's art with each slot the look sets replaced; a slot it leaves out keeps the pack's. */
@@ -34,13 +29,18 @@ export function applySkinArt(
     background: skin.art.background ?? base.background,
     overlay: skin.art.overlay ?? base.overlay,
     foreground: skin.art.foreground ?? base.foreground,
+    light: skin.art.light ?? base.light,
+    borders: skin.art.borders ?? base.borders,
+    snowSpring: skin.art.snowSpring ?? base.snowSpring,
+    snowFall: skin.art.snowFall ?? base.snowFall,
+    snowWinter: skin.art.snowWinter ?? base.snowWinter,
   };
 }
 
 /**
- * The pack's style with the look's theme, typography and power values laid over it. The
- * backend checks every key when it serves the manifest (`domain/map_skins.py`), so this only
- * merges. A power or name type the pack does not have is skipped.
+ * The pack's style with the look's theme and typography laid over it. The backend checks every
+ * key when it serves the manifest (`domain/map_skins.py`), so this only merges. A name type the
+ * pack does not have is skipped.
  */
 export function applySkinStyle(
   style: StyleLayer,
@@ -54,15 +54,9 @@ export function applySkinStyle(
     const key = kind as keyof typeof typography;
     if (typography[key]) typography[key] = { ...typography[key], ...values };
   }
-  const powers = { ...style.powers };
-  for (const [power, values] of Object.entries(patch.powers ?? {})) {
-    const key = power as keyof typeof powers;
-    if (powers[key]) powers[key] = { ...powers[key], ...values };
-  }
   return {
     ...style,
     theme: { ...style.theme, ...patch.theme },
     typography,
-    powers,
   };
 }

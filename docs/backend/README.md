@@ -21,7 +21,7 @@ backend/
 ├── features.py              # Runtime feature flags read from env vars (fail-closed defaults) & DMCA agent config
 ├── telemetry.py             # Structured JSON telemetry emitter & /api/* endpoint timing middleware
 ├── api/                     # Domain-partitioned FastAPI routers (account, admin*, client_errors, draws, features, games, history, internal, lobby, maps, notifications, notification_feed, orders, participants, press, sandbox, search, seats, stats, studio, turns, users, waiting_room, websocket)
-├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
+├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_look, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
 ├── engine/                  # Pure rules & simulation (phase timer, campaign stats, game over and draws, order/default helpers); reads only domain and the map_store port
 │   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)

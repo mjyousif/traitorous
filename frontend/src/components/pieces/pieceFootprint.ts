@@ -1,5 +1,5 @@
+import { ARMY_BLOCK, FLEET_BLOCK } from './blockShape';
 import type { PieceBox, PieceFrame, PieceUnitType } from './pieceFrame';
-import { ARMY_BLOCK, FLEET_BLOCK } from './styles/BlockPiece';
 
 /** An unscaled token's radius; every round style scales it by its frame's `ringScale`. */
 const TOKEN_RADIUS = 18;

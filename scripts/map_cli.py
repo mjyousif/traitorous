@@ -391,15 +391,7 @@ def cmd_scaffold(args: argparse.Namespace) -> int:
         }
         for i in range(n_powers)
     ]
-    power_styles = {
-        p["id"]: {
-            "color": palette[i % len(palette)],
-            "fillColor": palette[i % len(palette)],
-            "borderColor": palette[i % len(palette)],
-            "lightBg": "rgba(100,116,139,0.16)",
-        }
-        for i, p in enumerate(powers)
-    }
+    power_styles = {p["id"]: {"color": palette[i % len(palette)]} for i, p in enumerate(powers)}
     ring_ids = [f"PR{idx}" if idx < 10 else f"P{idx:02d}" for idx in range(n_provs - 1)]
     cx, cy, rx, ry = w / 2, h / 2, w * 0.34, h * 0.34
     provs, geom_provs, style_provs, node_pos, units = {}, {}, {}, {}, []
@@ -549,7 +541,7 @@ def cmd_render(args: argparse.Namespace) -> int:
             if is_sea
             else style.get("powers", {})
             .get(provs.get(pid, {}).get("homePower"), {})
-            .get("fillColor", neutral_fill)
+            .get("color", neutral_fill)
         )
         stroke = "#4b6c80" if is_sea else "#2f2a24"
         dash = ' stroke-dasharray="5 4"' if is_sea else ""

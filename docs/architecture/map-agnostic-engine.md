@@ -58,7 +58,7 @@ flowchart TB
 
 ## 4-Layer Map Pack Resource Model (Phase 1)
 
-All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps/europe_1901) as the bundled reference pack) validated by Pydantic v2 contracts (`backend/domain/map_pack.py`) and synchronized TypeScript types (`frontend/src/types/mapPack.ts`):
+All map data lives under `maps/<map_id>/` (with [`maps/europe_1901/`](../../maps/europe_1901) as the bundled reference pack) validated by Pydantic v2 contracts (`backend/domain/map_pack.py`, with a look's drawing options in `map_look.py`) and synchronized TypeScript types (`frontend/src/types/mapPack.ts`, `mapLook.ts`):
 
 | Layer / File | Contents | Storage Target (Phase 2) |
 | :--- | :--- | :--- |

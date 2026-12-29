@@ -153,15 +153,9 @@ def _sample_studio_bundle(map_id: str = "studio_aegean") -> dict:
             "powers": {
                 "ATHENS": {
                     "color": "#2563eb",
-                    "fillColor": "#60a5fa",
-                    "borderColor": "#1d4ed8",
-                    "lightBg": "#dbeafe",
                 },
                 "SPARTA": {
                     "color": "#dc2626",
-                    "fillColor": "#f87171",
-                    "borderColor": "#b91c1c",
-                    "lightBg": "#fee2e2",
                 },
             },
             "provinces": {

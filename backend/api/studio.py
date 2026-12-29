@@ -5,7 +5,6 @@ import json
 from api.games import sync_lobby_with_db
 from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
 from api.studio_guards import (
-    ART_SLOTS,
     collect_studio_live_svgs,
     enforce_delete_guard,
     enforce_update_guards,
@@ -14,6 +13,7 @@ from api.studio_guards import (
     with_lock_state,
 )
 from domain.map_pack import (
+    ART_SLOTS,
     ArtLayerRef,
     GeometryLayer,
     MapManifest,

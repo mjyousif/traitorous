@@ -16,7 +16,7 @@ export interface ResolvedArrowStyle {
 }
 
 export function useArrowStyle(): ResolvedArrowStyle {
-  const { style, powerStyles } = useMapPack();
+  const { style } = useMapPack();
   const arrows = style.theme.arrows ?? {};
   const amplitude = arrows.wobble ?? 0;
   return {
@@ -24,8 +24,7 @@ export function useArrowStyle(): ResolvedArrowStyle {
     halo: arrows.halo ?? true,
     opacity: arrows.opacity ?? 1,
     supportDasharray: arrows.supportDasharray ?? null,
-    colorFor: (power) =>
-      powerStyles[power]?.arrowColor ?? getPowerMeta(power).color,
+    colorFor: (power) => getPowerMeta(power).arrowColor,
     wobble: (d, seed) => wobblePath(d, amplitude, seed),
   };
 }

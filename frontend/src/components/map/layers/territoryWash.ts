@@ -1,4 +1,4 @@
-import type { TerritoryWashDef } from '../../../types/mapPack';
+import type { TerritoryWashDef } from '../../../types/mapLook';
 
 /** One power's land: its colour and the outlines of the provinces it holds. */
 export interface WashTerritory {

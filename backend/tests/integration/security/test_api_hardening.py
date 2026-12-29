@@ -93,15 +93,9 @@ def _sample_studio_bundle(map_id: str = "sec_audit_map") -> dict:
             "powers": {
                 "ALPHA": {
                     "color": "#111111",
-                    "fillColor": "#222222",
-                    "borderColor": "#333333",
-                    "lightBg": "#eeeeee",
                 },
                 "BETA": {
                     "color": "#444444",
-                    "fillColor": "#555555",
-                    "borderColor": "#666666",
-                    "lightBg": "#dddddd",
                 },
             },
             "provinces": {

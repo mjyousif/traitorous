@@ -74,6 +74,9 @@ const ISOLATED_MOCK_TESTS = [
   'src/components/header/VersionBadge.test.tsx',
   'src/components/lobby/GuestLanding.test.tsx',
   'src/components/macro/AdminTurnClockSidebar.test.tsx',
+  'src/components/map/hooks/useCloseUps.test.tsx',
+  'src/components/map/hooks/useLandPaint.test.tsx',
+  'src/components/map/hooks/useMapGestures.test.ts',
   'src/components/map/layers/TerritoryWashLayer.test.tsx',
   'src/components/notifications/NotificationsPage.test.tsx',
   'src/components/profile/UserProfilePage.test.tsx',
@@ -83,6 +86,7 @@ const ISOLATED_MOCK_TESTS = [
   'src/components/tools/PressSection.test.tsx',
   'src/components/waitingRoom/WaitingRoomChat.test.tsx',
   'src/components/waitingRoom/WaitingRoomView.test.tsx',
+  'src/hooks/useActiveMapSync.test.ts',
   'src/hooks/useAuthSession.test.ts',
   'src/hooks/useBoardExits.test.ts',
   'src/hooks/useDiplomacyWebSocket.connection.test.ts',
@@ -105,7 +109,7 @@ const ISOLATED_MOCK_TESTS = [
   'src/lib/notificationStore.test.ts',
   'src/lib/passkeys.test.ts',
   'src/lib/supabase.test.ts',
-  'src/map/mapTheme.test.tsx',
+  'src/map/mapLook.test.tsx',
 ];
 
 export default defineConfig({

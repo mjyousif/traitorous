@@ -407,7 +407,8 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       );
       await expect(walPath).toHaveAttribute('data-reachable-color', 'outline');
       await expect(walPath).toHaveAttribute('stroke-dasharray', '6 3');
-      await expect(walPath).toHaveAttribute('stroke-width', '5.5');
+      // The Map Table's own width: wider than its other outlines, since this one has no tint.
+      await expect(walPath).toHaveAttribute('stroke-width', '3.6');
       await recorder.recordStep(page, '12_foreign_fleet_convoy_outline_only');
 
       await postOrder(

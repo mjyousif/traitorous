@@ -123,27 +123,9 @@ function buildCustomTriPack(id = 'custom_tri'): LoadedMapPack {
       },
       typography: { LAND: typo, COAST: typo, SEA: typo, IMPASSABLE: typo },
       powers: {
-        ATHENS: {
-          color: '#2563eb',
-          fillColor: '#60a5fa',
-          borderColor: '#1d4ed8',
-          lightBg: '#dbeafe',
-          uiColor: '#3b82f6',
-        },
-        SPARTA: {
-          color: '#b91c1c',
-          fillColor: '#f87171',
-          borderColor: '#991b1b',
-          lightBg: '#fee2e2',
-          uiColor: '#ef4444',
-        },
-        HOLY_ROMAN: {
-          color: '#a16207',
-          fillColor: '#facc15',
-          borderColor: '#854d0e',
-          lightBg: '#fef9c3',
-          uiColor: '#eab308',
-        },
+        ATHENS: { color: '#2563eb' },
+        SPARTA: { color: '#b91c1c' },
+        HOLY_ROMAN: { color: '#a16207' },
       },
       provinces: {
         ATH: { unit: [20, 20], star: [20, 10] },

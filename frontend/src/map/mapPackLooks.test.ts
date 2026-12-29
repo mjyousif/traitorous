@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadMapPackFromDisk } from '../test/loadMapPackFromDisk';
 import { clearMapPackCache, fetchMapPack } from './mapPackLoader';
 
-const europe = loadMapPackFromDisk('europe_1901');
+const europe = loadMapPackFromDisk('europe_1901', 'classic');
 
 const manifest = {
   ...europe.manifest,
@@ -22,7 +22,6 @@ const manifest = {
     {
       id: 'survey',
       name: 'Survey',
-      themes: ['1901'],
       art: {
         background: {
           kind: 'svg',
@@ -73,9 +72,9 @@ describe('fetchMapPack with looks', () => {
     vi.unstubAllGlobals();
   });
 
-  it('loads the default look for a theme no look names', async () => {
+  it('loads the default look until the player picks one', async () => {
     stubBackend();
-    const pack = await fetchMapPack('looks_test', 'aero');
+    const pack = await fetchMapPack('looks_test');
     expect(pack.activeSkin).toBe('classic');
     expect(pack.art.background).toEqual({
       kind: 'svg',
@@ -84,9 +83,9 @@ describe('fetchMapPack with looks', () => {
     expect(pack.style.theme.seaFill).toBe(europe.style.theme.seaFill);
   });
 
-  it('applies the theme’s look: its art and style, keeping the slots it leaves out', async () => {
+  it('applies the look picked: its art and style, keeping the slots it leaves out', async () => {
     stubBackend();
-    const pack = await fetchMapPack('looks_test', '1901');
+    const pack = await fetchMapPack('looks_test', 'survey');
     expect(pack.activeSkin).toBe('survey');
     expect(pack.art.background).toEqual({
       kind: 'svg',
@@ -97,18 +96,13 @@ describe('fetchMapPack with looks', () => {
     expect(pack.layout).toEqual(europe.layout);
   });
 
-  it('caches each theme’s look separately, so switching back costs no requests', async () => {
+  it('caches each look separately, so switching back costs no requests', async () => {
     const fetchMock = stubBackend();
-    const classic = await fetchMapPack('looks_test', 'default');
-    const survey = await fetchMapPack('looks_test', '1901');
+    const classic = await fetchMapPack('looks_test');
+    const survey = await fetchMapPack('looks_test', 'survey');
     const calls = fetchMock.mock.calls.length;
-    expect(await fetchMapPack('looks_test', 'default')).toBe(classic);
-    expect(await fetchMapPack('looks_test', '1901')).toBe(survey);
+    expect(await fetchMapPack('looks_test')).toBe(classic);
+    expect(await fetchMapPack('looks_test', 'survey')).toBe(survey);
     expect(fetchMock).toHaveBeenCalledTimes(calls);
-  });
-
-  it('falls back to the default look without a theme', async () => {
-    stubBackend();
-    expect((await fetchMapPack('looks_test')).activeSkin).toBe('classic');
   });
 });

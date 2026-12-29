@@ -171,7 +171,7 @@ export function InterfacePreview({ prefs }: { prefs: DisplayPrefs }) {
             mark={previewMark}
             names={prefs.territoryNames}
             scale={prefs.unitSize / 100}
-            theme={prefs.theme}
+            mapLook={prefs.mapLook}
           />
           {prefs.cameraPosition !== 'hidden' && (
             <div

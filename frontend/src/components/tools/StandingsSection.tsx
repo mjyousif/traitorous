@@ -109,7 +109,9 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
               }
               style={{
                 borderLeftColor: meta.color,
-                background: isSelected ? meta.lightBg : undefined,
+                background: isSelected
+                  ? `color-mix(in srgb, ${meta.uiColor} 16%, transparent)`
+                  : undefined,
               }}
             >
               <div className={styles.powerCardLeft}>

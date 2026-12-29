@@ -2,18 +2,12 @@
 
 from typing import Literal
 
-from domain.map_pack import (
-    GeometryLayer,
-    MapManifest,
-    NodeLayer,
-    OpeningsLayer,
-    StyleLayer,
-    _CamelModel,
-)
+from domain.map_look import CamelModel
+from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, OpeningsLayer, StyleLayer
 from pydantic import Field, model_validator
 
 
-class MapPackMeta(_CamelModel):
+class MapPackMeta(CamelModel):
     author_id: str | None = None
     is_public: bool = True
     is_bundled: bool = False
@@ -34,7 +28,7 @@ class StudioMapSummary(MapPackMeta):
     start_year: int = 1901
 
 
-class StudioMapBundle(_CamelModel):
+class StudioMapBundle(CamelModel):
     manifest: MapManifest
     nodes: NodeLayer
     geometry: GeometryLayer
@@ -54,12 +48,12 @@ class StudioMapDetailResponse(StudioMapBundle):
     meta: MapPackMeta
 
 
-class StudioMapListResponse(_CamelModel):
+class StudioMapListResponse(CamelModel):
     my_maps: list[StudioMapSummary] = Field(default_factory=list)
     templates: list[StudioMapSummary] = Field(default_factory=list)
 
 
-class MapValidationIssue(_CamelModel):
+class MapValidationIssue(CamelModel):
     code: str
     severity: Literal["error", "warning"]
     message: str
@@ -88,7 +82,7 @@ def append_validation_issue(
     )
 
 
-class MapValidationStats(_CamelModel):
+class MapValidationStats(CamelModel):
     province_count: int = 0
     land_count: int = 0
     coast_count: int = 0
@@ -100,13 +94,13 @@ class MapValidationStats(_CamelModel):
     victory_centers: int = 0
 
 
-class MapValidationReport(_CamelModel):
+class MapValidationReport(CamelModel):
     valid: bool
     errors: list[MapValidationIssue] = Field(default_factory=list)
     warnings: list[MapValidationIssue] = Field(default_factory=list)
     stats: MapValidationStats
 
 
-class StudioPublishResponse(_CamelModel):
+class StudioPublishResponse(CamelModel):
     summary: StudioMapSummary
     report: MapValidationReport

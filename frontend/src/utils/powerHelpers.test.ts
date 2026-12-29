@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAllPowers } from '../map/mapPackStore';
+import { getAllPowers, getPowerMeta } from '../map/mapPackStore';
 import type { Power, ProvinceInfo } from '../types/diplomacy';
 import {
   accessiblePowerColor,
@@ -182,12 +182,13 @@ describe('power formatting helpers', () => {
     expect(powerCode('TURKEY')).toBe('TUR');
   });
 
-  it('lifts dark England and Germany colors while preserving others', () => {
-    expect(accessiblePowerColor('ENGLAND')).toBe('#4f7fd8');
-    expect(accessiblePowerColor('GERMANY')).toBe('#8c96a6');
+  it("lifts a dark country's colour for the panels and keeps the others", () => {
+    expect(accessiblePowerColor('GERMANY')).not.toBe(
+      getPowerMeta('GERMANY').color,
+    );
+    expect(accessiblePowerColor('ITALY')).toBe(getPowerMeta('ITALY').color);
     for (const p of getAllPowers()) {
       expect(accessiblePowerColor(p)).toMatch(/^#[0-9a-f]{6}$/i);
     }
-    expect(accessiblePowerColor('FRANCE')).not.toBe('#4f7fd8');
   });
 });
