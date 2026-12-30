@@ -12,9 +12,8 @@ from domain.board import PowerId
 from domain.game_state import GameState
 from domain.orders import OrderType, SimulationResult
 from domain.stats import OpeningPlayed, ProvinceHeat
-from engine.adjudicator.translator import order_to_diplomacy_str
 from engine.openings_index import canonical_orders, opening_book, opening_names
-from engine.topology.board import BoardTopology
+from engine.order_notation import movement_notation
 
 BOUNCES, CAPTURES, DISLODGEMENTS = 0, 1, 2
 HOT_PROVINCES_SHOWN = 8
@@ -54,14 +53,13 @@ class GameFactsCollector:
         self,
         snap: GameState,
         resolution: SimulationResult,
-        topology: BoardTopology,
         before_sc_owners: dict[str, PowerId],
         after_sc_owners: dict[str, PowerId],
     ) -> None:
         if snap.phase == "Admin":
             return
         if snap.phase == "Movement":
-            self._movement(snap, resolution, topology)
+            self._movement(snap, resolution)
         for prov, owner in after_sc_owners.items():
             if owner is not None and before_sc_owners.get(prov) != owner:
                 self._heat(prov)[CAPTURES] += 1
@@ -70,17 +68,17 @@ class GameFactsCollector:
     def _heat(self, province: str) -> list[int]:
         return self.provinces.setdefault(province, [0, 0, 0])
 
-    def _movement(self, snap: GameState, resolution: SimulationResult, topo: BoardTopology) -> None:
+    def _movement(self, snap: GameState, resolution: SimulationResult) -> None:
         self.movement_turns += 1
         is_first_year = snap.year == self.start_year
         if is_first_year and snap.season == self.start_season and not self._saw_opening:
             self._saw_opening = True
             for p in self.powers:
-                self.facts[p].opening_orders = canonical_orders(snap, p, topo)
+                self.facts[p].opening_orders = canonical_orders(snap, p)
         elif is_first_year and snap.season == "Fall" and not self._saw_fall:
             self._saw_fall = True
             for p in self.powers:
-                self.facts[p].fall_orders = canonical_orders(snap, p, topo)
+                self.facts[p].fall_orders = canonical_orders(snap, p)
 
         units_by_prov = {u.province: u for u in snap.units if not u.is_dislodged}
         for unit in units_by_prov.values():
@@ -93,9 +91,9 @@ class GameFactsCollector:
             if order is not None and order.is_explicit:
                 facts.orders_explicit += 1
                 if order.order_type == OrderType.MOVE and order.target:
-                    text = order_to_diplomacy_str(order, units_by_prov, topo)
+                    text = movement_notation(order, units_by_prov)
                     if text:
-                        facts.move_counts[move_key(snap.season, text.removesuffix(" VIA"))] += 1
+                        facts.move_counts[move_key(snap.season, text)] += 1
             if (
                 order
                 and order.order_type == OrderType.MOVE

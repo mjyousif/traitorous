@@ -71,7 +71,7 @@ Skip sections the change cannot affect, and say which you skipped.
 ### 7. Secrets, supply chain and deploy
 - No secret in the repo, the image, a build argument or a `VITE_` variable. Compare secrets with `hmac.compare_digest`.
 - Workflows: least `permissions`, no `pull_request_target` with the PR's code checked out, no `${{ github.event.* }}` text inside `run:`, third-party actions pinned.
-- New dependency: is it needed, maintained, and the package we meant? Run `npm audit --omit=dev` in `frontend/`, and `uv export --locked --no-dev --no-emit-project -o req.txt` then `uvx pip-audit -r req.txt --disable-pip` (delete `req.txt`).
+- New dependency: is it needed, maintained, and the package we meant? Run `npm audit --omit=dev` in `frontend/`, and `uv export --locked --no-dev --no-emit-project -o req.txt` then `uvx pip-audit -r req.txt --disable-pip` (delete `req.txt`). For Go, run `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` in `godip-bridge/`.
 - New data kept about players also changes the Privacy Policy.
 
 ## Prove it

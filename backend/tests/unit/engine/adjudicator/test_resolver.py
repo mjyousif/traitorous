@@ -1,13 +1,14 @@
-"""adjudicate_turn as a whole: final positions match the bare engine, and how a game ends."""
+"""adjudicate_turn as a whole: final positions match godip-bridge, and how a game ends."""
 
 import random
 
 from domain.board import ProvinceType, UnitType
 from domain.orders import OrderType
-from engine.adjudicator.resolver import adjudicate_turn, create_diplomacy_game
-from engine.adjudicator.translator import order_to_diplomacy_str
+from engine.adjudicator.resolver import adjudicate_turn
+from engine.godip import protocol as godip
 from engine.topology.graph import can_unit_support_province, split_province_code
 from engine.topology.provinces import PROVINCES, get_initial_1901_units, get_initial_ownership
+from engine.topology.registry import get_topology
 from tests.unit.engine.adjudicator.helpers import _order, _unit
 
 
@@ -62,24 +63,20 @@ def _random_orders(rng, units):
 
 
 def _engine_board(units, orders, ownership, season, year):
-    """Run the same orders through the bare engine and report where it put everything."""
-    game = create_diplomacy_game(units, ownership, season, year, "Movement")
-    by_province = {u.province: u for u in units}
-    for power in {u.power for u in units}:
-        strings = [
-            order_to_diplomacy_str(orders[u.id], by_province) for u in units if u.power == power
-        ]
-        game.set_orders(power, strings)
-    game.process()
-    return sorted((power, unit) for power, located in game.get_units().items() for unit in located)
+    """Ask godip-bridge itself about the same orders, and report where it put everything."""
+    outcomes = godip.adjudicate(
+        get_topology(), units, orders.values(), ownership, season, year, "Movement"
+    ).units
+    after = [
+        u.model_copy(update={"province": o.province, "coast": o.coast, "is_dislodged": o.dislodged})
+        for u in units
+        if not (o := outcomes[u.id]).destroyed
+    ]
+    return _board(after)
 
 
 def _board(units):
-    board = []
-    for u in units:
-        location = f"{u.province}/{u.coast}" if u.coast else u.province
-        board.append((u.power, f"{'*' if u.is_dislodged else ''}{u.unit_type.value} {location}"))
-    return sorted(board)
+    return sorted((u.power, f"{'*' if u.is_dislodged else ''}{u.engine_key}") for u in units)
 
 
 def test_final_positions_always_match_the_engine():

@@ -219,7 +219,7 @@ def _accumulate_adjustment_stats(
     builds_info = (
         snap.builds
         if snap.builds is not None
-        else compute_current_builds(snap.units, snap.ownership, snap.year, topology=topology)
+        else compute_current_builds(snap.units, snap.ownership, topology=topology)
     )
     for p_key, b_info in builds_info.items():
         try:
@@ -247,7 +247,6 @@ class PhaseCollector(Protocol):
         self,
         snap: GameState,
         resolution: SimulationResult,
-        topology: BoardTopology,
         before_sc_owners: dict[str, PowerId],
         after_sc_owners: dict[str, PowerId],
     ) -> None: ...
@@ -324,7 +323,7 @@ def compute_anonymous_stats(
 
         new_sc_owners = supply_center_owners(resolution.new_ownership, topology=snap_topo)
         if collector is not None:
-            collector.on_phase(snap, resolution, snap_topo, prev_sc_owners, new_sc_owners)
+            collector.on_phase(snap, resolution, prev_sc_owners, new_sc_owners)
         if snap.phase != "Admin" and new_sc_owners != prev_sc_owners:
             for prov in set(prev_sc_owners.keys()) | set(new_sc_owners.keys()):
                 old_owner = prev_sc_owners.get(prov)

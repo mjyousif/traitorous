@@ -74,7 +74,7 @@ def build_suggested_orders(
     builds = (
         game.builds
         if game.phase != "Adjustments" or game.builds is not None
-        else compute_current_builds(game.units, game.ownership, game.year, topology=topology)
+        else compute_current_builds(game.units, game.ownership, topology=topology)
     )
     units = {u.id: u for u in game.units}
     orders: dict[str, Order] = {}

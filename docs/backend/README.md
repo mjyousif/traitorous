@@ -23,10 +23,11 @@ backend/
 ├── api/                     # Domain-partitioned FastAPI routers (account, admin*, client_errors, draws, features, games, history, internal, lobby, maps, notifications, notification_feed, orders, participants, press, sandbox, search, seats, stats, studio, turns, users, waiting_room, websocket)
 ├── domain/                  # Pydantic models (board, orders, issues, game state, map_pack, map_look, map_skins, studio, press, stats, global_stats, game_record, profile, search, request/WS DTOs)
 ├── engine/                  # Pure rules & simulation (phase timer, campaign stats, game over and draws, order/default helpers); reads only domain and the map_store port
-│   ├── adjudicator/         # DATC turn adjudication over python 'diplomacy', one module per phase
+│   ├── adjudicator/         # Turn adjudication: asks the rules engine to play a phase and words the result, one module per phase
+│   ├── godip/               # Client of the rules engine, the `godip-bridge` Go program
 │   ├── validator/           # Pre-flight tactical blunder & legality checker (Movement, Retreats, Builds)
 │   ├── reachability/        # Authoritative move, convoy chain, and support options per unit
-│   └── topology/            # Per-map immutable BoardTopology, dynamic dpjudge .map compiler, and graph rules
+│   └── topology/            # Per-map immutable BoardTopology and graph rules
 ├── services/                # Orchestration over engine + storage + ws: turn lifecycle, readiness, order, turn and draw request guards, search, profiles, map pack validation, turn emails and notification-bell notices (`notifications/`)
 ├── storage/                 # In-memory room store, phase history, MapStore (local / Supabase), lobby queries, press and read cursors, game results, profiles, turn-email settings and log, Supabase PostgREST persistence
 ├── security/                # JWT verification, viewer secrecy masking, creator check, passcode limits, press authorization, map asset sanitizing
@@ -42,6 +43,8 @@ backend/
 ## Technical Dependencies
 
 Runtime packages are listed in the root `pyproject.toml` (`[project].dependencies`), each capped below its next major version; pytest and Ruff are in its `dev` dependency group. `uv.lock` pins everything with hashes. `uv sync` installs the lot for development and tests; the Docker image runs `uv sync --locked --no-dev` (see [Changing Python dependencies](../guides/development.md#changing-python-dependencies)).
+
+The rules of the game come from [`zond/godip`](https://github.com/zond/godip), a Go library. `godip-bridge/` at the top of the repository wraps it in a small program that the backend starts itself, so the backend needs that program built (`python scripts/build_bridge.py`, which needs Go) but no other service. See [The `godip-bridge` Program](adjudicator.md#2-the-godip-bridge-program).
 
 ---
 
@@ -95,7 +98,7 @@ flowchart LR
     topology -->|map_store port only| storage
     storage --> domain
     security --> domain
-    engine -.->|python 'diplomacy'| lib[("diplomacy.Game")]
+    engine -.->|"engine/godip<br/>JSON over stdin and stdout"| bridge[["godip-bridge<br/>(Go, zond/godip)"]]
     storage -.->|PostgREST| supa[("Supabase Postgres")]
 ```
 
@@ -145,6 +148,7 @@ Activate the virtual environment and start Uvicorn directly from the `backend/` 
 The virtual environment is `.venv/` at the repository root, made by `uv sync`. Run Uvicorn from `backend/` through it:
 ```bash
 uv sync
+uv run python scripts/build_bridge.py
 cd backend
 uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
@@ -170,7 +174,10 @@ Tests live in `backend/tests/` and follow the code they cover:
 - A match created through `POST /api/games` starts in its waiting room (`pregame`) and needs the host's Start before any turn action. Most tests predate that and play a match at once, so the autouse fixture `skip_the_waiting_room` (`tests/conftest.py`) creates their matches `waiting`, as before. A test of the waiting room itself is marked `@pytest.mark.waiting_room` (registered in `pyproject.toml`) and gets the real start. E2E specs press Start through the API after their players join (`createMatch` in `frontend/e2e/match.ts`).
 - Every test file passes on its own (`python -m pytest backend/tests/path/to/test_file.py`), not only in the full run. A test that needs seeded lobbies or a fresh board sets them up itself: the `sandbox_id` fixture (`tests/conftest.py`) seeds a throwaway Spring 1901 sandbox, since there is no default game to fall back on.
 
-Run all tests from the repository root:
+Run all tests from the repository root. They play on the real rules engine, so build it first:
 ```bash
+python scripts/build_bridge.py
 python -m pytest backend/ -v
 ```
+
+The rules engine has its own tests: `go test ./...` in `godip-bridge/`. `tests/unit/engine/test_godip_parity.py` checks that every order the app offers, or accepts without an error, is one the engine plays, and the other way round.

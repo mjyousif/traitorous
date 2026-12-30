@@ -1,8 +1,8 @@
 """Which book opening a power played: its first-turn orders matched against the map pack's openings.
 
-Orders are compared as the adjudicator writes them (`A VEN - TYR`, `F STP/SC - BOT`,
-`A MAR S A PAR - BUR`, `A VEN H`), the same text `openings.json` uses, so a played turn and a
-book opening line up without parsing either side.
+Orders are compared in short notation (`A VEN - TYR`, `F STP/SC - BOT`, `A MAR S A PAR - BUR`,
+`A VEN H`), the same text `openings.json` uses, so a played turn and a book opening line up
+without parsing either side.
 """
 
 from functools import lru_cache
@@ -11,16 +11,13 @@ from domain.board import PowerId, Unit
 from domain.game_state import GameState
 from domain.map_pack import OpeningsLayer
 from domain.orders import Order, OrderType
-from engine.adjudicator.translator import order_to_diplomacy_str
-from engine.topology.board import BoardTopology
+from engine.order_notation import movement_notation
 from storage import map_store
-
-_VIA_SUFFIX = " VIA"
 
 Book = tuple[tuple[str, frozenset[str], str], ...]
 
 
-def canonical_orders(snap: GameState, power: PowerId, topology: BoardTopology) -> list[str]:
+def canonical_orders(snap: GameState, power: PowerId) -> list[str]:
     """`power`'s orders in `snap`, sorted, with an unordered unit written as a hold.
 
     Empty when the power gave no explicit order at all, so a turn nobody played never counts
@@ -31,14 +28,11 @@ def canonical_orders(snap: GameState, power: PowerId, topology: BoardTopology) -
     if not any(o is not None and o.is_explicit for o in orders):
         return []
     units_by_prov = {u.province: u for u in snap.units if not u.is_dislodged}
-    lines: list[str] = []
-    for unit, order in zip(units, orders, strict=True):
-        text = order_to_diplomacy_str(order or _hold(unit), units_by_prov, topology)
-        if text is None:
-            text = order_to_diplomacy_str(_hold(unit), units_by_prov, topology)
-        if text:
-            lines.append(text.removesuffix(_VIA_SUFFIX))
-    return sorted(lines)
+    return sorted(
+        (order and movement_notation(order, units_by_prov))
+        or movement_notation(_hold(unit), units_by_prov)
+        for unit, order in zip(units, orders, strict=True)
+    )
 
 
 def _hold(unit: Unit) -> Order:

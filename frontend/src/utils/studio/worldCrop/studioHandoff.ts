@@ -5,11 +5,8 @@ import type {
   ProvinceNodeDef,
 } from '../../../types/mapPack';
 import { regenerateDraftBorders } from '../borderPipeline';
-import {
-  isDatcCaseSafeProvinceId,
-  RESERVED_DATC_KEYWORDS,
-} from '../datcKeywords';
 import { createEmptyScratchDraft } from '../emptyTemplate';
+import { isProvinceId } from '../mapNaming';
 import { syncNodeLayerFromEdges } from '../planarGraph';
 import { generateStudioEdgesForDraft } from '../studioAutoEdges';
 import { DEFAULT_BORDER_OPTIONS, type StudioDraft } from '../studioTypes';
@@ -21,36 +18,28 @@ import {
   type SilhouetteNodeType,
 } from './types';
 
-const DATC_PREFIXES = 'PQRSTUVWXYZABCDEFGHIJKLMNO';
+const PREFIXES = 'PQRSTUVWXYZABCDEFGHIJKLMNO';
 
-function isValidDatcCode(code: string): boolean {
-  return isDatcCaseSafeProvinceId(code) && !RESERVED_DATC_KEYWORDS.has(code);
-}
-
-/**
- * Normalize an arbitrary prototype node ID into a unique 3-character DATC-safe
- * province code (`^[A-Z0-9]{3}$` with at least two consecutive letters),
- * avoiding `RESERVED_DATC_KEYWORDS`, `str.istitle()` traps, and collisions.
- */
-export function toDatcProvinceId(rawId: string, used: Set<string>): string {
+/** The node's own ID as a province ID, or the next free one if it is taken or does not fit. */
+export function toProvinceId(rawId: string, used: Set<string>): string {
   const cleaned = rawId.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (isValidDatcCode(cleaned) && !used.has(cleaned)) {
+  if (isProvinceId(cleaned) && !used.has(cleaned)) {
     used.add(cleaned);
     return cleaned;
   }
 
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  for (const prefix of DATC_PREFIXES) {
+  for (const prefix of PREFIXES) {
     for (let i = 0; i < 26 * 26; i++) {
       const candidate = `${prefix}${letters[Math.floor(i / 26)]}${letters[i % 26]}`;
-      if (!RESERVED_DATC_KEYWORDS.has(candidate) && !used.has(candidate)) {
+      if (!used.has(candidate)) {
         used.add(candidate);
         return candidate;
       }
     }
   }
 
-  throw new Error('Exhausted DATC province code space.');
+  throw new Error('Exhausted province code space.');
 }
 
 function makeDraftId(presetSlug: string): string {
@@ -77,7 +66,7 @@ export interface StudioHandoffResult {
 }
 
 /**
- * Turns a cropped coastline and the nodes placed on it into a new, unsaved map: safe 3-letter
+ * Turns a cropped coastline and the nodes placed on it into a new, unsaved map: 3-letter
  * codes, borders drawn inside the coastline, and edges wherever two provinces share a border.
  * Land next to the sea becomes `COAST`.
  */
@@ -90,7 +79,7 @@ export function buildStudioHandoffDraft(
   const provinces: Record<string, ProvinceNodeDef> = {};
   const nodePositions: Record<string, Point> = {};
   for (const node of nodes) {
-    const id = toDatcProvinceId(node.id, usedIds);
+    const id = toProvinceId(node.id, usedIds);
     provinces[id] = {
       id,
       name: node.id,

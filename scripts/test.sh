@@ -16,8 +16,8 @@ echo "================================================="
 echo "  Traitorous - Full Test Suite & Quality Gates    "
 echo "================================================="
 
-# 1. Backend Pytest
-echo -e "\n[1/2] Running Backend Tests (Pytest)..."
+# 1. Rules engine (Go) and Backend Pytest
+echo -e "\n[1/2] Running Rules Engine Tests (Go) and Backend Tests (Pytest)..."
 cd "$REPO_ROOT"
 if [ -f "$REPO_ROOT/.venv/bin/python" ]; then
     PYTHON_CMD="$REPO_ROOT/.venv/bin/python"
@@ -29,6 +29,8 @@ else
     PYTHON_CMD="python"
 fi
 
+$PYTHON_CMD scripts/build_bridge.py
+(cd godip-bridge && go test ./...)
 $PYTHON_CMD -m pytest backend/ -n auto --dist worksteal -v
 echo "[✓] Backend tests passed!"
 

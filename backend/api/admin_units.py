@@ -188,7 +188,7 @@ async def admin_batch_board_edit(
         explicit_build_ids: set[str] = set()
         if game.phase == "Adjustments":
             builds_info = compute_current_builds(
-                validated_units, validated_ownership, game.year, topology=topo
+                validated_units, validated_ownership, topology=topo
             )
             valid_build_slots = {
                 f"BUILD_{p_name}_{h}"

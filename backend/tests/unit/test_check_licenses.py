@@ -25,8 +25,8 @@ ALLOWED = set(check_licenses.load_policy()["allowed"])
         "MPL-2.0 AND MIT",
         "(MIT OR SSPL-1.0) AND ISC",
         "GPL-3.0+",
+        "GPL-3.0-only",
         "LGPL-2.1-or-later",
-        "AGPL-3.0-or-later",
         "Apache-2.0 WITH LLVM-exception",
         "MIT OR Apache-2.0",
     ],
@@ -46,6 +46,10 @@ def test_allowed_expressions(expression):
         "CC-BY-NC-4.0",
         "Commons-Clause",
         "GPL-2.0-only",
+        "AGPL-3.0",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
+        "GPL-3.0-only AND AGPL-3.0-or-later",
         "MIT AND SSPL-1.0",
         "SEE LICENSE IN LICENSE.txt",
         "BSD",
@@ -106,6 +110,33 @@ def test_current_frontend_lockfile_passes():
     assert [
         p.name for p in packages if not check_licenses.license_allowed(p.license, ALLOWED)
     ] == []
+
+
+def test_go_check_covers_every_module_and_fails_on_one_nobody_looked_up(tmp_path):
+    go_mod = tmp_path / "go.mod"
+    go_mod.write_text(
+        "module example.com/app\n\ngo 1.25\n\n"
+        "require example.com/one v1.0.0 // a note\n\n"
+        "require (\n\texample.com/two v2.0.0\n\texample.com/three v0.3.0 // indirect\n)\n\n"
+        "replace example.com/one => ../one\n"
+    )
+    overrides = {"example.com/two": {"license": "MIT", "reason": "test"}}
+
+    packages = check_licenses.go_packages(go_mod, overrides)
+
+    assert [(p.name, p.version, p.license) for p in packages] == [
+        ("example.com/one", "v1.0.0", None),
+        ("example.com/three", "v0.3.0", None),
+        ("example.com/two", "v2.0.0", "MIT"),
+    ]
+
+
+def test_current_go_modules_pass():
+    overrides = check_licenses.load_policy()["overrides"]["go"]
+    packages = check_licenses.go_packages(check_licenses.GO_MOD_PATH, overrides)
+    assert "github.com/zond/godip" in {p.name for p in packages}
+    assert {p.name for p in packages} == set(overrides)
+    assert all(check_licenses.license_allowed(p.license, ALLOWED) for p in packages)
 
 
 class _FakeDist:

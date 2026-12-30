@@ -1,15 +1,15 @@
 """A support order names a unit that exists and could make the supported move (#772).
 
-Each case is also run through the bare `diplomacy` engine, which drops an illegal support
-when the orders are set, so the validator's ERROR and the engine's verdict stay in step.
+Each case is also put to godip, the rules engine, so the validator's ERROR and the engine's
+verdict stay in step.
 """
 
 import pytest
 from domain.board import UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import OrderType
-from engine.adjudicator.resolver import create_diplomacy_game
-from engine.adjudicator.translator import order_to_diplomacy_str
+from engine.godip.protocol import adjudicate
+from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 from tests.unit.engine.adjudicator.helpers import _order, _unit
 
@@ -29,11 +29,9 @@ def _errors(issues):
 
 
 def _engine_keeps(units, order):
-    """Whether the `diplomacy` engine accepts `order` once it is set for its power."""
-    game = create_diplomacy_game(units, {}, "Spring", 1901, "Movement")
-    text = order_to_diplomacy_str(order, {u.province: u for u in units})
-    game.set_orders(order.power, [text])
-    return bool(game.get_orders(order.power))
+    """Whether the engine takes `order`, or has the unit hold instead."""
+    outcomes = adjudicate(get_topology(), units, [order], {}, "Spring", 1901, "Movement").units
+    return outcomes[order.unit_id].legal
 
 
 # --- Supports the engine drops: the validator must report an ERROR -----------------------

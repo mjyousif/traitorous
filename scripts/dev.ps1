@@ -75,6 +75,10 @@ if ($StopFull) {
 $UseFull = $Full -or $ResetDb
 
 if ($SeparateWindows) {
+    # quickstart.py builds the rules engine itself. The windows below start the backend directly.
+    & $PythonCmd (Join-Path $PSScriptRoot "build_bridge.py")
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
     Write-Host "`nLaunching Backend and Frontend in separate windows..." -ForegroundColor Green
     $BackendEnv = "if (-not `$env:ENVIRONMENT) { `$env:ENVIRONMENT = 'development' }; if (-not `$env:ALLOW_INSECURE_DEV_AUTH) { `$env:ALLOW_INSECURE_DEV_AUTH = 'true' }"
     $FrontendEnv = if ($NoDevLogin) { "`$env:VITE_DEV_LOGIN = '0';" } else { "" }

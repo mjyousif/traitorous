@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { LoadedMapPack } from '../../../types/mapPack';
 import { cx } from '../../../utils/cx';
-import { makeSafePowerId } from '../../../utils/studio/datcKeywords';
+import { makePowerId } from '../../../utils/studio/mapNaming';
 import type {
   MapValidationReport,
   StudioDraft,
@@ -71,9 +71,12 @@ export function NationsInspector({
 
   const handleAddPower = () => {
     const cleanName = newPowerName.trim() || 'New Empire';
-    const candidate = makeSafePowerId(
+    const candidate = makePowerId(
       cleanName,
-      new Set(draft.nodes.powers.map((p) => p.id)),
+      new Set([
+        ...draft.nodes.powers.map((p) => p.id),
+        ...Object.keys(draft.nodes.provinces),
+      ]),
     );
     const color =
       PALETTE_PRESETS[draft.nodes.powers.length % PALETTE_PRESETS.length];

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check that every shipped dependency carries a license we may ship, and write its notices.
 
-Traitorous is AGPL-3.0, so a runtime dependency must be under a license in the allowlist in
-`scripts/license_policy.json`. Anything else, and anything whose license cannot be read,
-fails. Two stacks are checked:
+A runtime dependency must be under a license in the allowlist in `scripts/license_policy.json`.
+Anything else, and anything whose license cannot be read, fails. AGPL-3.0 is not on it: a hosted
+site has to offer its source while any part of it is under that license. Three stacks are checked:
 
 - Python: the runtime packages `uv export --no-dev` lists for `uv.lock`, read from the
   installed environment's metadata (`License-Expression`, then `License`, then classifiers).
@@ -11,6 +11,8 @@ fails. Two stacks are checked:
   reported as skipped.
 - npm: the production packages in `frontend/package-lock.json` (those not marked `dev`), read
   from the lockfile's `license` field. Dev tools are never bundled, so they are not checked.
+- Go: the modules in `godip-bridge/go.mod`. A Go module declares no license, so the policy file
+  has an override for each, naming the one in its LICENSE file.
 
 Usage:
     python scripts/check_licenses.py check [--skip-python] [--skip-npm]
@@ -19,7 +21,7 @@ Usage:
 `notices` writes the name, version, license and license files of every installed Python
 distribution, so run it in the runtime (`--no-dev`) environment, as the Dockerfile does.
 The frontend's notices are written by `frontend/scripts/third-party-notices.mjs` during
-`npm run build`.
+`npm run build`, and the bridge's by `go run ./internal/notices` in `godip-bridge/`.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 POLICY_PATH = Path(__file__).resolve().parent / "license_policy.json"
 NPM_LOCK_PATH = REPO_ROOT / "frontend" / "package-lock.json"
+GO_MOD_PATH = REPO_ROOT / "godip-bridge" / "go.mod"
 
 # Trove classifiers that name exactly one SPDX license. A classifier missing here (such as
 # the unversioned "BSD License") is unknown and needs an override in the policy file.
@@ -59,6 +62,8 @@ CLASSIFIER_SPDX = {
 
 LICENSE_FILE_RE = re.compile(r"^(licen[cs]e|copying|notice|copyrightnotice)", re.IGNORECASE)
 SPDX_TOKEN_RE = re.compile(r"\(|\)|[A-Za-z0-9.+-]+")
+# `require (...)` with a module on each line, or `require` and one module.
+GO_REQUIRE_RE = re.compile(r"^require\s*(?:\(([^)]*)\)|([^(\n]+))", re.MULTILINE)
 
 
 @dataclass
@@ -247,6 +252,23 @@ def npm_packages(lock_path: Path, overrides: dict) -> list[Package]:
     return sorted(packages, key=lambda p: p.name)
 
 
+# --- Go ---------------------------------------------------------------------------------
+
+
+def go_packages(go_mod: Path, overrides: dict) -> list[Package]:
+    """Every module `go.mod` requires, directly or not, with the license the policy file names."""
+    text = re.sub(r"//.*", "", go_mod.read_text(encoding="utf-8"))
+    required = "\n".join(block or line for block, line in GO_REQUIRE_RE.findall(text))
+    packages = []
+    for line in filter(str.strip, required.splitlines()):
+        name, version = line.split()
+        license_id = overrides.get(name, {}).get("license")
+        packages.append(
+            Package("go", name, version, license_id, "override" if license_id else "unknown")
+        )
+    return sorted(packages, key=lambda p: p.name)
+
+
 # --- Commands ---------------------------------------------------------------------------
 
 
@@ -267,9 +289,10 @@ def run_check(skip_python: bool, skip_npm: bool) -> int:
         checked += found
     if not skip_npm:
         checked += npm_packages(NPM_LOCK_PATH, overrides.get("npm", {}))
+    checked += go_packages(GO_MOD_PATH, overrides.get("go", {}))
 
     failures = [p for p in checked if not license_allowed(p.license, allowed)]
-    for stack in ("python", "npm"):
+    for stack in ("python", "npm", "go"):
         count = sum(1 for p in checked if p.stack == stack)
         if count:
             print(f"{stack}: {count} runtime packages checked")
@@ -283,8 +306,8 @@ def run_check(skip_python: bool, skip_npm: bool) -> int:
             file=sys.stderr,
         )
     print(
-        "\nIf the license is fine to ship with AGPL-3.0, add it to `allowed` in "
-        "scripts/license_policy.json; if the metadata is wrong, add an override with a reason.",
+        "\nIf the license is fine to ship, add it to `allowed` in scripts/license_policy.json; "
+        "if it is unknown or the metadata is wrong, add an override with a reason.",
         file=sys.stderr,
     )
     return 1

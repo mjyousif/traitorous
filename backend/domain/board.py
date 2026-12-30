@@ -79,5 +79,5 @@ class Unit(BaseModel):
 
     @property
     def engine_key(self) -> str:
-        """Engine-style unit string (e.g. `'F STP/NC'` or `'A PAR'`)."""
+        """The unit in short notation, as `GameState.retreats` names it (e.g. `'F STP/NC'`)."""
         return f"{self.unit_type.value} {self.location}"

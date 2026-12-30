@@ -4,6 +4,7 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
+from engine.godip.process import GodipError
 from engine.order_utils import turn_label
 from services.turn_service import execute_adjudication
 from storage.store import ADJUDICATION_LOCKS, GAME_HISTORY, GAMES
@@ -56,6 +57,22 @@ def test_resolver_that_lost_the_race_does_not_resolve_the_next_turn_too():
 
     assert second is game
     assert turn_label(game) == "Fall 1901 Movement"
+
+
+def test_a_phase_the_rules_engine_cannot_resolve_is_still_being_played():
+    game_id = _seated_game()
+    game = GAMES[game_id]
+
+    with (
+        patch("services.turn_service.adjudicate_turn", side_effect=GodipError("no answer")),
+        pytest.raises(GodipError),
+    ):
+        asyncio.run(execute_adjudication(game))
+    assert turn_label(game) == "Spring 1901 Movement"
+
+    asyncio.run(execute_adjudication(game))
+    assert turn_label(game) == "Fall 1901 Movement"
+    assert len(GAME_HISTORY[game_id]) == 1
 
 
 def test_phases_nobody_waits_for_chain_inside_the_lock_without_deadlock():

@@ -32,8 +32,9 @@ flowchart TB
 
     subgraph Backend["Backend Engine"]
         MapsAPI["Maps Router (/api/maps/* + ETag cache)"]
-        Topology["BoardTopology & Dynamic diplomacy.Map (Phase 2)"]
-        Adjudicator["Validator & Zero-Padded DATC Adjudicator (Phase 2)"]
+        Topology["BoardTopology (Phase 2)"]
+        Adjudicator["Validator & Adjudicator (Phase 2)"]
+        Bridge["godip-bridge (rules engine, sent the map with every request)"]
     end
 
     subgraph Frontend["Frontend Renderer"]
@@ -51,6 +52,7 @@ flowchart TB
     Provider --> Renderer
     StyleSpec --> Renderer
     Topology --> Adjudicator
+    Adjudicator --> Bridge
     Creator -.-> MapsAPI
 ```
 
@@ -93,7 +95,7 @@ Phase 2 ([#481](https://github.com/mjyousif/traitorous/issues/481), PR [#502](ht
 
 1. **Open Nation Identifiers (`PowerId`)**: Replaced the closed 7-member `Power` enum in [`backend/domain/board.py`](../../backend/domain/board.py) (`PowerId = str`, validated against `^[A-Z][A-Z0-9_]{1,31}$`) and [`frontend/src/types/diplomacy.ts`](../../frontend/src/types/diplomacy.ts) (`PowerId` / `Power` alias) with dynamic power rosters hydrated from `nodes.json` + `style.json`, parameterizing turn order, stats/awards, search, profiles, press channels, order progress, standings, timeline charts, and lobby seat pickers.
 2. **Instance-Scoped `BoardTopology` (`engine/topology/`)**: Replaced module-level `PROVINCES` / `SEAS_BY_COAST` globals with immutable per-map `BoardTopology` instances (`backend/engine/topology/board.py`) cached per `map_id` via `get_topology(map_id)` (`backend/engine/topology/registry.py`, explicitly invalidated by Studio write endpoints via `invalidate_topology(map_id)`) and threaded through reachability, legality/blunder validation, order helpers, secrecy, campaign stats, and AI/default orders.
-3. **Dynamic DATC Adjudication (`diplomacy_map.py`)**: Synthesizes dpjudge `.map` text (`compile_map_text`) and registers in-memory `diplomacy.Map` instances keyed by `traitorous:<map_id>:<sha256[:12]>` (`register_diplomacy_map`, populating `MAP_CACHE` / `CONVOYS_PATH_CACHE`), reading `victoryCenters` and `startSeason`/`startYear` from the active Map Pack. `backend/engine/adjudicator/translator.py` zero-pads year keys (`f"{s_abbr}{year:04d}{p_abbr}"`) so pre-1000 AD eras (e.g. `431` -> `S0431M`) match `diplomacy.Game.result_history`.
+3. **A Rules Engine for Any Map (`godip-bridge/`)**: The map's own `nodes.json` (`BoardTopology.nodes_json`) and `victoryCenters` go to the rules engine with every request, and it builds its province graph from them. No map is registered or compiled ahead of time, and none of godip's built-in maps is used, so `europe_1901` takes the same path as a map drawn in Map Studio. Years are plain numbers, so eras before 1000 AD need no special care. See [Map Data & Topology](../backend/map-data.md#maps-in-the-rules-engine).
 4. **Match `map_id` Persistence & Multi-Map Frontend**: Added `map_id` (defaulting to `"europe_1901"`) to `GameState`, `MultiplayerGameSummary`, `LobbyGameRow`, `CreateGameRequest`, presets, search hits, and `public.multiplayer_games` (`20261202010000_map_packs_and_game_map_id.sql`). On the New Game page, players select any published map via the map picker (`BasicsSection.tsx`). On the frontend, `mapPackStore.tsx` caches packs per `map_id`, `useActiveMapSync` switches the workspace pack across views (`sandbox`/`multiplayer` vs `lobby`/`profile`/`settings`), `useMapPackById` hydrates lobby `MiniMap` / `GameBrowserRow` cards independently, and `GameMap.tsx` draws solid `seaFill`, native borders (`renderNativeBorders`), and striped `NativeImpassableLayer` fallbacks when custom SVGs are omitted.
 
 ---
@@ -157,7 +159,7 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Single canonical `MapLayout`, declarative `PieceStyleSpec`, derived `flagDirection` | **Implemented** | [#456](https://github.com/mjyousif/traitorous/issues/456), [Map Renderer](../frontend/map-renderer.md) |
 | **Phase 1** | Extract Europe 1901 into standalone 4-layer Map Pack (`maps/europe_1901/`), `MapStore` protocol, `/api/maps/*`, `<MapPackProvider>`, self-contained SVG art & flags | **Implemented** | [#480](https://github.com/mjyousif/traitorous/pull/480), [#201](https://github.com/mjyousif/traitorous/issues/201) |
-| **Phase 2** | Open `PowerId`, `BoardTopology`, dynamic `diplomacy.Map`, `map_id` on matches, `SupabaseMapStore` (`public.map_packs` + `map-assets`), multi-map frontend, deploy sync | **Implemented** | [#481](https://github.com/mjyousif/traitorous/issues/481), [#502](https://github.com/mjyousif/traitorous/pull/502), [Custom Maps Guide](../guides/custom-maps.md) |
+| **Phase 2** | Open `PowerId`, `BoardTopology`, a rules engine that takes any map, `map_id` on matches, `SupabaseMapStore` (`public.map_packs` + `map-assets`), multi-map frontend, deploy sync | **Implemented** | [#481](https://github.com/mjyousif/traitorous/issues/481), [#502](https://github.com/mjyousif/traitorous/pull/502), [Custom Maps Guide](../guides/custom-maps.md) |
 | **Phase 3** | Interactive Map & Nation Creator Studio UI (world crop, province graph editor, borders, style & flag editors, publish flow) & UI map picker | **Implemented** (Studio gated behind `ENABLE_MAP_STUDIO`) | [#482](https://github.com/mjyousif/traitorous/issues/482), [#292](https://github.com/mjyousif/traitorous/issues/292) |
 
 ---

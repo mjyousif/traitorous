@@ -114,7 +114,7 @@ Use these baselines when verifying deploys or investigating user-reported slowdo
 | :--- | :--- | :--- |
 | **`POST /api/order` p95** | **< 25 ms** (responds immediately before background save) | Jumps to **100–450 ms** matching `save_game`: `BackgroundTasks` detachment in `backend/api/orders.py` broke, or a `BaseHTTPMiddleware` was introduced in `backend/main.py` blocking HTTP keep-alive until background tasks finish. |
 | **`supabase_query` p95** | **40–150 ms** (warm pooled connection) | Jumps to **350–900 ms**: the shared `httpx.AsyncClient` pool (`supabase.get_http_client()`) was bypassed or closed prematurely, forcing fresh TLS handshakes per query. |
-| **`engine_adjudicate` p95** | **< 10 ms** | Spikes in a specific phase: inspect recent changes to `backend/engine/adjudicator/` or `diplomacy` library upgrades. |
+| **`engine_adjudicate` p95** | **< 10 ms** | Spikes in a specific phase: inspect recent changes to `backend/engine/adjudicator/`, `godip-bridge/` or its version of godip. |
 | **`/api/_unmatched` 4xx** | **~0 RPS** | Sustained 4xx on `/api/_unmatched`: frontend client bundle and backend router paths are out of sync, or bots are probing unknown `/api/*` paths. |
 | **Container Startup Latency** | **1–3 s** (`startup_cpu_boost = true`) | Climbs sharply: heavy runtime dependency added to `pyproject.toml` or startup sync (`load_all_summaries_from_db`) timing out. |
 | **Billable Instance Time / Max Concurrent Requests** | Drops to `0` when idle; `1` active instance max | Stays elevated with zero API traffic: open WebSocket connections (`/ws/*`) are keeping the container awake (see [`docs/guides/google-cloud-deployment.md`](google-cloud-deployment.md)). |

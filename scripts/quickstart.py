@@ -23,6 +23,7 @@ FRONTEND_DIR = ROOT_DIR / "frontend"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from build_bridge import build_bridge  # noqa: E402
 from link_skills import main as link_skills  # noqa: E402
 from local_supabase import (  # noqa: E402
     DEFAULT_DEV_EMAIL,
@@ -109,6 +110,9 @@ def setup_backend():
     print_colored("  Syncing Python dependencies with uv...", Colors.CYAN)
     subprocess.run([uv, "sync", "--frozen"], cwd=str(ROOT_DIR), check=True)
     print_colored("  [OK] Backend Python dependencies verified.", Colors.GREEN)
+
+    build_bridge()
+    print_colored("  [OK] Rules engine (godip-bridge) is up to date.", Colors.GREEN)
 
 
 def _frontend_needs_install(frontend_dir: Path) -> bool:
