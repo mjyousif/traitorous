@@ -264,4 +264,56 @@ describe('OrderOutcomeLabelsLayer', () => {
     // "CUT" (3 chars -> width 38) should be narrower than the base 66-unit slip.
     expect(Number(match![1])).toBeLessThan(1);
   });
+
+  it('anchors a cut support-to-hold label toward a fleet on its split coast', () => {
+    const F_STP_NC = unitAt('RUSSIA', 'F', 'STP', { coast: 'NC' });
+    const A_FIN = unitAt('FRANCE', 'A', 'FIN');
+    const stpDefault = { x: 900, y: 400 };
+    const stpNc = { x: 940, y: 310 };
+    const finPos = { x: 820, y: 330 };
+    const expectedMidX = (finPos.x + stpNc.x) / 2;
+    const expectedMidY = (finPos.y + stpNc.y) / 2;
+
+    const { labels } = draw(
+      [F_STP_NC, A_FIN],
+      {
+        [A_FIN.id]: orderFor(A_FIN, 'SUPPORT', {
+          aux_unit_origin: 'STP',
+          target: 'STP',
+        }),
+      },
+      {
+        [A_FIN.id]: resolution(A_FIN, {
+          order_type: 'SUPPORT',
+          succeeded: false,
+          cut: true,
+        }),
+      },
+      {
+        getUnitPoint: (u) => {
+          if (u.province === 'STP' && u.coast === 'NC') return stpNc;
+          if (u.province === 'FIN') return finPos;
+          return stpDefault;
+        },
+        getProvincePoint: (p, coast) => {
+          if (p === 'STP') return coast === 'NC' ? stpNc : stpDefault;
+          if (p === 'FIN') return finPos;
+          return POINTS[p];
+        },
+      },
+    );
+
+    const cutLabel = labels()[0];
+    expect(cutLabel).toHaveTextContent('CUT');
+    const match = /translate\(([-\d.]+), ([-\d.]+)\)/.exec(
+      cutLabel.querySelector('g[transform]')!.getAttribute('transform')!,
+    )!;
+    const lx = Number(match[1]);
+    const ly = Number(match[2]);
+    const defaultMidX = (finPos.x + stpDefault.x) / 2;
+    const defaultMidY = (finPos.y + stpDefault.y) / 2;
+    expect(Math.hypot(lx - expectedMidX, ly - expectedMidY)).toBeLessThan(
+      Math.hypot(lx - defaultMidX, ly - defaultMidY),
+    );
+  });
 });
