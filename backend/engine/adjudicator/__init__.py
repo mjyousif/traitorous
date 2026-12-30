@@ -1,1 +1,1 @@
-"""Turn adjudication on top of the `diplomacy` engine, one module per phase."""
+"""Turn adjudication on top of godip, the rules engine, one module per phase."""

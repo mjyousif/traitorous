@@ -49,7 +49,7 @@ func movementOrder(
 			result = supportMove{orders.SupportMove(node, of, target)}
 		}
 	case Convoy:
-		if !seas.joins(node, of, target) {
+		if !b.Flags(target)[godip.Land] || !seas.joins(node, of, target) {
 			return nil, godip.ErrIllegalConvoyPath
 		}
 		result = orders.Convoy(node, of, target)

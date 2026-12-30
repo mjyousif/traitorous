@@ -5,7 +5,6 @@ from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
 from engine.reachability.sea_graph import (
     has_sea_path_through,
-    has_simple_sea_path_through,
     has_stationed_convoy_path,
     has_theoretical_convoy_path,
     stationed_sea_fleets,
@@ -282,30 +281,16 @@ def check_unit_orders(
             elif not has_sea_path_through(
                 order.aux_unit_origin, order.target, unit.province, sea_fleets, topology=topo
             ):
-                if has_simple_sea_path_through(
-                    order.aux_unit_origin, order.target, unit.province, sea_fleets, topology=topo
-                ):
-                    add_issue(
-                        IssueSeverity.ERROR,
-                        IssueCode.ILLEGAL_CONVOY,
-                        f"Non-Minimal Convoy Route via {p_name(unit.province)}",
-                        f"Fleet in {p_name(unit.province)} cannot convoy A {p_name(order.aux_unit_origin)} → {p_name(order.target)} "
-                        f"because a shorter convoy route already connects them without {p_name(unit.province)}.",
-                        [unit.id],
-                        [unit.province, order.aux_unit_origin, order.target],
-                        unit.power,
-                    )
-                else:
-                    add_issue(
-                        IssueSeverity.WARNING,
-                        IssueCode.BROKEN_CONVOY,
-                        f"Disconnected Convoy Chain for {p_name(unit.province)}",
-                        f"Fleet in {p_name(unit.province)} is ordered to convoy A {p_name(order.aux_unit_origin)} → {p_name(order.target)}, "
-                        f"but stationed sea fleets do not form a continuous route through {p_name(unit.province)}.",
-                        [unit.id],
-                        [unit.province, order.aux_unit_origin, order.target],
-                        unit.power,
-                    )
+                add_issue(
+                    IssueSeverity.WARNING,
+                    IssueCode.BROKEN_CONVOY,
+                    f"Disconnected Convoy Chain for {p_name(unit.province)}",
+                    f"Fleet in {p_name(unit.province)} is ordered to convoy A {p_name(order.aux_unit_origin)} → {p_name(order.target)}, "
+                    f"but stationed sea fleets do not form a continuous route through {p_name(unit.province)}.",
+                    [unit.id],
+                    [unit.province, order.aux_unit_origin, order.target],
+                    unit.power,
+                )
             elif convoyed_unit.power != unit.power:
                 conv_pwr_name = pwr_name(convoyed_unit.power)
                 add_issue(

@@ -126,6 +126,15 @@ func armies(s *board.Spec, from string, to ...string) {
 	s.Provinces[from] = province
 }
 
+func TestNeighborsMayBeInLowerCase(t *testing.T) {
+	spec := island()
+	armies(&spec, "EST", "wst")
+	spec.Provinces["EST"].FleetAdj[""] = []string{"sea", "wst/nc"}
+	if problems := board.New(spec).Problems(); len(problems) > 0 {
+		t.Errorf("problems are %v", problems)
+	}
+}
+
 func TestNationsWithoutAHomeCenterCount(t *testing.T) {
 	spec := island()
 	spec.Powers = append(spec.Powers, board.PowerSpec{ID: "GREEN"})

@@ -1,5 +1,6 @@
 """Movement checks one unit at a time: illegal moves and supports, unconfirmed orders."""
 
+import pytest
 from domain.board import Unit, UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
@@ -430,116 +431,69 @@ def test_fleet_convoy_disconnected_or_incomplete_chain_emits_broken_convoy():
     assert "Incomplete Convoy Chain" in eng_warns[0].title
 
 
-def test_non_minimal_convoy_emits_illegal_convoy_error():
-    """Redundant/non-minimal convoy links rejected by diplomacy emit ILLEGAL_CONVOY ERROR."""
-    # 1. A LON, F NTH, F ENG with F NTH C A LON - BRE (F ENG bridges directly)
-    units_lon = [
-        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
-        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
-        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+def _convoyed_army_and_fleets(origin: str, target: str, seas: tuple[str, ...]):
+    """An English army moving by convoy, and a fleet in each of `seas` ordered to carry it."""
+    army = Unit(id="ENG_A", power="ENGLAND", unit_type=UnitType.ARMY, province=origin)
+    fleets = [
+        Unit(id=f"ENG_F_{sea}", power="ENGLAND", unit_type=UnitType.FLEET, province=sea)
+        for sea in seas
     ]
-    orders_lon = {
-        "ENG_A_LON": Order(
-            unit_id="ENG_A_LON",
+    orders = {
+        army.id: Order(
+            unit_id=army.id,
             power="ENGLAND",
             unit_type=UnitType.ARMY,
-            origin="LON",
+            origin=origin,
             order_type=OrderType.MOVE,
-            target="BRE",
+            target=target,
             via_convoy=True,
             is_explicit=True,
-        ),
-        "ENG_F_NTH": Order(
-            unit_id="ENG_F_NTH",
-            power="ENGLAND",
-            unit_type=UnitType.FLEET,
-            origin="NTH",
-            order_type=OrderType.CONVOY,
-            aux_unit_origin="LON",
-            target="BRE",
-            is_explicit=True,
-        ),
-        "ENG_F_ENG": Order(
-            unit_id="ENG_F_ENG",
-            power="ENGLAND",
-            unit_type=UnitType.FLEET,
-            origin="ENG",
-            order_type=OrderType.CONVOY,
-            aux_unit_origin="LON",
-            target="BRE",
-            is_explicit=True,
-        ),
+        )
     }
-    issues_lon = validate_orders(units_lon, orders_lon)
-    nth_errors = [
-        i for i in issues_lon if "ENG_F_NTH" in i.unit_ids and i.severity == IssueSeverity.ERROR
-    ]
-    assert len(nth_errors) == 1
-    assert nth_errors[0].code == IssueCode.ILLEGAL_CONVOY
-    assert not [i for i in issues_lon if "ENG_F_ENG" in i.unit_ids]
-    assert not [i for i in issues_lon if "ENG_A_LON" in i.unit_ids]
+    for fleet in fleets:
+        orders[fleet.id] = Order(
+            unit_id=fleet.id,
+            power="ENGLAND",
+            unit_type=UnitType.FLEET,
+            origin=fleet.province,
+            order_type=OrderType.CONVOY,
+            aux_unit_origin=origin,
+            target=target,
+            is_explicit=True,
+        )
+    return [army, *fleets], orders
 
-    # 2. Theoretically non-minimal link (F ENG C A LON - HOL even without F NTH on board)
-    units_hol = [
-        Unit(id="ENG_A_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON"),
-        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
-    ]
-    orders_hol = {
-        "ENG_F_ENG": Order(
-            unit_id="ENG_F_ENG",
-            power="ENGLAND",
-            unit_type=UnitType.FLEET,
-            origin="ENG",
-            order_type=OrderType.CONVOY,
-            aux_unit_origin="LON",
-            target="HOL",
-            is_explicit=True,
-        ),
-    }
-    issues_hol = validate_orders(units_hol, orders_hol)
-    eng_errors = [
-        i for i in issues_hol if "ENG_F_ENG" in i.unit_ids and i.severity == IssueSeverity.ERROR
-    ]
-    assert len(eng_errors) == 1
-    assert eng_errors[0].code == IssueCode.ILLEGAL_CONVOY
 
-    # 3. Valid 2-fleet minimal chain (A YOR -> BRE via F NTH + F ENG) has 0 errors and 0 warnings
-    units_yor = [
-        Unit(id="ENG_A_YOR", power="ENGLAND", unit_type=UnitType.ARMY, province="YOR"),
-        Unit(id="ENG_F_NTH", power="ENGLAND", unit_type=UnitType.FLEET, province="NTH"),
-        Unit(id="ENG_F_ENG", power="ENGLAND", unit_type=UnitType.FLEET, province="ENG"),
+@pytest.mark.parametrize(
+    "origin, target, seas",
+    [
+        ("LON", "BRE", ("ENG",)),
+        ("YOR", "BRE", ("NTH", "ENG")),
+        # F ENG alone would do, and F NTH may join in: LON, NTH, ENG, BRE is a route as well.
+        ("LON", "BRE", ("NTH", "ENG")),
+        ("LON", "HOL", ("ENG", "NTH")),
+        ("LON", "BRE", ("NTH", "NWG", "NAO", "MAO")),
+    ],
+)
+def test_convoy_along_any_route_has_no_issues(origin, target, seas):
+    units, orders = _convoyed_army_and_fleets(origin, target, seas)
+    assert validate_orders(units, orders) == []
+
+
+def test_convoy_with_a_gap_in_its_route_is_a_warning():
+    """F ENG could carry the army on to HOL, but only with a fleet in NTH."""
+    units, orders = _convoyed_army_and_fleets("LON", "HOL", ("ENG",))
+    del orders["ENG_A"]
+    issues = [i for i in validate_orders(units, orders) if i.unit_ids == ["ENG_F_ENG"]]
+    assert [(i.code, i.severity) for i in issues] == [
+        (IssueCode.BROKEN_CONVOY, IssueSeverity.WARNING)
     ]
-    orders_yor = {
-        "ENG_A_YOR": Order(
-            unit_id="ENG_A_YOR",
-            power="ENGLAND",
-            unit_type=UnitType.ARMY,
-            origin="YOR",
-            order_type=OrderType.MOVE,
-            target="BRE",
-            via_convoy=True,
-            is_explicit=True,
-        ),
-        "ENG_F_NTH": Order(
-            unit_id="ENG_F_NTH",
-            power="ENGLAND",
-            unit_type=UnitType.FLEET,
-            origin="NTH",
-            order_type=OrderType.CONVOY,
-            aux_unit_origin="YOR",
-            target="BRE",
-            is_explicit=True,
-        ),
-        "ENG_F_ENG": Order(
-            unit_id="ENG_F_ENG",
-            power="ENGLAND",
-            unit_type=UnitType.FLEET,
-            origin="ENG",
-            order_type=OrderType.CONVOY,
-            aux_unit_origin="YOR",
-            target="BRE",
-            is_explicit=True,
-        ),
-    }
-    issues_yor = validate_orders(units_yor, orders_yor)
-    assert issues_yor == []
+
+
+def test_convoy_no_route_could_use_is_an_error():
+    """YOR and HOL are both reached through NTH alone, so no route comes past F ENG."""
+    units, orders = _convoyed_army_and_fleets("YOR", "HOL", ("NTH", "ENG"))
+    issues = validate_orders(units, orders)
+    assert [(i.code, i.severity, i.unit_ids) for i in issues] == [
+        (IssueCode.ILLEGAL_CONVOY, IssueSeverity.ERROR, ["ENG_F_ENG"])
+    ]

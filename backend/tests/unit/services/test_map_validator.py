@@ -1,5 +1,6 @@
 """Unit tests for full Map Pack structural, graph, geometry, and DATC validation."""
 
+import pytest
 from domain.board import ProvinceType, UnitType
 from domain.map_look import MapThemeDef, NameTypographyDef
 from domain.map_pack import (
@@ -19,6 +20,9 @@ from domain.map_pack import (
     StartingUnitDef,
     StyleLayer,
 )
+from engine.godip.process import GodipError, GodipUnavailableError
+from engine.godip.protocol import MapProblem
+from services import map_validator
 from services.map_validator import validate_map_pack
 
 
@@ -123,7 +127,7 @@ def _valid_pack() -> tuple[MapManifest, NodeLayer, GeometryLayer, StyleLayer]:
     return manifest, nodes, geometry, style
 
 
-def test_valid_custom_pack_passes_datc_compilation():
+def test_valid_custom_pack_passes():
     manifest, nodes, geometry, style = _valid_pack()
     report = validate_map_pack(manifest, nodes, geometry, style)
     assert report.valid is True
@@ -183,26 +187,65 @@ def test_unsafe_coast_tag_svg_is_rejected():
     assert any(e.code == "INVALID_COAST_TAG_SVG" for e in report.errors)
 
 
-def test_reserved_datc_keywords_and_3char_power_id_are_rejected():
+def test_order_words_and_short_power_ids_are_ordinary_names():
     manifest, nodes, geometry, style = _valid_pack()
-    nodes.provinces["THE"] = ProvinceNodeDef(
-        id="THE",
-        name="HOLD",
-        type=ProvinceType.LAND,
-        is_supply_center=False,
+    nodes.provinces["VIA"] = ProvinceNodeDef(
+        id="VIA", name="Hold", type=ProvinceType.LAND, army_adj=["BOE"]
     )
-    geometry.provinces["THE"] = ProvinceBorderGeometry(path="M120,120 L140,120 L140,140 Z")
-    style.provinces["THE"] = ProvinceStyleDef(unit=(130, 130))
+    nodes.provinces["BOE"].army_adj.append("VIA")
+    geometry.provinces["VIA"] = ProvinceBorderGeometry(path="M120,120 L140,120 L140,140 Z")
+    style.provinces["VIA"] = ProvinceStyleDef(unit=(130, 130))
     nodes.powers.append(
         PowerIdentity(id="USA", name="United States", short_name="USA", adjective="American")
     )
     style.powers["USA"] = PowerStyleDef(color="#111111")
     report = validate_map_pack(manifest, nodes, geometry, style)
+    assert report.errors == []
+
+
+def test_names_that_mean_two_things_are_rejected():
+    manifest, nodes, geometry, style = _valid_pack()
+    nodes.provinces["COR"].name = " attica"  # The name of ATH.
+    nodes.provinces["OLY"].name = "Sparta"
+    nodes.powers[0].adjective = "Boeotia"
+    report = validate_map_pack(manifest, nodes, geometry, style)
     assert report.valid is False
-    codes = {e.code for e in report.errors}
-    assert "RESERVED_PROVINCE_ID" in codes
-    assert "RESERVED_PROVINCE_NAME" in codes
-    assert "INVALID_POWER_ID_LENGTH" in codes
+    duplicates = [e for e in report.errors if e.code == "DUPLICATE_DATC_ALIAS"]
+    assert [(e.province_id, e.power_id) for e in duplicates] == [
+        ("COR", None),
+        (None, "ATHENS"),
+        (None, "SPARTA"),
+    ]
+
+
+def test_problems_only_the_rules_engine_sees_are_errors(monkeypatch):
+    problem = MapProblem("SOME_PROBLEM", "The engine minds this.", province="ATH")
+    monkeypatch.setattr(map_validator, "validate_map", lambda nodes: [problem])
+    report = validate_map_pack(*_valid_pack())
+    assert report.valid is False
+    assert [(e.code, e.message, e.province_id) for e in report.errors] == [
+        ("SOME_PROBLEM", "The engine minds this.", "ATH")
+    ]
+
+
+def test_a_map_the_rules_engine_cannot_play_is_an_error(monkeypatch):
+    def fail(nodes):
+        raise GodipError("it gave up")
+
+    monkeypatch.setattr(map_validator, "validate_map", fail)
+    report = validate_map_pack(*_valid_pack())
+    assert report.valid is False
+    assert [e.code for e in report.errors] == ["MAP_COMPILE_FAILED"]
+    assert "it gave up" in report.errors[0].message
+
+
+def test_a_missing_rules_engine_is_not_the_maps_fault(monkeypatch):
+    def fail(nodes):
+        raise GodipUnavailableError("nothing to run")
+
+    monkeypatch.setattr(map_validator, "validate_map", fail)
+    with pytest.raises(GodipUnavailableError):
+        validate_map_pack(*_valid_pack())
 
 
 def test_live_svg_filter_fails_validation():

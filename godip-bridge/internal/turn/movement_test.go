@@ -101,6 +101,8 @@ func TestMovement(t *testing.T) {
 			"FRANCE A MAR S PAR - PIC", "MAR illegal ErrIllegalSupportDestination",
 			"FRANCE A BUR S BRE - PAR", "BUR illegal ErrIllegalSupportMove",
 			"FRANCE F ENG C PIC - MUN", "ENG illegal ErrIllegalConvoyPath",
+			"FRANCE A PIC - NTH", "PIC illegal ErrIllegalDestination",
+			"FRANCE F NTH C PIC - ENG", "NTH illegal ErrIllegalConvoyPath",
 			"FRANCE A POR - MAR VIA", "POR illegal ErrMissingConvoyPath",
 		),
 		"a fleet cannot support the army only it could carry": lines(

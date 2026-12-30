@@ -102,7 +102,7 @@ def test_claimed_land_never_counts_toward_builds():
     """Owning plain land must not give a power extra builds or keep it in the game."""
     ownership = {**get_initial_ownership(), "BOH": "AUSTRIA", "TYR": "AUSTRIA"}
     units = [_unit("A_VIE", "AUSTRIA", UnitType.ARMY, "VIE")]
-    builds = compute_current_builds(units, ownership, 1901)
+    builds = compute_current_builds(units, ownership)
     assert builds["AUSTRIA"]["count"] == 2  # three home centers, one unit
     assert "BOH" not in supply_center_owners(ownership)
 

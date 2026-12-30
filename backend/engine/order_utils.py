@@ -6,7 +6,7 @@ from domain.orders import Order, OrderType
 from engine.adjudicator.resolver import (
     adjudicate_turn,
     compute_current_builds,
-    create_diplomacy_game,
+    compute_open_retreats,
 )
 from engine.adjustments import build_slot_power as build_slot_power
 from engine.adjustments import build_slot_province as build_slot_province
@@ -121,15 +121,12 @@ def recompute_phase_metadata(
     """Recompute `game.builds` / `game.retreats` for `game.phase` and return the topology."""
     topo = topology or get_topology(game.map_id)
     if game.phase == "Adjustments":
-        game.builds = compute_current_builds(game.units, game.ownership, game.year, topology=topo)
+        game.builds = compute_current_builds(game.units, game.ownership, topology=topo)
         game.retreats = None
     elif game.phase == "Retreats":
         game.builds = None
         if force_retreats or not game.retreats:
-            r_game = create_diplomacy_game(
-                game.units, game.ownership, game.season, game.year, "Retreats", topology=topo
-            )
-            game.retreats = r_game.get_state().get("retreats", {})
+            game.retreats = compute_open_retreats(game.units, topology=topo)
     else:
         game.builds = None
         game.retreats = None

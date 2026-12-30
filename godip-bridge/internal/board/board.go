@@ -75,7 +75,7 @@ func edges(id godip.Province, province ProvinceSpec) map[godip.Province]map[godi
 		if result[from] == nil {
 			result[from] = map[godip.Province][]godip.Flag{}
 		}
-		target := godip.Province(to)
+		target := godip.Province(strings.ToUpper(strings.TrimSpace(to))) // As the app reads it.
 		if !slices.Contains(result[from][target], flag) {
 			result[from][target] = append(result[from][target], flag)
 		}

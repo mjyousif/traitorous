@@ -1,11 +1,11 @@
 """Per-map immutable BoardTopology constructed from a 4-layer Map Pack."""
 
 from dataclasses import dataclass
+from functools import cached_property
 
 from domain.board import PowerId, ProvinceInfo, ProvinceType, Unit
 from domain.board import split_province_code as _split_code
 from domain.map_pack import MapManifest, NodeLayer, PowerIdentity
-from engine.topology.diplomacy_map import register_diplomacy_map
 
 
 def _build_sea_tables(
@@ -43,7 +43,7 @@ def _build_sea_tables(
 
 @dataclass(frozen=True)
 class BoardTopology:
-    """Immutable spatial topology, power roster, and engine cache key for one Map Pack."""
+    """Immutable spatial topology and power roster for one Map Pack."""
 
     map_id: str
     manifest: MapManifest
@@ -59,7 +59,6 @@ class BoardTopology:
     seas_by_coast: dict[str, frozenset[str]]
     coasts_by_sea: dict[str, frozenset[str]]
     sea_neighbors: dict[str, tuple[str, ...]]
-    diplomacy_map_name: str
 
     @classmethod
     def from_map_pack(cls, manifest: MapManifest, nodes: NodeLayer) -> "BoardTopology":
@@ -82,7 +81,6 @@ class BoardTopology:
             pid for pid, pinfo in provinces.items() if pinfo.is_supply_center
         )
         seas_by_coast, coasts_by_sea, sea_neighbors = _build_sea_tables(provinces)
-        diplomacy_map_name = register_diplomacy_map(manifest, nodes)
         return cls(
             map_id=manifest.id,
             manifest=manifest,
@@ -98,8 +96,12 @@ class BoardTopology:
             seas_by_coast=seas_by_coast,
             coasts_by_sea=coasts_by_sea,
             sea_neighbors=sea_neighbors,
-            diplomacy_map_name=diplomacy_map_name,
         )
+
+    @cached_property
+    def nodes_json(self) -> str:
+        """The map as `nodes.json` text. Every question to the rules engine carries it."""
+        return self.nodes.model_dump_json(by_alias=True)
 
     def initial_units(self) -> list[Unit]:
         """Return fresh starting units defined by this Map Pack."""

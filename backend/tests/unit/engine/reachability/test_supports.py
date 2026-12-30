@@ -1,15 +1,16 @@
 """Supports a fleet is offered must not lean on that same fleet convoying the move (#770).
 
-A fleet cannot both convoy an army and support it, so the diplomacy engine voids such a
-support and the army fails for want of a convoy. Every board is checked against
-`diplomacy.Game.get_all_possible_orders()`.
+A fleet cannot both convoy an army and support it, so the rules engine refuses such a support:
+the army would fail for want of a convoy. Every board is checked against that engine.
 """
 
 import pytest
 from domain.board import Unit, UnitType
-from engine.adjudicator.resolver import create_diplomacy_game
+from domain.orders import OrderType
+from engine.godip.protocol import adjudicate
 from engine.reachability import compute_unit_options
-from engine.topology.graph import split_province_code
+from engine.topology.registry import get_topology
+from tests.unit.engine.adjudicator.helpers import _order
 
 Pair = tuple[str, str | None]
 
@@ -23,19 +24,16 @@ def _unit(power: str, kind: str, province: str) -> Unit:
 
 def _engine_supports(units: list[Unit]) -> dict[str, set[Pair]]:
     """(supported province, target province or None for a hold) the engine allows, by unit id."""
-    game = create_diplomacy_game(units, {}, "Spring", 1901, "Movement")
-    possible = game.get_all_possible_orders()
-    out: dict[str, set[Pair]] = {}
-    for unit in units:
-        pairs: set[Pair] = set()
-        for order in possible[unit.province]:
-            parts = order.split()
-            if len(parts) < 5 or parts[2] != "S":
-                continue
-            supported = split_province_code(parts[4])[0]
-            target = split_province_code(parts[6])[0] if len(parts) >= 7 else None
-            pairs.add((supported, target))
-        out[unit.id] = pairs
+    topology = get_topology()
+    out: dict[str, set[Pair]] = {unit.id: set() for unit in units}
+    for supported in units:
+        for target in topology.provinces:
+            orders = [_order(u, OrderType.SUPPORT, target, aux=supported.province) for u in units]
+            outcomes = adjudicate(topology, units, orders, {}, "Spring", 1901, "Movement").units
+            pair = (supported.province, None if target == supported.province else target)
+            for unit in units:
+                if outcomes[unit.id].legal:
+                    out[unit.id].add(pair)
     return out
 
 

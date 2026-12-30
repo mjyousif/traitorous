@@ -1,10 +1,14 @@
-"""Parity and synthetic custom-map tests for dynamic `diplomacy.Map` synthesis."""
+"""Custom maps in the rules engine: a small one played from its first turn to a win, IDs that
+read like order words, and loading a map without the engine.
+
+`godip-bridge/internal/board` checks that `europe_1901` is the classical board, edge for edge.
+"""
+
+import subprocess
 
 import pytest
-from diplomacy.engine.map import Map
 from domain.board import PowerId, ProvinceType, Unit, UnitType, validate_power_id
 from domain.game_state import GameState
-from domain.ids import DEFAULT_MAP_ID
 from domain.map_pack import (
     MapLayerRefs,
     MapManifest,
@@ -18,30 +22,7 @@ from domain.orders import Order, OrderType, SimulationResult
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.order_utils import build_slot_power, create_default_orders
 from engine.topology.board import BoardTopology
-from engine.topology.registry import get_topology
 from pydantic import BaseModel, ValidationError
-
-
-def test_europe_1901_dynamic_map_matches_standard_map():
-    """Compiled `europe_1901` topology must match `diplomacy.Map('standard')` identically."""
-    topo = get_topology(DEFAULT_MAP_ID)
-    std = Map("standard")
-    dyn = Map(topo.diplomacy_map_name)
-
-    assert sorted(dyn.powers) == sorted(std.powers)
-    assert dyn.victory == [topo.victory_centers]
-    assert {p: sorted(std.homes[p]) for p in std.powers} == {
-        p: sorted(dyn.homes[p]) for p in dyn.powers
-    }
-    assert sorted(dyn.scs) == sorted(std.scs)
-    assert {p: sorted(std.units[p]) for p in std.powers} == {
-        p: sorted(dyn.units[p]) for p in dyn.powers
-    }
-
-    assert set(std.abuts_cache) == set(dyn.abuts_cache)
-    diffs = [loc for loc in std.abuts_cache if std.abuts_cache[loc] != dyn.abuts_cache[loc]]
-    assert diffs == []
-    assert set(std.convoy_paths) == set(dyn.convoy_paths)
 
 
 def _aegean_pack() -> tuple[MapManifest, NodeLayer]:
@@ -359,46 +340,48 @@ def test_invalid_power_ids_rejected(bad_power: str):
         _PowerHolder(power=bad_power)
 
 
-def _canonical_convoy_paths(buckets) -> dict[int, list]:
-    """Convoy-path buckets with their sets sorted, so two builds compare equal."""
-    return {
-        size: sorted((start, sorted(fleets), sorted(dests)) for start, fleets, dests in paths)
-        for size, paths in buckets.items()
-        if paths
-    }
+def test_ids_that_read_like_order_words_are_ordinary_ids():
+    """Orders reach the engine as fields, never as text, so no ID can be taken for a keyword."""
+    names = {"VIA": "Hold", "CUT": "Support", "THE": "Convoy"}
+    homes = {"VIA": "USA", "CUT": "UK"}
+    nodes = NodeLayer(
+        powers=[
+            PowerIdentity(id=power, name=power, short_name=power, adjective=power)
+            for power in homes.values()
+        ],
+        provinces={
+            pid: ProvinceNodeDef(
+                id=pid,
+                name=name,
+                type=ProvinceType.LAND,
+                is_supply_center=True,
+                home_power=homes.get(pid),
+                army_adj=[other for other in names if other != pid],
+            )
+            for pid, name in names.items()
+        },
+        starting_units=[
+            StartingUnitDef(id=f"{power}_A", power=power, unit_type=UnitType.ARMY, province=pid)
+            for pid, power in homes.items()
+        ],
+    )
+    topology = BoardTopology.from_map_pack(_aegean_pack()[0], nodes)
+    units = topology.initial_units()
+    orders = create_default_orders(units)
+    orders["USA_A"] = orders["USA_A"].model_copy(
+        update={"order_type": OrderType.MOVE, "target": "THE"}
+    )
+    result = adjudicate_turn(units, orders, {}, "Spring", 431, "Movement", topology=topology)
+    assert {u.id: u.province for u in result.new_units} == {"USA_A": "THE", "UK_A": "CUT"}
 
 
-def test_europe_1901_convoy_paths_match_the_librarys_standard_cache():
-    """The in-process build finds exactly the paths `diplomacy` ships for the standard map."""
-    from diplomacy.utils.convoy_paths import MAX_CONVOY_LENGTH
-    from engine.topology.diplomacy_map import build_convoy_paths
-
-    standard = Map("standard")
-    assert _canonical_convoy_paths(
-        build_convoy_paths(standard, MAX_CONVOY_LENGTH)
-    ) == _canonical_convoy_paths(standard.convoy_paths)
-
-
-def test_registering_a_map_starts_no_processes_or_threads(monkeypatch):
-    """A forked worker can hang forever in a threaded server, so the build must stay in-process."""
-    import multiprocessing
-    import threading
-
-    from engine.topology import diplomacy_map
-    from storage import map_store
+def test_loading_a_map_starts_no_process(monkeypatch):
+    """The engine starts with its first question, so serving maps needs none."""
 
     def refuse(*_args, **_kwargs):
-        raise AssertionError("registering a map must not start processes or threads")
+        raise AssertionError("loading a map must not start a process")
 
-    monkeypatch.setattr(multiprocessing, "Pool", refuse)
-    monkeypatch.setattr(multiprocessing, "Manager", refuse)
-    monkeypatch.setattr(threading.Thread, "start", refuse)
-    # Fresh caches, so the map is really built rather than found.
-    monkeypatch.setattr(diplomacy_map, "MAP_CACHE", {})
-    monkeypatch.setattr(diplomacy_map, "CONVOYS_PATH_CACHE", {})
-
-    store = map_store.get_map_store()
-    key = diplomacy_map.register_diplomacy_map(
-        store.get_manifest(DEFAULT_MAP_ID), store.get_nodes(DEFAULT_MAP_ID)
-    )
-    assert diplomacy_map.MAP_CACHE[key].convoy_paths[1]
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    topology = BoardTopology.from_map_pack(*_aegean_pack())
+    assert topology.sea_neighbors
+    assert topology.initial_units()

@@ -4,7 +4,6 @@ from domain.board import Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
 from engine.openings_index import canonical_orders, opening_book, opening_names
-from engine.topology.registry import get_topology
 
 MAP_ID = "europe_1901"
 
@@ -47,20 +46,20 @@ def _russia() -> list[Unit]:
 def test_canonical_orders_writes_coasts_and_holds_unordered_units():
     units = _russia()
     orders = {"R_STP": _move(units[0], "BOT"), "R_MOS": _move(units[1], "UKR")}
-    lines = canonical_orders(_snap(units, orders), "RUSSIA", get_topology(MAP_ID))
+    lines = canonical_orders(_snap(units, orders), "RUSSIA")
     assert lines == ["A MOS - UKR", "A WAR H", "F SEV H", "F STP/SC - BOT"]
 
 
 def test_canonical_orders_is_empty_when_power_gave_no_explicit_order():
     units = _russia()
     orders = {"R_MOS": _move(units[1], "UKR", explicit=False)}
-    assert canonical_orders(_snap(units, orders), "RUSSIA", get_topology(MAP_ID)) == []
+    assert canonical_orders(_snap(units, orders), "RUSSIA") == []
 
 
 def test_canonical_orders_drops_via_convoy_marker():
     army = Unit(id="E_LON", power="ENGLAND", unit_type=UnitType.ARMY, province="LON")
     snap = _snap([army], {"E_LON": _move(army, "NWY", via=True)})
-    assert canonical_orders(snap, "ENGLAND", get_topology(MAP_ID)) == ["A LON - NWY"]
+    assert canonical_orders(snap, "ENGLAND") == ["A LON - NWY"]
 
 
 def test_opening_names_matches_book_and_reports_off_book_and_unplayed():
