@@ -38,9 +38,13 @@
     border-left: 3px solid var(--group-color, var(--border-slate));
     border-bottom: 1px solid
       color-mix(in srgb, var(--border-slate) 55%, transparent);
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     font-weight: 700;
     color: var(--text-bright);
+  }
+
+  .nation-header[data-compact="true"] {
+    font-size: 0.88rem;
   }
 
   .nation-cards {
@@ -86,8 +90,7 @@
     flex-shrink: 0;
   }
 
-  button.discard-btn,
-  button.send-btn {
+  button.discard-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -101,35 +104,15 @@
   }
 
   button.discard-btn {
-    border: 1px solid var(--amber-deep);
-    background: var(--amber-darkest);
-    color: var(--gold-text);
+    border: 1px solid var(--border-slate);
+    background: transparent;
+    color: var(--text-muted);
   }
 
   button.discard-btn:hover:not(:disabled) {
-    border-color: var(--amber-hover);
-    background: var(--amber-darkest);
+    border-color: var(--border-slate-strong);
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
     color: var(--color-white);
-  }
-
-  button.send-btn {
-    border: 1px solid
-      color-mix(in srgb, var(--info-blue-solid) 60%, var(--surface-card));
-    background: color-mix(in srgb, var(--info-blue-solid) 85%, black);
-    color: var(--color-white);
-  }
-
-  button.send-btn:hover:not(:disabled) {
-    border-color: var(--info-primary);
-    background: var(--info-blue-solid);
-    color: var(--color-white);
-  }
-
-  button.send-btn:disabled {
-    border-color: var(--border-subtle);
-    background: var(--surface-card);
-    color: var(--text-dim);
-    cursor: not-allowed;
   }
 
   .send-error {
@@ -137,9 +120,48 @@
     color: var(--danger-text);
     font-size: 0.7rem;
   }
+
+  .response-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--surface-panel);
+  }
+
+  .footer-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .footer-btn-row > button {
+    flex: 1;
+  }
+
+  .counter-send-btn {
+    border-color: color-mix(
+      in srgb,
+      var(--info-blue-solid) 65%,
+      var(--surface-card)
+    );
+    background: var(--info-blue-solid);
+    color: var(--color-white);
+  }
+
+  .counter-send-btn:hover:not(:disabled) {
+    border-color: var(--info-primary);
+    background: var(--info-primary);
+    color: var(--color-white);
+  }
 }
 
 @layer compact {
+  :global([data-layout="compact"]) .nation-header {
+    font-size: 0.88rem;
+    padding: 3px 6px;
+  }
+
   :global([data-layout="compact"]) .draft-sheet-peek {
     padding-top: 2px;
   }
@@ -185,8 +207,7 @@
     background: var(--surface-page);
   }
 
-  :global([data-layout="compact"]) .discard-btn,
-  :global([data-layout="compact"]) .send-btn {
+  :global([data-layout="compact"]) .discard-btn {
     width: 40px;
     height: 40px;
     padding: 0;

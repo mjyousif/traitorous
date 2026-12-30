@@ -33,12 +33,14 @@ const activeProposal = (extra: Partial<DrawProposal> = {}): DrawProposal => ({
 });
 
 describe('PressDrawCard', () => {
-  it('announces the draw proposal to the proposer with View only and no flags', async () => {
+  it('makes an active draw proposal card clickable to open the draw panel', async () => {
     const onView = vi.fn();
+    const onShowMap = vi.fn();
     render(
       <PressDrawCard
         message={msg()}
         viewer="FRANCE"
+        onShowMap={onShowMap}
         draw={{
           proposal: activeProposal(),
           onView,
@@ -47,20 +49,19 @@ describe('PressDrawCard', () => {
         }}
       />,
     );
-    expect(screen.getByTestId('press-draw-card')).toHaveTextContent(
-      'You proposed a draw.',
-    );
-    expect(screen.queryByLabelText('Powers in the draw')).toBeNull();
-    await userEvent.click(screen.getByTestId('press-draw-view'));
+    const card = screen.getByTestId('press-draw-card');
+    expect(card).toHaveTextContent('You proposed a draw.');
+    expect(card.tagName).toBe('BUTTON');
+    expect(card.getAttribute('data-clickable')).toBe('true');
+    await userEvent.click(card);
     expect(onView).toHaveBeenCalledTimes(1);
+    expect(onShowMap).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('press-draw-accept')).toBeNull();
     expect(screen.queryByTestId('press-draw-decline')).toBeNull();
   });
 
-  it('offers View, Accept, and Decline to a receiving power', async () => {
+  it('opens the draw panel for a receiving power without inline Accept/Decline buttons', async () => {
     const onView = vi.fn();
-    const onAccept = vi.fn();
-    const onDecline = vi.fn();
     render(
       <PressDrawCard
         message={msg()}
@@ -68,23 +69,21 @@ describe('PressDrawCard', () => {
         draw={{
           proposal: activeProposal(),
           onView,
-          onAccept,
-          onDecline,
+          onAccept: vi.fn(),
+          onDecline: vi.fn(),
         }}
       />,
     );
-    expect(screen.getByTestId('press-draw-card')).toHaveTextContent(
-      'France proposed a draw.',
-    );
-    await userEvent.click(screen.getByTestId('press-draw-view'));
-    await userEvent.click(screen.getByTestId('press-draw-accept'));
-    await userEvent.click(screen.getByTestId('press-draw-decline'));
+    const card = screen.getByTestId('press-draw-card');
+    expect(card).toHaveTextContent('France proposed a draw.');
+    expect(card.tagName).toBe('BUTTON');
+    await userEvent.click(card);
     expect(onView).toHaveBeenCalledTimes(1);
-    expect(onAccept).toHaveBeenCalledTimes(1);
-    expect(onDecline).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('press-draw-accept')).toBeNull();
+    expect(screen.queryByTestId('press-draw-decline')).toBeNull();
   });
 
-  it('shows accept and decline response messages without action buttons', () => {
+  it('renders accept and decline response messages as non-clickable cards', () => {
     const { rerender } = render(
       <PressDrawCard
         message={msg({ sender: 'ENGLAND', draw_action: 'accept' })}
@@ -97,10 +96,9 @@ describe('PressDrawCard', () => {
         }}
       />,
     );
-    expect(screen.getByTestId('press-draw-card')).toHaveTextContent(
-      'England accepted the draw.',
-    );
-    expect(screen.queryByTestId('press-draw-view')).toBeNull();
+    const acceptCard = screen.getByTestId('press-draw-card');
+    expect(acceptCard).toHaveTextContent('England accepted the draw.');
+    expect(acceptCard.tagName).toBe('DIV');
 
     rerender(
       <PressDrawCard
@@ -108,13 +106,12 @@ describe('PressDrawCard', () => {
         viewer="ENGLAND"
       />,
     );
-    expect(screen.getByTestId('press-draw-card')).toHaveTextContent(
-      'You declined the draw.',
-    );
-    expect(screen.queryByTestId('press-draw-view')).toBeNull();
+    const declineCard = screen.getByTestId('press-draw-card');
+    expect(declineCard).toHaveTextContent('You declined the draw.');
+    expect(declineCard.tagName).toBe('DIV');
   });
 
-  it('hides action buttons on superseded or mismatched draw proposals', () => {
+  it('renders superseded or mismatched draw proposals as non-clickable cards', () => {
     const { rerender } = render(
       <PressDrawCard
         message={msg()}
@@ -128,9 +125,7 @@ describe('PressDrawCard', () => {
         }}
       />,
     );
-    expect(screen.queryByTestId('press-draw-view')).toBeNull();
-    expect(screen.queryByTestId('press-draw-accept')).toBeNull();
-    expect(screen.queryByTestId('press-draw-decline')).toBeNull();
+    expect(screen.getByTestId('press-draw-card').tagName).toBe('DIV');
 
     rerender(
       <PressDrawCard
@@ -147,6 +142,6 @@ describe('PressDrawCard', () => {
         }}
       />,
     );
-    expect(screen.queryByTestId('press-draw-view')).toBeNull();
+    expect(screen.getByTestId('press-draw-card').tagName).toBe('DIV');
   });
 });

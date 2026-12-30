@@ -356,7 +356,9 @@ def test_full_normalized_lifecycle_against_live_postgrest(live_postgrest, monkey
 
     evict_game(gid)
     ger_press_res = api.get(f"/api/press?game_id={gid}&power=GERMANY").json()
-    ger_press = ger_press_res["messages"]
+    ger_events = [m for m in ger_press_res["messages"] if m.get("event_kind")]
+    assert "admin_action" in [m["event_kind"] for m in ger_events]
+    ger_press = [m for m in ger_press_res["messages"] if not m.get("event_kind")]
     assert [m["body"] for m in ger_press] == [
         "Public wire",
         "Signed suggestion",

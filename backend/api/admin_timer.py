@@ -21,12 +21,14 @@ from domain.game_state import (
     TimerSettings,
     TimerStage,
 )
+from domain.press import PressEventKind
 from domain.requests import TimerDeadlineRequest
 from engine.phase_timer import host_pause, host_resume, host_set_deadline
 from fastapi import APIRouter, Depends, HTTPException, Query
 from security.auth import AuthUser, get_current_user
 from security.deps import HostAccess, require_host_access
 from services.order_guards import reject_if_game_over, reject_if_not_started
+from services.press_events import emit_press_event
 from services.turn_service import publish_game_state, timer_players
 from storage.profiles import ensure_profile_loaded
 
@@ -61,6 +63,8 @@ async def _run_host_timer_change(
     game_id: str,
     current_user: AuthUser | None,
     mutate: Callable[[GameState], str],
+    *,
+    event_kind: PressEventKind = PressEventKind.ADMIN_ACTION,
 ) -> GameState:
     """Authorize host, preload profile, mutate & log under lock, then publish outside lock."""
     host = await _host_match(game_id, current_user)
@@ -73,6 +77,12 @@ async def _run_host_timer_change(
         append_admin_log_sync(game, [summary_line], actor_id)
         game.state_revision += 1
     await publish_game_state(game, refresh=False, bump_revision=False)
+    await emit_press_event(
+        game,
+        event_kind,
+        body=line.removeprefix("[ADMIN OVERRIDE] ").strip(),
+        event_data={"action": "timer", "by_host": True},
+    )
     return host.sanitize_state()
 
 
@@ -122,7 +132,9 @@ async def host_pause_timer(
         host_pause(game.timer, time.time())
         return "Paused the turn clock."
 
-    return await _run_host_timer_change(game_id, current_user, _mutate)
+    return await _run_host_timer_change(
+        game_id, current_user, _mutate, event_kind=PressEventKind.CLOCK_PAUSED
+    )
 
 
 @router.post(
@@ -151,7 +163,9 @@ async def host_resume_timer(
             what = "restarted the clock"
         return f"Resumed the turn clock and {what}."
 
-    return await _run_host_timer_change(game_id, current_user, _mutate)
+    return await _run_host_timer_change(
+        game_id, current_user, _mutate, event_kind=PressEventKind.CLOCK_RESUMED
+    )
 
 
 @router.post(

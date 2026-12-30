@@ -51,8 +51,9 @@
   "components/tools/StandingsSection.tsx": 1,
   "components/tools/TurnHistorySelector.tsx": 1,
   "components/tools/press/MobilePressSheet.tsx": 1,
+  "components/tools/press/PressCard.tsx": 1,
   "components/tools/press/PressChannelTabs.tsx": 1,
   "components/tools/press/PressComposer.tsx": 3,
-  "components/tools/press/PressMessageList.tsx": 1,
+  "components/tools/press/PressMessageBody.tsx": 1,
   "components/tools/press/PressRecipientBar.tsx": 2
 }

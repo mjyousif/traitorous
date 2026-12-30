@@ -54,6 +54,7 @@ describe('suggestionStore', () => {
       draft: null,
       viewing: message,
       opening: null,
+      dismissedIds: new Set(),
     });
     suggestionStore.startDraft(['GERMANY'], TURN);
     expect(suggestionStore.getState().viewing).toBeNull();
@@ -62,6 +63,7 @@ describe('suggestionStore', () => {
       draft: null,
       viewing: null,
       opening: null,
+      dismissedIds: new Set(),
     });
   });
 
@@ -79,9 +81,22 @@ describe('suggestionStore', () => {
       draft: null,
       viewing: null,
       opening,
+      dismissedIds: new Set(),
     });
     suggestionStore.view({ id: 'm1', orders: [] } as unknown as PressMessage);
     expect(suggestionStore.getState().opening).toBeNull();
+  });
+
+  it('records locally dismissed suggestion ids and keeps them across clear()', () => {
+    suggestionStore.view({
+      id: 'm-anon',
+      orders: [],
+    } as unknown as PressMessage);
+    suggestionStore.dismiss('m-anon');
+    expect(suggestionStore.getState().viewing).toBeNull();
+    expect(suggestionStore.getState().dismissedIds.has('m-anon')).toBe(true);
+    suggestionStore.clear();
+    expect(suggestionStore.getState().dismissedIds.has('m-anon')).toBe(true);
   });
 
   it('sends an opening through the registered applier only', async () => {

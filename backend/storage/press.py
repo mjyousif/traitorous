@@ -12,13 +12,14 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
-from domain.board import PowerId, validate_power_id
+from domain.board import PowerId
 from domain.ids import DEFAULT_MAP_ID
-from domain.orders import Order
 from domain.press import PressMessage, number_messages
 from engine.topology.registry import get_topology
 from storage import supabase
 from storage.postgrest import postgrest_read_all_pages
+from storage.press_codec import message_from_db_row as _message_from_db_row
+from storage.press_codec import thread_identity
 from storage.supabase import SupabaseUnavailable
 from storage.write_coalescer import CoalescedGameWriter, is_persisted_game_id
 from telemetry import record_supabase_query
@@ -53,77 +54,7 @@ def _is_saved_game(game_id: str) -> bool:
     return is_persisted_game_id(game_id)
 
 
-def thread_identity(sender: PowerId, recipients: list[PowerId]) -> tuple[str, str, list[PowerId]]:
-    """Return `(thread_key, thread_type, sorted_members)` for a press message."""
-    distinct_recips = sorted({p for p in recipients if p != sender})
-    if not distinct_recips:
-        return ("public", "public", [])
-    members = sorted({sender, *distinct_recips})
-    # Power ids may contain "_", so their threads are joined with "|" instead.
-    separator = "|" if any("_" in p for p in members) else "_"
-    thread_key = separator.join(members)
-    thread_type = "direct" if len(members) <= 2 else "group"
-    return (thread_key, thread_type, members)
-
-
-def _message_from_db_row(row: dict[str, Any]) -> PressMessage:
-    sender = validate_power_id(str(row["sender_power"]))
-    thread_info = row.get("press_threads") or {}
-    thread_type = str(thread_info.get("thread_type") or "public")
-    members_raw = thread_info.get("press_thread_members") or []
-    if thread_type == "public":
-        recipients: list[PowerId] = []
-    else:
-        recipients = sorted(
-            {
-                validate_power_id(str(m["power"]))
-                for m in members_raw
-                if m.get("power") and validate_power_id(str(m["power"])) != sender
-            }
-        )
-
-    meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
-    raw_orders = meta.get("orders") or []
-    orders = [Order.model_validate(o) for o in raw_orders] if isinstance(raw_orders, list) else []
-    raw_numbers = meta.get("numbers") or {}
-    numbers = (
-        {validate_power_id(str(k)): int(v) for k, v in raw_numbers.items()}
-        if isinstance(raw_numbers, dict)
-        else {}
-    )
-    public_number = int(meta.get("public_number") or 0)
-    raw_reply_to_id = meta.get("reply_to_id")
-    reply_to_id = str(raw_reply_to_id) if raw_reply_to_id else None
-    raw_draw_powers = meta.get("draw_powers") or []
-    draw_powers = (
-        [validate_power_id(str(p)) for p in raw_draw_powers]
-        if isinstance(raw_draw_powers, list)
-        else []
-    )
-    raw_draw_action = meta.get("draw_action")
-    draw_action = str(raw_draw_action) if raw_draw_action else None
-    raw_seat_since = meta.get("seat_since")
-
-    return PressMessage(
-        id=str(row["id"]),
-        seq=int(row["seq"]),
-        numbers=numbers,
-        public_number=public_number,
-        sender=sender,
-        anonymous=bool(row.get("is_anonymous", False)),
-        recipients=recipients,
-        body=str(row.get("body") or ""),
-        sent_at=str(row["sent_at"]),
-        season=str(row["season"]),
-        year=int(row["year"]),
-        phase=str(row["phase"]),
-        orders=orders,
-        reply_to_id=reply_to_id,
-        draw_powers=draw_powers,
-        draw_action=draw_action,
-        waiting_room=bool(meta.get("waiting_room", False)),
-        seat_since=str(raw_seat_since) if raw_seat_since else None,
-    )
+__all__ = ["thread_identity", "_message_from_db_row"]
 
 
 async def load_press_from_db(
@@ -287,6 +218,12 @@ async def save_press_to_db(
                 meta["draw_powers"] = list(m.draw_powers)
             if m.draw_action:
                 meta["draw_action"] = m.draw_action
+            if m.suggestion_action:
+                meta["suggestion_action"] = m.suggestion_action
+            if m.event_kind is not None:
+                meta["event_kind"] = str(m.event_kind)
+            if m.event_data:
+                meta["event_data"] = dict(m.event_data)
             if m.waiting_room:
                 meta["waiting_room"] = True
             if m.seat_since:
@@ -419,4 +356,54 @@ async def delete_press(game_id: str) -> bool:
                 if not ok:
                     return False
     clear_press_tracking(game_id)
+    return True
+
+
+async def delete_chat_press(game_id: str, all_powers: Collection[PowerId] = ()) -> bool:
+    """Delete chat messages for `game_id` while preserving system event cards (`event_kind`).
+
+    Used on Start for `none`-press matches so waiting-room chat is wiped while join/release
+    lifecycle events stay visible with contiguous per-reader numbering.
+    """
+    if _is_saved_game(game_id):
+        try:
+            db_id = await supabase.resolve_game_db_id(game_id)
+        except SupabaseUnavailable:
+            return False
+        if db_id:
+            encoded = quote(db_id, safe="")
+            base = supabase.get_supabase_url()
+            ok = await supabase._execute_write_op(
+                "delete_chat_press",
+                "delete",
+                f"{base}/rest/v1/press_messages?game_id=eq.{encoded}&meta->>event_kind=is.null",
+                supabase.get_headers(),
+                (200, 204),
+                f"press_messages chat delete for '{game_id}'",
+            )
+            if not ok:
+                return False
+            cursors_ok = await supabase._execute_write_op(
+                "delete_chat_press",
+                "delete",
+                f"{base}/rest/v1/press_read_cursors?game_id=eq.{encoded}",
+                supabase.get_headers(),
+                (200, 204),
+                f"press_read_cursors delete for '{game_id}'",
+            )
+            if not cursors_ok:
+                return False
+
+    from storage.press_cursors import clear_press_cursors
+
+    existing = GAME_PRESS.get(game_id)
+    if existing is not None:
+        kept = [m for m in existing if m.event_kind is not None]
+        for m in kept:
+            m.numbers = {}
+            m.public_number = 0
+        powers = tuple(all_powers) if all_powers else tuple(_powers_for_game(game_id))
+        number_messages(kept, powers)
+        GAME_PRESS[game_id] = kept
+    clear_press_cursors(game_id)
     return True

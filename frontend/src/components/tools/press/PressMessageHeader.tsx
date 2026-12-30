@@ -9,7 +9,20 @@ export function formatReplyLabel(
   repliedTo: PressMessage | undefined,
   repliedToMine: boolean,
   isDrawReply: boolean,
+  isSuggestionDecline = false,
+  isSelfUpdate = false,
 ): string {
+  if (isSuggestionDecline) {
+    return 'In response to suggested orders';
+  }
+  if (isSelfUpdate) {
+    if (!repliedTo || repliedTo.sender === null) {
+      return 'Update to anonymous orders';
+    }
+    return repliedToMine
+      ? 'Update to your orders'
+      : `Update to ${powerShortName(repliedTo.sender)}'s orders`;
+  }
   if (!repliedTo) {
     return isDrawReply ? 'Response to draw proposal' : 'Counter-suggestion';
   }

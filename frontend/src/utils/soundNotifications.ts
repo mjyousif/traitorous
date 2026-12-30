@@ -83,9 +83,13 @@ export type PressSoundKind = 'dm' | 'public' | 'anon';
  * viewer's own message: only its author's copy names them as sender.
  */
 export function classifyPressSound(
-  message: Pick<PressMessage, 'sender' | 'anonymous' | 'recipients'>,
+  message: Pick<
+    PressMessage,
+    'sender' | 'anonymous' | 'recipients' | 'event_kind'
+  >,
   viewerPower: Power | null,
 ): PressSoundKind | null {
+  if (message.event_kind) return null;
   if (viewerPower !== null && message.sender === viewerPower) return null;
   if (message.sender === null || message.anonymous) return 'anon';
   return message.recipients.length > 0 ? 'dm' : 'public';
@@ -95,7 +99,7 @@ export function classifyPressSound(
 export function pressSoundsFor(
   messages: readonly Pick<
     PressMessage,
-    'sender' | 'anonymous' | 'recipients'
+    'sender' | 'anonymous' | 'recipients' | 'event_kind'
   >[],
   viewerPower: Power | null,
 ): PressSoundKind[] {

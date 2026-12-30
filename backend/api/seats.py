@@ -6,6 +6,7 @@ from api.game_responses import live_bootstrap_response
 from api.seat_helpers import join_seat_under_lock
 from domain.board import PowerId
 from domain.game_state import GameParticipant, GameState
+from domain.press import PressEventKind
 from domain.requests import (
     GameBootstrapResponse,
     HideGameRequest,
@@ -30,6 +31,7 @@ from security.secrecy import (
 )
 from services import waiting_room
 from services.order_guards import is_match_finished, require_map_power
+from services.press_events import emit_press_event
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import (
     record_game_ban,
@@ -160,6 +162,16 @@ async def release_seat(
         )
 
     await publish_game_state(game_state, lobby=True, bump_revision=False)
+    for p_key, part in matching:
+        event_data = {"power": p_key, "actor_id": part.user_id}
+        if not is_valid_uuid(part.user_id):
+            event_data["guest_name"] = resolve_participant_name(part)
+        await emit_press_event(
+            game_state,
+            PressEventKind.SEAT_RELEASED,
+            sender=p_key,
+            event_data=event_data,
+        )
     return live_bootstrap_response(gid, current_user)
 
 
@@ -254,6 +266,7 @@ async def surrender_power(
         if is_match_finished(game_state, summary):
             raise HTTPException(status_code=409, detail="Cannot surrender a finished match.")
 
+        surrenderer_id = part.user_id
         disp = resolve_participant_name(part)
         record_surrender_participant(summary, part, p_val)
         record_game_ban(
@@ -281,6 +294,15 @@ async def surrender_power(
         should_adjudicate=should_adjudicate,
         lobby=True,
         bump_revision=False,
+    )
+    event_data = {"power": req.power, "actor_id": surrenderer_id}
+    if not is_valid_uuid(surrenderer_id) and disp:
+        event_data["guest_name"] = disp
+    await emit_press_event(
+        game_state,
+        PressEventKind.PLAYER_SURRENDERED,
+        sender=req.power,
+        event_data=event_data,
     )
     return live_bootstrap_response(gid, current_user)
 

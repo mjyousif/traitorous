@@ -8,14 +8,17 @@ import time
 
 from api.game_responses import bootstrap_response
 from domain.game_state import ClockMode
+from domain.press import PressEventKind
 from domain.requests import GameBootstrapResponse, StartGameRequest
 from engine.phase_timer import start_phase_clock
+from engine.topology.registry import get_topology
 from fastapi import APIRouter, Depends, HTTPException
 from security.auth import AuthUser, get_current_user
 from security.deps import HostAccess, require_host_access
 from services import waiting_room
+from services.press_events import emit_press_event
 from services.turn_service import publish_game_state, refresh_timer, timer_players
-from storage.press import delete_press
+from storage.press import delete_chat_press
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -70,7 +73,8 @@ async def start_game(
         if not game.rules.any_press_allowed():
             # The waiting room's chat becomes the game's public press, except in a match with no
             # press, where it ends here—only once the lock guarantees the start will proceed.
-            if not await delete_press(game.game_id):
+            topo = get_topology(game.map_id)
+            if not await delete_chat_press(game.game_id, topo.powers):
                 raise HTTPException(
                     status_code=503,
                     detail="The game could not be started right now. Please try again shortly.",
@@ -90,4 +94,9 @@ async def start_game(
             start_phase_clock(game, timer_players(game), time.time())
         game.state_revision += 1
     await publish_game_state(game, lobby=True, bump_revision=False)
+    await emit_press_event(
+        game,
+        PressEventKind.MATCH_STARTED,
+        waiting_room=False,
+    )
     return bootstrap_response(game, summary, current_user)

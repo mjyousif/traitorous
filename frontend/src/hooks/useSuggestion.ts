@@ -52,14 +52,27 @@ function sameOrder(a: Order, b: Order): boolean {
   );
 }
 
+function isImplicitDefault(order: Order): boolean {
+  return order.order_type === 'HOLD' || order.order_type === 'WAIVE';
+}
+
 function areOrdersEqual(
   a: Record<string, Order>,
   b: Record<string, Order>,
 ): boolean {
-  const keysA = Object.keys(a);
-  const keysB = Object.keys(b);
-  if (keysA.length !== keysB.length) return false;
-  return keysA.every((k) => k in b && sameOrder(a[k], b[k]));
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    const oa = a[k];
+    const ob = b[k];
+    if (oa && ob) {
+      if (!sameOrder(oa, ob)) return false;
+    } else if (oa && !isImplicitDefault(oa)) {
+      return false;
+    } else if (ob && !isImplicitDefault(ob)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** The suggestion on the map, as the game screen draws it. */
@@ -226,20 +239,24 @@ export function useSuggestionBoard({
       }
     }
     if (draft) {
+      const sourceSender = draft.sourceSender ?? null;
+      const isCounter = Boolean(
+        draft.sourceMessageId && sourceSender !== power,
+      );
+      const kindWord = isCounter ? 'counter-suggestion' : 'suggestion';
       const writeLabel =
         draft.members.length === 0
           ? draft.anonymous
-            ? 'your anonymous public suggestion'
-            : 'your public suggestion'
+            ? `your anonymous public ${kindWord}`
+            : `your public ${kindWord}`
           : draft.anonymous
-            ? `your anonymous suggestion to ${formatPowerList(draft.members)}`
-            : `your suggestion to ${formatPowerList(draft.members)}`;
+            ? `your anonymous ${kindWord} to ${formatPowerList(draft.members)}`
+            : `your ${kindWord} to ${formatPowerList(draft.members)}`;
       const unmodifiedSource = Boolean(
         draft.sourceMessageId &&
           draft.initialOrders &&
           areOrdersEqual(draft.orders, draft.initialOrders),
       );
-      const sourceSender = draft.sourceSender ?? null;
       const viewLabel =
         sourceSender === null
           ? 'anonymous suggestion'

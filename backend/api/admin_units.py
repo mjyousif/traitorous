@@ -8,6 +8,7 @@ from api.admin_utils import (
 from domain.board import PowerId, ProvinceInfo, ProvinceType, Unit, UnitType
 from domain.game_state import GameState
 from domain.orders import Order, OrderType
+from domain.press import PressEventKind
 from domain.requests import AdminBatchBoardEditRequest
 from engine.adjudicator.resolver import compute_current_builds
 from engine.order_utils import (
@@ -20,6 +21,7 @@ from security.auth import AuthUser, get_current_user
 from security.deps import require_host_access
 from security.secrecy import viewer_power_for
 from services.order_guards import reject_if_not_started
+from services.press_events import emit_press_event
 from services.turn_service import publish_game_state
 from storage.profiles import ensure_profile_loaded
 from storage.store import is_multiplayer_match
@@ -232,4 +234,12 @@ async def admin_batch_board_edit(
             gid, before_state, game, summary_lines, actor_id=actor_id, publish=False
         )
     await publish_game_state(game, refresh=False, lobby=True)
+    clean_lines = [line.removeprefix("[ADMIN OVERRIDE] ").strip() for line in summary_lines]
+    body = clean_lines[0] if len(clean_lines) == 1 else f"Applied {len(clean_lines)} board edits."
+    await emit_press_event(
+        game,
+        PressEventKind.ADMIN_ACTION,
+        body=body,
+        event_data={"action": "board_edit", "count": len(clean_lines)},
+    )
     return host.sanitize_state()

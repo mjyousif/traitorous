@@ -29,6 +29,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
   visible = true,
   variant = 'section',
   pastTurns,
+  admin,
 }) => {
   const press = usePressState();
   const { viewing } = useSuggestionState();
@@ -100,6 +101,7 @@ export const SpectatorPress: React.FC<PressSectionProps> = ({
           viewingId: viewing?.id ?? null,
           pastTurns,
         }}
+        admin={admin}
       />
       <p
         className={styles.destination}

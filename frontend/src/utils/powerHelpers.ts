@@ -14,12 +14,16 @@ export function powerShortNameOrNeutral(
   return power ? powerShortName(power, mapId) : 'Neutral';
 }
 
-/** Comma-separated short names for a list of powers. */
+/** Comma-separated short names for a list of powers, optionally joined before the last item. */
 export function formatPowerList(
   powers: readonly Power[],
   mapId?: string,
+  lastSeparator?: string,
 ): string {
-  return powers.map((p) => powerShortName(p, mapId)).join(', ');
+  const names = powers.map((p) => powerShortName(p, mapId));
+  if (!lastSeparator || names.length <= 1) return names.join(', ');
+  if (names.length === 2) return `${names[0]} ${lastSeparator} ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} ${lastSeparator} ${names[names.length - 1]}`;
 }
 
 /** Three-letter uppercase power code (e.g. `"FRA"`, `"ENG"`). */

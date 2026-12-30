@@ -1,0 +1,259 @@
+@layer components {
+  /* Shared card surface for press event rows, draw cards, and move suggestion cards. */
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border: 1px solid var(--border-subtle);
+    border-radius: calc(5px * var(--corner-scale));
+  }
+
+  /* Nested sub-cards rendered inside a chat message bubble (draw / suggestion). */
+  .card[data-placement="nested"] {
+    margin-top: 4px;
+    padding: 6px 8px;
+  }
+
+  /* Top-level feed entries replacing a chat bubble (exact .message padding/surface). */
+  .card[data-placement="feed"] {
+    display: block;
+    width: 100%;
+    padding: 4px 7px 5px;
+    border-left: 3px solid var(--text-dim);
+    background-color: var(--surface-card);
+    background-image: var(--press-message-paper);
+    font: inherit;
+    text-align: left;
+  }
+
+  .card[data-placement="feed"][data-tone="join"] {
+    border-left-color: var(--success-primary);
+  }
+
+  .card[data-placement="feed"][data-tone="warn"],
+  .card[data-placement="feed"][data-tone="admin"] {
+    border-left-color: var(--danger-primary);
+  }
+
+  .card[data-placement="feed"][data-tone="info"] {
+    border-left-color: var(--info-primary);
+  }
+
+  .card[data-placement="feed"][data-tone="suggestion"] {
+    border-left-color: var(--gold-deep);
+  }
+
+  .card[data-anonymous="true"] {
+    border-style: dashed;
+    border-color: color-mix(
+      in srgb,
+      var(--violet-primary) 75%,
+      var(--surface-card)
+    );
+  }
+
+  .card[data-placement="feed"][data-anonymous="true"] {
+    border-left-style: solid;
+    border-left-color: var(--violet-primary);
+  }
+
+  .card[data-placement="nested"][data-tone="info"] {
+    border-color: color-mix(in srgb, var(--info-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--info-blue) 12%, var(--surface-panel));
+  }
+
+  .card[data-placement="nested"][data-tone="suggestion"] {
+    gap: 4px;
+    border-color: var(--gold-deep);
+    background: color-mix(in srgb, var(--amber-deep) 10%, transparent);
+  }
+
+  .card[data-clickable="true"] {
+    cursor: pointer;
+    transition:
+      border-color 0.12s ease,
+      background-color 0.12s ease;
+  }
+
+  .card[data-clickable="true"]:hover {
+    background-color: var(--surface-elevated);
+    border-color: color-mix(in srgb, var(--text-dim) 65%, transparent);
+  }
+
+  .card[data-clickable="true"][data-tone="admin"]:hover {
+    border-color: color-mix(in srgb, var(--danger-primary) 55%, transparent);
+    border-left-color: var(--danger-primary);
+  }
+
+  .card[data-clickable="true"][data-tone="info"]:hover {
+    border-color: color-mix(in srgb, var(--info-primary) 55%, transparent);
+    border-left-color: var(--info-primary);
+  }
+
+  .card[data-clickable="true"][data-tone="suggestion"]:hover {
+    border-color: color-mix(in srgb, var(--amber-hover) 60%, transparent);
+    border-left-color: var(--amber-hover);
+  }
+
+  .card[data-active="true"],
+  .card[data-placement="nested"][aria-pressed="true"] {
+    background-color: var(--surface-elevated);
+  }
+
+  .card[data-active="true"][data-tone="admin"] {
+    border-color: var(--danger-primary);
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--danger-primary) 45%, transparent);
+  }
+
+  .card[data-active="true"][data-tone="info"] {
+    border-color: var(--info-primary);
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--info-primary) 45%, transparent);
+  }
+
+  .card[data-active="true"][data-tone="suggestion"],
+  .card[data-placement="nested"][aria-pressed="true"] {
+    border-color: var(--amber-hover);
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--amber-hover) 45%, transparent);
+  }
+
+  .card[data-clickable="true"]:focus-visible {
+    outline: 2px solid var(--info-primary);
+    outline-offset: 1px;
+  }
+
+  .card:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .card[data-muted="true"] {
+    opacity: 0.5;
+  }
+
+  .card[data-placement="nested"] {
+    width: 100%;
+    font: inherit;
+    text-align: left;
+  }
+
+  .card[data-placement="nested"][aria-pressed="true"] {
+    border-color: var(--amber-hover);
+    background: color-mix(in srgb, var(--amber-deep) 22%, transparent);
+  }
+
+  .card-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-row:has(ul) {
+    align-items: flex-start;
+  }
+
+  .card-row:has(ul) > .card-icon {
+    margin-top: 0.65em;
+  }
+
+  .card-bullets {
+    margin: 3px 0 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .card-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--text-dim);
+  }
+
+  .card[data-tone="info"] .card-icon {
+    color: var(--info-primary);
+  }
+
+  .card[data-tone="suggestion"] .card-icon {
+    color: var(--gold-soft);
+  }
+
+  .card[data-tone="join"] .card-icon {
+    color: var(--success-primary);
+  }
+
+  .card[data-tone="warn"] .card-icon,
+  .card[data-tone="admin"] .card-icon {
+    color: var(--danger-primary);
+  }
+
+  .card-icon[data-action="accept"] {
+    color: var(--success-primary);
+  }
+
+  .card-icon[data-action="decline"] {
+    color: var(--danger-text);
+  }
+
+  .card-summary {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: 0.72rem;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+
+  .card-row time[data-card-time="true"] {
+    float: right;
+    margin-left: 8px;
+  }
+
+  :global([data-reply-highlight="true"]) > .card {
+    border-color: var(--amber-primary);
+    box-shadow: 0 0 0 1px
+      color-mix(in srgb, var(--amber-primary) 35%, transparent);
+    background-color: color-mix(in srgb, var(--amber-deep) 18%, transparent);
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease;
+  }
+
+  .card-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.66rem;
+    line-height: 1.35;
+  }
+
+  /* Roomier press cards in Normal spacing mode; Compact keeps the base rules verbatim. */
+  :global([data-spacing="normal"]) .card[data-placement="feed"] {
+    padding: 8px 10px;
+  }
+
+  :global([data-spacing="normal"]) .card-row {
+    gap: 8px;
+  }
+
+  :global([data-spacing="normal"]) .card-summary {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+}
+
+@layer compact {
+  [data-layout="compact"] .card[data-placement="feed"] {
+    padding: 7px 9px;
+  }
+
+  [data-layout="compact"] .card[data-placement="feed"][data-clickable="true"] {
+    min-height: var(--touch-target);
+  }
+
+  [data-layout="compact"] .card[data-placement="feed"] .card-summary {
+    font-size: 0.78rem;
+  }
+}

@@ -821,7 +821,7 @@ describe('PressSection while watching', () => {
     render(<PressSection {...base({ power: null })} />);
     expect(screen.getByTestId('press-suggestion')).toBeInTheDocument();
     expect(screen.queryByTestId('suggestion-use')).toBeNull();
-    await userEvent.click(screen.getByTestId('suggestion-show'));
+    await userEvent.click(screen.getByTestId('press-suggestion'));
     expect(suggestionStore.getState().viewing).toEqual(publicSuggestion);
   });
 
@@ -854,8 +854,10 @@ describe('PressSection while watching', () => {
     );
 
     await userEvent.click(replyLink);
-    const articles = screen.getAllByTestId('press-message');
-    expect(articles[0]).toHaveAttribute('data-reply-highlight', 'true');
+    const highlighted = screen
+      .getAllByTestId('press-suggestion')[0]
+      .closest('[data-reply-highlight]');
+    expect(highlighted).toHaveAttribute('data-reply-highlight', 'true');
   });
 
   it('formats message timestamps with date and time, including year when different', () => {

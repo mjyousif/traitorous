@@ -17,10 +17,14 @@ def _send(game_id, power, body, recipients=()):
     )
 
 
+def _chat(rows):
+    return [m for m in rows if not m.get("event_kind")]
+
+
 def _bodies(game_id, power):
     res = client.get(f"/api/press?game_id={game_id}&power={power}")
     assert res.status_code == 200, res.text
-    return [m["body"] for m in res.json()["messages"]]
+    return [m["body"] for m in _chat(res.json()["messages"])]
 
 
 def test_press_survives_a_restart(supabase):
@@ -32,10 +36,14 @@ def test_press_survives_a_restart(supabase):
     _restart_container(gid)
 
     assert _bodies(gid, "GERMANY") == ["Before the restart"]
+    before_seq = max(m["seq"] for m in supabase.press[gid])
     sent = _send(gid, "GERMANY", "After the restart", ["FRANCE"])
     # Numbering carries on from the saved press.
-    assert sent.json()["seq"] == 2
-    assert [m["body"] for m in supabase.press[gid]] == ["Before the restart", "After the restart"]
+    assert sent.json()["seq"] == before_seq + 1
+    assert [m["body"] for m in _chat(supabase.press[gid]) if m["body"]] == [
+        "Before the restart",
+        "After the restart",
+    ]
 
 
 def test_a_game_save_leaves_the_press_alone(supabase):
@@ -44,7 +52,7 @@ def test_a_game_save_leaves_the_press_alone(supabase):
     _send(gid, "FRANCE", "Hello")
     # Joining and ordering save the game; none of those saves carries press.
     _join(gid, "ENGLAND", {"user_id": "cal", "email": "cal@test.com"})
-    assert [m["body"] for m in supabase.press[gid]] == ["Hello"]
+    assert [m["body"] for m in supabase.press[gid] if m.get("body")] == ["Hello"]
 
 
 def test_a_failed_read_is_not_an_empty_press(supabase):
@@ -62,7 +70,7 @@ def test_a_failed_read_is_not_an_empty_press(supabase):
 
     supabase.reads_fail = False
     assert _bodies(gid, "FRANCE") == ["Keep me"]
-    assert [m["body"] for m in supabase.press[gid]] == ["Keep me"]
+    assert [m["body"] for m in supabase.press[gid] if m.get("body")] == ["Keep me"]
 
 
 def test_a_failed_save_is_retried_by_the_next_message(supabase):
@@ -75,7 +83,7 @@ def test_a_failed_save_is_retried_by_the_next_message(supabase):
     supabase.writes_fail = False
     assert _send(gid, "FRANCE", "Second").status_code == 200
     assert gid not in PRESS_UNSAVED
-    assert [m["body"] for m in supabase.press[gid]] == ["First", "Second"]
+    assert [m["body"] for m in supabase.press[gid] if m.get("body")] == ["First", "Second"]
 
 
 def test_deleting_a_game_forgets_its_press(supabase):
@@ -115,7 +123,7 @@ def test_suggested_orders_survive_a_restart(supabase):
     _restart_container(gid)
 
     res = client.get(f"/api/press?game_id={gid}&power=GERMANY")
-    (message,) = res.json()["messages"]
+    (message,) = _chat(res.json()["messages"])
     assert [(o["unit_id"], o["target"]) for o in message["orders"]] == [("GER_A_MUN", "BUR")]
 
 
@@ -152,7 +160,7 @@ def test_anonymous_dm_and_group_threads_survive_restart(supabase):
 
     _restart_container(gid)
 
-    germany_msgs = client.get(f"/api/press?game_id={gid}&power=GERMANY").json()["messages"]
+    germany_msgs = _chat(client.get(f"/api/press?game_id={gid}&power=GERMANY").json()["messages"])
     assert len(germany_msgs) == 2
     assert germany_msgs[0]["sender"] is None
     assert germany_msgs[0]["anonymous"] is True

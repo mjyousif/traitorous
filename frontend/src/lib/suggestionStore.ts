@@ -32,6 +32,8 @@ export interface SuggestionState {
   viewing: PressMessage | null;
   /** A Spring 1901 opening being looked at from the order panel. */
   opening: OpeningPreview | null;
+  /** Anonymous suggestion IDs declined locally (no API call, never revealed to sender). */
+  dismissedIds: ReadonlySet<string>;
 }
 
 /**
@@ -56,7 +58,12 @@ export type OpeningApplier = (
   orders: Order[],
 ) => Promise<string | null>;
 
-const EMPTY: SuggestionState = { draft: null, viewing: null, opening: null };
+const EMPTY: SuggestionState = {
+  draft: null,
+  viewing: null,
+  opening: null,
+  dismissedIds: new Set<string>(),
+};
 
 let state: SuggestionState = EMPTY;
 let adopter: SuggestionAdopter | null = null;
@@ -108,6 +115,7 @@ export const suggestionStore = {
       },
       viewing: null,
       opening: null,
+      dismissedIds: state.dismissedIds,
     });
   },
   /** Adds an order to the draft, or replaces the one its unit had. */
@@ -130,20 +138,55 @@ export const suggestionStore = {
     delete orders[unitId];
     set({ ...state, draft: { ...state.draft, orders } });
   },
+  /** Restores all draft orders back to the original suggestion message's orders. */
+  revertDraft(): void {
+    if (!state.draft?.initialOrders) return;
+    set({
+      ...state,
+      draft: {
+        ...state.draft,
+        orders: { ...state.draft.initialOrders },
+      },
+    });
+  },
 
   /** Shows a received (or sent) suggestion on the map. */
   view(message: PressMessage): void {
-    set({ draft: null, viewing: message, opening: null });
+    set({
+      draft: null,
+      viewing: message,
+      opening: null,
+      dismissedIds: state.dismissedIds,
+    });
   },
 
   /** Shows an opening on the map in place of whatever suggestion was there. */
   previewOpening(opening: OpeningPreview): void {
-    set({ draft: null, viewing: null, opening });
+    set({
+      draft: null,
+      viewing: null,
+      opening,
+      dismissedIds: state.dismissedIds,
+    });
+  },
+
+  /** Locally marks an anonymous suggestion as declined (no network request) and closes it. */
+  dismiss(messageId: string): void {
+    const next = new Set(state.dismissedIds);
+    next.add(messageId);
+    set({ draft: null, viewing: null, opening: null, dismissedIds: next });
   },
 
   /** Ends whatever is on the map: the draft is thrown away. */
   clear(): void {
-    if (state.draft || state.viewing || state.opening) set(EMPTY);
+    if (state.draft || state.viewing || state.opening) {
+      set({
+        draft: null,
+        viewing: null,
+        opening: null,
+        dismissedIds: state.dismissedIds,
+      });
+    }
   },
 
   /** `useMatchActions` registers how orders are taken, since it holds the board. */

@@ -153,12 +153,12 @@ describe('SuggestionDraftSidebar via MacroSidebar', () => {
     expect(screen.queryByText('Orders by Nation')).toBeNull();
     expect(screen.getByTestId('press-suggestion-discard')).toHaveAttribute(
       'aria-label',
-      'Discard suggestion',
+      'Close suggestion',
     );
     expect(screen.getByTestId('press-suggestion-discard')).toHaveTextContent(
       '',
     );
-    expect(screen.getByTestId('press-suggestion-send')).toHaveTextContent('');
+    expect(screen.queryByTestId('press-suggestion-send')).toBeNull();
     const cards = screen.getAllByTestId('unit-macro-card');
     expect(cards).toHaveLength(2);
 
@@ -180,10 +180,9 @@ describe('SuggestionDraftSidebar via MacroSidebar', () => {
       }),
     );
 
-    fireEvent.click(
-      within(germanyCard).getByRole('button', { name: /^Revert/ }),
-    );
-    expect(onRemoveOrder).toHaveBeenCalledWith('GER_A_MUN');
+    expect(
+      within(germanyCard).queryByRole('button', { name: /^Revert/ }),
+    ).toBeNull();
 
     fireEvent.click(screen.getByTestId('press-suggestion-discard'));
     expect(onDiscard).toHaveBeenCalledTimes(1);
@@ -372,6 +371,77 @@ describe('SuggestionDraftSidebar via MacroSidebar', () => {
     expect(screen.getByTestId('suggestion-draft-context')).toHaveTextContent(
       "Viewing Germany's suggestion",
     );
-    expect(screen.getByTestId('press-suggestion-send')).toBeDisabled();
+    expect(screen.queryByTestId('press-suggestion-send')).toBeNull();
+  });
+
+  it('renders incoming anonymous suggestions read-only with Accept and Decline (no Send or Revert)', () => {
+    const onAcceptOrders = vi.fn(async () => null);
+    const onDeclineOrders = vi.fn(async () => {});
+    render(
+      <MacroSidebar
+        {...baseProps({
+          suggestionDraft: {
+            readOnly: true,
+            label: 'anonymous suggestion',
+            headerPrefix: 'Viewing',
+            hasChanges: false,
+            editablePowers: ['GERMANY'],
+            orders: [STAGED_ORDER],
+            boardOrders: { [STAGED_ORDER.unit_id]: STAGED_ORDER },
+            onStageOrder: vi.fn(),
+            onRemoveOrder: vi.fn(),
+            onDiscard: vi.fn(),
+            onAcceptOrders,
+            onDeclineOrders,
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('suggestion-draft-context')).toHaveTextContent(
+      'Viewing anonymous suggestion',
+    );
+    expect(screen.getByTestId('suggestion-orders-section')).toHaveAttribute(
+      'inert',
+    );
+    expect(screen.getByTestId('suggested-order')).toBeInTheDocument();
+    expect(screen.getByTestId('suggestion-accept-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('suggestion-decline-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('press-suggestion-send')).toBeNull();
+    expect(screen.queryByTestId('press-suggestion-revert')).toBeNull();
+  });
+
+  it('shows Acknowledge / Decline with a hint when there are no orders for the viewer', () => {
+    const onDiscard = vi.fn();
+    const onDeclineOrders = vi.fn(async () => {});
+    render(
+      <MacroSidebar
+        {...baseProps({
+          suggestionDraft: {
+            label: "Germany's suggestion",
+            headerPrefix: 'Viewing',
+            hasChanges: false,
+            editablePowers: ['FRANCE', 'GERMANY'],
+            orders: [STAGED_ORDER],
+            boardOrders: { [STAGED_ORDER.unit_id]: STAGED_ORDER },
+            onStageOrder: vi.fn(),
+            onRemoveOrder: vi.fn(),
+            onDiscard,
+            onDeclineOrders,
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText(/No orders for your units/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('suggestion-accept-btn')).toBeNull();
+    const ack = screen.getByTestId('suggestion-acknowledge-btn');
+    expect(ack).toHaveTextContent('Acknowledge');
+    expect(screen.getByTestId('suggestion-decline-btn')).toHaveTextContent(
+      'Decline',
+    );
+    fireEvent.click(ack);
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+    expect(onDeclineOrders).not.toHaveBeenCalled();
   });
 });

@@ -26,6 +26,28 @@ export function realTurnIndex(
 }
 
 /**
+ * The latest non-hypothetical `"Admin"` snapshot recorded for `turn`'s season and year.
+ * Returns null if no admin edit snapshot exists for that turn.
+ */
+export function adminTurnIndex(
+  entries: TurnHistoryEntry[],
+  turn: Pick<TurnLike, 'season' | 'year'>,
+): number | null {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    if (
+      !entry.hypothetical &&
+      entry.phase === 'Admin' &&
+      entry.season === turn.season &&
+      entry.year === turn.year
+    ) {
+      return entry.index;
+    }
+  }
+  return null;
+}
+
+/**
  * The turn one step from `current` (null = the live turn, which sits after the newest entry).
  * Returns null for the live turn, and stays put at the oldest entry.
  */

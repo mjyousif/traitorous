@@ -62,26 +62,35 @@ const card = (extra: Partial<PressSuggestionCardProps> = {}) =>
 beforeEach(() => suggestionStore.reset());
 
 describe('PressSuggestionCard', () => {
-  it('shows a compact summary without listing individual orders', () => {
+  it('shows a compact clickable summary without listing individual orders', () => {
     card();
     const el = screen.getByTestId('press-suggestion');
     expect(el).toHaveTextContent('France has sent you suggested orders.');
+    expect(el.tagName).toBe('BUTTON');
+    expect(el.getAttribute('data-clickable')).toBe('true');
     expect(screen.queryByTestId('suggested-orders')).toBeNull();
-    expect(screen.getByTestId('suggestion-show')).toHaveTextContent('View');
+    expect(screen.queryByTestId('suggestion-show')).toBeNull();
   });
 
   it('shows "You sent suggested orders." for the sender', () => {
     card({ viewer: 'FRANCE' });
-    expect(screen.getByTestId('press-suggestion')).toHaveTextContent(
-      'You sent suggested orders.',
-    );
-    expect(screen.getByTestId('suggestion-show')).toBeEnabled();
+    const el = screen.getByTestId('press-suggestion');
+    expect(el).toHaveTextContent('You sent suggested orders.');
+    expect(el).not.toHaveAttribute('data-anonymous');
+    expect(el).toBeEnabled();
+  });
+
+  it('notes anonymity for the sender and marks the card anonymous', () => {
+    card({ viewer: 'FRANCE', message: { ...MESSAGE, anonymous: true } });
+    const el = screen.getByTestId('press-suggestion');
+    expect(el).toHaveTextContent('You sent suggested orders anonymously.');
+    expect(el).toHaveAttribute('data-anonymous', 'true');
   });
 
   it('loads the suggestion as an editable draft for a seated player, and hides it again', async () => {
     const onShowMap = vi.fn();
     const { rerender } = card({ onShowMap });
-    await userEvent.click(screen.getByTestId('suggestion-show'));
+    await userEvent.click(screen.getByTestId('press-suggestion'));
     expect(suggestionStore.getState().draft).toEqual({
       members: ['FRANCE'],
       turn: 'Spring 1901 Movement',
@@ -109,27 +118,42 @@ describe('PressSuggestionCard', () => {
         viewingId="m1"
       />,
     );
-    expect(screen.getByTestId('suggestion-show')).toHaveTextContent('Hide');
-    await userEvent.click(screen.getByTestId('suggestion-show'));
+    const active = screen.getByTestId('press-suggestion');
+    expect(active.getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(active);
     expect(suggestionStore.getState().draft).toBeNull();
   });
 
   it('uses read-only view mode for spectators', async () => {
     card({ viewer: null });
-    await userEvent.click(screen.getByTestId('suggestion-show'));
+    await userEvent.click(screen.getByTestId('press-suggestion'));
     expect(suggestionStore.getState().viewing).toBe(MESSAGE);
+    expect(suggestionStore.getState().draft).toBeNull();
+  });
+
+  it('uses read-only view mode for incoming anonymous public suggestions', async () => {
+    const anonPublic = {
+      ...MESSAGE,
+      sender: null,
+      anonymous: true,
+      recipients: [],
+    };
+    card({ message: anonPublic, viewer: 'GERMANY' });
+    await userEvent.click(screen.getByTestId('press-suggestion'));
+    expect(suggestionStore.getState().viewing).toBe(anonPublic);
     expect(suggestionStore.getState().draft).toBeNull();
   });
 
   it('cannot be viewed while the board shows something else', () => {
     card({ boardFree: false });
-    expect(screen.getByTestId('suggestion-show')).toBeDisabled();
+    expect(screen.getByTestId('press-suggestion').tagName).toBe('DIV');
   });
 
-  it('offers no live View or Use orders once the turn has passed', () => {
+  it('offers no live click or Use orders once the turn has passed', () => {
     card({ turn: 'Fall 1901 Movement' });
     expect(screen.queryByTestId('suggestion-show')).toBeNull();
     expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
+    expect(screen.getByTestId('press-suggestion').tagName).toBe('DIV');
     expect(screen.getByTestId('suggestion-stale')).toHaveTextContent(
       'Spring 1901',
     );
@@ -143,7 +167,7 @@ describe('PressSuggestionCard', () => {
       pastTurns: { has: () => true, show },
       onShowMap,
     });
-    await userEvent.click(screen.getByTestId('suggestion-show-past'));
+    await userEvent.click(screen.getByTestId('press-suggestion'));
     expect(show).toHaveBeenCalledWith(MESSAGE);
     expect(suggestionStore.getState().viewing).toBe(MESSAGE);
     expect(onShowMap).toHaveBeenCalled();
@@ -156,9 +180,9 @@ describe('PressSuggestionCard', () => {
       viewingId: 'm1',
       pastTurns: { has: () => true, show: vi.fn() },
     });
-    const button = screen.getByTestId('suggestion-show-past');
-    expect(button).toHaveTextContent('Hide');
-    await userEvent.click(button);
+    const el = screen.getByTestId('press-suggestion');
+    expect(el.getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(el);
     expect(suggestionStore.getState().viewing).toBeNull();
   });
 
@@ -167,40 +191,14 @@ describe('PressSuggestionCard', () => {
       turn: 'Fall 1901 Movement',
       pastTurns: { has: () => false, show: vi.fn() },
     });
-    expect(screen.getByTestId('suggestion-show-past')).toBeDisabled();
+    expect(screen.getByTestId('press-suggestion')).toBeDisabled();
   });
 
-  it('shows Use orders when the viewer has orders in the suggestion and adopts only their orders', async () => {
-    const adopt = vi.fn().mockResolvedValue(null);
-    suggestionStore.setAdopter(adopt);
-    suggestionStore.view(MESSAGE);
-    card({ viewer: 'GERMANY', viewingId: 'm1' });
-
-    await userEvent.click(screen.getByTestId('suggestion-use-orders'));
-    expect(adopt).toHaveBeenCalledWith([MESSAGE.orders[0]]);
-    expect(suggestionStore.getState().viewing).toBeNull();
-  });
-
-  it('shows an error when Use orders is rejected', async () => {
-    suggestionStore.setAdopter(
-      vi.fn().mockResolvedValue('Orders could not be applied.'),
-    );
-    card({ viewer: 'GERMANY' });
-
-    await userEvent.click(screen.getByTestId('suggestion-use-orders'));
-    expect(screen.getByTestId('suggestion-use-error')).toHaveTextContent(
-      'Orders could not be applied.',
-    );
-  });
-
-  it('hides Use orders for spectators or when no orders belong to the viewer', () => {
-    const { rerender } = card({ viewer: null });
-    expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
-
-    rerender(
+  it('renders declined suggested orders as a non-clickable card', () => {
+    const { rerender } = render(
       <PressSuggestionCard
-        message={MESSAGE}
-        viewer="ITALY"
+        message={{ ...MESSAGE, orders: [], suggestion_action: 'decline' }}
+        viewer="GERMANY"
         provinces={{} as Record<string, ProvinceInfo>}
         unitsByProvince={{}}
         turn="Spring 1901 Movement"
@@ -208,6 +206,23 @@ describe('PressSuggestionCard', () => {
         viewingId={null}
       />,
     );
-    expect(screen.queryByTestId('suggestion-use-orders')).toBeNull();
+    const el = screen.getByTestId('press-suggestion');
+    expect(el.tagName).toBe('DIV');
+    expect(el).toHaveTextContent('France declined your suggestion.');
+
+    rerender(
+      <PressSuggestionCard
+        message={{ ...MESSAGE, orders: [], suggestion_action: 'decline' }}
+        viewer="FRANCE"
+        provinces={{} as Record<string, ProvinceInfo>}
+        unitsByProvince={{}}
+        turn="Spring 1901 Movement"
+        boardFree
+        viewingId={null}
+      />,
+    );
+    expect(screen.getByTestId('press-suggestion')).toHaveTextContent(
+      'You declined the suggestion.',
+    );
   });
 });

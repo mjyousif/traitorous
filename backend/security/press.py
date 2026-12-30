@@ -18,8 +18,24 @@ never the game-wide count, whose gaps would show how much private press the othe
 Press visibility, anonymity, and numbering never change when the game ends.
 """
 
+from typing import Any
+
 from domain.board import PowerId
 from domain.press import PressMessage, PressMessageView
+from storage.profiles import resolve_display_name
+
+
+def _public_event_data(event_data: dict[str, Any]) -> dict[str, Any]:
+    """Strip internal `actor_id` from event payloads and resolve `username` at read time."""
+    if not event_data:
+        return {}
+    out = dict(event_data)
+    actor_id = out.pop("actor_id", None)
+    if isinstance(actor_id, str) and actor_id and "username" not in out:
+        fallback = out.get("guest_name") if isinstance(out.get("guest_name"), str) else None
+        out["username"] = resolve_display_name(actor_id, fallback=fallback)
+    out.pop("guest_name", None)
+    return out
 
 
 def can_read(message: PressMessage, viewer: PowerId) -> bool:
@@ -37,6 +53,8 @@ def _thread_of(message: PressMessage) -> list[PowerId]:
     """Every power in a message's thread, the sender included; empty for public press."""
     if not message.recipients:
         return []
+    if message.sender is None:
+        return sorted(set(message.recipients))
     return sorted({message.sender, *message.recipients})
 
 
@@ -62,6 +80,9 @@ def _build_press_view(
         reply_to_id=message.reply_to_id,
         draw_powers=list(message.draw_powers),
         draw_action=message.draw_action,
+        suggestion_action=message.suggestion_action,
+        event_kind=message.event_kind,
+        event_data=_public_event_data(message.event_data),
         waiting_room=message.waiting_room,
         seat_since=message.seat_since if author_shown else None,
     )
@@ -69,7 +90,9 @@ def _build_press_view(
 
 def view_of(message: PressMessage, viewer: PowerId) -> PressMessageView:
     """The copy of `message` that `viewer` may be sent. Call `can_read` first."""
-    author_shown = not message.anonymous or viewer == message.sender
+    author_shown = message.sender is not None and (
+        not message.anonymous or viewer == message.sender
+    )
     if not author_shown and len(message.recipients) >= 2:
         recipients = _thread_of(message)
     else:
@@ -101,7 +124,7 @@ def spectator_view(message: PressMessage) -> PressMessageView:
         message,
         seq=message.public_number,
         recipients=[],
-        author_shown=not message.anonymous,
+        author_shown=message.sender is not None and not message.anonymous,
     )
 
 

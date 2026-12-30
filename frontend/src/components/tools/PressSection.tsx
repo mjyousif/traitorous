@@ -25,6 +25,7 @@ import styles from './PressSection.module.css';
 import { PressChannelTabs } from './press/PressChannelTabs';
 import { PressComposer } from './press/PressComposer';
 import type { PressDrawContext } from './press/PressDrawCard';
+import type { PressAdminContext } from './press/PressEventCard';
 import {
   type PendingPressMessage,
   PressMessageList,
@@ -67,6 +68,8 @@ export interface PressSectionProps {
   variant?: 'section' | 'sheet';
   /** Active draw proposal actions for private draw-proposal threads. */
   draw?: PressDrawContext;
+  /** Host-only navigation for administrative press event cards. */
+  admin?: PressAdminContext;
   /** Opens a passed turn so a suggestion made for it can be looked at; absent while the board is taken. */
   pastTurns?: PastTurnOpener;
 }
@@ -109,6 +112,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   variant = 'section',
   draw,
   pastTurns,
+  admin,
 }) => {
   const press = usePressState();
   const { draft, viewing } = useSuggestionState();
@@ -159,25 +163,31 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   }, [channels]);
   const isSheet = variant === 'sheet';
 
-  // Only what the player can actually see counts as read: the list may be scrolled out of
-  // the sidebar's view, and the section or the drawer may be closed.
+  // Only what the player can actually see counts as read: on a phone the sheet may be hidden,
+  // and on desktop the left sidebar is always visible when expanded.
   useEffect(() => {
     const el = listRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!isSheet || !el || typeof IntersectionObserver === 'undefined') {
+      setOnScreen(true);
+      return;
+    }
     const observer = new IntersectionObserver(([entry]) =>
       setOnScreen(entry.isIntersecting),
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isSheet]);
   useEffect(() => {
-    if (ready && visible && onScreen && active.lastSeq > 0) {
+    if (ready && visible && (!isSheet || onScreen) && active.lastSeq > 0) {
       pressStore.markRead(active.key, active.lastSeq);
     }
-  }, [ready, visible, onScreen, active.key, active.lastSeq]);
+  }, [ready, visible, isSheet, onScreen, active.key, active.lastSeq]);
 
   const selectChannel = (key: string) => {
     const channel = channels.find((c) => c.key === key);
+    if (ready && visible && channel && channel.lastSeq > 0) {
+      pressStore.markRead(channel.key, channel.lastSeq);
+    }
     const mine = channel?.kind === 'thread' && channel.members.includes(power);
     pressStore.setRecipients(
       mine ? (channel?.members ?? []).filter((p) => p !== power) : [],
@@ -386,6 +396,7 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           pastTurns,
         }}
         draw={draw}
+        admin={admin}
       />
       {rule.anyAllowed && (
         <PressComposer

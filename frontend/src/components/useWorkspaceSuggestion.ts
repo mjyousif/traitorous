@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { sendSuggestionDraft } from '../hooks/usePress';
+import { declineSuggestion, sendSuggestionDraft } from '../hooks/usePress';
 import {
   type SuggestionBoard,
   useSuggestionBoard,
@@ -12,7 +12,7 @@ import type {
   TurnHistoryEntry,
   TurnRecord,
 } from '../types/diplomacy';
-import { realTurnIndex } from '../utils/historyHelpers';
+import { adminTurnIndex, realTurnIndex } from '../utils/historyHelpers';
 import { turnLabel } from '../utils/timerHelpers';
 import type { SuggestionDraftSidebarData } from './macro/SuggestionDraftSidebar';
 import type { PastTurnOpener } from './tools/press/PressSuggestionCard';
@@ -28,6 +28,8 @@ export interface WorkspaceSuggestionOptions {
   historyTurn: TurnRecord | null;
   rightSidebarCollapsed: boolean;
   setRightSidebarCollapsed: (collapsed: boolean) => void;
+  /** Clears the selected unit whenever a suggestion opens or switches to a different message. */
+  onClearSelection?: () => void;
 }
 
 export interface WorkspaceSuggestion {
@@ -62,6 +64,7 @@ export function useWorkspaceSuggestion({
   historyTurn,
   rightSidebarCollapsed,
   setRightSidebarCollapsed,
+  onClearSelection,
 }: WorkspaceSuggestionOptions & {
   pressGameId?: string | null;
 }): WorkspaceSuggestion {
@@ -72,25 +75,51 @@ export function useWorkspaceSuggestion({
     sandboxMode,
     history: { entry: viewedEntry, turn: historyTurn },
   });
-  // Starting a draft opens the order sidebar, where it is listed.
+  const past = suggestion?.past === true;
+  const isLiveAnonView =
+    suggestion?.mode === 'view' &&
+    !past &&
+    power !== null &&
+    historyTurn === null;
+  // Starting a draft or viewing a live anonymous suggestion opens the order sidebar.
   const prevModeRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    const mode = suggestion?.mode;
+    const mode = isLiveAnonView ? 'anon-view' : suggestion?.mode;
     if (
-      mode === 'draft' &&
-      prevModeRef.current !== 'draft' &&
+      (mode === 'draft' || mode === 'anon-view') &&
+      prevModeRef.current !== mode &&
       rightSidebarCollapsed
     ) {
       setRightSidebarCollapsed(false);
     }
     prevModeRef.current = mode;
-  }, [suggestion?.mode, rightSidebarCollapsed, setRightSidebarCollapsed]);
+  }, [
+    isLiveAnonView,
+    suggestion?.mode,
+    rightSidebarCollapsed,
+    setRightSidebarCollapsed,
+  ]);
 
-  const past = suggestion?.past === true;
+  // Clear any leftover live-board selection whenever a suggestion opens or changes.
+  const storeState = suggestionStore.getState();
+  const suggestionKey = suggestion
+    ? `${suggestion.mode}:${storeState.draft?.sourceMessageId ?? storeState.viewing?.id ?? suggestion.label}`
+    : null;
+  const prevKeyRef = useRef<string | null>(null);
+  const onClearSelectionRef = useRef(onClearSelection);
+  onClearSelectionRef.current = onClearSelection;
+  useEffect(() => {
+    if (suggestionKey && suggestionKey !== prevKeyRef.current) {
+      onClearSelectionRef.current?.();
+    }
+    prevKeyRef.current = suggestionKey;
+  }, [suggestionKey]);
+
   const { entries, goLive, select } = turnHistory;
   return {
     suggestion,
-    suggestionView: suggestion !== null && suggestion.mode !== 'draft',
+    suggestionView:
+      suggestion !== null && suggestion.mode !== 'draft' && !isLiveAnonView,
     sidebarHistoryTurn: past ? null : historyTurn,
     sidebarBoard:
       past && historyTurn && suggestion
@@ -129,24 +158,102 @@ export function useWorkspaceSuggestion({
       : {
           has: (message) => realTurnIndex(entries, message) !== null,
           show: (message) => select(realTurnIndex(entries, message)),
+          hasAdmin: (message) => adminTurnIndex(entries, message) !== null,
+          showAdmin: (message) => {
+            suggestionStore.clear();
+            const idx = adminTurnIndex(entries, message);
+            if (idx !== null && turnHistory.viewedSourceIndex === idx) {
+              goLive();
+            } else {
+              select(idx);
+            }
+          },
+          isAdminOpen: (message) => {
+            const idx = adminTurnIndex(entries, message);
+            return idx !== null && turnHistory.viewedSourceIndex === idx;
+          },
         },
     suggestionDraft:
-      suggestion?.mode === 'draft' && historyTurn === null
+      isLiveAnonView && suggestion && power
         ? {
+            readOnly: true,
             label: suggestion.label,
-            headerPrefix: suggestion.draftHeaderPrefix,
-            hasChanges: suggestion.hasDraftChanges,
-            editablePowers: suggestion.map.editablePowers ?? [],
-            orders: suggestion.draftOrders,
+            headerPrefix: 'Viewing',
+            hasChanges: false,
+            editablePowers: [power],
+            orders: suggestion.mine,
             boardOrders: suggestion.orders,
-            onStageOrder: suggestion.stage,
-            onRemoveOrder: suggestionStore.removeOrder,
+            onStageOrder: () => {},
+            onRemoveOrder: () => {},
             onDiscard: suggestionStore.clear,
-            onSend:
-              pressGameId && power
-                ? () => sendSuggestionDraft(pressGameId, power)
+            onAcceptOrders:
+              suggestion.mine.length > 0
+                ? () => suggestionStore.adopt(suggestion.mine)
                 : undefined,
+            onDeclineOrders: storeState.viewing?.id
+              ? async () => {
+                  const id = storeState.viewing?.id;
+                  if (id) suggestionStore.dismiss(id);
+                }
+              : undefined,
+            isCounterSuggestion: false,
+            isOwnSuggestionUpdate: false,
           }
-        : undefined,
+        : suggestion?.mode === 'draft' && historyTurn === null
+          ? {
+              label: suggestion.label,
+              headerPrefix: suggestion.draftHeaderPrefix,
+              hasChanges: suggestion.hasDraftChanges,
+              editablePowers: suggestion.map.editablePowers ?? [],
+              orders: suggestion.draftOrders,
+              boardOrders: suggestion.orders,
+              onStageOrder: suggestion.stage,
+              onRemoveOrder: suggestionStore.removeOrder,
+              onDiscard: suggestionStore.clear,
+              onSend:
+                pressGameId && power
+                  ? () => sendSuggestionDraft(pressGameId, power)
+                  : undefined,
+              onAcceptOrders:
+                power &&
+                !suggestion.hasDraftChanges &&
+                storeState.draft?.sourceSender !== power &&
+                suggestion.draftOrders.some((o) => o.power === power)
+                  ? () =>
+                      suggestionStore.adopt(
+                        suggestion.draftOrders.filter((o) => o.power === power),
+                      )
+                  : undefined,
+              onDeclineOrders:
+                pressGameId &&
+                power &&
+                !suggestion.hasDraftChanges &&
+                storeState.draft?.sourceMessageId &&
+                storeState.draft.sourceSender !== power
+                  ? async () => {
+                      const id = storeState.draft?.sourceMessageId;
+                      if (!id) return;
+                      if (
+                        storeState.draft?.anonymous ||
+                        storeState.draft?.sourceSender === null
+                      ) {
+                        suggestionStore.dismiss(id);
+                        return;
+                      }
+                      await declineSuggestion(pressGameId, power, id);
+                    }
+                  : undefined,
+              isCounterSuggestion: Boolean(
+                storeState.draft?.sourceMessageId &&
+                  storeState.draft.sourceSender !== power,
+              ),
+              isOwnSuggestionUpdate: Boolean(
+                power &&
+                  storeState.draft?.sourceMessageId &&
+                  storeState.draft.sourceSender === power,
+              ),
+              onRevertDraft: suggestionStore.revertDraft,
+            }
+          : undefined,
   };
 }

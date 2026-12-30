@@ -6,6 +6,7 @@ Press is the in-match chat of a multiplayer game: a public box everyone reads, p
 
 - [Purpose and user-facing behavior](#purpose-and-user-facing-behavior)
 - [Message kinds](#message-kinds)
+- [Non-chat system events](#non-chat-system-events)
 - [Who sees what](#who-sees-what)
 - [Move suggestions](#move-suggestions)
 - [Flow across the stack](#flow-across-the-stack)
@@ -46,6 +47,18 @@ An anonymous one-to-one message appears as a *backchannel* in the recipient's fe
 - the sender is dropped from the recipient list; sending only to yourself is refused;
 - every recipient power must actually be held by someone;
 - a sender may post at most 8 messages per 10 seconds per game (`429` beyond that).
+
+## Non-chat system events
+
+In addition to player chat, the public press feed records lifecycle, moderation, clock, and administrative events via `services/press_events.py` (`event_kind` and `event_data` stored in `press_messages.meta`, with nullable `sender_power` for seatless host/system actions):
+
+- **Seat changes**: player joins (`seat_joined`), claims a country from Civil Disorder (`seat_claimed_from_cd`), releases a waiting-room seat (`seat_released`), or surrenders (`player_surrendered`).
+- **Match lifecycle**: match started (`match_started`) and game over (`game_over` — solo victory or agreed draw).
+- **Moderation & admin**: host kick (`player_kicked`), ban (`player_banned`), unban (`player_unbanned`), force-resolve turn, rollback, set-turn, board edits (`admin_action`), and clock pause/resume/extend (`clock_paused`, `clock_resumed`, `clock_extended`).
+- **Copy & attribution**: Admin and moderation events use active voice (`Administrator ...`), and country events show the flag without duplicating country-icon chrome. Usernames for events are resolved at read time in `security/press.py` from `actor_id` via `storage.profiles` (`actor_id` and `guest_name` are stripped before leaving the backend).
+- **No-press & waiting-room behavior**: System events still appear in the public box of `no press` matches; on Start, `delete_chat_press()` clears waiting-room chat messages while keeping `event_kind` rows with contiguous per-reader numbering. Waiting-room events stay hidden from spectators until Start.
+- **Unified cards**: Draw proposals (`PressDrawCard`), suggested orders (`PressSuggestionCard`), and system events (`PressEventCard`) share a single `<PressCard>` / `<PressCardRow>` primitive (`PressCard.module.css`) with flush-right `messageTime` timestamps from `PressSection.module.css`. Clicking a board-edit admin card jumps to that `"Admin"` history snapshot (toggling back to live on second click), clicking a draw card toggles the draw panel, and clicking a suggestion card toggles the preview/draft sidebar (with no extra inline `Click to view` hint or chevron).
+- **Silent notifications**: Events never play chat sound chimes (`classifyPressSound` returns `null` when `event_kind` is set).
 
 ## Who sees what
 
@@ -89,7 +102,7 @@ On the client, `useSuggestionBoard` swaps a suggestion onto the map the same way
 
 A suggestion for a turn that has passed can still be looked at (#668): its **View** opens that turn in the turn selector, and the suggestion is drawn on that turn's board from the history in place of the orders actually given, read-only, with nothing to use. It closes when the selector leaves that turn, and it is never drawn on a turn stepped in Hypothetical Mode.
 
-**Replies.** A recipient can edit a suggestion and send it back. The new message carries `reply_to_id`, the id of the one it answers, and the list draws a reply link that jumps to the original. The server accepts the link only when every reader of the new message can read the original (`422` otherwise), so a reply never reveals a message to someone who could not see it.
+**Replies, updates, and declines.** A recipient can edit a suggestion and send it back as a counter-suggestion (`reply_to_id` pointing at the original, accepted only when every reader of the new message can read the original). Viewing a suggestion opens it in the right sidebar (`SuggestionDraftSidebar`): unmodified received suggestions show **Accept orders** and **Decline orders** at the bottom; editing an order switches the footer to a blue **Send counter-suggestion** (or **Send updated suggestion** when editing your own sent suggestion, graying out and disabling the superseded original card), with a top revert button to restore the original orders (and automatically restoring **Accept orders** / **Decline orders** if edits are reverted manually). Declining calls `POST /api/press/{message_id}/decline`, posting a non-clickable `suggestion_action: "decline"` card in the same thread and graying out/disabling the original card for both sender and receiver.
 
 ## Flow across the stack
 

@@ -309,7 +309,9 @@ def test_surrendered_player_adversary_matrix_and_replacement_clock():
     assert view_res.status_code == 200
     press_res = client.get(f"/api/press?game_id={gid}", headers=bob_hdrs)
     assert press_res.status_code == 200
-    assert [m["body"] for m in press_res.json()["messages"]] == ["Public dispatch"]
+    assert [m["body"] for m in press_res.json()["messages"] if not m.get("event_kind")] == [
+        "Public dispatch"
+    ]
 
     # New WebSocket claiming ?power=GERMANY or ?power=FRANCE still gets spectator-masked state.
     assert (
