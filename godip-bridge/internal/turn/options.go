@@ -16,11 +16,12 @@ type Options struct {
 
 // OptionsFor works out what a winter or a retreat phase on this board has to settle.
 func OptionsFor(b *board.Board, r Request) (*Options, error) {
-	s, err := newState(b, newPhase(godip.Fall, godip.Adjustment), r.Units, r.SupplyCenters)
+	units, _ := onePerPlace(r.Units)
+	s, err := newState(b, newPhase(godip.Fall, godip.Adjustment), units, r.SupplyCenters)
 	if err != nil {
 		return nil, err
 	}
-	return &Options{adjustments(b, s), openRetreats(b, r.Units)}, nil
+	return &Options{adjustments(b, s), openRetreats(b, units)}, nil
 }
 
 // Rehearse plays a spring in which every starting unit holds, to find out whether godip takes a

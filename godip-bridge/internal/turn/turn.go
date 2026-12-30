@@ -94,6 +94,21 @@ type Result struct {
 
 // Play resolves one phase.
 func Play(b *board.Board, r Request) (*Result, error) {
+	units, extra := onePerPlace(r.Units)
+	r.Units = units
+	result, err := playPhase(b, r)
+	if err != nil {
+		return nil, err
+	}
+	for _, unit := range extra {
+		result.Units = append(result.Units, Outcome{
+			UnitID: unit.ID, Destroyed: true, Province: unit.Province, Coast: unit.Coast,
+		})
+	}
+	return result, nil
+}
+
+func playPhase(b *board.Board, r Request) (*Result, error) {
 	switch r.Phase.Type {
 	case Movement:
 		return playMovement(b, r)
@@ -103,6 +118,26 @@ func Play(b *board.Board, r Request) (*Result, error) {
 		return playAdjustments(b, r)
 	}
 	return nil, fmt.Errorf("unknown phase %q", r.Phase.Type)
+}
+
+// onePerPlace takes out every unit that stands where another already does. The engine before this
+// one could let a unit retreat onto another, so a stored game may still have two in one place.
+func onePerPlace(units []Unit) (kept, extra []Unit) {
+	type place struct {
+		province  string
+		dislodged bool
+	}
+	taken := map[place]bool{}
+	for _, unit := range units {
+		at := place{unit.Province, unit.Dislodged}
+		if taken[at] {
+			extra = append(extra, unit)
+			continue
+		}
+		taken[at] = true
+		kept = append(kept, unit)
+	}
+	return kept, extra
 }
 
 func (r Request) ordersByUnit() map[string]Order {
@@ -130,11 +165,7 @@ func newState(
 		if unit.Dislodged {
 			place = dislodged
 		}
-		node := nodeOf(b, unit)
-		if _, taken := place[node]; taken {
-			return nil, fmt.Errorf("two units in %s", node)
-		}
-		place[node] = godip.Unit{Type: unitType, Nation: godip.Nation(unit.Power)}
+		place[nodeOf(b, unit)] = godip.Unit{Type: unitType, Nation: godip.Nation(unit.Power)}
 	}
 	s := state.New(b, phase, breakCycle, nil, nil)
 	if err := s.SetUnits(standing); err != nil {

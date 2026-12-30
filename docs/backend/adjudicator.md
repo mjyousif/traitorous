@@ -190,7 +190,9 @@ godip plays by the 2000 rulebook. These are the points where the rulebook leaves
 
 Between resolving a phase and applying the result, `execute_adjudication` saves a snapshot of the phase as it began, with every power's orders, in `public.game_phases` (and `GAME_HISTORY`). Admin rollback restores from it, and `GET /api/history/{index}` runs a snapshot through `adjudicate_turn` again to show players what happened. Adjudication is deterministic, so that gives back exactly the original result, also for games saved before the turn selector existed.
 
-One exception: a turn resolved before the switch to godip (December 2026) was played by `python-diplomacy`, and is replayed by godip like any other. The two differ on a few convoy rulings and on how they word void orders, so such a turn can show another result than the one that was played. The boards before and after it are stored and stay as they were.
+One exception: a turn resolved before the switch to godip (December 2026) was played by `python-diplomacy`, and is replayed by godip like any other. The two differ on a few rulings about convoys, retreats and support against one's own unit, and on how they word void orders, so such a turn can show another result than the one that was played. The boards before and after it are stored and stay as they were.
+
+`python-diplomacy` could also, very rarely, let a unit retreat onto another. If a stored game still has two units in one place, the bridge plays with the first of them and destroys the other in the next movement phase or winter.
 
 ---
 

@@ -73,19 +73,16 @@ func TestABadRequestSpoilsNothing(t *testing.T) {
 	operations["break down"] = func(*board.Board, turn.Request) (any, error) { panic("broken") }
 	defer delete(operations, "break down")
 	good := body(t, request{ID: 5, Op: "validate_map", Map: maptest.Load(t, maptest.Classical)})
-	twoInOnePlace := turn.Request{
+	unknownUnit := turn.Request{
 		Phase: turn.Phase{Season: turn.Spring, Year: 1901, Type: turn.Movement},
-		Units: []turn.Unit{
-			{ID: "u1", Power: "FRANCE", Type: board.Army, Province: "PAR"},
-			{ID: "u2", Power: "ITALY", Type: board.Army, Province: "PAR"},
-		},
+		Units: []turn.Unit{{ID: "u1", Power: "FRANCE", Type: "X", Province: "PAR"}},
 	}
 	for name, line := range map[string]string{
 		"not JSON":        `{"id": 4, "op": `,
 		"unknown request": `{"id": 4, "op": "surrender"}`,
 		"no phase":        `{"id": 4, "op": "adjudicate"}`,
 		"a crash":         `{"id": 4, "op": "break down"}`,
-		"broken board":    body(t, request{ID: 4, Op: "adjudicate", Map: maptest.Load(t, maptest.Classical), Request: twoInOnePlace}),
+		"unknown unit":    body(t, request{ID: 4, Op: "adjudicate", Map: maptest.Load(t, maptest.Classical), Request: unknownUnit}),
 	} {
 		t.Run(name, func(t *testing.T) {
 			replies := ask(t, line, good)
