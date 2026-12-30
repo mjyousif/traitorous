@@ -1,4 +1,8 @@
 import {
+  buildAutoMapSkins,
+  DEFAULT_AUTO_SKIN_ID,
+} from '../../map/autoMapSkins';
+import {
   DEFAULT_STUDIO_THEME,
   DEFAULT_STUDIO_TYPOGRAPHY,
   type StudioDraft,
@@ -33,6 +37,8 @@ export function createEmptyScratchDraft(id?: string): StudioDraft {
         style: 'style.json',
         art: {},
       },
+      skins: buildAutoMapSkins(),
+      defaultSkin: DEFAULT_AUTO_SKIN_ID,
     },
     nodes: {
       powers: [

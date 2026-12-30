@@ -28,6 +28,8 @@ function Harness({
       <StyleInspector
         draft={draft}
         selectedProvinceId="ATH"
+        previewSkinId={null}
+        onSelectPreviewSkin={() => {}}
         onCommitDraft={commit}
       />
     </>

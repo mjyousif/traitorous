@@ -14,16 +14,19 @@ import type {
 import { persistStudioDraft, validateStudioDraft } from './studioApi';
 import { buildStudioPreviewPack } from './studioPreviewPack';
 import { useStudioHistory } from './useStudioHistory';
+import { useStudioPreviewArt } from './useStudioPreviewArt';
 import { useStudioRulesLock } from './useStudioRulesLock';
 
 export interface UseStudioDocumentOptions {
   initialMapId?: string | null;
+  previewSkinId?: string | null;
   onMapIdChange?: (mapId: string | null) => void;
   triggerToast?: (msg: string) => void;
 }
 
 export function useStudioDocument({
   initialMapId,
+  previewSkinId,
   onMapIdChange,
   triggerToast,
 }: UseStudioDocumentOptions) {
@@ -377,7 +380,12 @@ export function useStudioDocument({
   ]);
 
   const clientReport = useMemo(() => analyzeDraftClient(draft), [draft]);
-  const liveMapPack = useMemo(() => buildStudioPreviewPack(draft), [draft]);
+  const previewArt = useStudioPreviewArt(draft, previewSkinId ?? null);
+  const liveMapPack = useMemo(
+    () =>
+      buildStudioPreviewPack(draft, previewArt.appliedSkinId, previewArt.art),
+    [draft, previewArt.appliedSkinId, previewArt.art],
+  );
 
   return {
     draft,
@@ -398,6 +406,8 @@ export function useStudioDocument({
     library,
     loadingLibrary,
     liveMapPack,
+    bakingPreviewArt: previewArt.baking,
+    initialBakingArt: previewArt.initialBaking,
     fetchLibrary,
     loadMapIntoStudio,
     openNewDraft,

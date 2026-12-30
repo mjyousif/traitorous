@@ -602,3 +602,36 @@ def test_unauthenticated_validate_is_rate_limited(isolated_map_store):
         )
     finally:
         studio_api.STUDIO_VALIDATE_LIMITER.reset()
+
+
+def test_studio_skins_round_trip_and_strip_art(isolated_map_store):
+    bundle = _sample_studio_bundle("studio_styled")
+    bundle["manifest"]["skins"] = [
+        {
+            "id": "table",
+            "name": "Map Table",
+            "art": {"background": {"kind": "image", "asset": "art/skins/table/background.webp"}},
+            "style": {"theme": {"seaFill": "#0b1a26"}},
+        },
+        {"id": "classic", "name": "Classic"},
+    ]
+    bundle["manifest"]["defaultSkin"] = "table"
+
+    create_res = client.post("/api/studio/maps", json=bundle, headers=alice_headers())
+    assert create_res.status_code == 201
+    created = create_res.json()
+    assert [s["id"] for s in created["manifest"]["skins"]] == ["table", "classic"]
+    assert created["manifest"]["defaultSkin"] == "table"
+    assert created["manifest"]["skins"][0]["art"]["background"] is None
+
+    studio_res = client.get("/api/studio/maps/studio_styled", headers=alice_headers())
+    assert studio_res.status_code == 200
+    assert [s["id"] for s in studio_res.json()["manifest"]["skins"]] == ["table", "classic"]
+    assert studio_res.json()["manifest"]["defaultSkin"] == "table"
+    assert studio_res.json()["manifest"]["skins"][0]["art"]["background"] is None
+
+    map_res = client.get("/api/maps/studio_styled", headers=alice_headers())
+    assert map_res.status_code == 200
+    assert [s["id"] for s in map_res.json()["skins"]] == ["table", "classic"]
+    assert map_res.json()["defaultSkin"] == "table"
+    assert map_res.json()["skins"][0]["art"]["background"] is None

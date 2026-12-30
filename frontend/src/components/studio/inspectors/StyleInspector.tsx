@@ -7,6 +7,7 @@ import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
+import { MapStylesCard } from './MapStylesCard';
 import { NumberInput } from './NumberInput';
 import styles from './StudioInspector.module.css';
 import { ThemePaletteCard } from './ThemePaletteCard';
@@ -14,6 +15,8 @@ import { ThemePaletteCard } from './ThemePaletteCard';
 export interface StyleInspectorProps {
   draft: StudioDraft;
   selectedProvinceId: string | null;
+  previewSkinId: string | null;
+  onSelectPreviewSkin: (skinId: string) => void;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
     options?: {
@@ -29,6 +32,8 @@ const PROVINCE_TYPES: ProvinceType[] = ['LAND', 'COAST', 'SEA', 'IMPASSABLE'];
 export function StyleInspector({
   draft,
   selectedProvinceId,
+  previewSkinId,
+  onSelectPreviewSkin,
   onCommitDraft,
 }: StyleInspectorProps) {
   const [newTagText, setNewTagText] = useState('NC');
@@ -267,6 +272,13 @@ export function StyleInspector({
           </p>
         </div>
       )}
+
+      <MapStylesCard
+        draft={draft}
+        previewSkinId={previewSkinId}
+        onSelectPreviewSkin={onSelectPreviewSkin}
+        onCommitDraft={onCommitDraft}
+      />
 
       <ThemePaletteCard draft={draft} onCommitDraft={onCommitDraft} />
 

@@ -72,6 +72,13 @@ export function useWorldCropAuthoring(
     setSelectedNodeId(null);
   };
 
+  const replaceNodes = (nextNodes: SilhouetteNode[]) => {
+    setNodes(nextNodes);
+    setUndoStack([]);
+    setRedoStack([]);
+    setSelectedNodeId(null);
+  };
+
   const handlePlaceNode = (pt: Point) => {
     if (!activeSilhouette) return;
     pushSnapshot(nodes);
@@ -251,6 +258,7 @@ export function useWorldCropAuthoring(
     selectedNodeId,
     setSelectedNodeId,
     resetAuthoring,
+    replaceNodes,
     handlePlaceNode,
     handleMoveNode,
     handleDeleteNode,

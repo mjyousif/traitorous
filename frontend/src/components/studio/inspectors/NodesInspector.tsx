@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ProvinceType } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
 import { isProvinceId } from '../../../utils/studio/mapNaming';
+import { defaultEdgeModeFor } from '../../../utils/studio/planarGraph';
 import { generateStudioEdgesForDraft } from '../../../utils/studio/studioAutoEdges';
 import {
   renameProvinceInDraft,
@@ -18,6 +19,7 @@ import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { GraphToolsCard } from './GraphToolsCard';
 import { NodeEdgesSection } from './NodeEdgesSection';
 import { RulesLockBanner } from './RulesLockBanner';
+import { SplitCoastsField } from './SplitCoastsField';
 import styles from './StudioInspector.module.css';
 
 export interface NodesInspectorProps {
@@ -56,7 +58,6 @@ export function NodesInspector({
   onForkVersion,
   triggerToast,
 }: NodesInspectorProps) {
-  const [newCoast, setNewCoast] = useState('');
   const [renameCode, setRenameCode] = useState('');
   const prov = selectedProvinceId
     ? draft.nodes.provinces[selectedProvinceId]
@@ -179,17 +180,23 @@ export function NodesInspector({
                   onChange={(e) => {
                     const type = e.target.value as ProvinceType;
                     onCommitDraft(
-                      (prev) => ({
-                        ...updateProvinceInDraft(prev, selectedProvinceId, {
-                          type,
-                          ...(type === 'SEA' || type === 'IMPASSABLE'
-                            ? { isSupplyCenter: false, homePower: null }
-                            : {}),
-                          ...(type === 'LAND' || type === 'IMPASSABLE'
-                            ? { coasts: [] }
-                            : {}),
-                        }),
-                        edges:
+                      (prev) => {
+                        const prevType =
+                          prev.nodes.provinces[selectedProvinceId]?.type;
+                        const updated = updateProvinceInDraft(
+                          prev,
+                          selectedProvinceId,
+                          {
+                            type,
+                            ...(type === 'SEA' || type === 'IMPASSABLE'
+                              ? { isSupplyCenter: false, homePower: null }
+                              : {}),
+                            ...(type === 'LAND' || type === 'IMPASSABLE'
+                              ? { coasts: [] }
+                              : {}),
+                          },
+                        );
+                        const edges =
                           type === 'IMPASSABLE'
                             ? prev.edges.map((edge) =>
                                 edge.from === selectedProvinceId ||
@@ -197,8 +204,26 @@ export function NodesInspector({
                                   ? { ...edge, mode: 'border' as const }
                                   : edge,
                               )
-                            : prev.edges,
-                      }),
+                            : prevType === 'IMPASSABLE'
+                              ? prev.edges.map((edge) => {
+                                  if (
+                                    edge.mode !== 'border' ||
+                                    (edge.from !== selectedProvinceId &&
+                                      edge.to !== selectedProvinceId)
+                                  ) {
+                                    return edge;
+                                  }
+                                  const nextMode = defaultEdgeModeFor(
+                                    updated.nodes.provinces[edge.from],
+                                    updated.nodes.provinces[edge.to],
+                                  );
+                                  return nextMode
+                                    ? { ...edge, mode: nextMode }
+                                    : edge;
+                                })
+                              : prev.edges;
+                        return { ...updated, edges };
+                      },
                       { syncEdges: true },
                     );
                   }}
@@ -313,75 +338,11 @@ export function NodesInspector({
                 )}
 
                 {prov.type === 'COAST' && (
-                  <div className={fieldStyles.field}>
-                    <label>Split Coasts (e.g. NC, SC, EC)</label>
-                    <div className={styles.chipList}>
-                      {prov.coasts.map((c) => (
-                        <span key={c} className={styles.chip}>
-                          {c}
-                          <button
-                            type="button"
-                            className={styles.chipRemove}
-                            aria-label={`Remove coast ${c}`}
-                            onClick={() =>
-                              onCommitDraft(
-                                (prev) =>
-                                  updateProvinceInDraft(
-                                    prev,
-                                    selectedProvinceId,
-                                    (existing) => ({
-                                      coasts: existing.coasts.filter(
-                                        (x) => x !== c,
-                                      ),
-                                    }),
-                                  ),
-                                { syncEdges: true },
-                              )
-                            }
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                    <div className={styles.row2}>
-                      <input
-                        maxLength={2}
-                        placeholder="NC"
-                        value={newCoast}
-                        onChange={(e) =>
-                          setNewCoast(e.target.value.toUpperCase())
-                        }
-                      />
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          const code = newCoast.trim().toUpperCase();
-                          if (
-                            !/^[A-Z]{2}$/.test(code) ||
-                            prov.coasts.includes(code)
-                          ) {
-                            return;
-                          }
-                          onCommitDraft(
-                            (prev) =>
-                              updateProvinceInDraft(
-                                prev,
-                                selectedProvinceId,
-                                (existing) => ({
-                                  coasts: [...existing.coasts, code],
-                                }),
-                              ),
-                            { syncEdges: true },
-                          );
-                          setNewCoast('');
-                        }}
-                      >
-                        Add Coast
-                      </Button>
-                    </div>
-                  </div>
+                  <SplitCoastsField
+                    provinceId={selectedProvinceId}
+                    coasts={prov.coasts}
+                    onCommitDraft={onCommitDraft}
+                  />
                 )}
               </>
             )}

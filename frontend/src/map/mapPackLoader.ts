@@ -12,11 +12,20 @@ import type {
   OpeningsLayer,
   StyleLayer,
 } from '../types/mapPack';
+import {
+  type AutoSkinId,
+  ensureAutoSkinsOnManifest,
+  needsProceduralSkinArt,
+} from './autoMapSkins';
 import { buildLoadedMapPack } from './buildMapLayout';
 import { cleanSvg } from './cleanSvg';
 import { designedFlagAsset } from './flagSvg';
 import { applySkinArt, applySkinStyle, resolveSkin } from './mapSkins';
 import { markPreSplitAsset, splitLongStrokes } from './splitLongStrokes';
+import {
+  clearProceduralSkinCache,
+  synthesizeProceduralSkinArt,
+} from './studioSkinBaker';
 
 export const DEFAULT_MAP_ID = 'europe_1901';
 
@@ -73,11 +82,15 @@ function resolveArtUrl(
 
 type PackFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-let packFetch: PackFetch = (url, init) => fetch(url, init);
+// Stored on `globalThis` so Vite HMR does not reset the authenticated fetch wrapper
+// without statically importing `lib/supabase` (which breaks unit tests that mock it).
+const PACK_FETCH_KEY = Symbol.for('traitorous.packFetch');
+const packFetchStore = globalThis as unknown as Record<symbol, PackFetch>;
+packFetchStore[PACK_FETCH_KEY] ??= (url, init) => fetch(url, init);
 
 /** Registers the authenticated `fetch` wrapper used for non-default map packs. */
 export function setPackFetch(fn: PackFetch): void {
-  packFetch = fn;
+  packFetchStore[PACK_FETCH_KEY] = fn;
 }
 
 async function fetchPackResource(
@@ -88,7 +101,7 @@ async function fetchPackResource(
   if (mapId === DEFAULT_MAP_ID) {
     return fetch(url, { credentials: 'same-origin' });
   }
-  return packFetch(url);
+  return packFetchStore[PACK_FETCH_KEY](url);
 }
 
 async function fetchJson<T>(url: string, mapId: string = ''): Promise<T> {
@@ -177,10 +190,11 @@ export async function fetchMapPack(
   if (pending) return pending;
 
   const task = (async () => {
-    const manifest = await fetchJson<MapManifest>(
+    const rawManifest = await fetchJson<MapManifest>(
       `${API_BASE}/maps/${encodeURIComponent(mapId)}`,
       mapId,
     );
+    const manifest = ensureAutoSkinsOnManifest(rawManifest);
 
     const version = packVersion(manifest);
     const skin = resolveSkin(manifest, look);
@@ -238,6 +252,16 @@ export async function fetchMapPack(
         : Promise.resolve(null),
     ]);
     const style = applySkinStyle(baseStyle, skin);
+    const proceduralArt =
+      skin && needsProceduralSkinArt(skin, manifest.layers.art)
+        ? await synthesizeProceduralSkinArt(
+            skin.id as Exclude<AutoSkinId, 'classic'>,
+            manifest,
+            nodes,
+            geometry,
+            `${mapId}:${version ?? ''}:${skin.id}`,
+          )
+        : null;
 
     const flagEntries =
       preloadedFlagEntries ??
@@ -268,11 +292,11 @@ export async function fetchMapPack(
         style,
         art: {
           defs: defsArt,
-          background: bgArt,
+          background: proceduralArt?.background ?? bgArt,
           overlay: overlayArt,
-          foreground: fgArt,
-          light: lightArt,
-          borders: bordersArt,
+          foreground: proceduralArt?.foreground ?? fgArt,
+          light: proceduralArt?.light ?? lightArt,
+          borders: proceduralArt?.borders ?? bordersArt,
           snowSpring: snowSpringArt,
           snowFall: snowFallArt,
           snowWinter: snowWinterArt,
@@ -316,6 +340,7 @@ export async function fetchMapManifests(): Promise<MapManifest[]> {
 }
 
 export function invalidateMapPackCache(mapId?: string): void {
+  clearProceduralSkinCache(mapId);
   if (!mapId) {
     packCache.clear();
     inFlight.clear();
@@ -326,6 +351,7 @@ export function invalidateMapPackCache(mapId?: string): void {
 }
 
 export function clearMapPackCache(): void {
+  clearProceduralSkinCache();
   packCache.clear();
   inFlight.clear();
 }

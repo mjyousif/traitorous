@@ -1,4 +1,5 @@
 import type { Point } from '../../types/mapPack';
+import { syncAutoCoastTags } from './splitCoasts';
 import type { StudioDraft } from './studioTypes';
 
 export function nextProvinceCode(
@@ -102,7 +103,15 @@ export function removeProvinceFromDraft(
         (s) => s.id !== `impassable_${provinceId}`,
       ),
     },
-    style: { ...prev.style, provinces: nextStyleProvs },
+    style: {
+      ...prev.style,
+      provinces: nextStyleProvs,
+      coastTags: syncAutoCoastTags(
+        prev.style.coastTags,
+        nextProvs,
+        nextStyleProvs,
+      ),
+    },
     nodePositions: nextPos,
     edges: prev.edges.filter(
       (e) => e.from !== provinceId && e.to !== provinceId,
@@ -155,7 +164,15 @@ export function renameProvinceInDraft(
           : s,
       ),
     },
-    style: { ...prev.style, provinces: nextStyleProvs },
+    style: {
+      ...prev.style,
+      provinces: nextStyleProvs,
+      coastTags: syncAutoCoastTags(
+        prev.style.coastTags,
+        nextProvs,
+        nextStyleProvs,
+      ),
+    },
     nodePositions: nextPos,
     edges: prev.edges.map((e) => ({
       ...e,

@@ -43,7 +43,6 @@
   "components/studio/inspectors/GraphToolsCard.tsx": 6,
   "components/studio/inspectors/NationsInspector.tsx": 1,
   "components/studio/inspectors/NodeEdgesSection.tsx": 1,
-  "components/studio/inspectors/NodesInspector.tsx": 1,
   "components/studio/inspectors/PublishInspector.tsx": 2,
   "components/studio/inspectors/StartingUnitsCard.tsx": 1,
   "components/studio/inspectors/StyleInspector.tsx": 1,

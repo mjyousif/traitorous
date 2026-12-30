@@ -59,6 +59,66 @@ export function edgeMatchesPair(
   );
 }
 
+/**
+ * Returns the first unused `(fromCoast, toCoast)` fleet link pair for an existing
+ * split-coast province pair (`provA.id < provB.id`), or `null` if none remain.
+ */
+export function findNextUnusedCoastPair(
+  provA: ProvinceNodeDef | undefined,
+  provB: ProvinceNodeDef | undefined,
+  edges: StudioEdge[],
+): { fromCoast?: string; toCoast?: string } | null {
+  if (!provA || !provB) return null;
+  if (
+    provA.type === 'LAND' ||
+    provA.type === 'IMPASSABLE' ||
+    provB.type === 'LAND' ||
+    provB.type === 'IMPASSABLE'
+  ) {
+    return null;
+  }
+  if (provA.coasts.length === 0 && provB.coasts.length === 0) return null;
+
+  const coastsA: (string | undefined)[] =
+    provA.coasts.length > 0 ? provA.coasts : [undefined];
+  const coastsB: (string | undefined)[] =
+    provB.coasts.length > 0 ? provB.coasts : [undefined];
+
+  const used = new Set<string>();
+  for (const edge of edges) {
+    if (!edgeMatchesPair(edge, provA.id, provB.id)) continue;
+    if (edge.mode !== 'fleet' && edge.mode !== 'both') continue;
+    const isForward = edge.from === provA.id;
+    const rawA = isForward ? edge.fromCoast : edge.toCoast;
+    const rawB = isForward ? edge.toCoast : edge.fromCoast;
+    const cA =
+      provA.coasts.length > 0
+        ? rawA && provA.coasts.includes(rawA)
+          ? rawA
+          : provA.coasts[0]
+        : undefined;
+    const cB =
+      provB.coasts.length > 0
+        ? rawB && provB.coasts.includes(rawB)
+          ? rawB
+          : provB.coasts[0]
+        : undefined;
+    used.add(`${cA ?? ''}|${cB ?? ''}`);
+  }
+
+  for (const cA of coastsA) {
+    for (const cB of coastsB) {
+      if (!used.has(`${cA ?? ''}|${cB ?? ''}`)) {
+        return {
+          ...(cA ? { fromCoast: cA } : {}),
+          ...(cB ? { toCoast: cB } : {}),
+        };
+      }
+    }
+  }
+  return null;
+}
+
 /** Choose default edge traversal mode based on endpoint terrain types. */
 export function defaultEdgeModeFor(
   a: ProvinceNodeDef | undefined,

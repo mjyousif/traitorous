@@ -1,3 +1,4 @@
+import { syncAutoCoastTags } from './splitCoasts';
 import type { BorderGenOptions, StudioDraft } from './studioTypes';
 import { buildLockedSilhouetteBorders } from './worldCrop/lockedSilhouetteBorders';
 
@@ -38,6 +39,14 @@ export function regenerateDraftBorders(
   return {
     ...draft,
     geometry: { ...draft.geometry, ...built.geometry },
-    style: { ...draft.style, provinces: built.provinceStyles },
+    style: {
+      ...draft.style,
+      provinces: built.provinceStyles,
+      coastTags: syncAutoCoastTags(
+        draft.style.coastTags,
+        draft.nodes.provinces,
+        built.provinceStyles,
+      ),
+    },
   };
 }

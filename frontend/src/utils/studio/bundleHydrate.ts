@@ -1,3 +1,4 @@
+import { ensureAutoSkinsOnManifest } from '../../map/autoMapSkins';
 import type { Point, ProvinceStyle } from '../../types/mapPack';
 import { edgesFromNodeLayer } from './planarGraph';
 import { parsePolygonPath } from './polygonPaths';
@@ -33,7 +34,7 @@ export function buildDraftFromBundle(
   }
 
   return {
-    manifest: detail.manifest,
+    manifest: ensureAutoSkinsOnManifest(detail.manifest),
     nodes: detail.nodes,
     geometry: detail.geometry,
     style: detail.style,

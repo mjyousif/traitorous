@@ -3,7 +3,15 @@
 from typing import Literal
 
 from domain.map_look import CamelModel
-from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, OpeningsLayer, StyleLayer
+from domain.map_pack import (
+    GeometryLayer,
+    MapArtLayers,
+    MapManifest,
+    NodeLayer,
+    OpeningsLayer,
+    StyleLayer,
+)
+from domain.map_skins import check_skins
 from pydantic import Field, model_validator
 
 
@@ -36,11 +44,15 @@ class StudioMapBundle(CamelModel):
     openings: OpeningsLayer | None = None
 
     @model_validator(mode="after")
-    def _drop_looks(self) -> "StudioMapBundle":
-        # The Studio edits a map's own art and style only. A copied pack's looks point at
-        # art the copy does not have, so a Studio map carries none.
-        if self.manifest.skins or self.manifest.default_skin:
-            self.manifest = self.manifest.model_copy(update={"skins": [], "default_skin": None})
+    def _sanitize_studio_looks(self) -> "StudioMapBundle":
+        # Studio maps keep style-only skins; strip any art references so a Studio bundle
+        # can never point at another pack's art files.
+        if self.manifest.skins:
+            stripped = [
+                skin.model_copy(update={"art": MapArtLayers()}) for skin in self.manifest.skins
+            ]
+            self.manifest = self.manifest.model_copy(update={"skins": stripped})
+            check_skins(self.manifest, self.style)
         return self
 
 

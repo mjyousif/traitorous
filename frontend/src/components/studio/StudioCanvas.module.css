@@ -79,6 +79,39 @@
     box-shadow: var(--hud-shadow);
   }
 
+  .bakingOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-map-hud);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--surface-deep);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .bakingPill {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: var(--z-map-hud);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    box-shadow: var(--hud-shadow);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
   .zoomBtn {
     width: 28px;
     height: 28px;

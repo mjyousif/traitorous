@@ -48,10 +48,15 @@ export type SilhouetteNodeType = 'land' | 'sea' | 'impassable';
 
 export interface SilhouetteNode {
   id: string;
+  name?: string;
   x: number;
   y: number;
   type: SilhouetteNodeType;
   is_supply_center: boolean;
+  homePower?: string | null;
+  startUnit?: 'A' | 'F';
+  startCoast?: string;
+  coasts?: string[];
   manualTypeOverride?: boolean;
 }
 

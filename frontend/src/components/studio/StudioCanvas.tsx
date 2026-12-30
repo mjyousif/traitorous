@@ -15,14 +15,18 @@ import type {
   StudioTool,
 } from '../../utils/studio/studioTypes';
 import { InlineSvg } from '../ui/InlineSvg';
+import { Spinner } from '../ui/Spinner';
 import type { DragTarget } from './hooks/useStudioCanvas';
 import { useStudioWheel } from './hooks/useStudioWheel';
 import styles from './StudioCanvas.module.css';
 import { StudioCanvasOverlays } from './StudioCanvasOverlays';
+import { StudioLandBorders } from './StudioLandBorders';
 
 export interface StudioCanvasProps {
   draft: StudioDraft;
   liveMapPack: LoadedMapPack;
+  bakingArt?: boolean;
+  initialBakingArt?: boolean;
   stage: StudioStage;
   tool: StudioTool;
   selectedProvinceId: string | null;
@@ -56,7 +60,17 @@ function renderStudioArt(asset: LoadedArtAsset | undefined, vb: MapViewBox) {
         preserveAspectRatio="none"
       />
     ) : (
-      <InlineSvg markup={asset.svg} />
+      // Explicit bounds keep nested `<svg viewBox="...">` art pinned to the board
+      // coordinates instead of stretching across the zoomed-out outer viewport.
+      <svg
+        x={vb.x}
+        y={vb.y}
+        width={vb.width}
+        height={vb.height}
+        overflow="visible"
+      >
+        <InlineSvg markup={asset.svg} />
+      </svg>
     );
   const a = asset.alignment;
   if (!a) return inner;
@@ -82,6 +96,8 @@ function renderStudioArt(asset: LoadedArtAsset | undefined, vb: MapViewBox) {
 export function StudioCanvas({
   draft,
   liveMapPack,
+  bakingArt = false,
+  initialBakingArt = false,
   stage,
   tool,
   selectedProvinceId,
@@ -107,7 +123,7 @@ export function StudioCanvas({
   const viewH = vb.height / zoom;
   const viewX = vb.x + (vb.width - viewW) / 2 + pan.x;
   const viewY = vb.y + (vb.height - viewH) / 2 + pan.y;
-  const { theme } = draft.style;
+  const { theme } = liveMapPack.style;
   const useNative = theme.renderNativeBorders ?? !liveMapPack.art.foreground;
 
   useStudioWheel(svgRef, onZoomBy);
@@ -124,6 +140,28 @@ export function StudioCanvas({
 
   return (
     <div className={styles.canvasStage} data-testid="studio-canvas-stage">
+      {initialBakingArt && (
+        <div
+          className={styles.bakingOverlay}
+          data-testid="studio-initial-baking"
+          role="status"
+          aria-live="polite"
+        >
+          <Spinner size={18} />
+          <span>Rendering map…</span>
+        </div>
+      )}
+      {!initialBakingArt && bakingArt && (
+        <div
+          className={styles.bakingPill}
+          data-testid="studio-baking-pill"
+          role="status"
+          aria-live="polite"
+        >
+          <Spinner size={14} />
+          <span>Rendering style…</span>
+        </div>
+      )}
       <div className={styles.canvasHudTopLeft}>
         {(
           [
@@ -311,6 +349,16 @@ export function StudioCanvas({
             ),
           )}
 
+        {layers.borders &&
+          liveMapPack.art.borders?.kind === 'svg' &&
+          theme.landBorders && (
+            <StudioLandBorders
+              svg={liveMapPack.art.borders.svg}
+              inks={theme.landBorders}
+              draft={draft}
+            />
+          )}
+
         {layers.art &&
           liveMapPack.art.foreground &&
           renderStudioArt(liveMapPack.art.foreground, vb)}
@@ -319,7 +367,7 @@ export function StudioCanvas({
           Object.entries(draft.style.provinces).map(([pid, pStyle]) => {
             const prov = draft.nodes.provinces[pid];
             if (!prov || !pStyle.name) return null;
-            const typ = draft.style.typography[prov.type];
+            const typ = liveMapPack.style.typography[prov.type];
             const txt = typ.uppercase ? prov.name.toUpperCase() : prov.name;
             return (
               <text
@@ -327,13 +375,15 @@ export function StudioCanvas({
                 transform={`translate(${pStyle.name.x}, ${pStyle.name.y}) rotate(${pStyle.name.angle})`}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontFamily={MAP_NAME_FONT}
+                fontFamily={typ.fontFamily ?? MAP_NAME_FONT}
                 fontStyle={typ.fontStyle}
                 fontWeight={typ.fontWeight}
                 fontSize={pStyle.name.size}
-                fill={prov.type === 'SEA' ? '#1e3a5f' : '#1f2937'}
-                stroke={typ.halo ? '#fef3c7' : 'none'}
-                strokeWidth={typ.halo ? 2.5 : 0}
+                fill={
+                  typ.color ?? (prov.type === 'SEA' ? '#1e3a5f' : '#1f2937')
+                }
+                stroke={typ.halo ? (typ.haloColor ?? '#fef3c7') : 'none'}
+                strokeWidth={typ.halo ? (typ.haloWidth ?? 2.5) : 0}
                 paintOrder="stroke"
                 pointerEvents="none"
               >
@@ -394,6 +444,7 @@ export function StudioCanvas({
 
         <StudioCanvasOverlays
           draft={draft}
+          coastTypography={liveMapPack.style.typography.COAST}
           stage={stage}
           tool={tool}
           selectedProvinceId={selectedProvinceId}

@@ -105,6 +105,9 @@ describe('WorldCropWorkspace', () => {
       screen.getByTestId('world-selector-svg').getAttribute('data-mode'),
     ).toBe('select-region');
 
+    // Uncheck starter kit to test manual blank-canvas node placement
+    await user.click(screen.getByTestId('world-use-starter-kit'));
+
     // Generate normalized silhouette
     await user.click(screen.getByTestId('world-generate-silhouette-btn'));
     const authorSvg = await screen.findByTestId('silhouette-author-svg');

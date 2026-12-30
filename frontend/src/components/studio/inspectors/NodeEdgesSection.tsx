@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { edgeMatchesPair } from '../../../utils/studio/planarGraph';
+import {
+  edgeMatchesPair,
+  findNextUnusedCoastPair,
+} from '../../../utils/studio/planarGraph';
 import type {
   StudioDraft,
   StudioEdgeMode,
@@ -25,16 +28,33 @@ export function NodeEdgesSection({
 }: NodeEdgesSectionProps) {
   const [connectTarget, setConnectTarget] = useState('');
   const prov = draft.nodes.provinces[provinceId];
-  const connectedEdges = draft.edges.filter(
-    (e) => e.from === provinceId || e.to === provinceId,
-  );
+  const connectedEdges = draft.edges
+    .filter((e) => e.from === provinceId || e.to === provinceId)
+    .sort((a, b) => {
+      const peerA = a.from === provinceId ? a.to : a.from;
+      const peerB = b.from === provinceId ? b.to : b.from;
+      return peerA.localeCompare(peerB) || a.id.localeCompare(b.id);
+    });
   const otherProvinces = Object.keys(draft.nodes.provinces)
-    .filter(
-      (id) =>
-        id !== provinceId &&
-        !draft.edges.some((e) => edgeMatchesPair(e, provinceId, id)),
+    .map((id) => {
+      if (id === provinceId) return null;
+      const alreadyLinked = draft.edges.some((e) =>
+        edgeMatchesPair(e, provinceId, id),
+      );
+      if (!alreadyLinked) return { id, isExtraCoast: false };
+      const [a, b] = provinceId < id ? [provinceId, id] : [id, provinceId];
+      const hasUnusedCoast =
+        findNextUnusedCoastPair(
+          draft.nodes.provinces[a],
+          draft.nodes.provinces[b],
+          draft.edges,
+        ) !== null;
+      return hasUnusedCoast ? { id, isExtraCoast: true } : null;
+    })
+    .filter((entry): entry is { id: string; isExtraCoast: boolean } =>
+      Boolean(entry),
     )
-    .sort();
+    .sort((a, b) => a.id.localeCompare(b.id));
 
   const isImpassable = prov?.type === 'IMPASSABLE';
 
@@ -58,9 +78,10 @@ export function NodeEdgesSection({
             onChange={(e) => setConnectTarget(e.target.value)}
           >
             <option value="">Connect to…</option>
-            {otherProvinces.map((pid) => (
+            {otherProvinces.map(({ id: pid, isExtraCoast }) => (
               <option key={pid} value={pid}>
                 {pid} — {draft.nodes.provinces[pid].name}
+                {isExtraCoast ? ' (+ coast link)' : ''}
               </option>
             ))}
           </select>
@@ -95,6 +116,44 @@ export function NodeEdgesSection({
           (edge.mode === 'fleet' || edge.mode === 'both') &&
           ((prov?.coasts.length ?? 0) > 0 ||
             (peerProv?.coasts.length ?? 0) > 0);
+        const effSelfCoast =
+          (prov?.coasts.length ?? 0) > 0
+            ? selfCoastVal && prov.coasts.includes(selfCoastVal)
+              ? selfCoastVal
+              : prov.coasts[0]
+            : '';
+        const effPeerCoast =
+          (peerProv?.coasts.length ?? 0) > 0
+            ? peerCoastVal && peerProv.coasts.includes(peerCoastVal)
+              ? peerCoastVal
+              : peerProv.coasts[0]
+            : '';
+        const siblingPairs = new Set<string>();
+        if (showCoastPickers) {
+          for (const other of connectedEdges) {
+            if (other.id === edge.id) continue;
+            if (other.mode !== 'fleet' && other.mode !== 'both') continue;
+            const otherPeer = other.from === provinceId ? other.to : other.from;
+            if (otherPeer !== peer) continue;
+            const otherSelfRaw =
+              other.from === provinceId ? other.fromCoast : other.toCoast;
+            const otherPeerRaw =
+              other.from === provinceId ? other.toCoast : other.fromCoast;
+            const oSelf =
+              (prov?.coasts.length ?? 0) > 0
+                ? otherSelfRaw && prov.coasts.includes(otherSelfRaw)
+                  ? otherSelfRaw
+                  : prov.coasts[0]
+                : '';
+            const oPeer =
+              (peerProv?.coasts.length ?? 0) > 0
+                ? otherPeerRaw && peerProv.coasts.includes(otherPeerRaw)
+                  ? otherPeerRaw
+                  : peerProv.coasts[0]
+                : '';
+            siblingPairs.add(`${oSelf}|${oPeer}`);
+          }
+        }
         return (
           <div key={edge.id} className={styles.edgeRow}>
             <span className={styles.edgeLabel}>
@@ -104,7 +163,7 @@ export function NodeEdgesSection({
               <select
                 aria-label={`${provinceId} coast for ${edge.id}`}
                 className={styles.edgeSelect}
-                value={selfCoastVal ?? prov.coasts[0] ?? ''}
+                value={effSelfCoast}
                 onChange={(e) => {
                   const coast = e.target.value || undefined;
                   onCommitDraft(
@@ -121,7 +180,14 @@ export function NodeEdgesSection({
                 }}
               >
                 {prov.coasts.map((c) => (
-                  <option key={c} value={c}>
+                  <option
+                    key={c}
+                    value={c}
+                    disabled={
+                      c !== effSelfCoast &&
+                      siblingPairs.has(`${c}|${effPeerCoast}`)
+                    }
+                  >
                     {provinceId}/{c}
                   </option>
                 ))}
@@ -131,7 +197,7 @@ export function NodeEdgesSection({
               <select
                 aria-label={`${peer} coast for ${edge.id}`}
                 className={styles.edgeSelect}
-                value={peerCoastVal ?? peerProv?.coasts[0] ?? ''}
+                value={effPeerCoast}
                 onChange={(e) => {
                   const coast = e.target.value || undefined;
                   onCommitDraft(
@@ -148,7 +214,14 @@ export function NodeEdgesSection({
                 }}
               >
                 {peerProv?.coasts.map((c) => (
-                  <option key={c} value={c}>
+                  <option
+                    key={c}
+                    value={c}
+                    disabled={
+                      c !== effPeerCoast &&
+                      siblingPairs.has(`${effSelfCoast}|${c}`)
+                    }
+                  >
                     {peer}/{c}
                   </option>
                 ))}

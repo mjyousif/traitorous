@@ -20,7 +20,7 @@ export function ThemePaletteCard({
   const { theme } = draft.style;
   return (
     <div className={styles.sectionCard}>
-      <h3 className={styles.sectionTitle}>Map Theme Palette</h3>
+      <h3 className={styles.sectionTitle}>Classic Palette</h3>
       <div className={styles.colorField}>
         <span>Off-Map (Here Be Dragons)</span>
         <input

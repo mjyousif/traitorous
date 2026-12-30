@@ -63,6 +63,7 @@ export function MapStudioPage({
   const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(
     null,
   );
+  const [previewSkinId, setPreviewSkinId] = useState<string | null>(null);
   const [highlightedProvinceIds, setHighlightedProvinceIds] = useState<
     string[]
   >([]);
@@ -81,7 +82,12 @@ export function MapStudioPage({
   });
   const { confirm, confirmModal } = useConfirm();
 
-  const doc = useStudioDocument({ initialMapId, onMapIdChange, triggerToast });
+  const doc = useStudioDocument({
+    initialMapId,
+    previewSkinId,
+    onMapIdChange,
+    triggerToast,
+  });
   const canvas = useStudioCanvas({
     draft: doc.draft,
     stage,
@@ -195,6 +201,7 @@ export function MapStudioPage({
   const showNewDocument = () => {
     setLockedSettings(DEFAULT_BORDER_OPTIONS);
     setSelectedProvinceId(null);
+    setPreviewSkinId(null);
     setHighlightedProvinceIds([]);
     setTool('select');
     setStage('nodes');
@@ -290,6 +297,8 @@ export function MapStudioPage({
           <StudioCanvas
             draft={doc.draft}
             liveMapPack={doc.liveMapPack}
+            bakingArt={doc.bakingPreviewArt}
+            initialBakingArt={doc.initialBakingArt}
             stage={stage}
             tool={tool}
             selectedProvinceId={selectedProvinceId}
@@ -374,6 +383,8 @@ export function MapStudioPage({
                   <StyleInspector
                     draft={doc.draft}
                     selectedProvinceId={selectedProvinceId}
+                    previewSkinId={previewSkinId}
+                    onSelectPreviewSkin={setPreviewSkinId}
                     onCommitDraft={doc.commitDraft}
                   />
                 )}

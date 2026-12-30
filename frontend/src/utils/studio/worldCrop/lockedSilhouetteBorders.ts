@@ -8,7 +8,11 @@ import type {
   ProvinceBorderGeometry,
   ProvinceStyle,
 } from '../../../types/mapPack';
-import { buildCoastPath, computePolylabel } from '../polygonPaths';
+import { computePolylabel } from '../polygonPaths';
+import {
+  buildClippedCoastPaths,
+  computeShorelineCoastAnchor,
+} from '../splitCoasts';
 import type { BorderGenOptions } from '../studioTypes';
 import { bridgeMissingLandEdges } from './bridgeMissingLandEdges';
 import {
@@ -101,27 +105,41 @@ function cellPolygonToPoints(raw: [number, number][]): Point[] {
 function buildSplitCoasts(
   node: LockedSilhouetteNodeInput,
   primaryRing: Point[],
+  provincePath: string,
   nodePositions?: Record<string, Point>,
+  existingCoasts?: Record<string, [number, number]>,
+  preserveExistingAnchors = false,
 ): {
   coastPaths?: Record<string, string>;
   coastAnchors?: Record<string, [number, number]>;
 } {
-  if (!node.coasts || node.coasts.length === 0 || !nodePositions) {
+  if (!node.coasts || node.coasts.length === 0) {
     return {};
   }
   const center = computePolylabel(primaryRing);
-  const coastPaths: Record<string, string> = {};
   const coastAnchors: Record<string, [number, number]> = {};
   for (const coast of node.coasts) {
-    const targets = (node.fleetAdj?.[coast] ?? [])
-      .map((t) => nodePositions[t.split('/')[0]])
-      .filter((pt): pt is Point => Boolean(pt));
-    const built = buildCoastPath(center, targets);
-    if (built) {
-      coastPaths[coast] = built.path;
-      coastAnchors[coast] = built.anchor;
+    if (preserveExistingAnchors && existingCoasts?.[coast]) {
+      coastAnchors[coast] = existingCoasts[coast];
+      continue;
     }
+    const targets = nodePositions
+      ? (node.fleetAdj?.[coast] ?? [])
+          .map((t) => nodePositions[t.split('/')[0]])
+          .filter((pt): pt is Point => Boolean(pt))
+      : [];
+    coastAnchors[coast] = computeShorelineCoastAnchor(
+      primaryRing,
+      center,
+      coast,
+      targets,
+    );
   }
+  const coastPaths = buildClippedCoastPaths(
+    provincePath,
+    node.coasts,
+    coastAnchors,
+  );
   return {
     ...(Object.keys(coastPaths).length > 0 && { coastPaths }),
     ...(Object.keys(coastAnchors).length > 0 && { coastAnchors }),
@@ -343,7 +361,10 @@ export function buildLockedSilhouetteBorders(
       const { coastPaths, coastAnchors } = buildSplitCoasts(
         node,
         primaryRing,
+        path,
         nodePositions,
+        existingStyles[node.id]?.coasts,
+        !options.autoPlaceAnchors,
       );
       provincesGeom[node.id] = {
         path,

@@ -185,7 +185,7 @@ flowchart LR
 - Every look keeps its powers apart: piece colors at least ΔE00 20 from each other, land fills at least 12 from each other and 8 from neutral land and sea (`powerColors.test.ts`).
 - A look changes art and style only, never placements, nodes, geometry or rules, so every look of a map shares one layout and one game.
 - **Two-slot art rule:** author pack and look art as SVG using canonical filenames (`background.{svg,webp}`, `foreground.svg`); ship the static `background` under province fills as a built 2× WebP image (`kind: "image"` with blurs/grain baked in), keep `foreground` borders and coastlines as filter-free live SVG (`kind: "svg"`), and avoid full-board `overlay` layers. A look painted in code (Pearl, Map Table) bakes to the same 2× WebP, with its script as the source in place of `background.svg`. The see-through snow art is only ever painted from, never laid on the board.
-- The Map Studio works on a map's own art and style. A Studio bundle carries no looks (`StudioMapBundle` drops them), so a copied pack never points at look art it does not have.
+- Map Studio maps automatically carry the 5 standard style-only looks (`table`, `table-light`, `classic`, `lamplit`, `pearl`, defaulting to `table`), and their procedural art (`background`, `light`, `borders`, `foreground`, without seasonal snow) is synthesized in the browser on load (`src/map/autoMapSkins.ts`, `src/map/studioSkinBaker.ts`). `StudioMapBundle` keeps and validates style-only `skins`/`defaultSkin` while stripping any `art` paths so a copied pack never points at look art it does not have.
 
 ---
 

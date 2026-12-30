@@ -4,7 +4,7 @@ import json
 import math
 
 import pytest
-from domain.map_pack import ART_SLOTS, MapManifest, MapSkinStylePatch, StyleLayer
+from domain.map_pack import ART_SLOTS, MapArtLayers, MapManifest, MapSkinStylePatch, StyleLayer
 from domain.map_skins import apply_skin_style, check_skins
 from domain.studio import StudioMapBundle
 from pydantic import ValidationError
@@ -188,7 +188,7 @@ def test_a_look_saved_when_themes_picked_the_map_still_loads_without_them():
     assert manifest.skins[0].model_dump(by_alias=True).keys() == {"id", "name", "art", "style"}
 
 
-def test_studio_bundles_carry_no_looks(europe):
+def test_studio_bundles_strip_skin_art_and_keep_style_looks(europe):
     manifest, style = europe
     store = LocalFileMapStore()
     bundle = StudioMapBundle(
@@ -197,7 +197,33 @@ def test_studio_bundles_carry_no_looks(europe):
         geometry=json.loads(store.get_geometry_bytes(DEFAULT_MAP_ID)),
         style=style,
     )
-    assert bundle.manifest.skins == []
-    assert bundle.manifest.default_skin is None
+    assert [skin.id for skin in bundle.manifest.skins] == [
+        "table",
+        "table-light",
+        "classic",
+        "lamplit",
+        "pearl",
+    ]
+    assert bundle.manifest.default_skin == "table"
+    for skin in bundle.manifest.skins:
+        assert skin.art == MapArtLayers()
     # The store's cached manifest is not changed by that
-    assert store.get_manifest(DEFAULT_MAP_ID).skins
+    assert any(skin.art.background is not None for skin in store.get_manifest(DEFAULT_MAP_ID).skins)
+
+    bad_manifest = manifest.model_copy(
+        update={
+            "skins": [
+                manifest.skins[0].model_copy(
+                    update={"style": MapSkinStylePatch(theme={"notARealThemeKey": 1})}
+                )
+            ],
+            "default_skin": manifest.skins[0].id,
+        }
+    )
+    with pytest.raises(ValidationError, match="notARealThemeKey"):
+        StudioMapBundle(
+            manifest=bad_manifest,
+            nodes=store.get_nodes(DEFAULT_MAP_ID),
+            geometry=json.loads(store.get_geometry_bytes(DEFAULT_MAP_ID)),
+            style=style,
+        )

@@ -88,7 +88,7 @@ A look that paints its land needs more: see [Painted land](../features/map-looks
 | `startSeason` | `"Spring" \| "Fall"` | Starting season when a new game initializes on this map. |
 | `startYear` | `number` | Starting year. Any whole number works, so an ancient theater can open in 431. |
 | `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills; `light`, `borders`, `snowSpring`, `snowFall` and `snowWinter` are for a look with [painted land](../features/map-looks.md#painted-land)). |
-| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, art?, style? }`, any of which the player can pick, with any interface theme. `art` slots replace the pack's; `style` patches `theme` and `typography` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
+| `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, art?, style? }`, any of which the player can pick, with any interface theme. `art` slots replace the pack's; `style` patches `theme` and `typography` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). Map Studio maps keep style-only skins (art paths are stripped) and synthesize procedural art in the browser. |
 | `defaultSkin` | `string \| null` | The look every player starts on; must be one of `skins`. Omitted means the first. |
 
 ### Node Layer (`nodes.json` / `NodeLayer`)

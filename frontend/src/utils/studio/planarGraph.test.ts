@@ -4,6 +4,7 @@ import { analyzeDraftClient } from './clientValidation';
 import {
   defaultEdgeModeFor,
   edgesFromNodeLayer,
+  findNextUnusedCoastPair,
   segmentsCross,
   syncNodeLayerFromEdges,
 } from './planarGraph';
@@ -109,5 +110,73 @@ describe('planarGraph', () => {
     expect(crossReport.errors.some((e) => e.code === 'PLANAR_CROSSING')).toBe(
       false,
     );
+  });
+
+  it('supports multiple split-coast fleet links between the same province pair', () => {
+    const naj = {
+      id: 'NAJ',
+      name: 'Manchuria',
+      type: 'COAST' as const,
+      isSupplyCenter: false,
+      homePower: null,
+      coasts: ['WC', 'EC'],
+      armyAdj: [],
+      fleetAdj: {},
+    };
+    const nak = {
+      id: 'NAK',
+      name: 'Korea',
+      type: 'COAST' as const,
+      isSupplyCenter: true,
+      homePower: null,
+      coasts: ['WC', 'EC'],
+      armyAdj: [],
+      fleetAdj: {},
+    };
+    const initial = [
+      {
+        id: 'e_NAJ_NAK',
+        from: 'NAJ',
+        to: 'NAK',
+        mode: 'both' as const,
+        fromCoast: 'WC',
+        toCoast: 'WC',
+      },
+    ];
+    expect(findNextUnusedCoastPair(naj, nak, initial)).toEqual({
+      fromCoast: 'WC',
+      toCoast: 'EC',
+    });
+
+    const withSecond = [
+      ...initial,
+      {
+        id: 'e_NAJ_NAK_EC_EC',
+        from: 'NAJ',
+        to: 'NAK',
+        mode: 'fleet' as const,
+        fromCoast: 'EC',
+        toCoast: 'EC',
+      },
+    ];
+    const synced = syncNodeLayerFromEdges({ NAJ: naj, NAK: nak }, withSecond);
+    expect(synced.NAJ.armyAdj).toEqual(['NAK']);
+    expect(synced.NAJ.fleetAdj.WC).toEqual(['NAK/WC']);
+    expect(synced.NAJ.fleetAdj.EC).toEqual(['NAK/EC']);
+    expect(synced.NAK.fleetAdj.WC).toEqual(['NAJ/WC']);
+    expect(synced.NAK.fleetAdj.EC).toEqual(['NAJ/EC']);
+
+    const roundTrip = edgesFromNodeLayer({
+      powers: [],
+      provinces: synced,
+      startingUnits: [],
+    });
+    expect(roundTrip).toHaveLength(2);
+    expect(
+      roundTrip.some((e) => e.fromCoast === 'WC' && e.toCoast === 'WC'),
+    ).toBe(true);
+    expect(
+      roundTrip.some((e) => e.fromCoast === 'EC' && e.toCoast === 'EC'),
+    ).toBe(true);
   });
 });

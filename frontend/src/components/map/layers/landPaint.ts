@@ -68,6 +68,14 @@ interface PreparedLand {
 }
 
 async function loadPicture(url: string, signal: AbortSignal) {
+  if (url.startsWith('blob:')) {
+    // Decode blob URLs via Image to stay inside `img-src blob:` without needing `connect-src blob:`.
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    signal.throwIfAborted();
+    return createImageBitmap(img);
+  }
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return createImageBitmap(await response.blob());

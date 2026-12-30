@@ -71,6 +71,10 @@ async function swipeSideways(page: Page, canvasTestId: string) {
 /** Crops the default region and places `provinces` on it. */
 async function cropAndPlace(page: Page, provinces: typeof PROVINCES) {
   await expect(page.getByTestId('world-crop-workspace')).toBeVisible();
+  const starterToggle = page.getByTestId('world-use-starter-kit');
+  if ((await starterToggle.isVisible()) && (await starterToggle.isChecked())) {
+    await starterToggle.uncheck();
+  }
   const generate = page.getByTestId('world-generate-silhouette-btn');
   await expect(generate).toBeEnabled({ timeout: 15000 });
   await generate.click();
@@ -174,6 +178,28 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await page.getByTestId('studio-generate-borders-btn').click();
       await expect.poll(borders).not.toBe(drawn);
       await recorder.recordStep(page, '05_studio_borders_redrawn');
+
+      // Style stage shows all 5 auto-generated styles and previews Lamplit cleanly.
+      await openStage(page, 'Style');
+      const stylesCard = page.getByTestId('studio-map-styles-card');
+      await expect(stylesCard).toBeVisible();
+      for (const label of [
+        'Map Table',
+        'Map Table, light',
+        'Classic',
+        'Lamplit',
+        'Pearl',
+      ]) {
+        await expect(stylesCard).toContainText(label);
+      }
+      await page.getByTestId('studio-style-tile-lamplit').click();
+      await expect(page.getByTestId('studio-initial-baking')).toBeHidden({
+        timeout: 15000,
+      });
+      await expect(page.getByTestId('studio-baking-pill')).toBeHidden({
+        timeout: 15000,
+      });
+      await recorder.recordStep(page, '05b_studio_styles_desktop');
 
       // Two nations with home centers, units and a designed flag. Nothing takes a file.
       // One is called USA, a name the rules engine allows as it is.
@@ -393,6 +419,18 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await mobilePage.getByTestId('studio-generate-borders-btn').click();
       await expect(mobilePage.locator('[data-studio-prov]')).toHaveCount(4);
       await recorder.recordStep(mobilePage, '19_mobile_borders_390x844');
+      await openStage(mobilePage, 'Style');
+      await expect(
+        mobilePage.getByTestId('studio-map-styles-card'),
+      ).toBeVisible();
+      await mobilePage.getByTestId('studio-style-tile-lamplit').click();
+      await expect(mobilePage.getByTestId('studio-initial-baking')).toBeHidden({
+        timeout: 15000,
+      });
+      await expect(mobilePage.getByTestId('studio-baking-pill')).toBeHidden({
+        timeout: 15000,
+      });
+      await recorder.recordStep(mobilePage, '19b_mobile_styles_390x844');
       await openStage(mobilePage, 'Nations');
       await replaceNation(mobilePage, 'Alpha', 'USA');
       await recorder.recordStep(mobilePage, '20_mobile_nations_390x844');

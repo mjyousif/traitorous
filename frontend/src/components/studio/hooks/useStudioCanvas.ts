@@ -4,7 +4,12 @@ import { clampCamera } from '../../../utils/mapCameraHelpers';
 import {
   defaultEdgeModeFor,
   edgeMatchesPair,
+  findNextUnusedCoastPair,
 } from '../../../utils/studio/planarGraph';
+import {
+  buildClippedCoastPaths,
+  syncAutoCoastTags,
+} from '../../../utils/studio/splitCoasts';
 import {
   addProvinceToDraft,
   applyMarkerPositionInDraft,
@@ -168,8 +173,41 @@ export function useStudioCanvas({
   const connectEdge = useCallback(
     (fromId: string, toId: string) => {
       if (fromId === toId) return;
+      const [a, b] = fromId < toId ? [fromId, toId] : [toId, fromId];
       if (draft.edges.some((e) => edgeMatchesPair(e, fromId, toId))) {
-        triggerToast?.(`Edge ${fromId} ↔ ${toId} already exists.`);
+        const nextCoast = findNextUnusedCoastPair(
+          draft.nodes.provinces[a],
+          draft.nodes.provinces[b],
+          draft.edges,
+        );
+        if (!nextCoast) {
+          triggerToast?.(`Edge ${fromId} ↔ ${toId} already exists.`);
+          return;
+        }
+        const suffix = [nextCoast.fromCoast, nextCoast.toCoast]
+          .filter(Boolean)
+          .join('_');
+        const baseId = suffix ? `e_${a}_${b}_${suffix}` : `e_${a}_${b}_fleet`;
+        const existingIds = new Set(draft.edges.map((e) => e.id));
+        let edgeId = baseId;
+        let n = 2;
+        while (existingIds.has(edgeId)) edgeId = `${baseId}_${n++}`;
+        onCommitDraft(
+          (prev) => ({
+            ...prev,
+            edges: [
+              ...prev.edges,
+              {
+                id: edgeId,
+                from: a,
+                to: b,
+                mode: 'fleet',
+                ...nextCoast,
+              },
+            ],
+          }),
+          { syncEdges: true },
+        );
         return;
       }
       const mode = defaultEdgeModeFor(
@@ -177,7 +215,6 @@ export function useStudioCanvas({
         draft.nodes.provinces[toId],
       );
       if (!mode) return;
-      const [a, b] = fromId < toId ? [fromId, toId] : [toId, fromId];
       onCommitDraft(
         (prev) => ({
           ...prev,
@@ -307,21 +344,47 @@ export function useStudioCanvas({
       if (drag.kind === 'coast-marker') {
         commitDrag((prev) => {
           const pStyle = prev.style.provinces[drag.provinceId];
+          const prov = prev.nodes.provinces[drag.provinceId];
           if (!pStyle) return prev;
+          const nextCoasts = {
+            ...(pStyle.coasts ?? {}),
+            [drag.coast]: [pt.x, pt.y] as [number, number],
+          };
+          const nextProvStyles = {
+            ...prev.style.provinces,
+            [drag.provinceId]: {
+              ...pStyle,
+              coasts: nextCoasts,
+            },
+          };
+          const geom = prev.geometry.provinces[drag.provinceId];
+          const nextCoastPaths =
+            geom?.path && prov && prov.coasts.length > 0
+              ? buildClippedCoastPaths(geom.path, prov.coasts, nextCoasts)
+              : undefined;
           return {
             ...prev,
+            geometry:
+              geom && nextCoastPaths
+                ? {
+                    ...prev.geometry,
+                    provinces: {
+                      ...prev.geometry.provinces,
+                      [drag.provinceId]: {
+                        ...geom,
+                        coastPaths: nextCoastPaths,
+                      },
+                    },
+                  }
+                : prev.geometry,
             style: {
               ...prev.style,
-              provinces: {
-                ...prev.style.provinces,
-                [drag.provinceId]: {
-                  ...pStyle,
-                  coasts: {
-                    ...(pStyle.coasts ?? {}),
-                    [drag.coast]: [pt.x, pt.y],
-                  },
-                },
-              },
+              provinces: nextProvStyles,
+              coastTags: syncAutoCoastTags(
+                prev.style.coastTags,
+                prev.nodes.provinces,
+                nextProvStyles,
+              ),
             },
           };
         });

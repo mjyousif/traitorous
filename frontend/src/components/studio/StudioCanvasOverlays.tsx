@@ -1,4 +1,6 @@
 import type React from 'react';
+import { MAP_NAME_FONT } from '../../data/mapTextMetrics';
+import type { NameTypography } from '../../types/mapLook';
 import type { Point } from '../../types/mapPack';
 import type {
   StudioDraft,
@@ -10,6 +12,7 @@ import type { DragTarget } from './hooks/useStudioCanvas';
 
 export interface StudioCanvasOverlaysProps {
   draft: StudioDraft;
+  coastTypography?: NameTypography;
   stage: StudioStage;
   tool: StudioTool;
   selectedProvinceId: string | null;
@@ -21,8 +24,21 @@ export interface StudioCanvasOverlaysProps {
   onNodePointerDown: (provinceId: string, e: React.PointerEvent) => void;
 }
 
+function endpointFor(
+  draft: StudioDraft,
+  pid: string,
+  coast?: string,
+): Point | undefined {
+  if (coast) {
+    const anchor = draft.style.provinces[pid]?.coasts?.[coast];
+    if (anchor) return { x: anchor[0], y: anchor[1] };
+  }
+  return draft.nodePositions[pid];
+}
+
 export function StudioCanvasOverlays({
   draft,
+  coastTypography,
   stage,
   tool,
   selectedProvinceId,
@@ -41,8 +57,8 @@ export function StudioCanvasOverlays({
     <g>
       {layers.graph &&
         draft.edges.map((edge) => {
-          const a = draft.nodePositions[edge.from];
-          const b = draft.nodePositions[edge.to];
+          const a = endpointFor(draft, edge.from, edge.fromCoast);
+          const b = endpointFor(draft, edge.to, edge.toCoast);
           if (!a || !b) return null;
           const stroke =
             edge.mode === 'border'
@@ -138,6 +154,65 @@ export function StudioCanvasOverlays({
           );
         })}
 
+      {layers.graph &&
+        Object.entries(draft.nodes.provinces).map(([pid, prov]) => {
+          if (prov.coasts.length === 0) return null;
+          const coasts = draft.style.provinces[pid]?.coasts;
+          if (!coasts) return null;
+          return prov.coasts.map((coast) => {
+            const pos = coasts[coast];
+            if (!pos) return null;
+            return (
+              <circle
+                key={`coast_dot_${pid}_${coast}`}
+                cx={pos[0]}
+                cy={pos[1]}
+                r={4}
+                fill="#14b8a6"
+                stroke="#ffffff"
+                strokeWidth={1.2}
+                pointerEvents="none"
+              />
+            );
+          });
+        })}
+
+      {layers.labels &&
+        Object.entries(draft.nodes.provinces).map(([pid, prov]) => {
+          if (prov.coasts.length === 0) return null;
+          const coasts = draft.style.provinces[pid]?.coasts;
+          if (!coasts) return null;
+          return prov.coasts.map((coast) => {
+            const pos = coasts[coast];
+            if (!pos) return null;
+            return (
+              <text
+                key={`coast_lbl_${pid}_${coast}`}
+                x={pos[0]}
+                y={pos[1]}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontFamily={coastTypography?.fontFamily ?? MAP_NAME_FONT}
+                fontSize={9}
+                fontWeight={coastTypography?.fontWeight ?? 700}
+                fill={coastTypography?.color ?? '#1e293b'}
+                stroke={
+                  coastTypography?.halo
+                    ? (coastTypography.haloColor ?? '#fef3c7')
+                    : 'none'
+                }
+                strokeWidth={
+                  coastTypography?.halo ? (coastTypography.haloWidth ?? 2.2) : 0
+                }
+                paintOrder="stroke"
+                pointerEvents="none"
+              >
+                {coast}
+              </text>
+            );
+          });
+        })}
+
       {stage === 'style' && selectedProvinceId && selectedStyle && (
         <g>
           <circle
@@ -197,24 +272,39 @@ export function StudioCanvasOverlays({
           )}
           {selectedStyle.coasts &&
             Object.entries(selectedStyle.coasts).map(([coast, pos]) => (
-              <circle
-                key={`coast_h_${coast}`}
-                cx={pos[0]}
-                cy={pos[1]}
-                r={6}
-                fill="#34d399"
-                stroke="#0f172a"
-                strokeWidth={1.5}
-                style={{ cursor: 'grab' }}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  onSetDrag({
-                    kind: 'coast-marker',
-                    provinceId: selectedProvinceId,
-                    coast,
-                  });
-                }}
-              />
+              <g key={`coast_h_${coast}`}>
+                <circle
+                  cx={pos[0]}
+                  cy={pos[1]}
+                  r={6}
+                  fill="#34d399"
+                  stroke="#0f172a"
+                  strokeWidth={1.5}
+                  style={{ cursor: 'grab' }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    onSetDrag({
+                      kind: 'coast-marker',
+                      provinceId: selectedProvinceId,
+                      coast,
+                    });
+                  }}
+                />
+                <text
+                  x={pos[0]}
+                  y={pos[1] - 10}
+                  textAnchor="middle"
+                  fontSize={8}
+                  fontWeight={700}
+                  fill="#ecfdf5"
+                  stroke="#0f172a"
+                  strokeWidth={2}
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                >
+                  {coast}
+                </text>
+              </g>
             ))}
           {selectedStyle.name && (
             <>
