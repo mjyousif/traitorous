@@ -21,6 +21,7 @@ import { PublishInspector } from './inspectors/PublishInspector';
 import { StyleInspector } from './inspectors/StyleInspector';
 import styles from './MapStudioPage.module.css';
 import { StudioCanvas } from './StudioCanvas';
+import { StudioHub } from './StudioHub';
 import { StudioLibraryModal } from './StudioLibraryModal';
 import { STUDIO_STAGE_OPTIONS, StudioToolbar } from './StudioToolbar';
 import type { WorldCropHandoffPayload } from './worldCrop/WorldCropWorkspace';
@@ -34,6 +35,7 @@ const WorldCropWorkspace = lazy(() =>
 export interface MapStudioPageProps {
   initialMapId?: string | null;
   authUser: AuthUser | null;
+  isCompact?: boolean;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onPlaytestMap: (mapId: string) => Promise<void>;
   onHostWithMap: (mapId: string) => void;
@@ -44,6 +46,7 @@ export interface MapStudioPageProps {
 export function MapStudioPage({
   initialMapId,
   authUser,
+  isCompact = false,
   onOpenAuth,
   onPlaytestMap,
   onHostWithMap,
@@ -51,9 +54,9 @@ export function MapStudioPage({
   triggerToast,
 }: MapStudioPageProps) {
   const [requestedMode, setWorkspaceMode] = useState<StudioWorkspaceMode>(
-    initialMapId ? 'manual' : 'world-crop',
+    initialMapId ? 'manual' : 'hub',
   );
-  const [worldCropMounted, setWorldCropMounted] = useState(!initialMapId);
+  const [worldCropMounted, setWorldCropMounted] = useState(false);
   const [worldCropPhase, setWorldCropPhase] = useState<'select' | 'author'>(
     'select',
   );
@@ -101,9 +104,10 @@ export function MapStudioPage({
     triggerToast,
   });
 
-  // With no map made or opened, such as after a failed load, there is only the crop to show.
+  // With no map made or opened, manual editor falls back to the hub.
   const hasActiveDraft = doc.hasDocument || doc.loadingMap;
-  const workspaceMode = hasActiveDraft ? requestedMode : 'world-crop';
+  const workspaceMode: StudioWorkspaceMode =
+    requestedMode === 'manual' && !hasActiveDraft ? 'hub' : requestedMode;
   const openWorldCrop = (phase: 'select' | 'author') => {
     setWorldCropPhase(phase);
     setWorkspaceMode('world-crop');
@@ -180,7 +184,7 @@ export function MapStudioPage({
       confirmLabel: 'Delete Map',
     });
     if (ok) {
-      if (await doc.deleteCurrentMap()) openWorldCrop('select');
+      if (await doc.deleteCurrentMap()) setWorkspaceMode('hub');
     }
   };
 
@@ -237,38 +241,51 @@ export function MapStudioPage({
       data-map-id={doc.draft.manifest.id}
       data-loading={doc.loadingMap}
     >
-      <StudioToolbar
-        workspaceMode={workspaceMode}
-        worldCropPhase={worldCropPhase}
-        hasSilhouette={hasSilhouette}
-        hasActiveDraft={hasActiveDraft}
-        onOpenWorldCrop={() => openWorldCrop('select')}
-        onOpenSilhouette={() => openWorldCrop('author')}
-        stage={stage}
-        onSelectStage={(nextStage) => {
-          setHighlightedProvinceIds([]);
-          setWorkspaceMode('manual');
-          setStage(nextStage);
-        }}
-        draftName={doc.draft.manifest.name}
-        isPublic={doc.draft.meta.isPublic}
-        dirty={doc.dirty}
-        loadingMap={doc.loadingMap}
-        saving={doc.saving}
-        rulesChanged={doc.rulesChanged}
-        canUndo={doc.canUndo}
-        canRedo={doc.canRedo}
-        clientValid={doc.clientReport.valid}
-        firstClientError={doc.clientReport.errors[0]?.message}
-        onOpenLibrary={() => {
-          void doc.fetchLibrary();
-          setLibraryOpen(true);
-        }}
-        onUndo={doc.undo}
-        onRedo={doc.redo}
-        onSave={() => void handleSave()}
-        onPlaytest={() => void handlePlaytest()}
-      />
+      {workspaceMode === 'hub' ? (
+        <StudioHub
+          isSignedIn={isSignedIn}
+          library={doc.library}
+          loadingLibrary={doc.loadingLibrary}
+          onCreateNewMap={() => openWorldCrop('select')}
+          onOpenAuth={onOpenAuth}
+          onOpenMap={(mapId, event) => void handleOpenMap(mapId, event)}
+          onPlaytestMap={(mapId) => void onPlaytestMap(mapId)}
+          onHostWithMap={onHostWithMap}
+        />
+      ) : (
+        <StudioToolbar
+          workspaceMode={workspaceMode}
+          worldCropPhase={worldCropPhase}
+          hasSilhouette={hasSilhouette}
+          hasActiveDraft={hasActiveDraft}
+          onOpenWorldCrop={() => openWorldCrop('select')}
+          onOpenSilhouette={() => openWorldCrop('author')}
+          stage={stage}
+          onSelectStage={(nextStage) => {
+            setHighlightedProvinceIds([]);
+            setWorkspaceMode('manual');
+            setStage(nextStage);
+          }}
+          draftName={doc.draft.manifest.name}
+          isPublic={doc.draft.meta.isPublic}
+          dirty={doc.dirty}
+          loadingMap={doc.loadingMap}
+          saving={doc.saving}
+          rulesChanged={doc.rulesChanged}
+          canUndo={doc.canUndo}
+          canRedo={doc.canRedo}
+          clientValid={doc.clientReport.valid}
+          firstClientError={doc.clientReport.errors[0]?.message}
+          onOpenLibrary={() => {
+            void doc.fetchLibrary();
+            setLibraryOpen(true);
+          }}
+          onUndo={doc.undo}
+          onRedo={doc.redo}
+          onSave={() => void handleSave()}
+          onPlaytest={() => void handlePlaytest()}
+        />
+      )}
 
       {worldCropMounted && (
         <div
@@ -284,6 +301,7 @@ export function MapStudioPage({
           >
             <WorldCropWorkspace
               phase={worldCropPhase}
+              isCompact={isCompact}
               onPhaseChange={setWorldCropPhase}
               onSilhouetteReadyChange={setHasSilhouette}
               triggerToast={triggerToast}
@@ -299,6 +317,7 @@ export function MapStudioPage({
             liveMapPack={doc.liveMapPack}
             bakingArt={doc.bakingPreviewArt}
             initialBakingArt={doc.initialBakingArt}
+            isCompact={isCompact}
             stage={stage}
             tool={tool}
             selectedProvinceId={selectedProvinceId}

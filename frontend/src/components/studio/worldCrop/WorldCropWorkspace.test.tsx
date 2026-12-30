@@ -224,15 +224,14 @@ describe('WorldCropWorkspace', () => {
       await user.type(box, '-12');
       expect(box).toHaveValue(-12);
     }
-    expect(screen.getByTestId('world-bbox-readout')).toHaveTextContent(
-      '[-12.0, -12.0] → [-12.0, -12.0]',
-    );
   });
 
   it('zooms both crop canvases on vertical wheel only, and never the page', async () => {
     const user = userEvent.setup();
     render(<Workspace onHandoffToStudio={vi.fn()} />);
-    const checkWheel = (svg: Element, readout: () => string | null) => {
+    const checkWheel = (svg: Element) => {
+      const viewBoxW = () =>
+        Number(svg.getAttribute('viewBox')?.split(/\s+/)[2]);
       const wheel = (init: WheelEventInit) => {
         const event = new WheelEvent('wheel', {
           bubbles: true,
@@ -244,20 +243,21 @@ describe('WorldCropWorkspace', () => {
         });
         expect(event.defaultPrevented).toBe(true);
       };
+      const initialW = viewBoxW();
       wheel({ deltaY: -100 });
-      expect(readout()).toBe('115%');
+      const zoomedW = viewBoxW();
+      expect(zoomedW).toBeLessThan(initialW);
       wheel({ deltaX: 60, deltaY: 0 });
-      expect(readout()).toBe('115%');
+      expect(viewBoxW()).toBeCloseTo(zoomedW, 2);
       wheel({ deltaY: -5, ctrlKey: true });
-      expect(readout()).toBe('121%');
+      expect(viewBoxW()).toBeLessThan(zoomedW);
     };
-    const percent = () => screen.getByText(/^\d+%$/).textContent;
 
-    checkWheel(screen.getByTestId('world-selector-svg'), percent);
+    checkWheel(screen.getByTestId('world-selector-svg'));
 
     const generate = screen.getByTestId('world-generate-silhouette-btn');
     await waitFor(() => expect(generate).toBeEnabled());
     await user.click(generate);
-    checkWheel(await screen.findByTestId('silhouette-author-svg'), percent);
+    checkWheel(await screen.findByTestId('silhouette-author-svg'));
   });
 });

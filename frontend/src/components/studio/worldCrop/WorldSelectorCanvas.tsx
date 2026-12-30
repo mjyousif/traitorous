@@ -1,4 +1,3 @@
-import { Maximize2, Minus, Plus } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import type { Point } from '../../../types/mapPack';
@@ -8,7 +7,7 @@ import type {
   LonLat,
   NaturalEarthResolution,
 } from '../../../utils/studio/worldCrop/types';
-import { IconButton } from '../../ui/IconButton';
+import { MapCameraControls } from '../../map/hud/MapCameraControls';
 import { useStudioWheel } from '../hooks/useStudioWheel';
 import styles from './WorldCropWorkspace.module.css';
 
@@ -18,6 +17,7 @@ export interface WorldSelectorCanvasProps {
   landData: GeoJsonFeatureCollection | null;
   lakesData?: GeoJsonFeatureCollection | null;
   resolution: NaturalEarthResolution;
+  isCompact?: boolean;
   loading: boolean;
   error: string | null;
   interactionMode: WorldInteractionMode;
@@ -73,6 +73,7 @@ export function WorldSelectorCanvas({
   landData,
   lakesData = null,
   resolution,
+  isCompact = false,
   loading,
   error,
   interactionMode,
@@ -194,19 +195,6 @@ export function WorldSelectorCanvas({
 
   return (
     <div className={styles.canvasStage} data-testid="world-selector-stage">
-      <div className={styles.hudTopLeft}>
-        <span className={styles.hudBadge}>
-          {interactionMode === 'select-region'
-            ? 'Drag box to select region (pan locked)'
-            : 'Drag to pan · Scroll to zoom'}
-        </span>
-        <span className={styles.hudBadge} data-testid="world-bbox-readout">
-          [{bbox.minLon.toFixed(1)}, {bbox.minLat.toFixed(1)}] → [
-          {bbox.maxLon.toFixed(1)}, {bbox.maxLat.toFixed(1)}]
-        </span>
-        <span className={styles.hudBadge}>NE {resolution}</span>
-      </div>
-
       <svg
         ref={svgRef}
         className={styles.svgCanvas}
@@ -295,33 +283,15 @@ export function WorldSelectorCanvas({
         </div>
       )}
 
-      <div className={styles.zoomControls}>
-        <IconButton
-          size="md"
-          emphasis="ghost"
-          aria-label="Zoom out"
-          onClick={() => zoomBy(0.75)}
-        >
-          <Minus size={14} />
-        </IconButton>
-        <span className={styles.zoomReadout}>{Math.round(zoom * 100)}%</span>
-        <IconButton
-          size="md"
-          emphasis="ghost"
-          aria-label="Zoom in"
-          onClick={() => zoomBy(1.33)}
-        >
-          <Plus size={14} />
-        </IconButton>
-        <IconButton
-          size="md"
-          emphasis="ghost"
-          aria-label="Reset view"
-          onClick={resetView}
-        >
-          <Maximize2 size={13} />
-        </IconButton>
-      </div>
+      <MapCameraControls
+        compact={isCompact}
+        cameraPosition="bottom-left"
+        showOptions={false}
+        zoomLimit={zoom <= MIN_ZOOM ? 'min' : zoom >= MAX_ZOOM ? 'max' : null}
+        onZoomIn={() => zoomBy(1.33)}
+        onZoomOut={() => zoomBy(0.75)}
+        onResetCamera={resetView}
+      />
     </div>
   );
 }

@@ -40,6 +40,7 @@ export interface WorldCropHandoffPayload {
 
 export interface WorldCropWorkspaceProps {
   phase: 'select' | 'author';
+  isCompact?: boolean;
   onPhaseChange: (next: 'select' | 'author') => void;
   onSilhouetteReadyChange: (ready: boolean) => void;
   triggerToast: (msg: string) => void;
@@ -55,6 +56,7 @@ export interface WorldCropWorkspaceProps {
  */
 export function WorldCropWorkspace({
   phase,
+  isCompact = false,
   onPhaseChange: setPhase,
   onSilhouetteReadyChange,
   triggerToast,
@@ -236,6 +238,7 @@ export function WorldCropWorkspace({
           landData={previewData.land}
           lakesData={previewData.lakes}
           resolution="50m"
+          isCompact={isCompact}
           loading={previewData.loading || generating}
           error={previewData.error}
           interactionMode={interactionMode}
@@ -247,6 +250,7 @@ export function WorldCropWorkspace({
           silhouette={activeSilhouette}
           nodes={authoring.nodes}
           tool={tool}
+          isCompact={isCompact}
           selectedNodeId={authoring.selectedNodeId}
           underlays={underlays}
           onSelectNode={authoring.setSelectedNodeId}

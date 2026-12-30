@@ -64,21 +64,6 @@
     color: var(--gold-text);
   }
 
-  .zoomControls {
-    position: absolute;
-    bottom: 14px;
-    left: 14px;
-    z-index: var(--z-map-hud);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    border-radius: var(--radius-md);
-    background: var(--hud-bg);
-    border: 1px solid var(--hud-border);
-    box-shadow: var(--hud-shadow);
-  }
-
   .bakingOverlay {
     position: absolute;
     inset: 0;
@@ -111,31 +96,6 @@
     font-weight: 600;
     pointer-events: none;
   }
-
-  .zoomBtn {
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-xs);
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-
-  .zoomBtn:hover {
-    background: var(--surface-elevated);
-    border-color: var(--border-slate);
-  }
-
-  .zoomReadout {
-    min-width: 44px;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-secondary);
-  }
 }
 
 @layer compact {
@@ -143,15 +103,5 @@
     top: 8px;
     left: 8px;
     right: 8px;
-  }
-
-  [data-layout="compact"] .zoomControls {
-    bottom: 10px;
-    left: 10px;
-  }
-
-  [data-layout="compact"] .zoomBtn {
-    width: 34px;
-    height: 34px;
   }
 }

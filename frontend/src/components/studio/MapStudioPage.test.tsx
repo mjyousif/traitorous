@@ -31,7 +31,7 @@ describe('MapStudioPage', () => {
     );
   });
 
-  it('opens directly into World Crop when no initialMapId is given and removes synthetic starters from Maps modal', async () => {
+  it('opens on the Studio Hub when no initialMapId is given, then enters World Crop on New Map', async () => {
     const user = userEvent.setup();
     render(
       <MapStudioPage
@@ -47,6 +47,9 @@ describe('MapStudioPage', () => {
         triggerToast={vi.fn()}
       />,
     );
+
+    expect(screen.getByTestId('studio-hub-panel')).toBeInTheDocument();
+    await user.click(screen.getByTestId('studio-hub-new-map-btn'));
 
     const tablist = await screen.findByRole('tablist', {
       name: 'Map Studio stages',
@@ -355,6 +358,9 @@ describe('MapStudioPage', () => {
     const library = () => screen.queryByTestId('studio-library-modal');
     const openLibrary = () =>
       user.click(screen.getByTestId('studio-library-btn'));
+
+    // Enter World Crop from the Hub so the Studio toolbar & library modal are available.
+    await user.click(screen.getByTestId('studio-hub-new-map-btn'));
 
     // Nothing edited yet: opens at once.
     await openLibrary();

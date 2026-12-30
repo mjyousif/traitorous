@@ -20,6 +20,8 @@ import { MapOptionsPanel } from './MapOptionsPanel';
 export interface MapCameraBarProps {
   position?: CameraPosition;
   collapsed?: boolean;
+  /** Shows the map-options button when options are writable. */
+  showOptions?: boolean;
   onToggleSidebar?: () => void;
   /** The button for this end of the range is dimmed, but keeps its focus. */
   zoomLimit?: ZoomLimit;
@@ -46,6 +48,7 @@ function CameraButton(props: React.ComponentPropsWithRef<'button'>) {
 export function MapCameraBar({
   position = 'top-left',
   collapsed = false,
+  showOptions = true,
   onToggleSidebar,
   zoomLimit = null,
   onZoomIn,
@@ -167,7 +170,7 @@ export function MapCameraBar({
       </CameraButton>
 
       {/* Left out where nothing can save the options (tests, previews without App). */}
-      {onChangeMapOptions && (
+      {showOptions && onChangeMapOptions && (
         <>
           <span className={styles.separator} aria-hidden="true" />
           <div ref={optionsRootRef} className={styles.optionsRoot}>

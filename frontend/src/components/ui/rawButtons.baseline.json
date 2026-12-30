@@ -39,7 +39,7 @@
   "components/search/SearchUserCard.tsx": 1,
   "components/stats/StatsOverviewTable.tsx": 1,
   "components/stats/SupplyCenterTimelineChart.tsx": 1,
-  "components/studio/StudioCanvas.tsx": 4,
+  "components/studio/StudioCanvas.tsx": 1,
   "components/studio/inspectors/GraphToolsCard.tsx": 6,
   "components/studio/inspectors/NationsInspector.tsx": 1,
   "components/studio/inspectors/NodeEdgesSection.tsx": 1,

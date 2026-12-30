@@ -5,6 +5,8 @@ import {
   REGION_PRESETS,
 } from '../../../utils/studio/worldCrop/types';
 import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { NumberInput } from '../inspectors/NumberInput';
@@ -62,7 +64,7 @@ export function WorldSelectInspector({
       className={`${styles.inspectorBody} ${scrollbarStyles.thin}`}
       data-testid="world-crop-select-inspector"
     >
-      <section className={styles.card}>
+      <Card className={styles.card}>
         <h3 className={styles.cardTitle}>World Interaction</h3>
         <SegmentedControl
           semantics="toggle"
@@ -79,9 +81,9 @@ export function WorldSelectInspector({
           Toggle <strong>Select Map Region</strong> to lock panning and drag a
           bounding box anywhere on the Natural Earth vector world map.
         </p>
-      </section>
+      </Card>
 
-      <section className={styles.card}>
+      <Card className={styles.card}>
         <h3 className={styles.cardTitle}>Region Presets</h3>
         <div className={styles.presetGrid}>
           {REGION_PRESETS.map((preset) => {
@@ -105,54 +107,54 @@ export function WorldSelectInspector({
           })}
         </div>
         <div className={styles.grid2}>
-          <label className={styles.field}>
-            <span>Min Lon</span>
+          <div className={fieldStyles.field}>
+            <label htmlFor="world-min-lon">Min Lon</label>
             <NumberInput
-              className={styles.input}
+              id="world-min-lon"
               min={-180}
               max={180}
               step={0.5}
               value={bbox.minLon}
               onCommit={(next) => updateBBoxField('minLon', next)}
             />
-          </label>
-          <label className={styles.field}>
-            <span>Max Lon</span>
+          </div>
+          <div className={fieldStyles.field}>
+            <label htmlFor="world-max-lon">Max Lon</label>
             <NumberInput
-              className={styles.input}
+              id="world-max-lon"
               min={-180}
               max={180}
               step={0.5}
               value={bbox.maxLon}
               onCommit={(next) => updateBBoxField('maxLon', next)}
             />
-          </label>
-          <label className={styles.field}>
-            <span>Min Lat</span>
+          </div>
+          <div className={fieldStyles.field}>
+            <label htmlFor="world-min-lat">Min Lat</label>
             <NumberInput
-              className={styles.input}
+              id="world-min-lat"
               min={-85}
               max={85}
               step={0.5}
               value={bbox.minLat}
               onCommit={(next) => updateBBoxField('minLat', next)}
             />
-          </label>
-          <label className={styles.field}>
-            <span>Max Lat</span>
+          </div>
+          <div className={fieldStyles.field}>
+            <label htmlFor="world-max-lat">Max Lat</label>
             <NumberInput
-              className={styles.input}
+              id="world-max-lat"
               min={-85}
               max={85}
               step={0.5}
               value={bbox.maxLat}
               onCommit={(next) => updateBBoxField('maxLat', next)}
             />
-          </label>
+          </div>
         </div>
-      </section>
+      </Card>
 
-      <section className={styles.card}>
+      <Card className={styles.card}>
         <h3 className={styles.cardTitle}>Crop Preview</h3>
         <p className={styles.hintText}>
           World map previews at <strong>1:50m</strong>. Switch coastline detail
@@ -209,7 +211,7 @@ export function WorldSelectInspector({
             <span>Return to Current Silhouette</span>
           </Button>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

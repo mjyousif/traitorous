@@ -1,0 +1,110 @@
+@layer components {
+  .scroll-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .map-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--text-parchment);
+    word-break: break-word;
+  }
+
+  .card-meta {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .locked-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 48px 24px;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 40px 24px;
+    border-radius: var(--radius-xl);
+    background: var(--surface-card-alt);
+    border: 1px dashed var(--border-slate-strong);
+    color: var(--text-secondary);
+  }
+
+  .empty-icon {
+    color: var(--gold-text);
+    opacity: 0.85;
+  }
+
+  .empty-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--text-parchment);
+  }
+
+  .empty-desc {
+    margin: 0;
+    max-width: 460px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+}
+
+@layer compact {
+  :global([data-layout="compact"]) .grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  :global([data-layout="compact"]) .locked-actions {
+    margin-left: 0;
+  }
+}

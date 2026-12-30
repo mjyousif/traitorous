@@ -6,6 +6,7 @@ import { MapZoomControls } from './MapZoomControls';
 export interface MapCameraControlsProps {
   compact?: boolean;
   cameraPosition?: CameraPosition;
+  showOptions?: boolean;
   leftSidebarCollapsed?: boolean;
   rightSidebarCollapsed?: boolean;
   onToggleLeftSidebar?: () => void;
@@ -23,6 +24,7 @@ export interface MapCameraControlsProps {
 export function MapCameraControls({
   compact,
   cameraPosition = 'top-left',
+  showOptions = true,
   leftSidebarCollapsed,
   rightSidebarCollapsed,
   onToggleLeftSidebar,
@@ -52,6 +54,7 @@ export function MapCameraControls({
   return (
     <MapCameraBar
       position={cameraPosition}
+      showOptions={showOptions}
       collapsed={isLeft ? leftSidebarCollapsed : rightSidebarCollapsed}
       onToggleSidebar={isLeft ? onToggleLeftSidebar : onToggleRightSidebar}
       zoomLimit={zoomLimit}

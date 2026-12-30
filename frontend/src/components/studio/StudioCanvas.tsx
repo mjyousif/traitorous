@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Maximize2, Minus, Plus } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import type React from 'react';
 import { useId } from 'react';
 import { MAP_NAME_FONT } from '../../data/mapTextMetrics';
@@ -14,6 +14,7 @@ import type {
   StudioStage,
   StudioTool,
 } from '../../utils/studio/studioTypes';
+import { MapCameraControls } from '../map/hud/MapCameraControls';
 import { InlineSvg } from '../ui/InlineSvg';
 import { Spinner } from '../ui/Spinner';
 import type { DragTarget } from './hooks/useStudioCanvas';
@@ -27,6 +28,7 @@ export interface StudioCanvasProps {
   liveMapPack: LoadedMapPack;
   bakingArt?: boolean;
   initialBakingArt?: boolean;
+  isCompact?: boolean;
   stage: StudioStage;
   tool: StudioTool;
   selectedProvinceId: string | null;
@@ -98,6 +100,7 @@ export function StudioCanvas({
   liveMapPack,
   bakingArt = false,
   initialBakingArt = false,
+  isCompact = false,
   stage,
   tool,
   selectedProvinceId,
@@ -457,33 +460,15 @@ export function StudioCanvas({
         />
       </svg>
 
-      <div className={styles.zoomControls}>
-        <button
-          type="button"
-          className={styles.zoomBtn}
-          aria-label="Zoom out"
-          onClick={() => onZoomBy(-0.2)}
-        >
-          <Minus size={14} />
-        </button>
-        <span className={styles.zoomReadout}>{Math.round(zoom * 100)}%</span>
-        <button
-          type="button"
-          className={styles.zoomBtn}
-          aria-label="Zoom in"
-          onClick={() => onZoomBy(0.2)}
-        >
-          <Plus size={14} />
-        </button>
-        <button
-          type="button"
-          className={styles.zoomBtn}
-          aria-label="Fit map to view"
-          onClick={onFitView}
-        >
-          <Maximize2 size={14} />
-        </button>
-      </div>
+      <MapCameraControls
+        compact={isCompact}
+        cameraPosition="bottom-left"
+        showOptions={false}
+        zoomLimit={zoom <= 0.4 ? 'min' : zoom >= 4 ? 'max' : null}
+        onZoomIn={() => onZoomBy(0.2)}
+        onZoomOut={() => onZoomBy(-0.2)}
+        onResetCamera={onFitView}
+      />
     </div>
   );
 }

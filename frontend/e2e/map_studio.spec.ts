@@ -51,21 +51,24 @@ async function typeNegativeLongitude(page: Page, record: () => Promise<void>) {
   await minLon.fill('');
   await minLon.pressSequentially('-12');
   await expect(minLon).toHaveValue('-12');
-  await expect(page.getByTestId('world-bbox-readout')).toContainText('[-12.0,');
   await record();
   await minLon.fill(String(CROP.minLon));
 }
 
 /** Zooms in with the wheel, then swipes sideways, which must leave the zoom alone. */
 async function swipeSideways(page: Page, canvasTestId: string) {
-  const zoom = page.getByText(/^\d+%$/);
-  await page.getByTestId(canvasTestId).hover();
+  const svg = page.getByTestId(canvasTestId);
+  const viewBoxW = () =>
+    svg.evaluate((el) => (el as SVGSVGElement).viewBox.baseVal.width);
+  const beforeW = await viewBoxW();
+  await svg.hover();
   await page.mouse.wheel(0, -100);
-  await expect(zoom).toHaveText('115%');
+  await expect.poll(viewBoxW).toBeLessThan(beforeW);
+  const zoomedW = await viewBoxW();
   await page.mouse.wheel(60, 0);
   // Nothing on screen marks a wheel event as handled, so give a wrong zoom time to show
   await page.waitForTimeout(300);
-  await expect(zoom).toHaveText('115%');
+  expect(await viewBoxW()).toBeCloseTo(zoomedW, 2);
 }
 
 /** Crops the default region and places `provinces` on it. */
@@ -131,11 +134,14 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       });
       await recorder.recordStep(page, '01_lobby_with_studio_tab');
 
-      // Open Map Creator Studio from Lobby
+      // Open Map Creator Studio from Lobby -> lands on the My Maps Hub first
       await page.getByTestId('lobby-tab-studio').click();
       await expect(page.getByTestId('map-studio-page')).toBeVisible();
+      await expect(page.getByTestId('studio-hub-panel')).toBeVisible();
+      await recorder.recordStep(page, '01b_studio_hub_desktop');
 
-      // Studio opens on the crop, and nothing after it is open yet.
+      // Click New Map to enter the crop editor; nothing after it is open yet.
+      await page.getByTestId('studio-hub-new-map-btn').click();
       await expect(page.getByTestId('world-crop-workspace')).toBeVisible();
       await expect(
         stages(page).getByRole('tab', { name: 'Nodes' }),
@@ -149,7 +155,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       );
       await swipeSideways(page, 'world-selector-svg');
       await recorder.recordStep(page, '02c_studio_sideways_swipe_keeps_zoom');
-      await page.getByRole('button', { name: 'Reset view' }).click();
+      await page.getByRole('button', { name: 'Fit Map' }).click();
 
       await cropAndPlace(page, PROVINCES);
       await recorder.recordStep(page, '03_studio_provinces_placed');
@@ -396,11 +402,14 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await expect(mobilePage.getByTestId('studio-delete-btn')).toBeDisabled();
       await recorder.recordStep(mobilePage, '16_mobile_studio_locked_390x844');
 
-      // The same flow on a phone, from the crop to redrawn borders
+      // The same flow on a phone, from the Hub -> crop to redrawn borders
       await mobilePage.goto('/studio');
       await expect(mobilePage.getByTestId('compact-top-bar')).toBeVisible({
         timeout: 15000,
       });
+      await expect(mobilePage.getByTestId('studio-hub-panel')).toBeVisible();
+      await recorder.recordStep(mobilePage, '16b_mobile_studio_hub_390x844');
+      await mobilePage.getByTestId('studio-hub-new-map-btn').click();
       await expect(
         mobilePage.getByTestId('world-generate-silhouette-btn'),
       ).toBeEnabled({ timeout: 15000 });

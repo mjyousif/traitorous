@@ -206,6 +206,7 @@ export function AppContent({
         <MapStudioPage
           initialMapId={studioNav.studioMapId}
           authUser={authUser}
+          isCompact={isCompact}
           onOpenAuth={openAuthPrompt}
           onPlaytestMap={studioNav.handlePlaytestStudioMap}
           onHostWithMap={studioNav.handleHostCustomMap}

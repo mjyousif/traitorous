@@ -39,8 +39,8 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
   impassableStripeOpacity: 0.14,
 };
 
-/** `world-crop` covers the Crop and Silhouette steps, `manual` every step after them. */
-export type StudioWorkspaceMode = 'manual' | 'world-crop';
+/** `hub` is the My Maps landing page; `world-crop` covers Crop and Silhouette; `manual` every step after them. */
+export type StudioWorkspaceMode = 'hub' | 'manual' | 'world-crop';
 
 export type StudioStage = 'nodes' | 'borders' | 'style' | 'nations' | 'publish';
 

@@ -1,4 +1,3 @@
-import { Maximize2, Minus, Plus } from 'lucide-react';
 import type React from 'react';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { Point } from '../../../types/mapPack';
@@ -7,7 +6,7 @@ import type {
   CroppedSilhouette,
   SilhouetteNode,
 } from '../../../utils/studio/worldCrop/types';
-import { IconButton } from '../../ui/IconButton';
+import { MapCameraControls } from '../../map/hud/MapCameraControls';
 import { useStudioWheel } from '../hooks/useStudioWheel';
 import { NODE_COLORS, SilhouetteGraphLayer } from './SilhouetteGraphLayer';
 import styles from './WorldCropWorkspace.module.css';
@@ -26,6 +25,7 @@ export interface SilhouetteAuthorCanvasProps {
   silhouette: CroppedSilhouette;
   nodes: SilhouetteNode[];
   tool: SilhouetteAuthorTool;
+  isCompact?: boolean;
   selectedNodeId: string | null;
   underlays: ReferenceUnderlays;
   onSelectNode: (id: string | null) => void;
@@ -43,6 +43,7 @@ export function SilhouetteAuthorCanvas({
   silhouette,
   nodes,
   tool,
+  isCompact = false,
   selectedNodeId,
   underlays,
   onSelectNode,
@@ -349,36 +350,18 @@ export function SilhouetteAuthorCanvas({
         />
       </svg>
 
-      <div className={styles.zoomControls}>
-        <IconButton
-          size="md"
-          emphasis="ghost"
-          aria-label="Zoom out"
-          onClick={() => setZoom((z) => Math.max(0.5, z * 0.8))}
-        >
-          <Minus size={14} />
-        </IconButton>
-        <span className={styles.zoomReadout}>{Math.round(zoom * 100)}%</span>
-        <IconButton
-          size="md"
-          emphasis="ghost"
-          aria-label="Zoom in"
-          onClick={() => setZoom((z) => Math.min(8, z * 1.25))}
-        >
-          <Plus size={14} />
-        </IconButton>
-        <IconButton
-          size="md"
-          emphasis="ghost"
-          aria-label="Reset view"
-          onClick={() => {
-            setZoom(1);
-            setPan({ x: 0, y: 0 });
-          }}
-        >
-          <Maximize2 size={13} />
-        </IconButton>
-      </div>
+      <MapCameraControls
+        compact={isCompact}
+        cameraPosition="bottom-left"
+        showOptions={false}
+        zoomLimit={zoom <= 0.5 ? 'min' : zoom >= 8 ? 'max' : null}
+        onZoomIn={() => setZoom((z) => Math.min(8, z * 1.25))}
+        onZoomOut={() => setZoom((z) => Math.max(0.5, z * 0.8))}
+        onResetCamera={() => {
+          setZoom(1);
+          setPan({ x: 0, y: 0 });
+        }}
+      />
     </div>
   );
 }
