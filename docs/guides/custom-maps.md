@@ -231,7 +231,7 @@ The GitHub Actions deploy job (`.github/workflows/ci.yml`) runs `scripts/seed_ma
 ## 5. Testing Custom Maps
 
 Backend tests already verify custom non-European maps end-to-end:
-- [`backend/tests/unit/engine/topology/test_diplomacy_map.py`](../../backend/tests/unit/engine/topology/test_diplomacy_map.py): Plays a small custom map from its first turn, in 431, to a win, and one whose IDs read like order words.
+- [`backend/tests/unit/engine/topology/test_custom_maps.py`](../../backend/tests/unit/engine/topology/test_custom_maps.py): Plays a small custom map from its first turn, in 431, to a win, and one whose IDs read like order words.
 - `godip-bridge/internal/board`: Checks in Go how a map becomes a graph, every reason to refuse one, and many random maps that must never crash the rules engine.
 - [`backend/tests/integration/api/test_custom_map_match.py`](../../backend/tests/integration/api/test_custom_map_match.py): Creates a multiplayer match on a custom map (`aegean_int`), submits moves, adjudicates, and verifies `/api/maps/*` ETag caching.
 - [`backend/tests/unit/storage/test_map_store.py`](../../backend/tests/unit/storage/test_map_store.py) & [`backend/tests/unit/storage/test_supabase_map_store.py`](../../backend/tests/unit/storage/test_supabase_map_store.py): Cover `LocalFileMapStore`, `SupabaseMapStore` TTL caching, path-traversal guards, upsert payloads, and local disk fallback.

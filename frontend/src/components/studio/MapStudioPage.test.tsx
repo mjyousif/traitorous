@@ -228,7 +228,7 @@ describe('MapStudioPage', () => {
     // The new nation's ID is made from its name
     await user.type(screen.getByLabelText('New nation name'), 'USA');
     await user.click(screen.getByRole('button', { name: /Add Nation/i }));
-    expect(screen.getByText(/Nation Details: USA/i)).toBeInTheDocument();
+    expect(screen.getByText('Nation Details: USA')).toBeInTheDocument();
 
     // Assign a Home SC directly inside Nations stage
     const homeScCard = screen.getByTestId('studio-home-sc-card');
