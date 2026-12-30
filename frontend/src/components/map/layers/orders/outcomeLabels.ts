@@ -153,7 +153,7 @@ export function collectOutcomeLabels(
       const from = getUnitPoint(u);
       const to =
         o.aux_unit_origin === o.target
-          ? getProvincePoint(o.target)
+          ? supportedPoint(o.aux_unit_origin)
           : (moveMidpointsByOrigin[o.aux_unit_origin] ??
             computeQuadraticCurve(
               supportedPoint(o.aux_unit_origin),
