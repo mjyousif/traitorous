@@ -1,4 +1,4 @@
-import { collectDatcNamingIssues } from './datcKeywords';
+import { collectNamingIssues } from './mapNaming';
 import type {
   MapValidationIssue,
   MapValidationReport,
@@ -35,7 +35,7 @@ export function analyzeDraftClient(draft: StudioDraft): MapValidationReport {
     });
   }
 
-  errors.push(...collectDatcNamingIssues(draft));
+  errors.push(...collectNamingIssues(draft));
 
   const scCount = provIds.filter((id) => provs[id].isSupplyCenter).length;
   if (scCount < 2) {

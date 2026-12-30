@@ -4,7 +4,7 @@ import { removeProvinceFromDraft } from '../studioDraftMutations';
 import { DEFAULT_BORDER_OPTIONS } from '../studioTypes';
 import { buildCropSource } from './cropSource';
 import { buildCroppedSilhouette } from './silhouetteGeometry';
-import { buildStudioHandoffDraft, toDatcProvinceId } from './studioHandoff';
+import { buildStudioHandoffDraft, toProvinceId } from './studioHandoff';
 import type { GeoJsonFeatureCollection } from './types';
 
 const MOCK_LAND: GeoJsonFeatureCollection = {
@@ -42,20 +42,16 @@ const crop = buildCropSource(silhouette, 3600, {
 });
 
 describe('studioHandoff', () => {
-  it('normalizes node IDs into unique DATC-safe 3-char codes avoiding reserved keywords', () => {
+  it('keeps 3-character node IDs, and gives the rest a free code', () => {
     const used = new Set<string>();
-    expect(toDatcProvinceId('THE', used)).toBe('PAA');
-    expect(toDatcProvinceId('CUT', used)).toBe('PAB');
-    expect(toDatcProvinceId('VIA', used)).toBe('PAC');
-    expect(toDatcProvinceId('ROM', used)).toBe('ROM');
-    expect(toDatcProvinceId('ROM', used)).toBe('PAD');
-    expect(toDatcProvinceId('N01', used)).toBe('PAE');
-    const longId = toDatcProvinceId('long_name_123', used);
-    expect(longId).toMatch(/^[A-Z0-9]{3}$/);
-    expect(longId).toMatch(/[A-Z]{2}/);
+    expect(toProvinceId('ROM', used)).toBe('ROM');
+    expect(toProvinceId('ROM', used)).toBe('PAA');
+    expect(toProvinceId('n-01', used)).toBe('N01');
+    expect(toProvinceId('long_name_123', used)).toBe('PAB');
+    expect(used).toEqual(new Set(['ROM', 'PAA', 'N01', 'PAB']));
   });
 
-  it('turns nodes on a crop into a new map with safe codes and borders', () => {
+  it('turns nodes on a crop into a new map with province codes and borders', () => {
     const { draft } = buildStudioHandoffDraft(
       silhouette,
       [
@@ -63,7 +59,7 @@ describe('studioHandoff', () => {
         { id: 'EST', x: 750, y: 420, type: 'land', is_supply_center: true },
         { id: 'SEA', x: 100, y: 120, type: 'sea', is_supply_center: true },
         {
-          id: 'THE',
+          id: 'Alps',
           x: 600,
           y: 480,
           type: 'impassable',
@@ -82,10 +78,12 @@ describe('studioHandoff', () => {
       silhouette.landPolygons,
     );
 
-    // Reserved keyword 'THE' gets a safe code, and only land keeps its supply center.
-    expect(provs.THE).toBeUndefined();
-    const barrier = Object.values(provs).find((p) => p.type === 'IMPASSABLE');
-    expect(barrier).toMatchObject({ name: 'THE', isSupplyCenter: false });
+    // A long ID stays as the name beside a 3-letter code. Only land keeps its supply center.
+    expect(provs.PAA).toMatchObject({
+      name: 'Alps',
+      type: 'IMPASSABLE',
+      isSupplyCenter: false,
+    });
     expect(provs.SEA).toMatchObject({ type: 'SEA', isSupplyCenter: false });
 
     // Borders give the edges, and land that touches the sea becomes a coast.

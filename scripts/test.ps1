@@ -20,11 +20,15 @@ Write-Host "=================================================" -ForegroundColor 
 $VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 $PythonCmd = if (Test-Path $VenvPython) { $VenvPython } else { "python" }
 
-# 1. Backend Pytest
+# 1. Rules engine (Go) and Backend Pytest
 if (-not $FrontendOnly) {
-    Write-Host "`n[1/2] Running Backend Tests (Pytest)..." -ForegroundColor Cyan
+    Write-Host "`n[1/2] Running Rules Engine Tests (Go) and Backend Tests (Pytest)..." -ForegroundColor Cyan
     Push-Location $RepoRoot
     try {
+        & $PythonCmd scripts/build_bridge.py
+        if ($LASTEXITCODE -ne 0) { throw "The rules engine did not build" }
+        & go -C godip-bridge test ./...
+        if ($LASTEXITCODE -ne 0) { throw "Rules engine tests failed with code $LASTEXITCODE" }
         & $PythonCmd -m pytest backend/ -n auto --dist worksteal -v
         if ($LASTEXITCODE -ne 0) { throw "Backend pytest suite failed with code $LASTEXITCODE" }
         Write-Host "[OK] Backend tests passed!" -ForegroundColor Green

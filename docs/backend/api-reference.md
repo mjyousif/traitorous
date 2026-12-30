@@ -809,7 +809,7 @@ The optional `turn` (for example `"Spring 1901 Movement"`) refuses the request w
 ---
 
 ### 10. `POST /api/adjudicate`
-Permanently commits all submitted moves, resolves conflicts using the DATC `diplomacy` engine, advances phase (Movement -> Retreats -> Movement -> Adjustments), updates supply center ownership in Fall, and records turn history.
+Permanently commits all submitted moves, resolves conflicts with the [adjudication engine](adjudicator.md), advances phase (Movement -> Retreats -> Movement -> Adjustments), updates supply center ownership in Fall, and records turn history.
 
 In a live match, a retreat or adjustment phase that no player is involved in then plays out at once, so the response may be one or two phases further on. Movement phases always wait for the players. The same happens when `/api/finalize`, `/release-seat`, `/kick`, `/ban`, or `/surrender` completes the set of players being waited for, so a match never stalls on a player who has gone.
 

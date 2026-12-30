@@ -108,7 +108,7 @@ flowchart TD
 - [Database Setup & Row-Level Security](architecture/database.md): Mermaid ER diagram, JSONB storage design (`multiplayer_games`, `map_packs`), and RLS security boundaries.
 - [Service Interactions & Frontend Communication](architecture/service-interactions.md): Frontend-to-backend/Supabase topology and sequence diagrams for Auth, WebSockets, Lobby, Sandbox, and `/game/<id>` routing.
 - [Data Models & Contracts](architecture/data-models.md): Authoritative schemas for `GameState`, `Order`, `Unit`, `ValidationIssue`, `PressMessage`, `MapManifest`, and `CampaignStatsResponse`.
-- [Map- & Nation-Agnostic Engine Architecture](architecture/map-agnostic-engine.md): Architecture for custom maps and nations (`PowerId`, `BoardTopology`, dynamic `diplomacy.Map`, `SupabaseMapStore`, `GameMap`, and Phase 3 Creator Studio).
+- [Map- & Nation-Agnostic Engine Architecture](architecture/map-agnostic-engine.md): Architecture for custom maps and nations (`PowerId`, `BoardTopology`, a rules engine that takes any map, `SupabaseMapStore`, `GameMap`, and Phase 3 Creator Studio).
 
 ## 2. Features & User Workflows
 
@@ -142,9 +142,9 @@ flowchart TD
 
 - [Backend Overview](backend/README.md): FastAPI service architecture, package boundaries, and pytest harness.
 - [REST & WebSocket API Reference](backend/api-reference.md): Complete endpoint specifications, request/response contracts, and WebSocket protocol.
-- [Adjudication Engine (`adjudicator/`)](backend/adjudicator.md): Iterative DATC-inspired resolver via `diplomacy.Game` for movement, retreats, adjustments, and simulation.
+- [Adjudication Engine (`adjudicator/`)](backend/adjudicator.md): How a phase is resolved with godip through the `godip-bridge` program: movement, retreats, adjustments, previews, legal orders and rulings.
 - [Order Validator & Sanity Checks (`validator/`)](backend/validator.md): Diagnostics engine detecting illegal moves, self-bounces, friendly fire, and broken convoys.
-- [Map Data & Topology (`topology/`)](backend/map-data.md): `BoardTopology`, dynamic `diplomacy.Map` compilation, dual-coast mechanics (`STP`, `SPA`, `BUL`), and `europe_1901` stats.
+- [Map Data & Topology (`topology/`)](backend/map-data.md): `BoardTopology`, how the rules engine gets a map and what it checks, dual-coast mechanics (`STP`, `SPA`, `BUL`), and `europe_1901` stats.
 
 ## 4. Frontend Application (React 19, TypeScript, Vite)
 
@@ -169,8 +169,9 @@ flowchart TD
 
 | Layer | Technologies | Purpose |
 | :--- | :--- | :--- |
-| **Backend API** | Python 3.13+, FastAPI, Pydantic v2, `diplomacy`, Uvicorn | Authoritative state, validation engine, and DATC adjudicator |
+| **Backend API** | Python 3.13+, FastAPI, Pydantic v2, Uvicorn | Authoritative state, order validation, and turn lifecycle |
+| **Rules Engine** | Go, `zond/godip` (`godip-bridge/`) | DATC adjudication on any map, run by the backend as a child process |
 | **Frontend UI** | React 19, TypeScript, Vite, Lucide React | Cartographic SVG map, reactive sidebars, press, and sanity checks |
 | **Auth & Database** | Supabase Auth, PostgreSQL (JSONB + RLS) | Multi-user JWT auth, profiles, durable game state, history, and press |
 | **Deployment & Ops** | Docker, Google Cloud Run (`max-instances=1`), Terraform, Cloud Monitoring | Scale-to-zero single-container hosting and log-based observability |
-| **Testing** | Pytest, Vitest + Testing Library, Playwright E2E runner | Unit/integration API tests, UI/CSS layer tests, and E2E verification |
+| **Testing** | Pytest, `go test`, Vitest + Testing Library, Playwright E2E runner | Unit/integration API tests, UI/CSS layer tests, and E2E verification |

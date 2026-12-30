@@ -23,7 +23,7 @@ Play online at **[traitoro.us](https://traitoro.us)**.
 
 ## Run locally
 
-Requires Python 3.13+, `uv`, and Node.js 24+ (with `npm`).
+Requires Python 3.13+, `uv`, Go 1.25+, and Node.js 24+ (with `npm`).
 
 ```powershell
 # Windows
@@ -40,7 +40,7 @@ Requires Python 3.13+, `uv`, and Node.js 24+ (with `npm`).
 python scripts/quickstart.py
 ```
 
-This installs Python (`.venv`) and frontend (`frontend/node_modules`) dependencies if missing and starts the FastAPI backend (`http://127.0.0.1:8000`, Swagger at `/docs`) and Vite frontend (`http://localhost:5173`) with local demo sign-in enabled.
+This installs Python (`.venv`) and frontend (`frontend/node_modules`) dependencies if missing, builds the rules engine (`godip-bridge/`), and starts the FastAPI backend (`http://127.0.0.1:8000`, Swagger at `/docs`) and Vite frontend (`http://localhost:5173`) with local demo sign-in enabled.
 
 - Pass `--no-dev-login` to `quickstart.py` to test the signed-out flow.
 - Pass `-Full` (Windows) or `--full` (macOS/Linux/Python) to start the full local Supabase stack via Docker.
@@ -56,4 +56,4 @@ This installs Python (`.venv`) and frontend (`frontend/node_modules`) dependenci
 
 - **License**: [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)
 - **Attributions**: [ATTRIBUTION.md](ATTRIBUTION.md)
-- **Third-party notices**: Served by the running app at `/third-party-notices/backend.txt` and `/third-party-notices/frontend.txt` (verified in CI against `scripts/license_policy.json`).
+- **Third-party notices**: Served by the running app at `/third-party-notices/backend.txt`, `/third-party-notices/frontend.txt` and `/third-party-notices/godip-bridge.txt` (verified in CI against `scripts/license_policy.json`).

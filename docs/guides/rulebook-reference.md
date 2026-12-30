@@ -1,6 +1,6 @@
 # Diplomacy 1901 Rulebook Reference & Tactical Interpretation
 
-This document provides a direct mapping between the official standard rules of Diplomacy (1901) and their implementation inside this engine's validator (`engine/validator/`) and adjudicator (`engine/adjudicator/`).
+This document provides a direct mapping between the official standard rules of Diplomacy (1901) and their implementation inside this engine's validator (`engine/validator/`) and adjudicator (`engine/adjudicator/`). Orders are resolved by the 2000 rulebook, and where it leaves a case open, [Rulings](../backend/adjudicator.md#5-rulings) says what happens.
 
 ## Contents
 
@@ -67,25 +67,25 @@ flowchart TD
     A2["Attack by the supporter's own power"] --> Keep2["Never cuts"]
 ```
 - **Engine Behavior**:
-  - Resolved by the `diplomacy` library; a cut support comes back with `cut = true` on its resolution.
+  - Resolved by the rules engine; a cut support comes back with `cut = true` on its resolution.
 
 ### 5. Maritime Convoys
 - **Convoy Bridges**: Only Armies can be convoyed. Convoys must take place exclusively through `SEA` provinces (not coastal land provinces).
 - **Disruption by Dislodgement**: An attack on a convoying fleet does **not** cut its convoy order, unless the fleet is **dislodged**.
 - **Engine Behavior**:
-  - Resolved by the `diplomacy` library: a dislodged convoying fleet breaks the route and the army does not move. Before the turn resolves, the validator warns about a missing or broken chain (`BROKEN_CONVOY`), and `engine/reachability/` works out which convoy routes the map offers.
+  - Resolved by the rules engine: a dislodged convoying fleet breaks the route, and the army does not move unless other fleets still carry it. Before the turn resolves, the validator warns about a missing or broken chain (`BROKEN_CONVOY`), and `engine/reachability/` works out which convoy routes the map offers.
 
 ### 6. Self-Dislodgement Prohibition
 - **Rule**: A player can never dislodge one of their own units, even if an attack against it is supported with overwhelming force.
 - **Engine Behavior**:
-  - Enforced by the `diplomacy` library, so the attacked unit is never reported `dislodged`.
+  - Enforced by the rules engine, so the attacked unit is never reported `dislodged`.
   - The validator flags this scenario with `FRIENDLY_FIRE`.
 
 ### 7. Fall Adjustments & Supply Center Control
 - In `Spring`, movements and dislodgements occur, but supply center ownership remains unchanged.
 - In `Fall`, any unit occupying a supply center at the conclusion of the movement/retreat phase claims ownership for its Great Power.
 - **Engine Behavior**:
-  - `adjudicate_turn` (`engine/adjudicator/resolver.py`) takes supply center owners from the `diplomacy` library (`game.get_centers()`) after every phase, and the library changes them only at the end of a Fall phase.
+  - `adjudicate_turn` (`engine/adjudicator/resolver.py`) takes supply center owners from the rules engine after every phase, and it changes them only at the end of a Fall phase.
 
 ### 7a. Territory That Is Not a Supply Center
 - Land provinces that are not supply centers have no rules effect, but the map colors them by who last held them.

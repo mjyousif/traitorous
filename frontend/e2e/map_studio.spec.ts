@@ -34,6 +34,17 @@ const stages = (page: Page) =>
 const openStage = (page: Page, name: string) =>
   stages(page).getByRole('tab', { name }).click();
 
+/** Adds a nation, whose ID must be its name, and removes the default nation `placeholder`. */
+async function replaceNation(page: Page, placeholder: string, name: string) {
+  const nations = page.getByTestId('studio-nations-inspector');
+  await nations.getByLabel('New nation name').fill(name);
+  await nations.getByRole('button', { name: 'Add Nation' }).click();
+  await expect(
+    nations.getByText(`Nation Details: ${name}`, { exact: true }),
+  ).toBeVisible();
+  await nations.getByLabel(`Remove ${placeholder}`).click();
+}
+
 /** Empties Min Lon and types a negative longitude, screenshots it, then restores the default. */
 async function typeNegativeLongitude(page: Page, record: () => Promise<void>) {
   const minLon = page.getByLabel('Min Lon');
@@ -165,11 +176,13 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await recorder.recordStep(page, '05_studio_borders_redrawn');
 
       // Two nations with home centers, units and a designed flag. Nothing takes a file.
+      // One is called USA, a name the rules engine allows as it is.
       await openStage(page, 'Nations');
       await page.locator('#studio-map-name').fill(customMapName);
+      await replaceNation(page, 'Alpha', 'USA');
       const nations = page.getByTestId('studio-nations-inspector');
       const homes: [string, string[]][] = [
-        ['Alpha', ['IBERIA', 'GAUL', 'NUMIDIA']],
+        ['USA', ['IBERIA', 'GAUL', 'NUMIDIA']],
         ['Omega', ['BALKANS', 'ANATOLIA', 'EGYPT']],
       ];
       for (const [nation, provinces] of homes) {
@@ -278,7 +291,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       );
       await page.getByTestId('new-game-category-players').click();
       await expect(newGame.getByTestId('new-game-players')).toContainText(
-        'Alpha',
+        'USA',
       );
       await expect(newGame.getByTestId('new-game-players')).toContainText(
         'Omega',
@@ -381,6 +394,7 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await expect(mobilePage.locator('[data-studio-prov]')).toHaveCount(4);
       await recorder.recordStep(mobilePage, '19_mobile_borders_390x844');
       await openStage(mobilePage, 'Nations');
+      await replaceNation(mobilePage, 'Alpha', 'USA');
       await recorder.recordStep(mobilePage, '20_mobile_nations_390x844');
       await mobilePage.getByTestId('studio-library-btn').click();
       await expect(

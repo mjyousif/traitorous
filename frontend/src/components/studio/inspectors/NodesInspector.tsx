@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import type { ProvinceType } from '../../../types/diplomacy';
 import { cx } from '../../../utils/cx';
-import {
-  isDatcCaseSafeProvinceId,
-  isReservedProvinceId,
-} from '../../../utils/studio/datcKeywords';
+import { isProvinceId } from '../../../utils/studio/mapNaming';
 import { generateStudioEdgesForDraft } from '../../../utils/studio/studioAutoEdges';
 import {
   renameProvinceInDraft,
@@ -88,26 +85,10 @@ export function NodesInspector({
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
-  const renameReservedError =
-    cleanRenameCode.length === 3 && isReservedProvinceId(cleanRenameCode)
-      ? `Province ID '${cleanRenameCode}' is a reserved order keyword (e.g. THE, CUT, TSR, VIA).`
-      : cleanRenameCode.length === 3 &&
-          !isDatcCaseSafeProvinceId(cleanRenameCode)
-        ? `Province ID '${cleanRenameCode}' must contain at least two consecutive letters (e.g. 'NAA', 'PAR') for DATC compatibility.`
-        : null;
 
   const handleRenameProvince = () => {
     if (!selectedProvinceId || !prov) return;
-    if (
-      !/^[A-Z0-9]{3}$/.test(cleanRenameCode) ||
-      cleanRenameCode === selectedProvinceId
-    )
-      return;
-    if (
-      isReservedProvinceId(cleanRenameCode) ||
-      !isDatcCaseSafeProvinceId(cleanRenameCode)
-    )
-      return;
+    if (!isProvinceId(cleanRenameCode)) return;
     if (draft.nodes.provinces[cleanRenameCode]) return;
     onCommitDraft(
       (prev) =>
@@ -246,7 +227,6 @@ export function NodesInspector({
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={Boolean(renameReservedError)}
                     onClick={handleRenameProvince}
                   >
                     Rename
@@ -254,13 +234,13 @@ export function NodesInspector({
                 </div>
               </div>
             </div>
-            {(renameReservedError || provErrors.length > 0) && (
+            {provErrors.length > 0 && (
               <div
                 className={styles.importError}
                 data-testid="studio-prov-inline-errors"
                 role="alert"
               >
-                {renameReservedError ?? provErrors[0]?.message}
+                {provErrors[0].message}
               </div>
             )}
 

@@ -225,10 +225,10 @@ describe('MapStudioPage', () => {
     });
     await user.click(within(manualTabs).getByRole('tab', { name: 'Nations' }));
 
-    // Adding a 3-letter nation like USA generates a DATC-safe power ID automatically
+    // The new nation's ID is made from its name
     await user.type(screen.getByLabelText('New nation name'), 'USA');
     await user.click(screen.getByRole('button', { name: /Add Nation/i }));
-    expect(screen.getByText(/Nation Details: USA_POWER/i)).toBeInTheDocument();
+    expect(screen.getByText('Nation Details: USA')).toBeInTheDocument();
 
     // Assign a Home SC directly inside Nations stage
     const homeScCard = screen.getByTestId('studio-home-sc-card');
@@ -239,22 +239,27 @@ describe('MapStudioPage', () => {
     await user.click(screen.getByTestId('studio-add-home-sc-btn'));
     expect(within(homeScCard).getByText(/ATH — Attica/i)).toBeInTheDocument();
 
-    // Selecting a province shows live inline errors for reserved DATC IDs & names
+    // Selecting a province shows live inline errors, such as a name another one has
     await user.click(within(manualTabs).getByRole('tab', { name: 'Nodes' }));
     fireEvent.pointerDown(screen.getByTestId('studio-node-ATH'), {
       pointerId: 1,
     });
     await user.type(screen.getByLabelText('3-Char ID'), 'THE');
-    expect(screen.getByRole('button', { name: 'Rename' })).toBeDisabled();
-    expect(screen.getByTestId('studio-prov-inline-errors')).toHaveTextContent(
-      /reserved order keyword/i,
-    );
+    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(screen.getByText('Province: THE')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('studio-prov-inline-errors'),
+    ).not.toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText('3-Char ID'));
     await user.clear(screen.getByLabelText('Display Name'));
-    await user.type(screen.getByLabelText('Display Name'), 'HOLD');
+    await user.type(screen.getByLabelText('Display Name'), 'Hold');
+    expect(
+      screen.queryByTestId('studio-prov-inline-errors'),
+    ).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Display Name'));
+    await user.type(screen.getByLabelText('Display Name'), 'Macedon');
     expect(screen.getByTestId('studio-prov-inline-errors')).toHaveTextContent(
-      /reserved order keyword/i,
+      "shares display name 'Macedon' with 'MAC'",
     );
   });
 

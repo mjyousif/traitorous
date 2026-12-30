@@ -113,7 +113,7 @@ The repository features an automated GitHub Actions pipeline in [`.github/workfl
 ```mermaid
 flowchart TD
     Ev["push / pull_request to main<br/>or workflow_dispatch"] --> Q["Code Quality & Linting<br/>Ruff · Biome · tsc"]
-    Ev --> BT["Backend Tests (Pytest)"]
+    Ev --> BT["Backend Tests (Pytest)<br/>go test · pytest"]
     Ev --> FT["Frontend Tests & Build Check<br/>Vitest · npm run build"]
     Ev --> MT["Supabase Migration Tests<br/>apply twice · RLS checks · live PostgREST tests"]
     Q & BT & FT & MT --> Gate{"push or workflow_dispatch<br/>on main?"}
@@ -129,7 +129,7 @@ flowchart TD
 ```
 
 ### Pipeline Execution Flow:
-1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (`pytest`, Python 3.13), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 24), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours. The E2E Tests (Playwright) job (`scripts/e2e_runner.py run --all` on bundled Chromium) is switched off with `if: false` until the scenarios are stable on CI runners, so it is not a gate for now.
+1. **Quality Gates**: The quality-gate jobs run on every push and pull request: Code Quality & Linting (Ruff, Biome, `tsc`), Backend Tests (the Go tests of `godip-bridge`, then `pytest`, Python 3.13), Frontend Tests & Build Check (`vitest`, `npm run build`, Node.js 24), and Supabase Migration Tests (every migration applied twice to a scratch Postgres to prove it is idempotent, trigger and RLS checks, then live FastAPI ↔ PostgREST ↔ Postgres tests). Each job has a `timeout-minutes` limit, so a hung test fails the run instead of holding it for six hours. The E2E Tests (Playwright) job (`scripts/e2e_runner.py run --all` on bundled Chromium) is switched off with `if: false` until the scenarios are stable on CI runners, so it is not a gate for now.
 2. **Conditional Deployment**: The deploy job needs every quality gate and runs only for `main`, on a push or a manual `workflow_dispatch`, never for a pull request or another branch. The job uses the `production` GitHub environment. A newer merge never cancels a run on `main`: it waits for the one in progress, and if several merges pile up, GitHub keeps only the newest waiting run. Only pull request runs cancel their predecessors.
 3. **Migrations**: When `DATABASE_URL` (or `SUPABASE_DB_URL`) is set, runs every migration with `psql -v ON_ERROR_STOP=1 --single-transaction`. A failing migration rolls back the whole run and stops the deploy. Without the secret the step is skipped.
 4. **Direct Docker Build & Artifact Registry**: Builds the multi-stage container, stamped with the full `github.sha` as `VITE_GIT_COMMIT` (a pushed commit, so the version badge's source link always resolves), directly on GitHub Actions runners with Docker Buildx and GitHub Actions layer caching (`type=gha`), pushing directly to GCP Artifact Registry without consuming Google Cloud Build minutes or Cloud Storage staging quotas.
@@ -169,7 +169,8 @@ Add the following optional **Repository Variables** under **Settings > Secrets a
 
 The root [`Dockerfile`](../../Dockerfile) uses a multi-stage build:
 1. **Stage 1 (Frontend Builder)**: Node.js 24 builds the React 19 application via `npm run build`, baking in Supabase environment arguments (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). The build also writes the npm packages' license notices to `dist/third-party-notices/frontend.txt`.
-2. **Stage 2 (FastAPI Runner)**: Python 3.13-slim installs the runtime dependencies from `uv.lock` with `uv sync --locked --no-dev` (no test tools), copies the backend packages (`main.py`, `api/`, `engine/`, `storage/`, `security/`, etc.), mounts the compiled React bundle into `./static`, writes the installed Python packages' license notices to `static/third-party-notices/backend.txt` (`scripts/check_licenses.py notices`), and launches Uvicorn on `${PORT}`. See [Dependency License Check & Third-Party Notices](development.md#dependency-license-check--third-party-notices).
+2. **Stage 2 (Rules Engine Builder)**: Go 1.27 builds [`godip-bridge`](../backend/adjudicator.md#2-the-godip-bridge-program) as a static binary (`CGO_ENABLED=0`) and writes the license notices of the Go code in it.
+3. **Stage 3 (FastAPI Runner)**: Python 3.13-slim installs the runtime dependencies from `uv.lock` with `uv sync --locked --no-dev` (no test tools), copies `godip-bridge` to `/usr/local/bin` (`GODIP_BRIDGE_BIN`), copies the backend packages (`main.py`, `api/`, `engine/`, `storage/`, `security/`, etc.), mounts the compiled React bundle into `./static`, writes the installed Python packages' license notices to `static/third-party-notices/backend.txt` (`scripts/check_licenses.py notices`) next to `godip-bridge.txt`, and launches Uvicorn on `${PORT}`. The build asks the rules engine to check the default map, so an image whose rules engine does not run never gets deployed. See [Dependency License Check & Third-Party Notices](development.md#dependency-license-check--third-party-notices).
 
 The test suite (`backend/tests/`) is left out of the image by [`.dockerignore`](../../.dockerignore).
 

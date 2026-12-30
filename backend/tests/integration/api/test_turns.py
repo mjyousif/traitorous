@@ -43,6 +43,20 @@ def test_illegal_move_does_not_teleport_through_the_full_turn_cycle():
     assert next(u for u in state["units"] if u["id"] == "FRA_A_PAR")["province"] == "PAR"
 
 
+def test_a_match_with_two_units_in_one_place_opens_and_goes_on():
+    """The engine before godip could let a unit retreat onto another, and such a match is stored."""
+    game_id = _new_game()
+    GAMES[game_id].units.append(
+        Unit(id="FRA_A_BUR", power="FRANCE", unit_type=UnitType.ARMY, province="PAR")
+    )
+
+    opened = client.get(f"/api/game?game_id={game_id}", headers=_auth_headers())
+    assert opened.status_code == 200
+
+    state = client.post(f"/api/adjudicate?game_id={game_id}", headers=_auth_headers()).json()
+    assert [u["id"] for u in state["units"] if u["province"] == "PAR"] == ["FRA_A_PAR"]
+
+
 def test_game_ends_when_a_power_reaches_eighteen_centers():
     game_id = _new_game()
     _put_game_one_center_from_a_solo(game_id)

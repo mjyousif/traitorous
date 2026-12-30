@@ -27,6 +27,8 @@ on:
       - "frontend/package-lock.json"
       - "pyproject.toml"
       - "uv.lock"
+      - "godip-bridge/go.mod"
+      - "godip-bridge/go.sum"
       - "Dockerfile"
       - "terraform/**"
       - "scripts/**"

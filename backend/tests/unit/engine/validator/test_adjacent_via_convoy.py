@@ -1,10 +1,10 @@
 """Parity and secrecy tests for via_convoy on adjacent moves, fleets, inland armies, and swaps."""
 
-from diplomacy import Game
 from domain.board import Unit, UnitType
 from domain.issues import IssueCode, IssueSeverity
 from domain.orders import Order, OrderType
-from engine.adjudicator.translator import order_to_diplomacy_str
+from engine.godip.protocol import UnitOutcome, adjudicate
+from engine.topology.registry import get_topology
 from engine.validator.orchestrator import validate_orders
 
 
@@ -49,27 +49,9 @@ def _convoy(unit: Unit, army_origin: str, target: str) -> Order:
     )
 
 
-def _diplomacy_kept_orders(
-    units: list[Unit], orders: dict[str, Order]
-) -> tuple[dict[str, list[str]], Game]:
-    game = Game()
-    game.clear_units()
-    by_power: dict[str, list[str]] = {}
-    by_prov = {u.province: u for u in units}
-    for u in units:
-        by_power.setdefault(u.power, []).append(f"{u.unit_type.value} {u.province}")
-    for power, unit_strs in by_power.items():
-        game.set_units(power, unit_strs)
-    for power in by_power:
-        order_strs = [
-            s
-            for u in units
-            if u.power == power
-            for s in [order_to_diplomacy_str(orders[u.id], by_prov)]
-            if s
-        ]
-        game.set_orders(power, order_strs)
-    return {power: game.get_orders(power) for power in by_power}, game
+def _play(units: list[Unit], orders: dict[str, Order]) -> dict[str, UnitOutcome]:
+    """What godip, the rules engine, makes of each unit's order."""
+    return adjudicate(get_topology(), units, orders.values(), {}, "Spring", 1901, "Movement").units
 
 
 def test_adjacent_coastal_via_without_sea_fleet_is_error_and_dropped_by_engine():
@@ -81,8 +63,7 @@ def test_adjacent_coastal_via_without_sea_fleet_is_error_and_dropped_by_engine()
     assert issues[0].severity == IssueSeverity.ERROR
     assert issues[0].code == IssueCode.ILLEGAL_MOVE
 
-    kept, _ = _diplomacy_kept_orders([pic], orders)
-    assert kept["FRANCE"] == []
+    assert not _play([pic], orders)[pic.id].legal
 
 
 def test_adjacent_coastal_via_with_idle_friendly_fleet_warns_broken_convoy():
@@ -98,8 +79,7 @@ def test_adjacent_coastal_via_with_idle_friendly_fleet_warns_broken_convoy():
     assert issues[0].severity == IssueSeverity.WARNING
     assert issues[0].code == IssueCode.BROKEN_CONVOY
 
-    kept, _ = _diplomacy_kept_orders([pic, eng], orders)
-    assert "A PIC - BRE VIA" in kept["FRANCE"]
+    assert _play([pic, eng], orders)[pic.id].legal
 
 
 def test_adjacent_coastal_via_with_foreign_fleet_emits_info_only():
@@ -127,9 +107,7 @@ def test_adjacent_coastal_via_with_active_convoy_has_no_issues_and_succeeds():
     issues = validate_orders([pic, eng], orders, target_power="FRANCE")
     assert issues == []
 
-    _, game = _diplomacy_kept_orders([pic, eng], orders)
-    game.process()
-    assert "A BRE" in game.get_units("FRANCE")
+    assert _play([pic, eng], orders)[pic.id].province == "BRE"
 
 
 def test_fleet_and_inland_army_via_convoy_emit_error_and_are_dropped():
@@ -142,13 +120,13 @@ def test_fleet_and_inland_army_via_convoy_emit_error_and_are_dropped():
     assert len(issues_f) == 1
     assert issues_f[0].severity == IssueSeverity.ERROR
     assert issues_f[0].code == IssueCode.ILLEGAL_MOVE
-    assert _diplomacy_kept_orders([nth], orders_f)[0]["ENGLAND"] == []
+    assert not _play([nth], orders_f)[nth.id].legal
 
     issues_a = validate_orders([mun], orders_a, target_power="GERMANY")
     assert len(issues_a) == 1
     assert issues_a[0].severity == IssueSeverity.ERROR
     assert issues_a[0].code == IssueCode.ILLEGAL_MOVE
-    assert _diplomacy_kept_orders([mun], orders_a)[0]["GERMANY"] == []
+    assert not _play([mun], orders_a)[mun.id].legal
 
 
 def test_direct_swap_with_active_convoy_and_via_false_has_no_self_bounce_warning():
@@ -164,9 +142,8 @@ def test_direct_swap_with_active_convoy_and_via_false_has_no_self_bounce_warning
     issues = validate_orders([bre, pic, eng], orders, target_power="FRANCE")
     assert not any(i.code == IssueCode.SELF_BOUNCE for i in issues)
 
-    _, game = _diplomacy_kept_orders([bre, pic, eng], orders)
-    game.process()
-    assert {"A PIC", "A BRE", "F ENG"} <= set(game.get_units("FRANCE"))
+    outcomes = _play([bre, pic, eng], orders)
+    assert (outcomes[bre.id].province, outcomes[pic.id].province) == ("PIC", "BRE")
 
 
 def test_direct_swap_with_via_true_but_idle_fleet_warns_broken_convoy_and_self_bounce():
@@ -184,9 +161,8 @@ def test_direct_swap_with_via_true_but_idle_fleet_warns_broken_convoy_and_self_b
     assert IssueCode.BROKEN_CONVOY in codes
     assert IssueCode.SELF_BOUNCE in codes
 
-    _, game = _diplomacy_kept_orders([bre, pic, eng], orders)
-    game.process()
-    assert {"A BRE", "A PIC", "F ENG"} <= set(game.get_units("FRANCE"))
+    outcomes = _play([bre, pic, eng], orders)
+    assert (outcomes[bre.id].province, outcomes[pic.id].province) == ("BRE", "PIC")
 
 
 def test_direct_swap_does_not_inspect_foreign_convoy_orders():

@@ -18,6 +18,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from build_bridge import build_bridge
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 BACKEND_DIR = ROOT_DIR / "backend"
@@ -214,6 +216,7 @@ def run_scenario(
         # Check backend
         backend_url = f"{api_url.rstrip('/')}/api/features"
         if not is_service_ready(backend_url):
+            build_bridge()
             print_colored(f"--> Starting FastAPI backend on {api_host}:{api_port}...", Colors.CYAN)
             uvicorn_args = ["main:app", "--host", api_host, "--port", api_port]
             if IS_WINDOWS:

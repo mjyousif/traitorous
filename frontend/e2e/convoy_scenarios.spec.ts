@@ -1,15 +1,44 @@
 // @scenario convoy_scenarios
 // @order 8
-// @description Backend-authoritative convoy reachability: fleet-in-port guard, a convoy ordered on the map with sea zones never lit or orderable as landings (#142), ocean-blue chained vs solid-green active highlights, outline-only convoys through another power's fleet, no convoy highlights on Hold, dead-end path filtering, Fog of War isolation, broken chains, 4-ship Trans-Med convoy, British Isles unlocking, and bicoastal landing.
+// @description Backend-authoritative convoy reachability: fleet-in-port guard, a convoy ordered on the map with sea zones never lit or orderable as landings (#142), ocean-blue chained vs solid-green active highlights, outline-only convoys through another power's fleet, no convoy highlights on Hold, dead-end path filtering, Fog of War isolation, broken chains, 4-ship Trans-Med convoy, British Isles unlocking, bicoastal landing, and a longer route than needed (#769).
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   clickProvince,
   postOrder,
+  resolvePhase,
   ScenarioRecorder,
   seedScenario,
   spawnUnit,
 } from './helpers';
-import { createSandbox, openSandbox } from './sandbox';
+import { createSandbox, openSandbox, type SandboxBoard } from './sandbox';
+
+async function openBoard(page: Page, board: SandboxBoard) {
+  await openSandbox(page, board);
+  await page.waitForSelector('[data-testid="unit-token"]', { timeout: 15000 });
+}
+
+/** Orders the fleet in `sea` to carry the army in `army` to `target`. */
+async function orderConvoy(
+  board: SandboxBoard,
+  power: string,
+  sea: string,
+  army: string,
+  target: string,
+) {
+  await postOrder(
+    {
+      unit_id: `${power.slice(0, 3)}_F_${sea}`,
+      power,
+      unit_type: 'F',
+      origin: sea,
+      order_type: 'CONVOY',
+      aux_unit_origin: army,
+      target,
+    },
+    board.gameId,
+  );
+}
 
 test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
   test('verifies ocean-blue potential convoys, solid-green active chains, path filtering, and Fog of War isolation', async ({
@@ -21,10 +50,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
 
     try {
       const board = await createSandbox('standard_1901', 'FRANCE');
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
 
       // 1. Fleet in port (F BRE) has no Convoy button
       const fleetBre = page.locator(
@@ -43,10 +69,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
       await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
       await spawnUnit('ENGLAND', 'F', 'NTH', board.gameId);
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
 
       const fleetEng = page.locator(
         '[data-testid="unit-token"][data-unit-id="FRA_F_ENG"]',
@@ -138,10 +161,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       // 6. Multi-ship active convoy chain to Spain (F ENG + F MAO -> SPA is green)
       //    AND dead-end check: for F MAO -> A PIC, LON/WAL are NOT reachable through MAO!
       await spawnUnit('FRANCE', 'F', 'MAO', board.gameId);
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
       await page
         .locator('[data-testid="unit-token"][data-unit-id="FRA_F_MAO"]')
         .click();
@@ -173,34 +193,9 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         page.locator('[data-testid="province-path"][data-province-id="SPA"]'),
       ).toHaveAttribute('data-reachable-color', 'blue');
 
-      await postOrder(
-        {
-          unit_id: 'FRA_F_ENG',
-          power: 'FRANCE',
-          unit_type: 'F',
-          origin: 'ENG',
-          order_type: 'CONVOY',
-          aux_unit_origin: 'PIC',
-          target: 'SPA',
-        },
-        board.gameId,
-      );
-      await postOrder(
-        {
-          unit_id: 'FRA_F_MAO',
-          power: 'FRANCE',
-          unit_type: 'F',
-          origin: 'MAO',
-          order_type: 'CONVOY',
-          aux_unit_origin: 'PIC',
-          target: 'SPA',
-        },
-        board.gameId,
-      );
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await orderConvoy(board, 'FRANCE', 'ENG', 'PIC', 'SPA');
+      await orderConvoy(board, 'FRANCE', 'MAO', 'PIC', 'SPA');
+      await openBoard(page, board);
       await page
         .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PIC"]')
         .click();
@@ -235,34 +230,9 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
       await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
       await spawnUnit('FRANCE', 'F', 'WES', board.gameId);
-      await postOrder(
-        {
-          unit_id: 'FRA_F_ENG',
-          power: 'FRANCE',
-          unit_type: 'F',
-          origin: 'ENG',
-          order_type: 'CONVOY',
-          aux_unit_origin: 'PIC',
-          target: 'SPA',
-        },
-        board.gameId,
-      );
-      await postOrder(
-        {
-          unit_id: 'FRA_F_WES',
-          power: 'FRANCE',
-          unit_type: 'F',
-          origin: 'WES',
-          order_type: 'CONVOY',
-          aux_unit_origin: 'PIC',
-          target: 'SPA',
-        },
-        board.gameId,
-      );
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await orderConvoy(board, 'FRANCE', 'ENG', 'PIC', 'SPA');
+      await orderConvoy(board, 'FRANCE', 'WES', 'PIC', 'SPA');
+      await openBoard(page, board);
       await page
         .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PIC"]')
         .click();
@@ -279,23 +249,9 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await spawnUnit('TURKEY', 'A', 'SYR', board.gameId);
       for (const sea of ['EAS', 'ION', 'TYS', 'WES']) {
         await spawnUnit('TURKEY', 'F', sea, board.gameId);
-        await postOrder(
-          {
-            unit_id: `TUR_F_${sea}`,
-            power: 'TURKEY',
-            unit_type: 'F',
-            origin: sea,
-            order_type: 'CONVOY',
-            aux_unit_origin: 'SYR',
-            target: 'SPA',
-          },
-          board.gameId,
-        );
+        await orderConvoy(board, 'TURKEY', sea, 'SYR', 'SPA');
       }
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
       await page
         .locator('[data-testid="unit-token"][data-unit-id="TUR_A_SYR"]')
         .click();
@@ -325,34 +281,9 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         },
         board.gameId,
       );
-      await postOrder(
-        {
-          unit_id: 'FRA_F_ENG',
-          power: 'FRANCE',
-          unit_type: 'F',
-          origin: 'ENG',
-          order_type: 'CONVOY',
-          aux_unit_origin: 'PIC',
-          target: 'NWY',
-        },
-        board.gameId,
-      );
-      await postOrder(
-        {
-          unit_id: 'ENG_F_NTH',
-          power: 'ENGLAND',
-          unit_type: 'F',
-          origin: 'NTH',
-          order_type: 'CONVOY',
-          aux_unit_origin: 'PIC',
-          target: 'NWY',
-        },
-        board.gameId,
-      );
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await orderConvoy(board, 'FRANCE', 'ENG', 'PIC', 'NWY');
+      await orderConvoy(board, 'ENGLAND', 'NTH', 'PIC', 'NWY');
+      await openBoard(page, board);
 
       const picCard = page.locator(
         '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PIC"]',
@@ -395,10 +326,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
       await seedScenario('standard_1901', board.gameId, 'FRANCE');
       await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
       await spawnUnit('ENGLAND', 'F', 'ENG', board.gameId);
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
       await page
         .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PIC"]')
         .click();
@@ -421,10 +349,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         },
         board.gameId,
       );
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
       await page
         .locator('[data-testid="unit-token"][data-unit-id="FRA_A_PIC"]')
         .click();
@@ -450,10 +375,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         },
         board.gameId,
       );
-      await openSandbox(page, board);
-      await page.waitForSelector('[data-testid="unit-token"]', {
-        timeout: 15000,
-      });
+      await openBoard(page, board);
       const picCardAdj = page.locator(
         '[data-testid="unit-macro-card"][data-unit-id="FRA_A_PIC"]',
       );
@@ -473,10 +395,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         });
       try {
         const phonePage = await phoneCtx.newPage();
-        await openSandbox(phonePage, board);
-        await phonePage.waitForSelector('[data-testid="unit-token"]', {
-          timeout: 15000,
-        });
+        await openBoard(phonePage, board);
         const handle = phonePage.locator('[data-testid="bottom-sheet-handle"]');
         await handle.tap();
         await handle.tap();
@@ -501,18 +420,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
         await spawnUnit('FRANCE', 'A', 'PIC', board.gameId);
         await spawnUnit('FRANCE', 'A', 'BRE', board.gameId);
         await spawnUnit('FRANCE', 'F', 'ENG', board.gameId);
-        await postOrder(
-          {
-            unit_id: 'FRA_F_ENG',
-            power: 'FRANCE',
-            unit_type: 'F',
-            origin: 'ENG',
-            order_type: 'CONVOY',
-            aux_unit_origin: 'BRE',
-            target: 'PIC',
-          },
-          board.gameId,
-        );
+        await orderConvoy(board, 'FRANCE', 'ENG', 'BRE', 'PIC');
         await postOrder(
           {
             unit_id: 'FRA_A_BRE',
@@ -538,10 +446,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
           board.gameId,
         );
 
-        await openSandbox(page, board);
-        await page.waitForSelector('[data-testid="unit-token"]', {
-          timeout: 15000,
-        });
+        await openBoard(page, board);
         await expect(page.locator('body')).not.toContainText(
           'Illegal Direct Swap',
         );
@@ -550,10 +455,7 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
           '15_adjacent_convoy_swap_no_false_bounce_desktop',
         );
 
-        await openSandbox(phonePage, board);
-        await phonePage.waitForSelector('[data-testid="unit-token"]', {
-          timeout: 15000,
-        });
+        await openBoard(phonePage, board);
         await handle.tap();
         await handle.tap();
         await expect(
@@ -568,6 +470,103 @@ test.describe('Scenario: Convoy Reachability and Chain Scenarios', () => {
           phonePage,
           '15_adjacent_convoy_swap_no_false_bounce_phone',
         );
+
+        // 16. A convoy may take a longer route than it needs (#769): F ENG can carry A LON to
+        //     Brest alone, and F NTH may still carry it too.
+        await seedScenario('standard_1901', board.gameId, 'ENGLAND');
+        await spawnUnit('ENGLAND', 'A', 'LON', board.gameId);
+        await spawnUnit('ENGLAND', 'F', 'NTH', board.gameId);
+        await spawnUnit('ENGLAND', 'F', 'ENG', board.gameId);
+        const views: [Page, string, string][] = [
+          [page, 'desktop', 'unit-floating-menu'],
+          [phonePage, 'phone', 'unit-docked-bar'],
+        ];
+        for (const [view, size, menu] of views) {
+          await openBoard(view, board);
+          await view
+            .locator('[data-testid="unit-token"][data-unit-id="ENG_F_NTH"]')
+            .click();
+          await view
+            .locator(`[data-testid="${menu}"]`)
+            .getByRole('button', { name: 'Convoy' })
+            .click();
+          await view
+            .locator('[data-testid="unit-token"][data-unit-id="ENG_A_LON"]')
+            .click();
+          await expect(
+            view.locator(
+              '[data-testid="province-path"][data-province-id="BRE"]',
+            ),
+          ).toHaveAttribute('data-reachable-color', 'blue');
+          await recorder.recordStep(view, `16_longer_route_choices_${size}`);
+        }
+
+        // 17. The order stands without a warning, and the turn plays it.
+        await orderConvoy(board, 'ENGLAND', 'NTH', 'LON', 'BRE');
+        await orderConvoy(board, 'ENGLAND', 'ENG', 'LON', 'BRE');
+        await postOrder(
+          {
+            unit_id: 'ENG_A_LON',
+            power: 'ENGLAND',
+            unit_type: 'A',
+            origin: 'LON',
+            order_type: 'MOVE',
+            target: 'BRE',
+            via_convoy: true,
+          },
+          board.gameId,
+        );
+        await postOrder(
+          {
+            unit_id: 'FRA_F_BRE',
+            power: 'FRANCE',
+            unit_type: 'F',
+            origin: 'BRE',
+            order_type: 'MOVE',
+            target: 'MAO',
+          },
+          board.gameId,
+        );
+        for (const [view, size] of views) {
+          await openBoard(view, board);
+          if (view === phonePage) {
+            await handle.tap();
+            await handle.tap();
+          }
+          const nthCard = view.locator(
+            '[data-testid="unit-macro-card"][data-unit-id="ENG_F_NTH"]',
+          );
+          await expect(nthCard).toContainText('Brest');
+          await expect(
+            nthCard.locator('[data-testid="btn-unit-warning-toggle"]'),
+          ).toHaveCount(0);
+          await nthCard.evaluate((el) =>
+            el.scrollIntoView({ block: 'center' }),
+          );
+          await recorder.recordStep(view, `17_longer_route_ordered_${size}`);
+        }
+        await resolvePhase(board.gameId);
+        for (const [view, size] of views) {
+          await openBoard(view, board);
+          await view.getByTestId('turn-chronicle-pill').click();
+          await view
+            .getByRole('option', { name: /Spring 1901.*Movement/i })
+            .first()
+            .click();
+          if (view === phonePage) {
+            await handle.tap();
+            await handle.tap();
+          }
+          const nthResult = view
+            .getByTestId('history-order-item')
+            .filter({ hasText: 'North Sea' })
+            .first();
+          await expect(nthResult).toContainText('Succeeded');
+          await nthResult.evaluate((el) =>
+            el.scrollIntoView({ block: 'center' }),
+          );
+          await recorder.recordStep(view, `18_longer_route_result_${size}`);
+        }
       } finally {
         await phoneCtx.close();
       }

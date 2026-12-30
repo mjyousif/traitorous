@@ -13,7 +13,8 @@
   - `.\scripts\dev.ps1 -Full` (`-ResetDb`, `-StopFull`) · `./scripts/dev.sh --full` · `python scripts/quickstart.py --full`
 - **Backend** (Python 3.13+, `uv` venv at `.venv/`):
   - `uv sync` (add `--no-dev` for runtime only) · `uv add <pkg>` (commit `pyproject.toml` + `uv.lock`)
-  - `python -m pytest backend/ -v` (every test file must also pass standalone)
+  - `python scripts/build_bridge.py` (needs Go; builds the rules engine, `godip-bridge/`; the dev and test scripts run it)
+  - `python -m pytest backend/ -v` (every test file must also pass standalone) · `go test ./...` (from `godip-bridge/`)
   - `ruff check backend/` · `ruff format --check backend/`
   - Manual server: `uvicorn main:app --reload --host 127.0.0.1 --port 8000` (from `backend/`; set `ALLOW_INSECURE_DEV_AUTH=true` for demo sign-in)
 - **Frontend** (React 19, TypeScript, Vite, Biome, Vitest — run from `frontend/`):
@@ -29,7 +30,7 @@
 
 ## 2. Architecture & Package Boundaries
 
-FastAPI + Pydantic v2 + `diplomacy>=1.1.2` backend, React 19 + TypeScript + Vite SVG frontend, Supabase Auth + PostgreSQL (RLS), deployed as a single scale-to-zero Cloud Run container (`max-instances=1`). Full topology in [docs/architecture/system-overview.md](docs/architecture/system-overview.md).
+FastAPI + Pydantic v2 backend with its rules engine in Go (`zond/godip`, run as a child process), React 19 + TypeScript + Vite SVG frontend, Supabase Auth + PostgreSQL (RLS), deployed as a single scale-to-zero Cloud Run container (`max-instances=1`). Full topology in [docs/architecture/system-overview.md](docs/architecture/system-overview.md).
 
 - **Backend (`backend/`)** — full package map in [docs/backend/README.md](docs/backend/README.md):
   - `main.py` is a pure assembler (< 350 lines): no `@app.get`/`@app.post` handlers, no test re-exports (tests patch the owning module, e.g. `storage.supabase.<fn>`).

@@ -1,4 +1,4 @@
-"""Full structural, topological, geometric, and DATC validation for custom Map Packs."""
+"""Full structural, topological, geometric, and rules engine validation for custom Map Packs."""
 
 import re
 
@@ -10,9 +10,10 @@ from domain.studio import (
     MapValidationStats,
 )
 from domain.studio import append_validation_issue as _add_issue
+from engine.godip.process import GodipError, GodipUnavailableError
+from engine.godip.protocol import validate_map
 from engine.map_graph_validator import validate_topology_and_edges
-from engine.map_keywords import validate_datc_naming
-from engine.topology.diplomacy_map import compile_map_text, load_diplomacy_map_from_text
+from engine.map_naming import validate_unique_names
 from security.map_assets import sanitize_svg_fragment
 from storage.map_store import MAP_ID_PATTERN as _MAP_ID_RE
 from storage.map_store import InvalidMapAssetError
@@ -46,6 +47,13 @@ def _validate_manifest_and_powers(
             "INVALID_VIEW_BOX",
             "Map viewBox width and height must be positive.",
         )
+    if manifest.start_season not in ("Spring", "Fall"):
+        _add_issue(
+            errors,
+            "error",
+            "INVALID_START_SEASON",
+            f"A game has to start in Spring or Fall, not in '{manifest.start_season}'.",
+        )
 
     power_ids: set[str] = set()
     if len(nodes.powers) < 2:
@@ -69,7 +77,7 @@ def _validate_manifest_and_powers(
                 power_id=pwr.id,
             )
 
-    validate_datc_naming(nodes, errors)
+    validate_unique_names(nodes, errors)
 
     sc_count = sum(1 for p in nodes.provinces.values() if p.is_supply_center)
     if sc_count < 2:
@@ -296,35 +304,26 @@ def _validate_geometry_and_style(
             )
 
 
-def _validate_diplomacy_compile(
-    manifest: MapManifest,
-    nodes: NodeLayer,
-    errors: list[MapValidationIssue],
-) -> None:
+def _validate_playable(nodes: NodeLayer, errors: list[MapValidationIssue]) -> None:
+    """Ask the rules engine whether a game can be played on this map."""
     try:
-        map_text = compile_map_text(manifest, nodes)
-    except Exception as ex:
+        problems = validate_map(nodes)
+    except GodipUnavailableError:
+        raise  # The map is not to blame.
+    except GodipError as ex:
+        _add_issue(
+            errors, "error", "MAP_COMPILE_FAILED", f"The rules engine cannot play this map: {ex}"
+        )
+        return
+    for problem in problems:
         _add_issue(
             errors,
             "error",
-            "MAP_COMPILE_FAILED",
-            f"Failed to compile diplomacy map text: {ex}",
+            problem.code,
+            problem.message,
+            province_id=problem.province,
+            power_id=problem.power,
         )
-        return
-
-    try:
-        map_obj = load_diplomacy_map_from_text(map_text, prefix=f"val_{manifest.id}_")
-    except Exception as ex:
-        _add_issue(
-            errors,
-            "error",
-            "DATC_COMPILE_ERROR",
-            f"DATC engine rejected compiled map: {ex}",
-        )
-        return
-
-    for err in map_obj.error:
-        _add_issue(errors, "error", "DATC_MAP_ERROR", f"DATC engine error: {err}")
 
 
 def _validate_art_layers(
@@ -382,7 +381,7 @@ def validate_map_pack(
     *,
     art_svgs: dict[str, str] | None = None,
 ) -> MapValidationReport:
-    """Run structural, graph, geometry, style, art-perf, and DATC compilation checks on a Map Pack."""
+    """Run structural, graph, geometry, style, art-perf, and rules engine checks on a Map Pack."""
     errors: list[MapValidationIssue] = []
     warnings: list[MapValidationIssue] = []
 
@@ -402,7 +401,7 @@ def validate_map_pack(
     _validate_geometry_and_style(nodes, geometry, style, errors, warnings)
     _validate_art_layers(manifest, art_svgs, errors, warnings)
     if not errors:
-        _validate_diplomacy_compile(manifest, nodes, errors)
+        _validate_playable(nodes, errors)
 
     provs = nodes.provinces.values()
     stats = MapValidationStats(

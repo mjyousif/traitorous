@@ -7,13 +7,14 @@ description: Use before declaring any code change done or opening a PR. Runs the
 
 Run from the repo root. Work out what you touched first (`git diff --stat origin/main`), then run only what applies, but never skip the docs step.
 
-In a fresh worktree run `npm ci` in `frontend/` (and `uv sync`) first, or the dev servers won't start.
+In a fresh worktree run `npm ci` in `frontend/`, `uv sync` and `python scripts/build_bridge.py` (needs Go) first, or the dev servers won't start and most backend tests fail.
 
 ## 1. Pick the checks
 
 | You touched | Run |
 | :--- | :--- |
 | `backend/**` | `python -m pytest backend/ -v` (every `backend/tests/**/test_*.py` must pass, not just the file you edited), plus the matching E2E scenario if UI-visible behavior changed |
+| `godip-bridge/**` | From that folder `gofmt -l .` (prints nothing), `go vet ./...` and `go test ./...`. Then rebuild it (`python scripts/build_bridge.py`), run the backend checks, and restart a running dev server |
 | `backend/domain/*.py` or `frontend/src/types/diplomacy.ts` | Change **both** files together, then the backend and frontend checks |
 | `frontend/src/**` | `cd frontend; npm run lint; npx tsc --noEmit; npm test; npm run build` (run `npm run format` first after scripted/bulk edits, since Windows defaults to `CRLF`) |
 | `GameMap.tsx`, sidebars, modals, any `*.module.css`, `MapPiece.tsx`, phase-flow UI | The relevant E2E scenario (below) |

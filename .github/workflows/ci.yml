@@ -67,8 +67,9 @@ jobs:
           cache-dependency-glob: uv.lock
       - name: Install runtime dependencies
         run: uv sync --locked --no-dev
-      # Fails on a runtime Python package (uv.lock, no dev group) or production npm package
-      # (frontend/package-lock.json) whose license is not in scripts/license_policy.json.
+      # Fails on a runtime Python package (uv.lock, no dev group), production npm package
+      # (frontend/package-lock.json) or Go module (godip-bridge/go.mod) whose license is not in
+      # scripts/license_policy.json.
       - name: Check runtime dependency licenses
         run: uv run --locked --no-dev python scripts/check_licenses.py check
 
@@ -105,6 +106,14 @@ jobs:
           cache-dependency-glob: uv.lock
       - name: Install dependencies
         run: uv sync --locked
+      - name: Build godip-bridge
+        uses: ./.github/actions/build-bridge
+      - name: Vet & test godip-bridge
+        run: |
+          test -z "$(gofmt -l . | tee /dev/stderr)"
+          go vet ./...
+          go test ./...
+        working-directory: godip-bridge
       - name: Run Pytest
         run: |
           uv run --locked pytest -n auto --dist worksteal -v
@@ -155,6 +164,9 @@ jobs:
 
       - name: Install backend dependencies
         run: uv sync --locked
+
+      - name: Build godip-bridge
+        uses: ./.github/actions/build-bridge
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -263,6 +275,9 @@ jobs:
 
       - name: Install backend test dependencies
         run: uv sync --locked
+
+      - name: Build godip-bridge
+        uses: ./.github/actions/build-bridge
 
       - name: Run live FastAPI <-> PostgREST <-> Postgres tests
         env:

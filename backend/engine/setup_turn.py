@@ -1,7 +1,7 @@
 """The Setup turn of a game whose players pick their starting forces (issue #293).
 
 Such a game starts with an empty board in a Winter Adjustments the year before the map's start
-year. The `diplomacy` engine then owes each country one build per home center, so every player
+year. The rules engine then owes each country one build per home center, so every player
 builds an army or fleet in each of their home centers, with the usual build slots. A player may
 also waive a center and start a unit short.
 

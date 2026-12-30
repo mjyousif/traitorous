@@ -12,6 +12,9 @@ venv/
 ENV/
 .pytest_cache/
 
+# Go: the program scripts/build_bridge.py builds
+godip-bridge/bin/
+
 # Node / Frontend
 frontend/node_modules/
 node_modules/
