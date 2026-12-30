@@ -1,8 +1,8 @@
-/* The Administrator subview: reuses the title, group and option cards from DisplaySettings.module.css
-   with the mode cards and exit button on top. The type selector on the card keeps it above
-   `.display-option-card` whatever the order the two modules load in. */
+/* The Administrator subview: reuses the subview header from HeaderPopover.module.css and the
+   group and option cards from DisplaySettings.module.css, with the mode cards on top. The type selector on the card keeps it above `.display-option-card` whatever the order the
+   two modules load in. */
 @layer components {
-  .display-admin-actions:last-child {
+  .display-admin-actions {
     margin-bottom: 0;
   }
 
@@ -53,26 +53,11 @@
     border-color: color-mix(in srgb, var(--danger-strong) 55%, transparent);
     color: var(--danger-text-soft);
   }
-
-  button.admin-mode-exit-btn {
-    padding: 7px 12px;
-    font-size: 0.76rem;
-  }
-
-  button.admin-mode-exit-btn:hover {
-    border-color: var(--danger-light);
-    background: color-mix(in srgb, var(--danger-dark) 24%, transparent);
-    color: var(--color-white);
-  }
 }
 
 @layer compact {
   :global([data-layout="compact"]) button.admin-mode-card {
     min-height: 48px;
     padding: 10px;
-  }
-
-  :global([data-layout="compact"]) button.admin-mode-exit-btn {
-    font-size: 0.88rem;
   }
 }

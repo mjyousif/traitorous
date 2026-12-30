@@ -135,10 +135,6 @@
     margin-left: 4px;
   }
 
-  button.game-subview-back {
-    margin-top: -2px;
-  }
-
   @keyframes gameSwitchExpand {
     from {
       opacity: 0;
@@ -261,10 +257,6 @@
 
   :global([data-layout="compact"]) .game-settings-type[data-primary="true"] {
     font-size: 0.94rem;
-  }
-
-  :global([data-layout="compact"]) button.game-subview-back {
-    padding: 6px 10px;
   }
 
   :global([data-layout="compact"]) .change-game-list {

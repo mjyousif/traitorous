@@ -1,6 +1,5 @@
 import {
   Check,
-  ChevronLeft,
   ChevronRight,
   Crown,
   Flag,
@@ -201,32 +200,19 @@ export function GameSettingsMenu({
         >
           {activeView === 'admin' ? (
             <div key="admin" className={popoverStyles.view} data-view="admin">
-              <button
-                type="button"
-                data-testid="game-settings-back"
-                className={cx(
-                  popoverStyles.subviewBackBtn,
-                  styles.gameSubviewBack,
-                )}
-                onClick={() => setMenuView('main')}
-              >
-                <ChevronLeft size={15} />
-                <span>Back</span>
-              </button>
-              <div data-testid="admin-settings-panel">
-                <AdminSettingsOptions
-                  onOpenAdminTools={onOpenAdminTools}
-                  onOpenPlayerManagement={onOpenPlayerManagement}
-                  adminOverrideActive={adminOverrideActive}
-                  onToggleAdminOverride={onToggleAdminOverride}
-                  turnClockOpen={turnClockOpen}
-                  playerManagementOpen={playerManagementOpen}
-                  onResolveTurn={onResolveTurn}
-                  gameOver={gameOver}
-                  onExitAdmin={onExitAdmin}
-                  onActionSelected={closeMenu}
-                />
-              </div>
+              <AdminSettingsOptions
+                onBack={() => setMenuView('main')}
+                onOpenAdminTools={onOpenAdminTools}
+                onOpenPlayerManagement={onOpenPlayerManagement}
+                adminOverrideActive={adminOverrideActive}
+                onToggleAdminOverride={onToggleAdminOverride}
+                turnClockOpen={turnClockOpen}
+                playerManagementOpen={playerManagementOpen}
+                onResolveTurn={onResolveTurn}
+                gameOver={gameOver}
+                onExitAdmin={onExitAdmin}
+                onActionSelected={closeMenu}
+              />
             </div>
           ) : (
             <div key="main" className={popoverStyles.view} data-view="main">
