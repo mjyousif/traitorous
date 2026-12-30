@@ -1,5 +1,4 @@
 import type { Point } from '../../types/mapPack';
-import { isDatcCaseSafeProvinceId, isReservedProvinceId } from './datcKeywords';
 import type { StudioDraft } from './studioTypes';
 
 export function nextProvinceCode(
@@ -11,13 +10,7 @@ export function nextProvinceCode(
     const a = letters[Math.floor(i / 26)];
     const b = letters[i % 26];
     const code = `${prefix}${a}${b}`;
-    if (
-      isDatcCaseSafeProvinceId(code) &&
-      !isReservedProvinceId(code) &&
-      !existing[code]
-    ) {
-      return code;
-    }
+    if (!existing[code]) return code;
   }
   return `P${Date.now().toString(36).slice(-2).toUpperCase()}`;
 }

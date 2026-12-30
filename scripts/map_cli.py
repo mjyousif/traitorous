@@ -20,6 +20,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from domain.board import ProvinceType  # noqa: E402
 from domain.map_pack import GeometryLayer, MapManifest, NodeLayer, StyleLayer  # noqa: E402
+from engine.godip.process import GodipUnavailableError  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 from services.map_validator import validate_map_pack  # noqa: E402
 
@@ -27,8 +28,8 @@ _CMD_RE = re.compile(r"([MmLlHhVvCcQqSsTtAaZz])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-
 _HINT_BY_CODE = {
     "ASYMMETRIC_ARMY_EDGE": "Mirror every A <-> B in both provinces' `armyAdj` arrays.",
     "ASYMMETRIC_FLEET_EDGE": "Mirror every A <-> B in both provinces' `fleetAdj` dictionaries.",
-    "DATC_KEYWORD_COLLISION": "Rename reserved 3-char province IDs/names (never THE, CUT, TSR, VIA, HOLD, MOVE, WITH).",
-    "INVALID_POWER_ID": "Power IDs must be [A-Z][A-Z0-9_]{1,31} and NEVER 1 or 3 characters (e.g. UNITED_STATES).",
+    "DUPLICATE_DATC_ALIAS": "Give every province a name of its own, and no power the ID or name of a province.",
+    "INVALID_POWER_ID": "Power IDs must be [A-Z][A-Z0-9_]{1,31} (e.g. UNITED_STATES).",
     "MISSING_POWER_STYLE": "Add matching entry under `style.powers`.",
     "MISSING_PROVINCE_STYLE": "Add `{unit: [x, y], star?: [x, y], name: {x, y, angle, size}}` under `style.provinces`.",
     "MISSING_PROVINCE_GEOMETRY": "Run `scripts/map_cli.py build-borders` to synthesize missing polygon geometry.",
@@ -334,7 +335,10 @@ def cmd_validate(args: argparse.Namespace) -> int:
         return 1
 
     art_svgs = _collect_live_art_svgs(target, manifest) if target.is_dir() else None
-    report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
+    try:
+        report = validate_map_pack(manifest, nodes, geometry, style, art_svgs=art_svgs)
+    except GodipUnavailableError as ex:
+        sys.exit(f"[ERROR] {ex}")
     fidelity = audit_border_fidelity_py(nodes, geometry, style)
     border_ok = not fidelity["missing_borders"] and not fidelity["phantom_borders"]
     strict_ok = report.valid and (border_ok if args.strict_borders else True)
@@ -682,7 +686,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Traitorous Map Authoring & Validation CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_val = sub.add_parser(
-        "validate", help="Validate a map pack or bundle JSON with DATC + border fidelity"
+        "validate", help="Validate a map pack or bundle JSON with the rules engine + border fidelity"
     )
     p_val.add_argument("path")
     p_val.add_argument("--json", action="store_true")

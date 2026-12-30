@@ -1,6 +1,5 @@
 import { Delaunay } from 'd3-delaunay';
 import type { MapViewBox, Point } from '../../../types/mapPack';
-import { RESERVED_DATC_KEYWORDS } from '../datcKeywords';
 import {
   type ClippedLonLatPolygon,
   clipGeoJsonLines,
@@ -307,11 +306,7 @@ export function buildVoronoiCells(
   ];
 }
 
-/**
- * Generate the next sequential DATC-safe 3-letter node ID (e.g. `NAA`, `NAB`).
- * Avoids digit-only suffixes like `N01` because Python's `'N01'.istitle()` is
- * `True`, which makes `python-diplomacy` misparse the province as fleet-only.
- */
+/** Generate the next free 3-letter node ID (e.g. `NAA`, `NAB`). */
 export function nextSilhouetteNodeId(nodes: SilhouetteNode[]): string {
   const existing = new Set(nodes.map((n) => n.id));
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -319,9 +314,7 @@ export function nextSilhouetteNodeId(nodes: SilhouetteNode[]): string {
     const a = letters[Math.floor(i / 26)];
     const b = letters[i % 26];
     const candidate = `N${a}${b}`;
-    if (!RESERVED_DATC_KEYWORDS.has(candidate) && !existing.has(candidate)) {
-      return candidate;
-    }
+    if (!existing.has(candidate)) return candidate;
   }
   return `N${Date.now().toString(36).slice(-2).toUpperCase()}`;
 }

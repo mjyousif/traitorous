@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeAegeanDraft } from '../../test/studioDraftFixtures';
 import { analyzeDraftClient } from './clientValidation';
-import { isReservedProvinceId, makeSafePowerId } from './datcKeywords';
 import {
   defaultEdgeModeFor,
   edgesFromNodeLayer,
@@ -48,43 +47,6 @@ describe('planarGraph', () => {
     const report = analyzeDraftClient(draft);
     expect(report.valid).toBe(true);
     expect(report.errors).toEqual([]);
-  });
-
-  it('flags reserved python-diplomacy province IDs and 3-char power IDs', () => {
-    const draft = makeAegeanDraft();
-    const badDraft = {
-      ...draft,
-      nodes: {
-        ...draft.nodes,
-        powers: [
-          ...draft.nodes.powers,
-          {
-            id: 'USA',
-            name: 'United States',
-            shortName: 'USA',
-            adjective: 'American',
-          },
-        ],
-        provinces: {
-          ...draft.nodes.provinces,
-          THE: {
-            ...draft.nodes.provinces.THS,
-            id: 'THE',
-            name: 'HOLD',
-          },
-        },
-      },
-    };
-    const report = analyzeDraftClient(badDraft);
-    expect(report.valid).toBe(false);
-    const codes = new Set(report.errors.map((e) => e.code));
-    expect(codes.has('RESERVED_PROVINCE_ID')).toBe(true);
-    expect(codes.has('RESERVED_PROVINCE_NAME')).toBe(true);
-    expect(codes.has('INVALID_POWER_ID_LENGTH')).toBe(true);
-    expect(isReservedProvinceId('THE')).toBe(true);
-    expect(isReservedProvinceId('PAR')).toBe(false);
-    expect(makeSafePowerId('USA', new Set())).toBe('USA_POWER');
-    expect(makeSafePowerId('MAP', new Set())).toBe('MAP_POWER');
   });
 
   it('rejects 0 starting units, illegal unit terrain, and 0 movement edges, while warning on crossings', () => {
