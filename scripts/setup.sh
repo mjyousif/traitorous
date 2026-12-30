@@ -10,7 +10,7 @@ echo "  Traitorous - Developer Environment Setup       "
 echo "================================================="
 
 # 1. Backend venv
-echo -e "\n[1/2] Setting up Python backend..."
+echo -e "\n[1/3] Setting up Python backend..."
 if ! command -v uv &>/dev/null; then
     echo "uv is required. Install it from https://docs.astral.sh/uv/" >&2
     exit 1
@@ -18,8 +18,13 @@ fi
 (cd "$REPO_ROOT" && uv sync --frozen)
 echo "[✓] Backend environment ready!"
 
-# 2. Frontend npm
-echo -e "\n[2/2] Setting up Frontend dependencies..."
+# 2. Rules engine (Go)
+echo -e "\n[2/3] Building the rules engine..."
+(cd "$REPO_ROOT" && uv run --no-project python scripts/build_bridge.py)
+echo "[✓] Rules engine ready!"
+
+# 3. Frontend npm
+echo -e "\n[3/3] Setting up Frontend dependencies..."
 cd "$FRONTEND_DIR"
 npm install
 echo "[✓] Frontend environment ready!"
