@@ -22,6 +22,7 @@ This guide covers developer workflows, running the local development environment
 ## Prerequisites
 
 - **Python**: Version 3.13 or newer, and [uv](https://docs.astral.sh/uv/) (it installs and locks the Python dependencies and can fetch Python itself).
+- **Go**: Version 1.25 or newer, from [go.dev/dl](https://go.dev/dl/). It builds the rules engine, `godip-bridge`. CI and the Docker image use Go 1.27.
 - **Node.js**: Version 20.19 / 22.12 or newer (with `npm`); Vite 8 needs it. CI and the Docker image use Node 24.
 - **Docker Desktop / Docker Engine** *(optional — only needed for Tier 2 Full Offline Local)*.
 - **Git** (optional).
@@ -104,7 +105,7 @@ When Full Local is running:
 - `python scripts/quickstart.py --no-dev-login`: Start without the automatic local sign-in. See [Local Demo Sign-In](#local-demo-sign-in).
 - `python scripts/quickstart.py --backend-only`: Start only the FastAPI backend on port `8000`.
 - `python scripts/quickstart.py --frontend-only`: Start only the Vite dev server on port `5173`.
-- `python scripts/quickstart.py --setup-only`: Install Python venv and npm packages without launching servers.
+- `python scripts/quickstart.py --setup-only`: Install the Python venv and npm packages and build the rules engine, without launching servers.
 - `python scripts/quickstart.py --test`: Run the complete backend test suite and verify frontend build.
 
 ### Local Demo Sign-In
@@ -147,6 +148,9 @@ The Map & Nation Creator Studio (`/studio`, Lobby/Account menu entry points, and
 # Create .venv and install the locked dependencies (runtime plus pytest and Ruff), from the repo root
 uv sync
 
+# Build the rules engine (needs Go; takes a moment when nothing has changed)
+uv run python scripts/build_bridge.py
+
 # Run dev server with auto-reload (no activation needed; `uv run` uses .venv)
 cd backend
 uv run uvicorn main:app --reload --host 127.0.0.1 --port 8000
@@ -170,6 +174,18 @@ uv lock --upgrade            # newest versions the ranges allow
 uv lock --upgrade-package X  # move one package
 ```
 Commit `pyproject.toml` and `uv.lock` together. The image is Python 3.13, so keep `requires-python` at `>=3.13`.
+
+#### The rules engine (`godip-bridge/`)
+The rules of the game are in [`zond/godip`](https://github.com/zond/godip), a Go library, and `godip-bridge/` is the small Go program through which the backend uses it (see [The `godip-bridge` Program](../backend/adjudicator.md#2-the-godip-bridge-program)). The dev, test and E2E scripts build it for you. By hand:
+```bash
+uv run python scripts/build_bridge.py   # builds godip-bridge/bin/godip-bridge, where the backend looks for it
+cd godip-bridge
+gofmt -l .   # lists files that are not formatted
+go vet ./... && go test ./...
+```
+- A running backend keeps the program it started with, and `--reload` does not watch Go files. Restart the backend after a rebuild.
+- `GODIP_BRIDGE_BIN` names another program to run instead, as the Docker image does.
+- To move godip to a newer version, run `go get github.com/zond/godip@<version> && go mod tidy` in `godip-bridge/`, run the Go tests and `backend/tests/unit/engine/`, and commit `go.mod` and `go.sum` together. A new module also needs an entry in the license policy (see [Dependency License Check](#dependency-license-check--third-party-notices)).
 
 ### 2. Frontend Application (`frontend/`)
 ```bash
@@ -261,7 +277,7 @@ Static analysis, linting, and formatting checks are decoupled from runtime tests
 ## Running the Automated Test Suite
 
 ### Unified Test Runner (Single Command)
-Run all backend pytest suites, frontend Vitest unit tests, TypeScript typechecks, and production bundle verification in one shot:
+Run the rules engine's Go tests, all backend pytest suites, frontend Vitest unit tests, TypeScript typechecks, and production bundle verification in one shot:
 ```powershell
 # Windows
 .\scripts\test.ps1
@@ -280,9 +296,17 @@ Adding a migration under `supabase/migrations/`: take a timestamp newer than the
 
 A match created through the API starts in its waiting room. Most tests play it at once, so the autouse fixture `skip_the_waiting_room` creates their matches already open; a test of the waiting room is marked `@pytest.mark.waiting_room` (see [docs/backend/README.md](../backend/README.md#running-backend-tests)).
 
-Run all tests from the repository root:
+Run all tests from the repository root. They play on the real rules engine, so build it first and again after changing it:
 ```bash
+python scripts/build_bridge.py
 python -m pytest backend/ -v
+```
+
+### Running Rules Engine Tests (`go test`)
+The tests of `godip-bridge/` play the official DATC cases on this app's own map, the [rulings](../backend/adjudicator.md#5-rulings) of this app, and random maps:
+```bash
+cd godip-bridge
+go test ./...
 ```
 
 ### Running Frontend Tests (`Vitest`)
@@ -306,10 +330,13 @@ npm run build
 
 ## Dependency License Check & Third-Party Notices
 
-Traitorous is AGPL-3.0, so every dependency that ships with it must carry a license we may ship. The `Dependency Licences` CI job runs `scripts/check_licenses.py`, which fails on a runtime dependency whose license is not in the allowlist in [`scripts/license_policy.json`](../../scripts/license_policy.json), or whose license it cannot read:
+Every dependency that ships with Traitorous must carry a license we may ship. The `Dependency Licences` CI job runs `scripts/check_licenses.py`, which fails on a runtime dependency whose license is not in the allowlist in [`scripts/license_policy.json`](../../scripts/license_policy.json), or whose license it cannot read:
 
 - **Python**: the packages `uv export --no-dev` lists for `uv.lock`, read from the installed environment's metadata (`License-Expression`, then a short `License` field, then the license classifiers). A package only installed on another platform (`uvloop` on Windows, `colorama` on Linux) is reported as skipped.
 - **npm**: the production packages in `frontend/package-lock.json` (those not marked `dev`), read from the lockfile's `license` field. Dev tools never reach the bundle and are not checked.
+- **Go**: the modules in `godip-bridge/go.mod`. A Go module declares no license, so each has an entry under `overrides.go` that names the one in its LICENSE file.
+
+AGPL-3.0 is not on the allowlist. Its section 13 makes a hosted site offer its source for as long as any part of it is under that license, and the project does not take that on through a dependency. GPL-3.0 has no such section and is allowed.
 
 An SPDX expression passes when it is satisfied by the allowlist: `MIT OR SSPL-1.0` passes, `MIT AND SSPL-1.0` does not. Run it before adding a dependency:
 ```bash
@@ -317,11 +344,12 @@ uv run python scripts/check_licenses.py check
 ```
 
 When it fails, decide which case it is:
-- **The license is fine to ship with AGPL-3.0** (a permissive license, or a GPL-3.0-compatible copyleft one): add its SPDX id to `allowed`.
+- **The license is fine to ship** (a permissive license, or a GPL-3.0-compatible copyleft one other than the AGPL): add its SPDX id to `allowed`.
+- **It is a new Go module**: read its LICENSE file and add an entry under `overrides.go`.
 - **The metadata is wrong or vague** (an unversioned "BSD License" classifier, a free-text `License` field): read the package's license file and add an entry under `overrides.python` or `overrides.npm` with the real SPDX id and a `reason`.
-- **The license is not compatible** (proprietary, SSPL, BUSL, Commons Clause, a non-commercial Creative Commons license, GPL-2.0-only): don't take the dependency.
+- **The license is not compatible** (AGPL, proprietary, SSPL, BUSL, Commons Clause, a non-commercial Creative Commons license, GPL-2.0-only): don't take the dependency.
 
-The license texts the permissive licenses require travel with what we ship. `npm run build` ends with `frontend/scripts/third-party-notices.mjs`, which writes `dist/third-party-notices/frontend.txt` (every production npm package, its license and its license files), and the Docker image adds `static/third-party-notices/backend.txt` (`check_licenses.py notices`, run in the `--no-dev` runtime environment). The server serves both at `/third-party-notices/frontend.txt` and `/third-party-notices/backend.txt`. Map art, fonts and portraits are credited in [ATTRIBUTION.md](../../ATTRIBUTION.md).
+The license texts the permissive licenses require travel with what we ship. `npm run build` ends with `frontend/scripts/third-party-notices.mjs`, which writes `dist/third-party-notices/frontend.txt` (every production npm package, its license and its license files), and the Docker image adds `static/third-party-notices/backend.txt` (`check_licenses.py notices`, run in the `--no-dev` runtime environment) and `static/third-party-notices/godip-bridge.txt` (Go and every module in the bridge, from `go run ./internal/notices` in `godip-bridge/`). The server serves all three under `/third-party-notices/`. Map art, fonts and portraits are credited in [ATTRIBUTION.md](../../ATTRIBUTION.md).
 
 ---
 
@@ -534,6 +562,9 @@ The `main` branch is protected with automated quality gates and configuration-as
   # Linux/macOS
   killall python uvicorn node
   ```
+
+### "The rules engine is not built" or "Go is required to build the rules engine"
+- Install Go from [go.dev/dl](https://go.dev/dl/), open a new terminal, and run `python scripts/build_bridge.py`. The dev scripts do that by themselves once `go` is on your `PATH`.
 
 ### Backend Virtual Environment Not Found
 - Run `python scripts/quickstart.py --setup-only` to automatically regenerate `.venv` and install all required packages.

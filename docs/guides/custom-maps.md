@@ -17,7 +17,7 @@ flowchart LR
     Studio -->|"POST/PUT /api/studio/maps<br/>validate · publish"| Store
     Supa --> Store["MapStore<br/>SupabaseMapStore (kept until the pack changes)<br/>→ LocalFileMapStore fallback"]
     Hand -->|"MAP_STORE_BACKEND=local / no Supabase"| Store
-    Store --> Topo["BoardTopology +<br/>diplomacy.Map (adjudication)"]
+    Store --> Topo["BoardTopology →<br/>godip-bridge (adjudication)"]
     Store --> API["/api/maps/&lt;id&gt;/*<br/>versioned (?v=) layers and art"]
     API --> Client["mapPackLoader.ts → MapPackProvider<br/>(look picked by the player)"]
 ```
@@ -86,7 +86,7 @@ A look that paints its land needs more: see [Painted land](../features/map-looks
 | `viewBox` | `{ x, y, width, height }` | SVG coordinate space (`x`, `y` default `0`). |
 | `victoryCenters` | `number` | Supply center threshold for a solo victory (default `18`). |
 | `startSeason` | `"Spring" \| "Fall"` | Starting season when a new game initializes on this map. |
-| `startYear` | `number` | Starting year (supports historical eras prior to 1000 AD; `adjudicator/translator.py` zero-pads keys as `f"{s_abbr}{year:04d}{p_abbr}"`). |
+| `startYear` | `number` | Starting year. Any whole number works, so an ancient theater can open in 431. |
 | `layers` | `object` | Relative paths for `nodes`, `geometry`, `style`, optional `openings`, and `art` (`defs`, `background`, `overlay`, `foreground`, each `{ kind: "svg" \| "image", asset }`; `overlay` is a texture drawn over the province fills; `light`, `borders`, `snowSpring`, `snowFall` and `snowWinter` are for a look with [painted land](../features/map-looks.md#painted-land)). |
 | `skins` | `MapSkinDef[]` | Optional looks (at most 8): `{ id, name, art?, style? }`, any of which the player can pick, with any interface theme. `art` slots replace the pack's; `style` patches `theme` and `typography` only. Checked against `style.json` when the manifest is read. See [Map Looks](../features/map-looks.md). The Map Studio does not keep looks. |
 | `defaultSkin` | `string \| null` | The look every player starts on; must be one of `skins`. Omitted means the first. |
@@ -155,7 +155,7 @@ A minimal pack requires only JSON files under `maps/<map_id>/`—no custom artwo
 }
 ```
 
-Ensure every declared power in `nodes.json` has a matching entry in `style.json`'s `powers`, every province in `nodes.json` has valid boundary paths in `geometry.json` and a `unit` anchor in `style.json`, and adjacencies are symmetric so `engine/topology/diplomacy_map.py` compiles cleanly without `map_obj.error`.
+Ensure every declared power in `nodes.json` has a matching entry in `style.json`'s `powers`, every province in `nodes.json` has valid boundary paths in `geometry.json` and a `unit` anchor in `style.json`, and adjacencies are symmetric. `scripts/map_cli.py validate maps/mini_sea` checks all of it and asks the rules engine whether it can play the map (see [What the rules engine checks](../backend/map-data.md#what-the-rules-engine-checks)).
 
 ### Give a map several looks
 
@@ -231,7 +231,8 @@ The GitHub Actions deploy job (`.github/workflows/ci.yml`) runs `scripts/seed_ma
 ## 5. Testing Custom Maps
 
 Backend tests already verify custom non-European maps end-to-end:
-- [`backend/tests/unit/engine/topology/test_diplomacy_map.py`](../../backend/tests/unit/engine/topology/test_diplomacy_map.py): Compiles custom maps via `compile_map_text` and runs full DATC adjudication on non-1901 years and custom power IDs.
+- [`backend/tests/unit/engine/topology/test_diplomacy_map.py`](../../backend/tests/unit/engine/topology/test_diplomacy_map.py): Plays a small custom map from its first turn, in 431, to a win, and one whose IDs read like order words.
+- `godip-bridge/internal/board`: Checks in Go how a map becomes a graph, every reason to refuse one, and many random maps that must never crash the rules engine.
 - [`backend/tests/integration/api/test_custom_map_match.py`](../../backend/tests/integration/api/test_custom_map_match.py): Creates a multiplayer match on a custom map (`aegean_int`), submits moves, adjudicates, and verifies `/api/maps/*` ETag caching.
 - [`backend/tests/unit/storage/test_map_store.py`](../../backend/tests/unit/storage/test_map_store.py) & [`backend/tests/unit/storage/test_supabase_map_store.py`](../../backend/tests/unit/storage/test_supabase_map_store.py): Cover `LocalFileMapStore`, `SupabaseMapStore` TTL caching, path-traversal guards, upsert payloads, and local disk fallback.
 
@@ -246,7 +247,7 @@ The browser-based **Map & Nation Creator Studio** (`/studio` and `/studio/<map_i
 
 1. **Pick a region (`Crop`)**: Drag a box on the world map. Every new map starts here.
 2. **Place provinces (`Silhouette`)**: Choose the coastline detail, then click to place land and sea provinces and mark supply centers. **Continue to Studio** draws the borders and links and opens the result as a new draft.
-3. **Adjust the graph (`Nodes`)**: Rename and move provinces, set terrain (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), split coasts (`NC`/`SC`/`EC`/`WC`), and edit `army`, `fleet` or `both` links. Crossing links show a warning rather than being refused, and names are checked against `python-diplomacy` keywords.
+3. **Adjust the graph (`Nodes`)**: Rename and move provinces, set terrain (`LAND`, `COAST`, `SEA`, `IMPASSABLE`), split coasts (`NC`/`SC`/`EC`/`WC`), and edit `army`, `fleet` or `both` links. Crossing links show a warning rather than being refused, and a name that two provinces, or a province and a nation, share is an error.
 4. **Redraw borders (`Borders`)**: Choose how strongly borders follow countries, rivers and links, and compare the drawn borders with the links in the Canonical Border Fidelity card. The coastline never moves.
 5. **Place markers (`Style`)**: Drag units, stars, dislodged units, coast markers and labels, and set the theme colors and lettering.
 6. **Create nations (`Nations`)**: Name and color each power, design its flag, set home centers, starting units, the start date and the victory target.

@@ -188,7 +188,7 @@ godip plays by the 2000 rulebook. These are the points where the rulebook leaves
    - After every movement and retreat phase, gives each land province that is not a supply center to the power whose unit stands in it (`territory.py`, `claim_occupied_territory`). The bridge only ever receives supply centers (`supply_center_owners`).
    - Clears finalized order rosters and updates `turn_history`.
 
-Before a commit, `execute_adjudication` saves a snapshot of the phase as it began, with every power's orders, in `public.game_phases` (and `GAME_HISTORY`). Admin rollback restores from it, and `GET /api/history/{index}` runs a snapshot through `adjudicate_turn` again to show players what happened. Adjudication is deterministic, so that gives back exactly the original result, also for games saved before the turn selector existed.
+Between resolving a phase and applying the result, `execute_adjudication` saves a snapshot of the phase as it began, with every power's orders, in `public.game_phases` (and `GAME_HISTORY`). Admin rollback restores from it, and `GET /api/history/{index}` runs a snapshot through `adjudicate_turn` again to show players what happened. Adjudication is deterministic, so that gives back exactly the original result, also for games saved before the turn selector existed.
 
 One exception: a turn resolved before the switch to godip (December 2026) was played by `python-diplomacy`, and is replayed by godip like any other. The two differ on a few convoy rulings and on how they word void orders, so such a turn can show another result than the one that was played. The boards before and after it are stored and stay as they were.
 

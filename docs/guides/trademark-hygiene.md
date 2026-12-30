@@ -37,9 +37,9 @@ flowchart TD
 | Page `<title>`, `og:title`, `twitter:title` | "Traitorous" only | "Diplomacy" anywhere in a title |
 | `<meta name="description">`, `og:description` | A plain description that names the game ("…for the board game Diplomacy…") | Wording that reads as a product name ("Tactical Diplomacy", "Diplomacy Online") |
 | Domain, subdomain, Cloud Run service name, app-store or listing name, social handle | "traitorous" | Any name containing "diplomacy" |
-| Package names (`pyproject.toml`, `package.json`, Docker image) | `traitorous`, `frontend` | A package published under a "diplomacy" name. Depending on the third-party `diplomacy` Python library is fine: that is its own name |
+| Package names (`pyproject.toml`, `package.json`, Docker image) | `traitorous`, `frontend` | A package published under a "diplomacy" name |
 | UI headings, buttons, tab and section labels | Descriptive labels ("Press", "Diplomatic Matrix") | "Diplomacy" as a section or feature label ("Press & Diplomacy") |
-| UI body text, validator messages, tooltips | The game's name where it explains the rules ("In Diplomacy, units cannot swap places…"), a third party's own name ("UK Diplomacy Zine Archive"), the library's name (`python-diplomacy`) | Implying endorsement ("the official Diplomacy…") |
+| UI body text, validator messages, tooltips | The game's name where it explains the rules ("In Diplomacy, units cannot swap places…"), a third party's own name ("UK Diplomacy Zine Archive") | Implying endorsement ("the official Diplomacy…") |
 | README, `docs/`, ATTRIBUTION | Descriptive and referential use; the rulebook reference may say "Diplomacy rules" | Calling the project "a Diplomacy app" in a heading or tagline without the notice nearby |
 | Internal identifiers (Terraform resource names, Python module names, CSS classes, test ids) | Allowed, users never see them; renaming Terraform resources would recreate infrastructure, so leave them | — |
 | Browser storage keys | `traitorous_*` | New keys under `diplomacy_*` or `sloplomacy_*` |
@@ -72,7 +72,7 @@ Audited on 2026-12-06 (issue #596) with a case-insensitive search for `diplomacy
 | `frontend/index.html` meta, `og:` and `twitter:` descriptions | "Tactical Diplomacy war room…" (reads as a product name) | "A tactical war room for the board game Diplomacy: … Unofficial fan project." |
 | Phone press sheet heading and label (`MobilePressSheet.tsx`) | "PRESS & DIPLOMACY" | "PRESS" |
 | Drawer button (`ToolsSidebar.tsx`) | "Open Press & Diplomacy" | "Open Press" |
-| Map Studio messages (`datcKeywords.ts`, `NodesInspector.tsx`, `backend/engine/map_keywords.py`) | "reserved Diplomacy keyword", "reserved Diplomacy .map directive" | "reserved order keyword", "reserved .map directive" |
+| Map Studio messages (`datcKeywords.ts` and `backend/engine/map_keywords.py`, both since removed, and `NodesInspector.tsx`) | "reserved Diplomacy keyword", "reserved Diplomacy .map directive" | "reserved order keyword", "reserved .map directive" |
 | Lobby footer | Non-affiliation only | Adds the trademark attribution |
 | Browser storage keys | `sloplomacy_*`, `diplomacy_1901_*` | `traitorous_*`, renamed once on load by `lib/storageMigration.ts` so saved preferences, local sign-in and press read marks survive |
 
@@ -80,9 +80,9 @@ Audited on 2026-12-06 (issue #596) with a case-insensitive search for `diplomacy
 
 - Page title, `og:title`, `twitter:title`: "Traitorous".
 - Logo, favicon, `apple-touch-icon.png`, the manifest icons and `name` in `manifest.webmanifest`, `og-image.png`, `icons.svg`: cannon emblem and "TRAITOROUS", no text naming the game.
-- Package names: `traitorous` (Python), `frontend` (npm). The `diplomacy` dependency is the third-party library's own name.
+- Package names: `traitorous` (Python), `frontend` (npm).
 - Cloud Run service name `traitorous`. Terraform resource identifiers such as `diplomacy_service` are internal and stay.
-- Validator explanations ("In Diplomacy, colliding retreats bounce…"), the Openings source "UK Diplomacy Zine Archive", Studio's `python-diplomacy` references: descriptive or a third party's name.
+- Validator explanations ("In Diplomacy, colliding retreats bounce…"), the Openings source "UK Diplomacy Zine Archive": descriptive or a third party's name.
 - The game-over tab "Diplomatic Matrix": the ordinary English word.
 - README, docs and the rulebook reference: descriptive, with the README disclaimer.
 

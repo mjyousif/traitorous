@@ -1,6 +1,6 @@
 # System Overview & Architecture
 
-**Traitorous** is a server-authoritative, real-time tactical workspace for *Diplomacy*, on the standard 7-player map or any other map pack. It pairs a lightweight, deterministic Python adjudication backend with an interactive, vectorized React client, a Supabase Auth/PostgreSQL persistence layer, and scale-to-zero Google Cloud Run hosting.
+**Traitorous** is a server-authoritative, real-time tactical workspace for *Diplomacy*, on the standard 7-player map or any other map pack. It pairs a lightweight Python backend and a deterministic rules engine ([godip](https://github.com/zond/godip), in Go) with an interactive, vectorized React client, a Supabase Auth/PostgreSQL persistence layer, and scale-to-zero Google Cloud Run hosting.
 
 ## Contents
 
@@ -16,7 +16,7 @@
 1. **Stateless-Capable Adjudication with PostgreSQL Persistence**:
    - The adjudication engine treats each resolution step as a pure functional transition:
      $$\text{State}_{t+1} = \text{Adjudicate}(\text{State}_t, \text{Orders}_t)$$
-   - Adjudication adheres strictly to official DATC rules via the Python `diplomacy` package.
+   - The rules come from the Go library `zond/godip`, checked against the official DATC test cases. The backend runs it as a child process, `godip-bridge`, in the same container (see [Adjudication Engine](../backend/adjudicator.md)).
    - When configured, every change to a game is persisted to Supabase PostgreSQL (`public.multiplayer_games` and its normalized child tables; see [Database](database.md)), while memory stays authoritative for every loaded game.
    - Survives Cloud Run container scale-to-zero teardown and single-instance restarts with zero state loss (Cloud Run runs with `max_instance_count = 1`; see [Runtime & Infrastructure Model](runtime-and-infrastructure.md)).
 
@@ -45,7 +45,8 @@ flowchart TB
     subgraph Backend["FASTAPI BACKEND (:8000 / Cloud Run)"]
         Main["main.py (Assembler) & api/* Domain Routers + WebSockets"]
         Validator["validator/ (Legality & Blunder Checks)"]
-        Adjudicator["adjudicator/ ('diplomacy' Engine & Simulation)"]
+        Adjudicator["adjudicator/ (Turn Resolution & Simulation)"]
+        Bridge[["godip-bridge (Rules Engine, Go child process)"]]
         Storage["storage/ (L1 Store & supabase.py PostgREST)"]
         Topology["topology/ (map pack provinces, coasts, centers)"]
 
@@ -54,6 +55,7 @@ flowchart TB
         Main --> Storage
         Validator --> Topology
         Adjudicator --> Topology
+        Adjudicator <-->|"JSON lines, stdin/stdout"| Bridge
     end
 
     subgraph Supabase["SUPABASE (Auth & PostgreSQL)"]

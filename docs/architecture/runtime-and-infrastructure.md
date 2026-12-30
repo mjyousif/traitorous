@@ -5,6 +5,7 @@ Traitorous runs as a single-container FastAPI + static React service on Google C
 ## Contents
 
 - [Single-Instance Scale-to-Zero Model](#single-instance-scale-to-zero-model)
+- [The Rules Engine Process](#the-rules-engine-process)
 - [Cold Starts, Startup Hydration, and Lazy Loading](#cold-starts-startup-hydration-and-lazy-loading)
 - [Why No Background Timer Runs (Phase Clock & Cloud Run)](#why-no-background-timer-runs-phase-clock--cloud-run)
 - [WebSocket Heartbeats and Request Timeouts](#websocket-heartbeats-and-request-timeouts)
@@ -20,6 +21,17 @@ Google Cloud Run provisions the unified container with `min_instance_count = 0` 
 - **Zero idle spend (`min_instance_count = 0`, `cpu_idle = true`)**: When no HTTP requests or WebSocket connections are active, Cloud Run scales the service down to zero containers and bills nothing. CPU is allocated only during active requests or open connections.
 - **Single active instance (`max_instance_count = 1`)**: Active `GameState` objects, turn history, passcodes, and WebSocket room subscriptions live in process memory (`GAMES`, `GAME_HISTORY`, `ConnectionManager`). Running multiple concurrent containers against one Supabase database would let two instances mutate and overwrite the same game's JSONB row without seeing each other's in-memory state or WebSocket broadcasts.
 - **Capacity guard**: To keep memory bounded inside the 512 MiB container (`memory = "512Mi"`), the in-memory store caps active games (`MAX_ACTIVE_GAMES = 250`) and evicts ephemeral private sandboxes, draft lobbies, and persisted completed games before rejecting new creations with HTTP 429.
+
+---
+
+## The Rules Engine Process
+
+The rules of the game run in `godip-bridge`, a static Go program in the same container ([what it does](../backend/adjudicator.md#2-the-godip-bridge-program)). It is a child process of the backend, not a sidecar or a second service, so Cloud Run and Terraform know nothing about it:
+
+- **Started when first needed**: The backend launches it for its first question and keeps it for the next ones. That takes a few milliseconds, so a cold start does not wait for it.
+- **No port, no thread**: The two talk over the program's standard input and output, one line of JSON each way, one question at a time behind a lock. The program works only while a request waits for its answer, which is when Cloud Run grants CPU.
+- **Nothing to lose**: Every question carries the whole map and board, so if the program dies, the backend starts another and asks again. When the backend stops, the program's input closes and it ends by itself.
+- **Small**: Measured under Cloud Run's limits (one CPU, 512 MiB), the whole container stays below 100 MiB and answers a request that resolves a turn in about 10 ms.
 
 ---
 

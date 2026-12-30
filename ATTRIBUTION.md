@@ -74,17 +74,17 @@ All fonts are self-hosted: they come from the [Fontsource](https://fontsource.or
 ---
 
 ## 6. Software Libraries & Adjudication Engine
-- **Diplomacy Engine (`diplomacy` package on PyPI)**:
-  - Authored by Philip Paquette and contributors.
-  - Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](https://www.gnu.org/licenses/agpl-3.0.html).
+- **Adjudication engine ([godip](https://github.com/zond/godip))**:
+  - Authored by zond and the godip contributors.
+  - Licensed under the [GNU General Public License v3.0 (GPL-3.0)](https://www.gnu.org/licenses/gpl-3.0.html). It is used unmodified, as a library of the `godip-bridge` program ([`godip-bridge/`](godip-bridge/)), whose `go.mod` names the version.
 - **Diplomacy Adjudicator Test Cases (DATC)**:
-  - Test suites in `backend/tests/unit/engine/adjudicator/` reference the DATC standards developed and maintained by **Lucas Kruijswijk** and the international Diplomacy community.
+  - The tests of `godip-bridge/` play the cases that come with godip, and the test suites in `backend/tests/unit/engine/adjudicator/` reference them. The DATC standards are developed and maintained by **Lucas Kruijswijk** and the international Diplomacy community.
 - **Lucide Icons**:
   - Copyright (c) Lucide Contributors.
   - Licensed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
 - **React & Vite**:
   - Licensed under the [MIT License](https://opensource.org/licenses/MIT).
-- **Every other shipped library**: the full list of runtime Python and npm packages, each with its license and license files, is generated at build time and served by the app at `/third-party-notices/backend.txt` and `/third-party-notices/frontend.txt`. CI fails on a runtime dependency whose license is not on the allowlist in [`scripts/license_policy.json`](scripts/license_policy.json) (see [Dependency License Check](docs/guides/development.md#dependency-license-check--third-party-notices)).
+- **Every other shipped library**: the full list of runtime Python, npm and Go packages, each with its license and license files, is generated at build time and served by the app at `/third-party-notices/backend.txt`, `/third-party-notices/frontend.txt` and `/third-party-notices/godip-bridge.txt`. CI fails on a runtime dependency whose license is not on the allowlist in [`scripts/license_policy.json`](scripts/license_policy.json) (see [Dependency License Check](docs/guides/development.md#dependency-license-check--third-party-notices)).
 
 ---
 

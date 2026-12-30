@@ -75,7 +75,7 @@ Each Map Pack compiles once into an immutable `BoardTopology` dataclass (`backen
 
 - **Nodes**: a province is one node. A province with split coasts also has a node for each coast, which only fleets can stand on.
 - **Edges**: `armyAdj` gives edges for armies and `fleetAdj` edges for fleets.
-- **Names**: province and power IDs are passed on as they are, so any ID the app accepts works (`USA`, `VIA`). Years are plain numbers, so a map may start in 431 or in year 0.
+- **Names**: province and power IDs are passed on as they are, so any ID the app accepts works (`USA`, `VIA`). Years are plain numbers, so a map may start in 431.
 
 ### What the rules engine checks
 
