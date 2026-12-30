@@ -450,4 +450,61 @@ describe('MapStudioPage', () => {
     expect(screen.getByTestId('studio-publish-inspector')).toBeInTheDocument();
     expect(triggerToast).toHaveBeenCalled();
   });
+
+  it('disables Publish to Lobby and shows a coming-soon hint when canPublish is false', async () => {
+    const base = makeAegeanDraft('aegean_gated');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/studio/maps/aegean_gated')) {
+          return new Response(
+            JSON.stringify({
+              manifest: base.manifest,
+              nodes: base.nodes,
+              geometry: base.geometry,
+              style: base.style,
+              openings: base.openings,
+              meta: { ...base.meta, isPublic: false },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({ myMaps: [], templates: [] }), {
+          status: 200,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <MapStudioPage
+        initialMapId="aegean_gated"
+        canPublish={false}
+        authUser={{
+          id: 'u_alice',
+          user_id: 'u_alice',
+          displayName: 'Alice',
+          email: null,
+        }}
+        onOpenAuth={vi.fn()}
+        onPlaytestMap={vi.fn(async () => {})}
+        onHostWithMap={vi.fn()}
+        triggerToast={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('map-studio-page')).toHaveAttribute(
+        'data-loading',
+        'false',
+      ),
+    );
+    await user.click(
+      within(
+        screen.getByRole('tablist', { name: 'Map Studio stages' }),
+      ).getByRole('tab', { name: 'Publish' }),
+    );
+    expect(screen.getByTestId('studio-publish-btn')).toBeDisabled();
+    expect(screen.getByTestId('studio-publish-gated-hint')).toBeInTheDocument();
+  });
 });

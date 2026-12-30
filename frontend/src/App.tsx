@@ -436,6 +436,7 @@ export function App() {
           clearRoutePasscodeRequest={route.clearPasscodeRequest}
           studioNav={studioNav}
           mapStudioEnabled={mapStudioEnabled}
+          mapStudioPublishEnabled={featureFlags.mapStudioPublish}
           copyrightAgent={featureFlags.copyrightAgent}
           triggerToast={triggerToast}
           {...topNav.contentProps}

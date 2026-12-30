@@ -17,14 +17,15 @@ afterEach(() => {
 });
 
 describe('fetchFeatureFlags', () => {
-  it('reads map_studio=true from /api/features with no-store cache', async () => {
+  it('reads map_studio and map_studio_publish from /api/features with no-store cache', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ map_studio: true }),
+      json: async () => ({ map_studio: true, map_studio_publish: true }),
     });
     const flags = await fetchFeatureFlags();
     expect(flags).toEqual({
       mapStudio: true,
+      mapStudioPublish: true,
       aeroTheme: false,
       copyrightAgent: null,
     });
@@ -33,16 +34,21 @@ describe('fetchFeatureFlags', () => {
     });
   });
 
-  it('reads map_studio=false and rejects non-boolean payloads', async () => {
+  it('keeps mapStudio public by default and fails mapStudioPublish closed on non-booleans', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ map_studio: false }),
+      json: async () => ({ map_studio: false, map_studio_publish: false }),
     });
-    expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
+    expect(await fetchFeatureFlags()).toEqual({
+      mapStudio: false,
+      mapStudioPublish: false,
+      aeroTheme: false,
+      copyrightAgent: null,
+    });
 
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ map_studio: 'true' }),
+      json: async () => ({ map_studio: 'true', map_studio_publish: 'true' }),
     });
     expect(await fetchFeatureFlags()).toEqual(DEFAULT_FEATURE_FLAGS);
   });
@@ -66,11 +72,13 @@ describe('fetchFeatureFlags', () => {
       ok: true,
       json: async () => ({
         map_studio: true,
+        map_studio_publish: true,
         copyright_agent: AGENT,
       }),
     });
     expect(await fetchFeatureFlags()).toEqual({
       mapStudio: true,
+      mapStudioPublish: true,
       aeroTheme: false,
       copyrightAgent: AGENT,
     });
@@ -78,7 +86,8 @@ describe('fetchFeatureFlags', () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
-        map_studio: false,
+        map_studio: true,
+        map_studio_publish: false,
         copyright_agent: { ...AGENT, phone: 7 },
       }),
     });

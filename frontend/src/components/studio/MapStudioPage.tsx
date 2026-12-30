@@ -36,6 +36,7 @@ export interface MapStudioPageProps {
   initialMapId?: string | null;
   authUser: AuthUser | null;
   isCompact?: boolean;
+  canPublish?: boolean;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onPlaytestMap: (mapId: string) => Promise<void>;
   onHostWithMap: (mapId: string) => void;
@@ -47,6 +48,7 @@ export function MapStudioPage({
   initialMapId,
   authUser,
   isCompact = false,
+  canPublish = true,
   onOpenAuth,
   onPlaytestMap,
   onHostWithMap,
@@ -427,6 +429,7 @@ export function MapStudioPage({
                     publishing={doc.publishing}
                     loadingMap={doc.loadingMap}
                     isSignedIn={isSignedIn}
+                    canPublish={canPublish}
                     rulesChanged={doc.rulesChanged}
                     onForkVersion={doc.forkAsNewVersion}
                     onValidateServer={() => void doc.runServerValidation()}

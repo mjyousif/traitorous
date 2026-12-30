@@ -16,14 +16,18 @@ export interface CopyrightAgent {
 }
 
 export interface FeatureFlags {
+  /** Authoring, validation, and sandbox playtesting in Map Studio (public). */
   mapStudio: boolean;
+  /** Publishing/unpublishing custom maps to public multiplayer lobbies (`ENABLE_MAP_STUDIO`). */
+  mapStudioPublish: boolean;
   /** Whether players may pick the Frutiger Aero theme (`utils/themeFlags.ts`). */
   aeroTheme: boolean;
   copyrightAgent: CopyrightAgent | null;
 }
 
 export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
-  mapStudio: false,
+  mapStudio: true,
+  mapStudioPublish: false,
   aeroTheme: false,
   copyrightAgent: null,
 };
@@ -51,11 +55,13 @@ export async function fetchFeatureFlags(): Promise<FeatureFlags> {
     if (!res.ok) return { ...DEFAULT_FEATURE_FLAGS };
     const data = (await res.json()) as {
       map_studio?: unknown;
+      map_studio_publish?: unknown;
       aero_theme?: unknown;
       copyright_agent?: unknown;
     } | null;
     return {
-      mapStudio: data?.map_studio === true,
+      mapStudio: data?.map_studio !== false,
+      mapStudioPublish: data?.map_studio_publish === true,
       aeroTheme: data?.aero_theme === true,
       copyrightAgent: readCopyrightAgent(data?.copyright_agent),
     };

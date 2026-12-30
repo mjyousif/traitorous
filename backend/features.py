@@ -32,7 +32,8 @@ class CopyrightAgent(BaseModel):
 class FeatureFlags(BaseModel):
     """Public runtime feature flags returned by `GET /api/features`."""
 
-    map_studio: bool = False
+    map_studio: bool = True
+    map_studio_publish: bool = False
     aero_theme: bool = False
     copyright_agent: CopyrightAgent | None = None
 
@@ -86,7 +87,17 @@ def get_copyright_agent() -> CopyrightAgent | None:
 
 
 def is_map_studio_enabled() -> bool:
-    """Whether the Map & Nation Creator Studio UI and `/api/studio/maps/*` API are enabled."""
+    """Whether the Map & Nation Creator Studio UI and `/api/studio/maps/*` authoring API are enabled.
+
+    Authoring, validation, and sandbox playtesting are now public so players can preview and give
+    feedback; publishing custom maps to multiplayer lobbies remains gated by
+    `is_map_studio_publish_enabled()`.
+    """
+    return True
+
+
+def is_map_studio_publish_enabled() -> bool:
+    """Whether publishing/unpublishing custom maps to multiplayer lobbies is enabled."""
     return parse_bool_env("ENABLE_MAP_STUDIO", default=False)
 
 
@@ -100,6 +111,7 @@ def get_feature_flags() -> FeatureFlags:
     """Return the current public runtime feature flags."""
     return FeatureFlags(
         map_studio=is_map_studio_enabled(),
+        map_studio_publish=is_map_studio_publish_enabled(),
         aero_theme=is_aero_theme_enabled(),
         copyright_agent=get_copyright_agent(),
     )

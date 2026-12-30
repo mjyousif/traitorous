@@ -32,8 +32,7 @@ from domain.studio import (
 )
 from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.routing import APIRoute
-from features import is_map_studio_enabled
+from features import is_map_studio_publish_enabled
 from security.auth import AuthUser, get_current_user
 from security.auth_rate_limit import STUDIO_VALIDATE_LIMITER, AuthRateLimited
 from security.deps import require_authenticated_user
@@ -56,28 +55,9 @@ from storage.map_store import (
 from storage.map_store_codec import summary_from_pack
 from storage.map_usage import has_multiplayer_games, map_ids_with_multiplayer_games
 
-
-class _StudioFeatureRoute(APIRoute):
-    """Short-circuits all `/api/studio/maps/*` routes with 404 when Studio is disabled."""
-
-    def get_route_handler(self):
-        original_handler = super().get_route_handler()
-
-        async def gated_handler(request: Request):
-            if not is_map_studio_enabled():
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="Not Found",
-                )
-            return await original_handler(request)
-
-        return gated_handler
-
-
 router = APIRouter(
     prefix="/api/studio/maps",
     tags=["Map Creator Studio"],
-    route_class=_StudioFeatureRoute,
 )
 
 
@@ -337,6 +317,11 @@ def validate_studio_map(
 
 
 def _set_map_visibility(map_id: str, user: AuthUser, *, is_public: bool) -> StudioPublishResponse:
+    if not is_map_studio_publish_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Publishing custom maps to the lobby is currently disabled.",
+        )
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     manifest, nodes, geometry, style = load_studio_layers(store, map_id)

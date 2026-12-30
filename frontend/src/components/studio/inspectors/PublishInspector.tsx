@@ -28,6 +28,7 @@ export interface PublishInspectorProps {
   /** The map being opened is still loading; lifecycle actions wait for it. */
   loadingMap?: boolean;
   isSignedIn: boolean;
+  canPublish?: boolean;
   rulesChanged?: boolean;
   onForkVersion?: () => void;
   onValidateServer: () => void;
@@ -48,6 +49,7 @@ export function PublishInspector({
   publishing,
   loadingMap = false,
   isSignedIn,
+  canPublish = true,
   rulesChanged,
   onForkVersion,
   onValidateServer,
@@ -206,7 +208,7 @@ export function PublishInspector({
             <Button
               variant="secondary"
               fullWidth
-              disabled={busy || !isSignedIn}
+              disabled={busy || !isSignedIn || !canPublish}
               data-testid="studio-unpublish-btn"
               onClick={onUnpublish}
             >
@@ -217,13 +219,25 @@ export function PublishInspector({
           <Button
             variant="secondary"
             fullWidth
-            disabled={!effectiveValid || busy || Boolean(rulesChanged)}
+            disabled={
+              !effectiveValid || busy || Boolean(rulesChanged) || !canPublish
+            }
             data-testid="studio-publish-btn"
             onClick={onPublish}
           >
             <Globe size={15} />
             <span>{publishing ? 'Publishing...' : 'Publish to Lobby'}</span>
           </Button>
+        )}
+
+        {!canPublish && (
+          <p
+            className={styles.mutedHint}
+            data-testid="studio-publish-gated-hint"
+          >
+            Publishing custom maps to multiplayer lobbies is coming soon. You
+            can save drafts and playtest them in live sandboxes today.
+          </p>
         )}
 
         <div className={styles.row2}>

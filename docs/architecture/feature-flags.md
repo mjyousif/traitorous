@@ -67,7 +67,7 @@ sequenceDiagram
 
 | Env Var | `GET /api/features` Field | Frontend Property (`FeatureFlags`) | Production Default | Local Dev Launcher Default | Gated Surface | Explicitly Not Gated |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ENABLE_MAP_STUDIO` | `map_studio` | `mapStudio` | `false` | `true` (overridable via shell env) | `/studio` & `/studio/:mapId` routes, Lobby **Map Studio** button, Account menu **Map Creator Studio**, Sandbox **Back to Studio**, Host Game **Map Theater** selector, and all `/api/studio/maps/*` routes | Public `/api/maps/*` endpoints, bundled maps (including `europe_1901`), and the public-domain world data under `/studio-geo/` |
+| `ENABLE_MAP_STUDIO` | `map_studio_publish` (`map_studio` is always `true`) | `mapStudioPublish` (`mapStudio` defaults to `true`) | `false` | `true` (overridable via shell env) | Publishing & unpublishing custom maps to public multiplayer lobbies (`POST /api/studio/maps/{id}/publish` and `/unpublish`, plus the **Publish to Lobby** / **Revert to Private Draft** buttons in `PublishInspector`) | Map Studio UI (`/studio` & `/studio/:mapId`), draft authoring, validation, sandbox playtesting, public `/api/maps/*` endpoints, bundled maps, and `/studio-geo/` |
 | `ENABLE_AERO_THEME` | `aero_theme` | `aeroTheme` | `false` | `true` (overridable via shell env) | The **Frutiger Aero** choice in Display Settings, and drawing the app and pieces in it (see [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)) | The saved choice, which is kept. Map looks, Pearl included, which are no part of a theme |
 
 ---
@@ -84,21 +84,21 @@ sequenceDiagram
 
 ### Endpoint Exposure (`backend/api/features.py`)
 
-- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "aero_theme": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
+- `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "map_studio_publish": bool, "aero_theme": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
 - Registered in [`backend/main.py`](../../backend/main.py) inside the `saved_sandbox_guard` HTTP router loop so it obeys the route-guard invariant enforced by `test_every_api_route_is_behind_the_saved_sandbox_guard` in [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py) while remaining accessible to unauthenticated visitors.
 
-### Pre-Validation Route Guard (`backend/api/studio.py`)
+### Studio Publish Gate (`backend/api/studio.py`)
 
-[`backend/api/studio.py`](../../backend/api/studio.py) configures `router = APIRouter(..., route_class=_StudioFeatureRoute)`. `_StudioFeatureRoute.get_route_handler()` wraps FastAPI's route handler **before** request body parsing, Pydantic model validation, and `Depends(get_current_user)` authentication run:
+Map Studio authoring, validation, and sandbox playtesting are publicly enabled (`is_map_studio_enabled()` returns `True`). Publishing and unpublishing custom maps to multiplayer lobbies stay gated by `is_map_studio_publish_enabled()` (`ENABLE_MAP_STUDIO`):
 
-- When `is_map_studio_enabled()` is `False`, **every** request to `/api/studio/maps/*` (including authenticated requests and malformed `POST`/`PUT` JSON payloads) immediately raises `HTTPException(status_code=404, detail="Not Found")` instead of leaking `401`, `403`, or `422`.
+- When `is_map_studio_publish_enabled()` is `False`, `POST /api/studio/maps/{map_id}/publish` and `POST /api/studio/maps/{map_id}/unpublish` immediately raise `HTTPException(status_code=403, detail="Publishing custom maps to the lobby is currently disabled.")` before reading from the store or running validation.
 
 ---
 
 ## Frontend Lifecycle, Route Gating & Code Splitting
 
-1. **Client Fetch (`frontend/src/lib/featureFlags.ts`)**: `fetchFeatureFlags()` calls `fetch(apiUrl('/features'), { cache: 'no-store' })` and checks `data?.map_studio === true` strictly. Any non-2xx response, malformed JSON, non-boolean field, or network failure resolves to `DEFAULT_FEATURE_FLAGS` (`{ mapStudio: false }`).
-2. **Mount Hook (`frontend/src/hooks/useFeatureFlags.ts`)**: `useFeatureFlags()` starts at `{ flags: { mapStudio: false }, ready: false }`, fetches once on mount with unmount cancellation, and flips `ready: true` once settled. No Studio UI elements flicker while flags are loading.
+1. **Client Fetch (`frontend/src/lib/featureFlags.ts`)**: `fetchFeatureFlags()` calls `fetch(apiUrl('/features'), { cache: 'no-store' })`, reads `mapStudio: data?.map_studio !== false` (public by default), and checks `mapStudioPublish: data?.map_studio_publish === true` strictly (fail-closed `false`). Any non-2xx response, malformed JSON, non-boolean field, or network failure resolves to `DEFAULT_FEATURE_FLAGS` (`{ mapStudio: true, mapStudioPublish: false, aeroTheme: false, copyrightAgent: null }`).
+2. **Mount Hook (`frontend/src/hooks/useFeatureFlags.ts`)**: `useFeatureFlags()` starts at `DEFAULT_FEATURE_FLAGS` with `ready: false`, fetches once on mount with unmount cancellation, and flips `ready: true` once settled. Publish controls stay disabled until `mapStudioPublish` resolves to `true`.
 3. **Deep-Link & History Routing (`frontend/src/utils/gameRoute.ts`, `frontend/src/hooks/useGameRoute.ts`, `frontend/src/hooks/useStudioNavigation.ts`)**:
    - `initialViewMode()` starts `/studio` and `/studio/:mapId` loads safely in `'lobby'` rather than eagerly entering `'studio'`.
    - `useGameRoute` holds `followingRef = true` for initial `studio` routes and exposes `resolvingStudioRoute: initialRoute.kind === 'studio' && !featuresReady` so [`App.tsx`](../../frontend/src/App.tsx) shows `<LoadingScreen />` only when resolving a direct `/studio` deep-link (zero added latency for `/`, `/game/:id`, `/profile`, or `/settings`).

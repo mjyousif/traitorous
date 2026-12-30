@@ -1,4 +1,4 @@
-"""Integration tests for runtime feature flags (`GET /api/features` & `/api/studio/maps/*` gate)."""
+"""Integration tests for runtime feature flags (`GET /api/features` & Studio publish gate)."""
 
 import json
 from pathlib import Path
@@ -31,25 +31,19 @@ def agent_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     return path
 
 
-_STUDIO_ENDPOINTS = [
-    ("GET", "/api/studio/maps", None),
-    ("GET", "/api/studio/maps/europe_1901", None),
-    ("POST", "/api/studio/maps", {"not": "a valid bundle"}),
-    ("PUT", "/api/studio/maps/custom_test", {}),
-    ("POST", "/api/studio/maps/validate", {}),
-    ("POST", "/api/studio/maps/custom_test/publish", None),
-    ("POST", "/api/studio/maps/custom_test/unpublish", None),
-    ("DELETE", "/api/studio/maps/custom_test", None),
-    ("POST", "/api/studio/maps/custom_test/playtest", None),
+_PUBLISH_ENDPOINTS = [
+    ("POST", "/api/studio/maps/custom_test/publish"),
+    ("POST", "/api/studio/maps/custom_test/unpublish"),
 ]
 
 
-def test_features_defaults_to_disabled_and_is_uncached(monkeypatch: pytest.MonkeyPatch):
+def test_features_defaults_to_public_studio_and_gated_publish(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
     res = client.get("/api/features")
     assert res.status_code == 200
     assert res.json() == {
-        "map_studio": False,
+        "map_studio": True,
+        "map_studio_publish": False,
         "aero_theme": False,
         "copyright_agent": None,
     }
@@ -57,13 +51,12 @@ def test_features_defaults_to_disabled_and_is_uncached(monkeypatch: pytest.Monke
 
 
 @pytest.mark.parametrize("raw_value", [None, "", "false", "0", "no", "off", "maybe"])
-@pytest.mark.parametrize("method,path,body", _STUDIO_ENDPOINTS)
-def test_studio_endpoints_return_404_when_disabled(
+@pytest.mark.parametrize("method,path", _PUBLISH_ENDPOINTS)
+def test_studio_publish_endpoints_return_403_when_flag_disabled(
     monkeypatch: pytest.MonkeyPatch,
     raw_value: str | None,
     method: str,
     path: str,
-    body: dict | None,
 ):
     if raw_value is None:
         monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
@@ -73,35 +66,41 @@ def test_studio_endpoints_return_404_when_disabled(
     feat_res = client.get("/api/features")
     assert feat_res.status_code == 200
     assert feat_res.json() == {
-        "map_studio": False,
+        "map_studio": True,
+        "map_studio_publish": False,
         "aero_theme": False,
         "copyright_agent": None,
     }
 
-    req_kwargs: dict = {"headers": alice_headers()}
-    if body is not None:
-        req_kwargs["json"] = body
-    res = client.request(method, path, **req_kwargs)
-    assert res.status_code == 404
+    res = client.request(method, path, headers=alice_headers())
+    assert res.status_code == 403
+
+
+def test_studio_authoring_remains_public_when_publish_flag_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    res = client.get("/api/studio/maps", headers=alice_headers())
+    assert res.status_code == 200
+    assert "templates" in res.json()
 
 
 @pytest.mark.parametrize("raw_value", ["1", "true", "TRUE", "yes", "on", " True "])
-def test_studio_flag_truthy_values_enable_feature_and_routes(
-    monkeypatch: pytest.MonkeyPatch, raw_value: str
-):
+def test_studio_flag_truthy_values_enable_publish(monkeypatch: pytest.MonkeyPatch, raw_value: str):
     monkeypatch.setenv("ENABLE_MAP_STUDIO", raw_value)
 
     feat_res = client.get("/api/features")
     assert feat_res.status_code == 200
     assert feat_res.json() == {
         "map_studio": True,
+        "map_studio_publish": True,
         "aero_theme": False,
         "copyright_agent": None,
     }
 
-    studio_res = client.get("/api/studio/maps", headers=alice_headers())
-    assert studio_res.status_code == 200
-    assert "templates" in studio_res.json()
+    # Publish passes the feature flag gate and reaches the store lookup (404 for unknown id).
+    pub_res = client.post("/api/studio/maps/does_not_exist/publish", headers=alice_headers())
+    assert pub_res.status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -115,7 +114,8 @@ def test_aero_theme_flag_is_read_on_its_own(
     monkeypatch.setenv("ENABLE_AERO_THEME", raw_value)
     body = client.get("/api/features").json()
     assert body["aero_theme"] is enabled
-    assert body["map_studio"] is False
+    assert body["map_studio"] is True
+    assert body["map_studio_publish"] is False
 
 
 def test_public_maps_remain_available_when_studio_disabled(monkeypatch: pytest.MonkeyPatch):
@@ -148,7 +148,7 @@ def test_incomplete_or_missing_dmca_agent_counts_as_none(
     assert client.get("/api/features").json()["copyright_agent"] is None
 
 
-def test_registered_dmca_agent_is_published_and_does_not_enable_studio(
+def test_registered_dmca_agent_is_published_and_does_not_enable_studio_publish(
     monkeypatch: pytest.MonkeyPatch, agent_file: Path
 ):
     monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
@@ -156,7 +156,8 @@ def test_registered_dmca_agent_is_published_and_does_not_enable_studio(
         json.dumps({**_AGENT, "email": " copyright@example.com "}), encoding="utf-8"
     )
     assert client.get("/api/features").json() == {
-        "map_studio": False,
+        "map_studio": True,
+        "map_studio_publish": False,
         "aero_theme": False,
         "copyright_agent": _AGENT,
     }

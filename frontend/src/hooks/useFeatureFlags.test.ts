@@ -21,7 +21,8 @@ describe('useFeatureFlags', () => {
     const { result } = renderHook(() => useFeatureFlags());
     expect(result.current).toEqual({
       flags: {
-        mapStudio: false,
+        mapStudio: true,
+        mapStudioPublish: false,
         aeroTheme: false,
         copyrightAgent: null,
       },
@@ -30,6 +31,7 @@ describe('useFeatureFlags', () => {
 
     resolveFlags({
       mapStudio: true,
+      mapStudioPublish: true,
       aeroTheme: false,
       copyrightAgent: null,
     });
@@ -37,6 +39,7 @@ describe('useFeatureFlags', () => {
       expect(result.current).toEqual({
         flags: {
           mapStudio: true,
+          mapStudioPublish: true,
           aeroTheme: false,
           copyrightAgent: null,
         },
@@ -58,6 +61,7 @@ describe('useFeatureFlags', () => {
     unmount();
     resolveFlags({
       mapStudio: true,
+      mapStudioPublish: false,
       aeroTheme: false,
       copyrightAgent: null,
     });

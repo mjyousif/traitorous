@@ -139,6 +139,7 @@ export interface AppContentProps {
   clearRoutePasscodeRequest: () => void;
   studioNav: any;
   mapStudioEnabled: boolean;
+  mapStudioPublishEnabled?: boolean;
   /** The registered DMCA agent the Terms of Service names, or null. */
   copyrightAgent: CopyrightAgent | null;
   triggerToast: (msg: string) => void;
@@ -193,6 +194,7 @@ export function AppContent({
   clearRoutePasscodeRequest,
   studioNav,
   mapStudioEnabled,
+  mapStudioPublishEnabled = false,
   copyrightAgent,
   triggerToast,
   lobbyTab,
@@ -207,6 +209,7 @@ export function AppContent({
           initialMapId={studioNav.studioMapId}
           authUser={authUser}
           isCompact={isCompact}
+          canPublish={mapStudioPublishEnabled}
           onOpenAuth={openAuthPrompt}
           onPlaytestMap={studioNav.handlePlaytestStudioMap}
           onHostWithMap={studioNav.handleHostCustomMap}
