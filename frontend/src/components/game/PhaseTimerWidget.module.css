@@ -6,11 +6,7 @@
     flex-direction: column;
     gap: 8px;
     padding: 10px 12px;
-    background: linear-gradient(
-      180deg,
-      var(--legacy-bg-1f120c-a94) 0%,
-      var(--legacy-bg-140b07-a96) 100%
-    );
+    background: var(--surface-card-alt);
     border: 1px solid var(--gold-deep);
     border-radius: calc(9px * var(--corner-scale));
     color: var(--text-parchment);
@@ -136,7 +132,7 @@
     padding: 0 14px;
     border: 1px solid var(--gold-deep);
     border-radius: var(--radius-pill);
-    background: var(--legacy-bg-140b07-a94);
+    background: var(--surface-card-alt);
     box-shadow: var(--shadow-popover);
     color: var(--text-parchment);
     font-family: var(--font-mono);

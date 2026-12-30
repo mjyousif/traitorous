@@ -33,7 +33,7 @@
 
   .trigger[data-running="true"] {
     border-color: var(--gold-deep);
-    background: var(--legacy-bg-1f120c-a94);
+    background: var(--topbar-button-bg);
     color: var(--text-parchment);
   }
 
