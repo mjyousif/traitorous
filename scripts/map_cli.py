@@ -686,7 +686,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Traitorous Map Authoring & Validation CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_val = sub.add_parser(
-        "validate", help="Validate a map pack or bundle JSON with the rules engine + border fidelity"
+        "validate",
+        help="Validate a map pack or bundle JSON with the rules engine + border fidelity",
     )
     p_val.add_argument("path")
     p_val.add_argument("--json", action="store_true")
