@@ -47,6 +47,13 @@ def _validate_manifest_and_powers(
             "INVALID_VIEW_BOX",
             "Map viewBox width and height must be positive.",
         )
+    if manifest.start_season not in ("Spring", "Fall"):
+        _add_issue(
+            errors,
+            "error",
+            "INVALID_START_SEASON",
+            f"A game has to start in Spring or Fall, not in '{manifest.start_season}'.",
+        )
 
     power_ids: set[str] = set()
     if len(nodes.powers) < 2:

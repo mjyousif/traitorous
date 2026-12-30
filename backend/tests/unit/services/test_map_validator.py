@@ -1,4 +1,4 @@
-"""Unit tests for full Map Pack structural, graph, geometry, and DATC validation."""
+"""Unit tests for full Map Pack structural, graph, geometry, and rules engine validation."""
 
 import pytest
 from domain.board import ProvinceType, UnitType
@@ -159,6 +159,15 @@ def test_victory_exceeding_scs_and_illegal_unit_terrain_fail():
     codes = {e.code for e in report.errors}
     assert "VICTORY_EXCEEDS_SCS" in codes
     assert "ARMY_ON_SEA" in codes
+
+
+@pytest.mark.parametrize("season", ["", "spring", "Winter"])
+def test_a_game_starts_in_spring_or_fall(season):
+    manifest, nodes, geometry, style = _valid_pack()
+    manifest.start_season = season
+
+    report = validate_map_pack(manifest, nodes, geometry, style)
+    assert [e.code for e in report.errors] == ["INVALID_START_SEASON"]
 
 
 def test_disconnected_province_emits_warning_only():
