@@ -3,6 +3,7 @@
 from api.admin_utils import append_admin_log_sync
 from api.game_responses import live_bootstrap_response
 from domain.game_state import GameBan, MultiplayerGameSummary
+from domain.press import PressEventKind
 from domain.requests import (
     BanParticipantRequest,
     GameBansResponse,
@@ -17,6 +18,7 @@ from security.creator import is_creator
 from security.deps import HostAccess, require_host_access
 from services import waiting_room
 from services.order_guards import is_match_finished
+from services.press_events import emit_press_event
 from services.readiness import everyone_is_ready
 from services.seat_vacancy import lift_game_ban, record_game_ban, vacate_seat_mid_match
 from services.turn_service import publish_and_maybe_adjudicate, publish_game_state
@@ -28,6 +30,7 @@ from storage.profiles import (
     resolve_participant_name,
 )
 from storage.store import hydrate_summary_profiles
+from storage.supabase_codec import is_valid_uuid
 
 router = APIRouter(tags=["Lobby & Match Management"])
 
@@ -137,11 +140,11 @@ async def kick_participant(
         if is_creator(summary, seat.user_id):
             raise HTTPException(status_code=400, detail="The host cannot kick their own seat.")
 
+        disp = resolve_participant_name(seat)
         if waiting_room.in_waiting_room(summary):
             del summary.participants[req.power]
             game.state_revision += 1
         else:
-            disp = resolve_participant_name(seat)
             history_line = (
                 f"{req.power} ({disp}) was kicked from the match by the host. "
                 "Forces have entered Civil Disorder."
@@ -162,6 +165,14 @@ async def kick_participant(
         should_adjudicate=should_adjudicate,
         lobby=True,
         bump_revision=False,
+    )
+    kicked_data = {"power": req.power, "actor_id": seat.user_id}
+    if not is_valid_uuid(seat.user_id) and disp:
+        kicked_data["guest_name"] = disp
+    await emit_press_event(
+        game,
+        PressEventKind.PLAYER_KICKED,
+        event_data=kicked_data,
     )
     return live_bootstrap_response(gid, current_user, not_found_detail=f"Game '{gid}' not found.")
 
@@ -253,6 +264,16 @@ async def ban_participant(
         lobby=True,
         bump_revision=False,
     )
+    banned_data = {"actor_id": target_user_id}
+    if held_powers:
+        banned_data["powers"] = list(held_powers)
+    if not is_valid_uuid(target_user_id) and target_name:
+        banned_data["guest_name"] = target_name
+    await emit_press_event(
+        game,
+        PressEventKind.PLAYER_BANNED,
+        event_data=banned_data,
+    )
     return live_bootstrap_response(gid, current_user, not_found_detail=f"Game '{gid}' not found.")
 
 
@@ -288,4 +309,12 @@ async def unban_participant(
             )
         game.state_revision += 1
     await publish_game_state(game, refresh=False, lobby=True, bump_revision=False)
+    unbanned_data = {"actor_id": req.target_user_id}
+    if not is_valid_uuid(req.target_user_id):
+        unbanned_data["guest_name"] = resolve_display_name(req.target_user_id)
+    await emit_press_event(
+        game,
+        PressEventKind.PLAYER_UNBANNED,
+        event_data=unbanned_data,
+    )
     return live_bootstrap_response(gid, current_user, not_found_detail=f"Game '{gid}' not found.")

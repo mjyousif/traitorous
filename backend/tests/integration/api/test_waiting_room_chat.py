@@ -30,7 +30,7 @@ def read(gid: str, user_id: str | None = None):
 
 def bodies(res) -> list[str]:
     assert res.status_code == 200, res.text
-    return [m["body"] for m in res.json()["messages"]]
+    return [m["body"] for m in res.json()["messages"] if not m.get("event_kind")]
 
 
 def test_seated_players_chat_before_the_start():
@@ -72,7 +72,7 @@ def test_the_waiting_room_chat_is_public_signed_and_plain():
     )
 
     assert [private.status_code, anonymous.status_code, suggestion.status_code] == [403, 403, 409]
-    assert GAME_PRESS.get(gid, []) == []
+    assert [m for m in GAME_PRESS.get(gid, []) if not m.event_kind] == []
 
 
 def test_nobody_without_a_seat_reads_or_writes_it():
@@ -121,7 +121,8 @@ def test_the_chat_becomes_public_press_at_the_start():
 
     # Everyone reads it now, the watcher included, still marked as sent before the start.
     assert bodies(read(gid)) == ["Good luck"]
-    assert read(gid).json()["messages"][0]["waiting_room"] is True
+    good_luck = next(m for m in read(gid).json()["messages"] if m["body"] == "Good luck")
+    assert good_luck["waiting_room"] is True
     assert bodies(read(gid, BOB_ID)) == ["Good luck"]
     # And the game's own press works as its rules say.
     assert post(gid, BOB_ID, "GERMANY", "Psst", recipients=["FRANCE"]).status_code == 200

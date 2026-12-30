@@ -1,8 +1,6 @@
-import { Swords } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { showsAbbreviations } from '../../../data/provinceAbbreviations';
-import { useGameLinkName } from '../../../lib/gameLinkCache';
+import { useSuggestionState } from '../../../hooks/useSuggestion';
 import type {
   GameParticipant,
   Order,
@@ -15,13 +13,8 @@ import {
   accessiblePowerColor,
   powerShortName,
 } from '../../../utils/powerHelpers';
-import {
-  pressAuthor,
-  sameDivider,
-  splitProvinceRefs,
-  splitTraitorousLinks,
-} from '../../../utils/pressHelpers';
-import { provinceName, turnMiddotLabel } from '../../../utils/turnFormat';
+import { pressAuthor, sameDivider } from '../../../utils/pressHelpers';
+import { turnLabel } from '../../../utils/turnFormat';
 import { Button } from '../../ui/Button';
 import { PowerFlag } from '../../ui/PowerFlag';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
@@ -32,11 +25,15 @@ import {
   PressDrawCard,
   type PressDrawContext,
 } from './PressDrawCard';
+import { type PressAdminContext, PressEventCard } from './PressEventCard';
+import { formatPressTime, PressBody } from './PressMessageBody';
 import { formatReplyLabel, PressMessageHeader } from './PressMessageHeader';
 import {
   PressSuggestionCard,
   type PressSuggestionContext,
 } from './PressSuggestionCard';
+
+export { formatPressTime };
 
 export interface PendingPressMessage {
   id: string;
@@ -70,124 +67,9 @@ export interface PressMessageListProps {
   suggestions: PressSuggestionContext;
   /** For messages announcing a draw proposal. */
   draw?: PressDrawContext;
+  /** For host-only links on administrative event cards. */
+  admin?: PressAdminContext;
 }
-
-export function formatPressTime(
-  sentAt: string,
-  now: Date = new Date(),
-): string {
-  const date = new Date(sentAt);
-  if (Number.isNaN(date.getTime())) return '';
-  const sameYear = date.getFullYear() === now.getFullYear();
-  const day = date.toLocaleDateString([], {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  });
-  const time = date.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return `${day}, ${time}`;
-}
-
-const GameLinkChip: React.FC<{
-  gameId: string;
-  href: string;
-  fallback: string;
-}> = ({ gameId, href, fallback }) => {
-  const gameName = useGameLinkName(gameId);
-  return (
-    <a
-      className={styles.gameLink}
-      data-testid="press-game-link"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={fallback}
-    >
-      <Swords size={11} aria-hidden="true" />
-      <span>{gameName ?? fallback}</span>
-    </a>
-  );
-};
-
-/** A message's text, with each province and Traitorous game URL linked. */
-const PressBody: React.FC<
-  Pick<
-    PressMessageListProps,
-    'provinces' | 'onHighlightProvinces' | 'onProvincePicked'
-  > & { body: string }
-> = ({ body, provinces, onHighlightProvinces, onProvincePicked }) => {
-  // A picked province stays lit after the pointer leaves, until another is hovered.
-  const pinned = useRef(false);
-  return (
-    <p className={styles.messageBody}>
-      {splitTraitorousLinks(body).map((segment, segIdx) => {
-        if (segment.kind === 'gameLink') {
-          return (
-            <GameLinkChip
-              // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-              key={segIdx}
-              gameId={segment.gameId}
-              href={segment.href}
-              fallback={segment.text}
-            />
-          );
-        }
-        if (segment.kind === 'link') {
-          return (
-            <a
-              // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-              key={segIdx}
-              className={styles.gameLink}
-              href={segment.href}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {segment.text}
-            </a>
-          );
-        }
-        return splitProvinceRefs(segment.text, provinces).map((part, i) =>
-          part.kind === 'text' ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-            <span key={`${segIdx}-${i}`}>{part.text}</span>
-          ) : (
-            <button
-              // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
-              key={`${segIdx}-${i}`}
-              type="button"
-              className={styles.provinceLink}
-              data-testid="press-province-link"
-              data-province={part.province}
-              title={`Show ${provinceName(provinces, part.province)} on the map`}
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'touch') return;
-                pinned.current = false;
-                onHighlightProvinces([part.province]);
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType === 'touch' || pinned.current) return;
-                onHighlightProvinces([]);
-              }}
-              onClick={() => {
-                pinned.current = true;
-                onHighlightProvinces([part.province]);
-                onProvincePicked?.();
-              }}
-            >
-              {/* As typed, unless this reader chose abbreviations. */}
-              {showsAbbreviations(provinces)
-                ? provinceName(provinces, part.province)
-                : part.text}
-            </button>
-          ),
-        );
-      })}
-    </p>
-  );
-};
 
 /** The messages of one channel, oldest first, with a divider wherever the turn changes. */
 export const PressMessageList: React.FC<PressMessageListProps> = ({
@@ -204,6 +86,7 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   listRef,
   suggestions,
   draw,
+  admin,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const messageRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -228,11 +111,53 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
     ? pendingMessages[pendingMessages.length - 1].id
     : null;
 
+  const { dismissedIds } = useSuggestionState();
+
+  const declinedSuggestionIds = useMemo(() => {
+    const ids = new Set<string>(dismissedIds);
+    for (const m of messages) {
+      if (m.suggestion_action === 'decline' && m.reply_to_id) {
+        ids.add(m.reply_to_id);
+      }
+    }
+    return ids;
+  }, [messages, dismissedIds]);
+
   const messagesById = useMemo(() => {
     const map = new Map<string, PressMessage>();
     for (const m of messages) map.set(m.id, m);
     return map;
   }, [messages]);
+
+  const supersededSuggestionIds = useMemo(() => {
+    const ids = new Set<string>();
+    const latestPrivateByTurn = new Map<string, string>();
+    const latestPublicBySender = new Map<string, string>();
+    for (const m of messages) {
+      if (m.orders.length === 0) continue;
+      if (m.reply_to_id) {
+        const orig = messagesById.get(m.reply_to_id);
+        if (orig && orig.sender !== null && orig.sender === m.sender) {
+          ids.add(m.reply_to_id);
+        }
+      }
+      const msgTurn = turnLabel(m);
+      if (msgTurn !== suggestions.turn) continue;
+      // Anonymous backchannels may come from different hidden senders: never supersede each other.
+      if (m.sender === null) continue;
+      if (m.recipients.length === 0) {
+        const key = `${msgTurn}:${m.sender}`;
+        const prev = latestPublicBySender.get(key);
+        if (prev) ids.add(prev);
+        latestPublicBySender.set(key, m.id);
+      } else {
+        const prev = latestPrivateByTurn.get(msgTurn);
+        if (prev) ids.add(prev);
+        latestPrivateByTurn.set(msgTurn, m.id);
+      }
+    }
+    return ids;
+  }, [messages, messagesById, suggestions.turn]);
 
   useEffect(() => {
     if (!highlightedId) return;
@@ -279,6 +204,133 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
       )}
       {messages.map((message, i) => {
         const previous = messages[i - 1];
+        const divider =
+          !previous || !sameDivider(previous, message) ? (
+            <div className={styles.turnDivider}>
+              <span>
+                {message.waiting_room ? 'Waiting room' : turnLabel(message)}
+              </span>
+            </div>
+          ) : null;
+        if (message.event_kind) {
+          return (
+            <div key={message.id} className={styles.messageWrap}>
+              {divider}
+              <PressEventCard
+                message={message}
+                timeLabel={formatPressTime(message.sent_at)}
+                participants={participants}
+                admin={admin}
+                pastTurns={suggestions.pastTurns}
+                onAction={onProvincePicked}
+              />
+            </div>
+          );
+        }
+        const repliedTo = message.reply_to_id
+          ? messagesById.get(message.reply_to_id)
+          : undefined;
+        const repliedToMine = repliedTo
+          ? pressAuthor(repliedTo, viewer, participants, drawnSeats).mine
+          : false;
+        const isDrawReply = Boolean(
+          message.draw_action ||
+            (repliedTo?.draw_powers && repliedTo.draw_powers.length > 0),
+        );
+        const isSelfUpdate = Boolean(
+          repliedTo &&
+            message.orders.length > 0 &&
+            repliedTo.sender !== null &&
+            repliedTo.sender === message.sender,
+        );
+        const replyLabel = formatReplyLabel(
+          repliedTo,
+          repliedToMine,
+          isDrawReply,
+          message.suggestion_action === 'decline',
+          isSelfUpdate,
+        );
+        const replyLink = message.reply_to_id ? (
+          <Button
+            variant="ghost"
+            className={styles.replyLink}
+            data-testid="press-reply-link"
+            onClick={() => {
+              if (message.reply_to_id) jumpToMessage(message.reply_to_id);
+            }}
+          >
+            <span className={styles.replySpine} aria-hidden="true" />
+            {repliedTo?.sender && (
+              <PowerFlag
+                power={repliedTo.sender}
+                width={13}
+                height={9}
+                aria-hidden="true"
+              />
+            )}
+            <span className={styles.replyLabel}>{replyLabel}</span>
+          </Button>
+        ) : null;
+
+        const isStandaloneDraw =
+          !message.body &&
+          Boolean(message.draw_powers && message.draw_powers.length > 0);
+        if (isStandaloneDraw) {
+          return (
+            <div
+              key={message.id}
+              ref={(el) => {
+                messageRefs.current[message.id] = el;
+              }}
+              className={styles.messageWrap}
+              data-reply-highlight={
+                highlightedId === message.id ? 'true' : undefined
+              }
+            >
+              {divider}
+              <PressDrawCard
+                message={message}
+                viewer={viewer}
+                draw={draw}
+                isLatestProposal={message.id === latestDrawMessageId}
+                placement="feed"
+                timeLabel={formatPressTime(message.sent_at)}
+                onShowMap={onProvincePicked}
+              />
+            </div>
+          );
+        }
+        const isStandaloneSuggestion =
+          !message.body &&
+          (message.orders.length > 0 || Boolean(message.suggestion_action));
+        if (isStandaloneSuggestion) {
+          return (
+            <div
+              key={message.id}
+              ref={(el) => {
+                messageRefs.current[message.id] = el;
+              }}
+              className={styles.messageWrap}
+              data-reply-highlight={
+                highlightedId === message.id ? 'true' : undefined
+              }
+            >
+              {divider}
+              {replyLink}
+              <PressSuggestionCard
+                {...suggestions}
+                message={message}
+                viewer={viewer}
+                provinces={provinces}
+                declined={declinedSuggestionIds.has(message.id)}
+                superseded={supersededSuggestionIds.has(message.id)}
+                placement="feed"
+                timeLabel={formatPressTime(message.sent_at)}
+                onShowMap={onProvincePicked}
+              />
+            </div>
+          );
+        }
         // Only a signed message is named: a hidden author has no seat to look up.
         const { mine, playerName, nameOnly } = pressAuthor(
           message,
@@ -291,53 +343,10 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
           !nameOnly && message.sender
             ? accessiblePowerColor(message.sender)
             : undefined;
-        const repliedTo = message.reply_to_id
-          ? messagesById.get(message.reply_to_id)
-          : undefined;
-        const repliedToMine = repliedTo
-          ? pressAuthor(repliedTo, viewer, participants, drawnSeats).mine
-          : false;
-        const isDrawReply = Boolean(
-          message.draw_action ||
-            (repliedTo?.draw_powers && repliedTo.draw_powers.length > 0),
-        );
-        const replyLabel = formatReplyLabel(
-          repliedTo,
-          repliedToMine,
-          isDrawReply,
-        );
         return (
           <div key={message.id} className={styles.messageWrap}>
-            {(!previous || !sameDivider(previous, message)) && (
-              <div className={styles.turnDivider}>
-                <span>
-                  {message.waiting_room
-                    ? 'Waiting room'
-                    : turnMiddotLabel(message)}
-                </span>
-              </div>
-            )}
-            {message.reply_to_id && (
-              <Button
-                variant="ghost"
-                className={styles.replyLink}
-                data-testid="press-reply-link"
-                onClick={() => {
-                  if (message.reply_to_id) jumpToMessage(message.reply_to_id);
-                }}
-              >
-                <span className={styles.replySpine} aria-hidden="true" />
-                {repliedTo?.sender && (
-                  <PowerFlag
-                    power={repliedTo.sender}
-                    width={13}
-                    height={9}
-                    aria-hidden="true"
-                  />
-                )}
-                <span className={styles.replyLabel}>{replyLabel}</span>
-              </Button>
-            )}
+            {divider}
+            {replyLink}
             <article
               ref={(el) => {
                 messageRefs.current[message.id] = el;
@@ -384,6 +393,8 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                   message={message}
                   viewer={viewer}
                   provinces={provinces}
+                  declined={declinedSuggestionIds.has(message.id)}
+                  superseded={supersededSuggestionIds.has(message.id)}
                   onShowMap={onProvincePicked}
                 />
               )}

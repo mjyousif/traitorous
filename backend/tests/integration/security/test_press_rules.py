@@ -75,7 +75,7 @@ def test_public_only_refuses_every_private_message():
         res = send(gid, bob_headers(), "GERMANY", ["FRANCE"], anonymous=anonymous)
         assert res.status_code == 403
         assert "public press only" in res.json()["detail"]
-    assert [m.recipients for m in GAME_PRESS[gid]] == [[], []]
+    assert [m.recipients for m in GAME_PRESS[gid] if not m.event_kind] == [[], []]
 
 
 def test_no_press_refuses_everything_while_the_game_is_on():
@@ -85,7 +85,7 @@ def test_no_press_refuses_everything_while_the_game_is_on():
         assert send(gid, alice_headers(), "FRANCE", recipients).status_code == 403
     # Orders suggested with no text are press too.
     assert send(gid, alice_headers(), "FRANCE", orders=[HOLD_PARIS]).status_code == 403
-    assert not GAME_PRESS.get(gid)
+    assert not [m for m in GAME_PRESS.get(gid, []) if not m.event_kind]
 
 
 def test_no_press_opens_the_public_box_once_the_game_is_over():

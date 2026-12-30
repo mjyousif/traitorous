@@ -6,6 +6,7 @@ from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, ClockMode, GameState, TimerStage
 from domain.issues import IssueSeverity
 from domain.orders import SimulationResult
+from domain.press import PressEventKind
 from domain.requests import (
     FinalizeRequest,
     FinalizeResponse,
@@ -38,6 +39,7 @@ from services.order_guards import (
     reject_if_not_started,
     reject_stale_turn,
 )
+from services.press_events import emit_press_event
 from services.readiness import everyone_is_ready
 from services.turn_service import (
     execute_adjudication,
@@ -204,6 +206,13 @@ async def adjudicate_and_advance(
         reject_stale_turn(game, turn)
 
     await execute_adjudication(game, admin_entry=admin_entry, expected_turn=expected_turn)
+    if admin_entry is not None:
+        await emit_press_event(
+            game,
+            PressEventKind.ADMIN_ACTION,
+            body=f"Force-resolved {expected_turn} Phase.",
+            event_data={"action": "force_adjudicate"},
+        )
     return host.sanitize_state()
 
 
@@ -261,17 +270,33 @@ async def _toggle_timer_list(
     pre_check=None,
 ) -> GameState:
     seat_ctx = await require_seat_access(game_id, req.power, current_user)
+    emitted_event: PressEventKind | None = None
     async with seat_ctx.locked() as (game, _):
         _check_timer_stage(game, req.power, stage)
         if pre_check is not None:
             pre_check(game)
+        prev_stage = game.timer.stage
+        prev_deadline = game.timer.deadline
         items = getattr(game.timer, attr)
         if req.active and req.power not in items:
             items.append(req.power)
         elif not req.active and req.power in items:
             items.remove(req.power)
         settle_timer(game, timer_players(game), time.time())
+        if prev_stage != TimerStage.PAUSED and game.timer.stage == TimerStage.PAUSED:
+            emitted_event = PressEventKind.CLOCK_PAUSED
+        elif prev_stage == TimerStage.PAUSED and game.timer.stage == TimerStage.RUNNING:
+            emitted_event = PressEventKind.CLOCK_RESUMED
+        elif (
+            attr == "extend_requests"
+            and prev_deadline is not None
+            and game.timer.deadline is not None
+            and game.timer.deadline > prev_deadline
+        ):
+            emitted_event = PressEventKind.CLOCK_EXTENDED
     await publish_game_state(game, refresh=False)
+    if emitted_event is not None:
+        await emit_press_event(game, emitted_event)
     return seat_ctx.sanitize_state()
 
 

@@ -359,12 +359,12 @@ def test_start_game_does_not_delete_press_when_start_fails(monkeypatch):
 
     delete_called = False
 
-    async def spy_delete_press(game_id: str) -> bool:
+    async def spy_delete_press(game_id: str, _all_powers=()) -> bool:
         nonlocal delete_called
         delete_called = True
         return True
 
-    monkeypatch.setattr(waiting_room_api, "delete_press", spy_delete_press)
+    monkeypatch.setattr(waiting_room_api, "delete_chat_press", spy_delete_press)
     # Only 1 player seated -> start_problem returns 409 without deleting waiting-room press.
     start_res = client.post(f"/api/games/{gid}/start", json={}, headers=alice_headers())
     assert start_res.status_code == 409

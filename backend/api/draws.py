@@ -6,7 +6,7 @@ The rules are in `engine/draws.py` and the request guards in `services/draw_guar
 
 from domain.board import PowerId
 from domain.game_state import GameState
-from domain.press import PressMessage
+from domain.press import PressEventKind, PressMessage
 from domain.requests import DrawProposeRequest, DrawResponseRequest
 from engine.draws import (
     active_proposal,
@@ -24,6 +24,7 @@ from security.deps import SeatAccess, require_seat_access
 from services.draw_guards import require_draw_table, require_drawable
 from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
+from services.press_events import emit_press_event
 from services.press_service import append_and_broadcast_press
 from services.turn_service import publish_game_state
 from storage.completed_stats import record_completion
@@ -192,6 +193,11 @@ async def accept_draw(
     # Stored once, like a solo win (best effort).
     await record_completion(game)
     await publish_game_state(game, lobby=True)
+    await emit_press_event(
+        game,
+        PressEventKind.GAME_OVER,
+        event_data={"draw": True, "powers": list(proposal_powers)},
+    )
     written = await record_turn_notices(game, resolved)
     if newly_accepted:
         await _announce_draw_in_press(game, req.power, proposal_powers, "accept", proposer)

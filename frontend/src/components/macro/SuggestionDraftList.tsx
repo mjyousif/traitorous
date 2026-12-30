@@ -51,6 +51,8 @@ export interface SuggestionDraftListProps {
   handleOrderTypeChange: (unit: Unit, newType: OrderType) => void;
   /** Whether to show per-card Revert buttons for staged items (default true). */
   showRevert?: boolean;
+  /** Disables clicking, focusing, and editing while keeping the exact same cards. */
+  inert?: boolean;
   issuesByUnit?: Record<string, ValidationIssue[]>;
   simulationResult?: SimulationResult | null;
   simActive?: boolean;
@@ -82,6 +84,7 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
   onRemoveOrder,
   handleOrderTypeChange,
   showRevert = true,
+  inert = false,
   issuesByUnit,
   simulationResult = null,
   simActive = false,
@@ -89,6 +92,7 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
   <div
     className={historyStyles.historySection}
     data-testid="suggestion-orders-section"
+    inert={inert || undefined}
   >
     {groups.map((group) => {
       const groupMeta = getPowerMeta(group.power);
@@ -102,8 +106,15 @@ export const SuggestionDraftList: React.FC<SuggestionDraftListProps> = ({
           data-power={group.power}
           style={{ '--group-color': groupMeta.color } as React.CSSProperties}
         >
-          <header className={styles.nationHeader}>
-            <PowerFlag power={group.power} width={18} height={12} />
+          <header
+            className={styles.nationHeader}
+            data-compact={compactOrders ? 'true' : undefined}
+          >
+            <PowerFlag
+              power={group.power}
+              width={compactOrders ? 19 : 22}
+              height={compactOrders ? 13 : 15}
+            />
             <span>{groupMeta.shortName}</span>
           </header>
           <div className={styles.nationCards}>

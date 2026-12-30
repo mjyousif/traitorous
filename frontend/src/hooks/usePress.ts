@@ -78,6 +78,31 @@ async function loadAll(reader: PressReader): Promise<void> {
 }
 
 /**
+ * Declines a suggested-orders message, recording a decline card inside the same thread.
+ */
+export async function declineSuggestion(
+  gameId: string,
+  power: Power,
+  messageId: string,
+): Promise<PressMessage | null> {
+  try {
+    const res = await apiFetch(
+      `/press/${encodeURIComponent(messageId)}/decline`,
+      {
+        method: 'POST',
+        query: { game_id: gameId, power },
+      },
+    );
+    if (!res.ok) return null;
+    const message: PressMessage = await res.json();
+    pressStore.addMessages(gameId, power, [message]);
+    return message;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Sends a message and adds it to the press shown. Throws an Error holding the server's reason
  * when it is refused.
  */

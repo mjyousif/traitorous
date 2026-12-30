@@ -285,6 +285,26 @@ describe('useSuggestionBoard', () => {
     );
   });
 
+  it('labels an edited received suggestion as a counter-suggestion', () => {
+    const { result } = board();
+    act(() =>
+      suggestionStore.startDraft(
+        ['GERMANY'],
+        TURN,
+        false,
+        [move(UNITS[0], 'BUR')],
+        'm1',
+        'GERMANY',
+      ),
+    );
+    expect(result.current?.draftHeaderPrefix).toBe('Viewing');
+    expect(result.current?.label).toBe("Germany's suggestion");
+
+    act(() => result.current?.stage(move(UNITS[0], 'PIC')));
+    expect(result.current?.draftHeaderPrefix).toBe('Writing');
+    expect(result.current?.label).toBe('your counter-suggestion to Germany');
+  });
+
   it('labels an anonymous backchannel suggestion without claiming it is yours', () => {
     const { result } = board();
     act(() =>

@@ -17,11 +17,9 @@
   "components/macro/OrderTypeTabs.module.css": 7,
   "components/macro/PowerHeader.module.css": 3,
   "components/macro/SpectatorBar.module.css": 3,
-  "components/macro/SuggestionDraftSidebar.module.css": 6,
+  "components/macro/SuggestionDraftSidebar.module.css": 3,
   "components/macro/UnitMacroCard.module.css": 2,
   "components/macro/UnitOrderList.module.css": 2,
   "components/map/hud/AdminTileInspector.module.css": 2,
-  "components/tools/PressSection.module.css": 2,
-  "components/tools/press/PressDrawCard.module.css": 6,
-  "components/tools/press/PressSuggestion.module.css": 7
+  "components/tools/PressSection.module.css": 2
 }

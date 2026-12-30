@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from api.game_responses import live_bootstrap_response
 from domain.game_state import ClockMode, GameParticipant
+from domain.press import PressEventKind
 from domain.requests import GameBootstrapResponse, JoinGameRequest
 from engine.game_over import is_game_over
 from engine.phase_timer import start_phase_clock
@@ -21,6 +22,7 @@ from security.secrecy import (
 )
 from services import waiting_room
 from services.order_guards import is_match_finished, require_map_power
+from services.press_events import emit_press_event
 from services.seat_vacancy import active_ban_for
 from services.turn_service import publish_game_state, refresh_timer, timer_players
 from storage.press_cursors import reset_press_cursors_for_power
@@ -30,6 +32,7 @@ from storage.profiles import (
     resolve_participant_name,
 )
 from storage.store import resolve_game_with_summary
+from storage.supabase_codec import is_valid_uuid
 
 
 def _check_join_access(
@@ -157,6 +160,7 @@ async def join_seat_under_lock(
             joined_at=existing.joined_at if existing is not None else datetime.now(UTC).isoformat(),
         )
         should_reset_cursors = existing is None and not summary.is_sandbox
+        was_surrendered = req.power in game_state.surrendered_powers
         became_active = False
         if len(summary.participants) >= 2 and summary.status == "waiting":
             summary.status = "active"
@@ -183,6 +187,16 @@ async def join_seat_under_lock(
     if should_reset_cursors:
         await reset_press_cursors_for_power(gid, req.power)
     await publish_game_state(game_state, lobby=True)
+    if should_reset_cursors:
+        event_data = {"power": req.power, "actor_id": effective_user_id}
+        if not is_valid_uuid(effective_user_id) and display_name:
+            event_data["guest_name"] = display_name
+        await emit_press_event(
+            game_state,
+            PressEventKind.SEAT_CLAIMED_FROM_CD if was_surrendered else PressEventKind.SEAT_JOINED,
+            sender=req.power,
+            event_data=event_data,
+        )
     return live_bootstrap_response(
         gid, current_user, requested_power=req.power, set_viewer_active_power=True
     )

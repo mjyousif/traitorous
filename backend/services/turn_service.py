@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from domain.board import PowerId
 from domain.game_state import AdminActionLogEntry, GameState, TimerStage
 from domain.orders import UnitLoss
+from domain.press import PressEventKind
 from engine.adjudicator.resolver import adjudicate_turn
 from engine.adjudicator.territory import powers_in_game
 from engine.order_utils import (
@@ -27,6 +28,7 @@ from fastapi import BackgroundTasks
 from services.notifications.adjudication import notify_turn_resolved
 from services.notifications.feed import record_turn_notices
 from services.order_guards import reject_if_game_over
+from services.press_events import emit_press_event
 from services.readiness import everyone_is_ready
 from storage import store
 from storage.completed_stats import record_completion
@@ -238,6 +240,12 @@ async def _resolve_phase(
     if gid not in PRIVATE_SANDBOXES and SANDBOX_CHECKPOINTS.get(gid) is None:
         clear_ephemeral_sandboxes_for(gid)
     await publish_game_state(game, lobby=True)
+    if result.winner:
+        await emit_press_event(
+            game,
+            PressEventKind.GAME_OVER,
+            event_data={"winner": result.winner},
+        )
 
 
 async def tick_timer(game: GameState) -> None:

@@ -277,12 +277,12 @@ def test_start_game_rechecks_minimum_players_after_delete_press(monkeypatch):
     gid = new_game({"press": "none"})
     assert join(gid, BOB_ID).status_code == 200
 
-    async def release_during_delete(game_id: str) -> bool:
+    async def release_during_delete(game_id: str, _all_powers=()) -> bool:
         assert game_id == gid
         summary(gid).participants.pop("GERMANY")
         return True
 
-    monkeypatch.setattr(waiting_room_api, "delete_press", release_during_delete)
+    monkeypatch.setattr(waiting_room_api, "delete_chat_press", release_during_delete)
 
     res = start(gid)
     assert res.status_code == 409, res.text
@@ -304,14 +304,37 @@ def test_start_game_rechecks_full_table_after_delete_press(monkeypatch):
     assert join(gid, CAROL_ID).status_code == 200
     assert join(gid, DAVE_ID, "AUSTRIA").status_code == 200
 
-    async def release_during_delete(game_id: str) -> bool:
+    async def release_during_delete(game_id: str, _all_powers=()) -> bool:
         assert game_id == gid
         summary(gid).participants.pop("AUSTRIA")
         return True
 
-    monkeypatch.setattr(waiting_room_api, "delete_press", release_during_delete)
+    monkeypatch.setattr(waiting_room_api, "delete_chat_press", release_during_delete)
 
     res = start(gid)
     assert res.status_code == 409, res.text
     assert "(3 of 4)" in res.json()["detail"]
     assert summary(gid).status == "pregame"
+
+
+def test_kick_guest_in_waiting_room_emits_press_event_without_error():
+    gid = new_game()
+    guest_id = "guest_waiting_room_1"
+    join_res = join(gid, guest_id, "GERMANY")
+    assert join_res.status_code == 200, join_res.text
+
+    kick_res = client.post(
+        f"/api/games/{gid}/kick",
+        json={"power": "GERMANY", "user_id": ALICE_ID},
+        headers=headers(ALICE_ID),
+    )
+    assert kick_res.status_code == 200, kick_res.text
+    assert "GERMANY" not in summary(gid).participants
+    assert summary(gid).status == "pregame"
+
+    feed = client.get("/api/press", params={"game_id": gid}, headers=headers(ALICE_ID))
+    assert feed.status_code == 200, feed.text
+    kick_events = [m for m in feed.json()["messages"] if m.get("event_kind") == "player_kicked"]
+    assert len(kick_events) == 1
+    assert kick_events[0]["event_data"]["power"] == "GERMANY"
+    assert kick_events[0]["event_data"]["username"]

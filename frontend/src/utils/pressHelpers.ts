@@ -95,9 +95,12 @@ export function buildChannels(
       members: kindOf(key) === 'thread' ? threadMembers(key) : [],
       messages: list,
       unread: list.filter(
-        (m) => m.seq > read && !isMessageOwn(m, viewer, viewerJoinedAt),
+        (m) =>
+          m.seq > read &&
+          !m.event_kind &&
+          !isMessageOwn(m, viewer, viewerJoinedAt),
       ).length,
-      lastSeq: list.length ? list[list.length - 1].seq : 0,
+      lastSeq: list.reduce((max, m) => Math.max(max, m.seq), 0),
     };
   });
   const rank = (c: PressChannel) =>
@@ -116,6 +119,7 @@ export function totalUnread(
 ): number {
   return messages.filter(
     (m) =>
+      !m.event_kind &&
       !isMessageOwn(m, viewer, viewerJoinedAt) &&
       m.seq > (lastRead[channelOf(m)] ?? 0),
   ).length;

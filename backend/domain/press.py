@@ -1,12 +1,32 @@
 """Press: the messages players send each other in a match (the public box and private threads, signed or anonymous)."""
 
 from collections.abc import Collection, Sequence
+from enum import StrEnum
+from typing import Any
 
 from domain.board import PowerId
 from domain.orders import Order
 from pydantic import BaseModel, Field
 
 MAX_PRESS_BODY_LENGTH = 1000
+
+
+class PressEventKind(StrEnum):
+    """Non-chat game lifecycle and moderation events recorded in the public press feed."""
+
+    SEAT_JOINED = "seat_joined"
+    SEAT_CLAIMED_FROM_CD = "seat_claimed_from_cd"
+    SEAT_RELEASED = "seat_released"
+    PLAYER_SURRENDERED = "player_surrendered"
+    MATCH_STARTED = "match_started"
+    PLAYER_KICKED = "player_kicked"
+    PLAYER_BANNED = "player_banned"
+    PLAYER_UNBANNED = "player_unbanned"
+    ADMIN_ACTION = "admin_action"
+    GAME_OVER = "game_over"
+    CLOCK_PAUSED = "clock_paused"
+    CLOCK_RESUMED = "clock_resumed"
+    CLOCK_EXTENDED = "clock_extended"
 
 
 def normalize_channel_key(
@@ -47,6 +67,11 @@ class _PressMessageBase(BaseModel):
     reply_to_id: str | None = None
     draw_powers: list[PowerId] = Field(default_factory=list)
     draw_action: str | None = None
+    # Suggestion response action ("decline") for suggested-order response cards.
+    suggestion_action: str | None = None
+    # Non-chat lifecycle/system event kind and structured non-PII payload (always public).
+    event_kind: PressEventKind | None = None
+    event_data: dict[str, Any] = Field(default_factory=dict)
     waiting_room: bool = False
     seat_since: str | None = None
 
@@ -61,7 +86,8 @@ class PressMessage(_PressMessageBase):
     # A public message's place among the public messages alone (1, 2, 3...), which is the `seq` a
     # spectator is sent. 0 for a private message, which a spectator never reads.
     public_number: int = 0
-    sender: PowerId
+    # None for seatless system/host event entries (e.g. unseated admin action, match start).
+    sender: PowerId | None = None
     anonymous: bool = False
     # Empty for public press. Otherwise the powers it was sent to, never including the sender.
     recipients: list[PowerId] = Field(default_factory=list)
@@ -70,6 +96,8 @@ class PressMessage(_PressMessageBase):
         """Who may read it."""
         if not self.recipients:
             return set(all_powers)
+        if self.sender is None:
+            return set(self.recipients)
         return {self.sender, *self.recipients}
 
 

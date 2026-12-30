@@ -38,6 +38,7 @@ from storage.press_cursors import (
     persist_press_cursors,
     press_cursors_of,
 )
+from storage.profiles import ensure_profiles_loaded
 from storage.store import (
     GAME_SUMMARIES,
     GAMES,
@@ -126,6 +127,31 @@ async def _loaded_cursors(game_id: str) -> dict[PowerId, dict[str, int]]:
         ) from ex
 
 
+async def _preload_event_actors(messages: list[PressMessage]) -> None:
+    actor_ids = [
+        m.event_data["actor_id"]
+        for m in messages
+        if isinstance(m.event_data.get("actor_id"), str) and m.event_data["actor_id"]
+    ]
+    if actor_ids:
+        await ensure_profiles_loaded(actor_ids)
+
+
+def _reverify_seat(
+    gid: str, seat: PowerId, current_user: AuthUser | None
+) -> tuple[GameState, MultiplayerGameSummary | None]:
+    live_game = GAMES.get(gid)
+    if live_game is None:
+        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
+    summary = GAME_SUMMARIES.get(gid)
+    if not caller_holds_seat(summary, seat, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Press is for the players seated in this match.",
+        )
+    return live_game, summary
+
+
 def _refuse_by_press_rule(game: GameState, recipients: list[PowerId]) -> None:
     """The host's press rule (`GameRules.press`), picked when the match was created. Once the
     game is over the public box opens under every rule, so players can talk about the game."""
@@ -211,6 +237,7 @@ async def read_press(
     seat = viewer.viewer_power(requested_power)
     _refuse_unheld(requested_power, seat)
     messages = await _loaded_press(gid, topo.powers)
+    await _preload_event_actors(messages)
     if seat is None:
         _, live_summary = viewer.reverify()
         if in_waiting_room(live_summary):
@@ -277,14 +304,9 @@ async def mark_press_read(
         raise HTTPException(status_code=422, detail="Invalid press channel.")
 
     messages = await _loaded_press(gid, topo.powers)
+    await _preload_event_actors(messages)
     await _loaded_cursors(gid)
-    if gid not in GAMES:
-        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
-    if not caller_holds_seat(GAME_SUMMARIES.get(gid), seat, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Press is for the players seated in this match.",
-        )
+    _reverify_seat(gid, seat, current_user)
     max_seq = max((number_for(m, seat) for m in messages if can_read(m, seat)), default=0)
     clamped = min(req.seq, max_seq)
     if advance_press_cursor(gid, seat, channel, clamped):
@@ -360,16 +382,7 @@ async def send_press(
         await moderate_message(body)
 
     # Re-verify game presence, seat, surrender, and press rules after awaits (kick/ban/delete/start).
-    live_game = GAMES.get(gid)
-    if live_game is None:
-        raise HTTPException(status_code=404, detail=f"Game '{gid}' not found.")
-    game = live_game
-    summary = GAME_SUMMARIES.get(gid)
-    if not caller_holds_seat(summary, seat, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Press is for the players seated in this match.",
-        )
+    game, summary = _reverify_seat(gid, seat, current_user)
     waiting_room = _enforce_send_rules(game, summary, seat, req, recipients)
 
     # Checked after the last await, so the orders are for the turn the message is stamped with.
@@ -383,6 +396,73 @@ async def send_press(
         anonymous=req.anonymous,
         orders=orders,
         reply_to_id=reply_to_id,
+        waiting_room=waiting_room,
+        summary=summary,
+    )
+    return view_of(message, seat)
+
+
+@router.post(
+    "/api/press/{message_id}/decline",
+    response_model=PressMessageView,
+    summary="Decline Suggested Orders",
+    description=(
+        "Record a decline response card inside the same thread as a suggested-orders message."
+    ),
+)
+async def decline_suggested_orders(
+    message_id: str,
+    game_id: str = Query(),
+    power: str | None = Query(default=None),
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    topo_power_req = None
+    game_preview = await _press_match(game_id, current_user)
+    topo = get_topology(game_preview.map_id)
+    if power is not None:
+        from api.admin_utils import resolve_requested_power
+
+        topo_power_req = resolve_requested_power(power, game_preview.map_id, topo)
+    game, seat = await _press_seat(game_id, topo_power_req, current_user)
+    gid = game.game_id
+    _check_rate(gid, seat)
+    messages = await _loaded_press(gid, topo.powers)
+
+    # Re-verify game presence and seat after awaits (kick/ban/delete/start).
+    game, summary = _reverify_seat(gid, seat, current_user)
+
+    target = next((m for m in messages if m.id == message_id), None)
+    if target is None or not can_read(target, seat) or not target.orders:
+        raise HTTPException(status_code=404, detail="Suggested orders message not found.")
+    if target.sender == seat:
+        raise HTTPException(status_code=422, detail="You cannot decline your own suggestion.")
+    if target.anonymous:
+        raise HTTPException(
+            status_code=422,
+            detail="Anonymous suggestions cannot be declined.",
+        )
+    if any(
+        m.suggestion_action == "decline" and m.reply_to_id == target.id and m.sender == seat
+        for m in messages
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You have already declined this suggestion.",
+        )
+    if not target.recipients:
+        recipients: list[PowerId] = []
+    else:
+        thread = {p for p in [target.sender, *target.recipients] if p is not None and p != seat}
+        recipients = sorted(thread)
+    decline_req = PressPostRequest(power=seat, recipients=recipients, body="")
+    waiting_room = _enforce_send_rules(game, summary, seat, decline_req, recipients)
+    message = await append_and_broadcast_press(
+        game,
+        sender=seat,
+        recipients=recipients,
+        all_powers=topo.powers,
+        reply_to_id=target.id,
+        suggestion_action="decline",
         waiting_room=waiting_room,
         summary=summary,
     )

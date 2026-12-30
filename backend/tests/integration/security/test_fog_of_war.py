@@ -614,12 +614,20 @@ def test_custom_map_fog_of_war_masks_orders_and_press(
             ).status_code
             == 200
         )
-        carol_press = client.get(f"/api/press?game_id={gid}", headers=carol_headers).json()[
-            "messages"
+        carol_press = [
+            m
+            for m in client.get(f"/api/press?game_id={gid}", headers=carol_headers).json()[
+                "messages"
+            ]
+            if not m.get("event_kind")
         ]
         assert carol_press == []
-        bob_press = client.get(f"/api/press?game_id={gid}", headers=bob_headers()).json()[
-            "messages"
+        bob_press = [
+            m
+            for m in client.get(f"/api/press?game_id={gid}", headers=bob_headers()).json()[
+                "messages"
+            ]
+            if not m.get("event_kind")
         ]
         assert [m["body"] for m in bob_press] == ["Secret 1066 pact"]
     finally:

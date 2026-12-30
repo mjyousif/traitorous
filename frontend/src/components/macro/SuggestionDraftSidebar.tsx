@@ -1,4 +1,4 @@
-import { Lightbulb, Send, Trash2 } from 'lucide-react';
+import { Lightbulb, RotateCcw, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import type {
@@ -20,11 +20,11 @@ import scrollbarStyles from '../ui/Scrollbars.module.css';
 import { SidebarBody } from '../ui/SidebarBody';
 import chromeStyles from '../ui/SidebarChrome.module.css';
 import { SidebarCornerToggle } from '../ui/SidebarCornerToggle';
-import { Spinner } from '../ui/Spinner';
 import { MobilePressToggle } from './MobilePressToggle';
 import powerHeaderStyles from './PowerHeader.module.css';
 import { SidebarModeHeader } from './SidebarModeHeader';
 import { SuggestionDraftFilters } from './SuggestionDraftFilters';
+import { SuggestionDraftFooter } from './SuggestionDraftFooter';
 import { SuggestionDraftList } from './SuggestionDraftList';
 import styles from './SuggestionDraftSidebar.module.css';
 import unitOrderListStyles from './UnitOrderList.module.css';
@@ -47,6 +47,18 @@ export interface SuggestionDraftSidebarData {
   onRemoveOrder: (unitId: string) => void;
   onDiscard: () => void;
   onSend?: () => Promise<void>;
+  /** When viewing received orders for the player's own seat, adopts them into the live match. */
+  onAcceptOrders?: () => Promise<string | null>;
+  /** Records a decline card in the suggestion's press thread before closing. */
+  onDeclineOrders?: () => Promise<void>;
+  /** True when editing an existing received suggestion (renders "Send counter-suggestion"). */
+  isCounterSuggestion?: boolean;
+  /** True when editing your own previously sent suggestion (renders "Send updated suggestion"). */
+  isOwnSuggestionUpdate?: boolean;
+  /** Reverts all modified orders back to the original received suggestion. */
+  onRevertDraft?: () => void;
+  /** True for one-way incoming anonymous suggestions shown read-only in the sidebar. */
+  readOnly?: boolean;
 }
 
 export interface SuggestionDraftSidebarProps {
@@ -113,11 +125,42 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
     orders,
     boardOrders,
     onStageOrder,
-    onRemoveOrder,
     onDiscard,
     onSend,
+    onAcceptOrders,
+    onDeclineOrders,
+    isCounterSuggestion = false,
+    isOwnSuggestionUpdate = false,
+    onRevertDraft,
+    readOnly = false,
   } = draft;
   const isSheet = variant === 'sheet';
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
+
+  const handleAcceptOrders = async () => {
+    if (!onAcceptOrders || accepting) return;
+    setAccepting(true);
+    setAcceptError(null);
+    const error = await onAcceptOrders();
+    setAccepting(false);
+    if (error) {
+      setAcceptError(error);
+      return;
+    }
+    onDiscard();
+  };
+
+  const handleDeclineOrders = async () => {
+    if (accepting) return;
+    setAccepting(true);
+    try {
+      if (onDeclineOrders) await onDeclineOrders();
+    } finally {
+      setAccepting(false);
+      onDiscard();
+    }
+  };
 
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -151,6 +194,7 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
 
   const hasIncomplete = orders.some((o) => isOrderIncomplete(o, provinces));
   const canSend =
+    !readOnly &&
     Boolean(onSend) &&
     !sending &&
     hasChanges &&
@@ -172,40 +216,54 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
     }
   };
 
-  const actionButtons = (
+  const sendLabel = isOwnSuggestionUpdate
+    ? 'Send updated suggestion'
+    : isCounterSuggestion
+      ? 'Send counter-suggestion'
+      : 'Send suggestion';
+  const responseFooter = (
+    <SuggestionDraftFooter
+      readOnly={readOnly}
+      hasChanges={hasChanges}
+      orderCount={orders.length}
+      hasIncomplete={hasIncomplete}
+      canSend={canSend}
+      sending={sending}
+      sendLabel={sendLabel}
+      accepting={accepting}
+      acceptError={acceptError}
+      onSend={onSend ? handleSend : undefined}
+      onAcceptOrders={onAcceptOrders ? handleAcceptOrders : undefined}
+      onDeclineOrders={onDeclineOrders ? handleDeclineOrders : undefined}
+      onDiscard={onDiscard}
+    />
+  );
+
+  const headerActions = (
     <>
+      {(isCounterSuggestion || isOwnSuggestionUpdate) &&
+        hasChanges &&
+        onRevertDraft && (
+          <Button
+            variant="ghost"
+            className={styles.discardBtn}
+            data-testid="press-suggestion-revert"
+            aria-label="Revert to original suggestion"
+            title="Revert to original suggestion"
+            onClick={onRevertDraft}
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+          </Button>
+        )}
       <Button
         variant="ghost"
         className={styles.discardBtn}
         data-testid="press-suggestion-discard"
-        aria-label="Discard suggestion"
-        title="Discard suggestion"
+        aria-label="Close suggestion"
+        title="Close suggestion"
         onClick={onDiscard}
       >
-        <Trash2 size={13} aria-hidden="true" />
-      </Button>
-      <Button
-        variant="primary"
-        className={styles.sendBtn}
-        data-testid="press-suggestion-send"
-        aria-label={sending ? 'Sending suggestion' : 'Send suggestion'}
-        disabled={!canSend}
-        onClick={handleSend}
-        title={
-          !hasChanges
-            ? 'Edit an order to send a counter-suggestion'
-            : hasIncomplete
-              ? 'Finish incomplete orders before sending'
-              : orders.length === 0
-                ? 'Stage at least one order to send'
-                : 'Send suggested orders'
-        }
-      >
-        {sending ? (
-          <Spinner size={13} />
-        ) : (
-          <Send size={13} aria-hidden="true" />
-        )}
+        <X size={13} aria-hidden="true" />
       </Button>
     </>
   );
@@ -271,8 +329,9 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
           onHoverUnit={onHoverUnit}
           onHighlightProvinces={onHighlightProvinces}
           onStageOrder={onStageOrder}
-          onRemoveOrder={onRemoveOrder}
+          showRevert={false}
           handleOrderTypeChange={handleOrderTypeChange}
+          inert={readOnly}
         />
       )}
     </div>
@@ -303,7 +362,7 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
                 </span>
               </div>
               <div className={styles.draftSheetActions}>
-                {actionButtons}
+                {headerActions}
                 {onOpenPress && (
                   <MobilePressToggle
                     buttonRef={pressToggleRef}
@@ -322,6 +381,7 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
           </p>
         )}
         {draftBody}
+        {responseFooter}
       </BottomSheet>
     );
   }
@@ -356,7 +416,7 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
               {headerPrefix} <strong>{label}</strong>
             </span>
           }
-          actions={<div className={styles.headerActions}>{actionButtons}</div>}
+          actions={<div className={styles.headerActions}>{headerActions}</div>}
         >
           {sendError && (
             <p className={styles.sendError} role="alert">
@@ -366,13 +426,7 @@ export const SuggestionDraftSidebar: React.FC<SuggestionDraftSidebarProps> = ({
           {filterSection}
         </SidebarModeHeader>
         {draftBody}
-        <div className={styles.draftFooter}>
-          <span>
-            {orders.length === 0
-              ? 'Edit units on the map or in this panel to include orders.'
-              : `${orders.length} order${orders.length === 1 ? '' : 's'} staged. Send when ready.`}
-          </span>
-        </div>
+        {responseFooter}
       </SidebarBody>
     </aside>
   );

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiFetch, readErrorDetail } from '../../lib/api';
+import { suggestionStore } from '../../lib/suggestionStore';
 import type {
   DrawProposal,
   GameState,
@@ -125,11 +126,13 @@ export function remainingDrawPowers(
 export function toPressDrawContext(
   draw: DrawSectionProps | undefined,
   onView: () => void,
+  viewing = false,
 ): PressDrawContext | undefined {
   if (!draw) return undefined;
   return {
     proposal: draw.proposal,
     busy: draw.busy,
+    viewing,
     onView,
     onAccept: draw.onAccept,
     onDecline: draw.onDecline,
@@ -152,9 +155,25 @@ export function useDrawWorkspace(
     }
   }
   if (drawOpen && !drawProps) setDrawOpen(false);
-  const pressDraw = toPressDrawContext(drawProps, () => {
-    onExpandRight();
-    setDrawOpen(true);
-  });
+  // Opening any suggestion (or starting a draft) closes the draw panel so only one card is active.
+  useEffect(() => {
+    return suggestionStore.subscribe(() => {
+      const next = suggestionStore.getState();
+      if (next.draft || next.viewing || next.opening) {
+        setDrawOpen(false);
+      }
+    });
+  }, []);
+  const pressDraw = toPressDrawContext(
+    drawProps,
+    () => {
+      if (!drawOpen) {
+        suggestionStore.clear();
+        onExpandRight();
+      }
+      setDrawOpen(!drawOpen);
+    },
+    drawOpen,
+  );
   return { drawProps, drawOpen, setDrawOpen, pressDraw };
 }

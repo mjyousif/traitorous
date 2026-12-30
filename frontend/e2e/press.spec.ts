@@ -187,9 +187,11 @@ test.describe('Scenario: Press between three players', () => {
 
       // Carol holds England: the server never sends her the thread.
       const carolFeed = await api(CAROL, `/api/press?game_id=${gameId}&power=ENGLAND`);
-      expect(carolFeed.messages.map((m: { body: string }) => m.body)).toEqual([
-        'France proposes peace: nobody enters BUR this spring.',
-      ]);
+      expect(
+        carolFeed.messages
+          .filter((m: { event_kind?: string | null }) => !m.event_kind)
+          .map((m: { body: string }) => m.body),
+      ).toEqual(['France proposes peace: nobody enters BUR this spring.']);
 
       // 4. Opening the thread reads it, lights Germany's button, and its provinces light the map.
       await thread.click();
@@ -305,31 +307,31 @@ test.describe('Scenario: Press between three players', () => {
       // Bob also has the match open on his phone, where Press is a sheet over the map.
       const bobPhone = await openAs(browser, BOB, matchName, true);
       recorder.attachListeners(bobPhone);
-      const viewOnPhone = async (button: string) => {
+      const viewOnPhone = async () => {
         await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
         const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
         await expect(sheet).toHaveAttribute('data-open', 'true');
         await bobPhone
           .locator('[data-testid="press-channel-FRANCE+GERMANY"]:visible')
           .tap();
-        await messages(bobPhone)
+        await bobPhone
+          .locator('[data-testid="press-suggestion"]:visible')
           .last()
-          .locator(`[data-testid="${button}"]`)
           .tap();
         // Viewing closes the sheet to show the map.
         await expect(sheet).not.toHaveAttribute('data-open', 'true');
       };
       // Hide stays in the sheet, so the sheet is closed afterwards to show the map.
-      const hideOnPhone = async (button: string) => {
+      const hideOnPhone = async () => {
         await bobPhone.locator('[data-testid="mobile-press-toggle"]').tap();
         const sheet = bobPhone.locator('[data-testid="mobile-press-sheet"]');
         await expect(sheet).toHaveAttribute('data-open', 'true');
-        const hide = messages(bobPhone)
-          .last()
-          .locator(`[data-testid="${button}"]`);
-        await expect(hide).toHaveText('Hide');
-        await hide.tap();
-        await expect(hide).toHaveText('View');
+        const card = bobPhone
+          .locator('[data-testid="press-suggestion"]:visible')
+          .last();
+        await expect(card).toHaveAttribute('aria-pressed', 'true');
+        await card.tap();
+        await expect(card).toHaveAttribute('aria-pressed', 'false');
         await bobPhone.locator('[data-testid="press-sheet-close-btn"]').tap();
         await expect(sheet).not.toHaveAttribute('data-open', 'true');
       };
@@ -405,7 +407,11 @@ test.describe('Scenario: Press between three players', () => {
         CAROL,
         `/api/press?game_id=${gameId}&power=ENGLAND`,
       );
-      expect(carolFeed.messages).toEqual([]);
+      expect(
+        carolFeed.messages.filter(
+          (m: { event_kind?: string | null }) => !m.event_kind,
+        ),
+      ).toEqual([]);
 
       // 4. Bob opens the thread and views the plan: both halves on the map, in a reply draft
       //    of his own that sends nothing until he does.
@@ -413,40 +419,39 @@ test.describe('Scenario: Press between three players', () => {
         .locator('[data-testid="press-section"]')
         .scrollIntoViewIfNeeded();
       await bob.locator('[data-testid="press-channel-FRANCE+GERMANY"]').click();
-      const card = messages(bob)
-        .last()
-        .locator('[data-testid="press-suggestion"]');
+      const card = bob
+        .locator('[data-testid="press-suggestion"]:visible')
+        .last();
       await expect(card).toContainText('France has sent you suggested orders.');
-      const show = card.locator('[data-testid="suggestion-show"]');
-      await show.click();
-      await expect(show).toHaveAttribute('aria-pressed', 'true');
+      await card.click();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
       await expect(bob.getByTestId('suggestion-draft-header')).toBeVisible();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toBeVisible();
       await recorder.recordStep(bob, 'year_x_desktop_view');
 
       // The same on the phone, while the turn is still being played.
-      await viewOnPhone('suggestion-show');
+      await viewOnPhone();
       await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toBeVisible();
       await recorder.recordStep(bobPhone, 'year_x_phone_view');
       expect((await ordersOf(BOB, gameId)).GER_A_MUN.order_type).toBe('HOLD');
 
-      // Hide puts the live board back, with Bob's real orders (all holds) on it.
-      await show.click();
-      await expect(show).toHaveText('View');
+      // Clicking the active card again puts the live board back, with Bob's real orders (all holds) on it.
+      await card.click();
+      await expect(card).toHaveAttribute('aria-pressed', 'false');
       await expect(bob.getByTestId('suggestion-draft-header')).toHaveCount(0);
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toHaveCount(0);
       await recorder.recordStep(bob, 'year_x_desktop_hide');
-      await hideOnPhone('suggestion-show');
+      await hideOnPhone();
       await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await expect(arrow(bobPhone, 'GER_A_MUN', 'BUR')).toHaveCount(0);
       await recorder.recordStep(bobPhone, 'year_x_phone_hide');
 
-      // 5. Back on the live board, Bob takes it: his own unit gets the order, France's half
-      //    stays a claim.
-      await card.locator('[data-testid="suggestion-use-orders"]').click();
+      // 5. Back on the live board, Bob opens the suggestion and accepts his orders from the sidebar.
+      await card.click();
+      await bob.getByTestId('suggestion-accept-btn').click();
       await expect(arrow(bob, 'GER_A_MUN', 'BUR')).toBeVisible();
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await recorder.recordStep(bob, 'recipient_took_the_orders');
@@ -483,14 +488,9 @@ test.describe('Scenario: Press between three players', () => {
       await expect(card.locator('[data-testid="suggestion-stale"]')).toBeVisible({
         timeout: 15000,
       });
-      await expect(card.locator('[data-testid="suggestion-show"]')).toHaveCount(0);
-      await expect(
-        card.locator('[data-testid="suggestion-use-orders"]'),
-      ).toHaveCount(0);
-      const showPast = card.locator('[data-testid="suggestion-show-past"]');
-      await expect(showPast).toBeEnabled();
-      await showPast.click();
-      await expect(showPast).toHaveAttribute('aria-pressed', 'true');
+      await expect(card).toBeEnabled();
+      await card.click();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
       // The board is Spring 1901's, with France's suggested move in place of the hold it gave.
       await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
       await expect(bob.getByTestId('history-lock-bar')).toContainText(
@@ -507,7 +507,7 @@ test.describe('Scenario: Press between three players', () => {
       await expect(bobPhone.getByText('Phase advanced')).toHaveCount(0, {
         timeout: 20000,
       });
-      await viewOnPhone('suggestion-show-past');
+      await viewOnPhone();
       await expect(bobPhone.getByTestId('turn-history')).toContainText(
         'Spring 1901',
       );
@@ -529,13 +529,13 @@ test.describe('Scenario: Press between three players', () => {
       await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_view');
 
       // Hide leaves Spring 1901 on show as it was really played: France held.
-      await showPast.click();
-      await expect(showPast).toHaveText('View');
+      await card.click();
+      await expect(card).toHaveAttribute('aria-pressed', 'false');
       await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
       await expect(arrow(bob, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await expect(bob.getByTestId('turn-history')).toContainText('Spring 1901');
       await recorder.recordStep(bob, 'year_x_plus_n_desktop_hide');
-      await hideOnPhone('suggestion-show-past');
+      await hideOnPhone();
       await expect(bobPhone.getByTestId('suggestion-pill')).toHaveCount(0);
       await expect(arrow(bobPhone, 'FRA_A_PAR', 'PIC')).toHaveCount(0);
       await expect(bobPhone.getByTestId('turn-history')).toContainText(
@@ -544,11 +544,11 @@ test.describe('Scenario: Press between three players', () => {
       await recorder.recordStep(bobPhone, 'year_x_plus_n_phone_hide');
 
       // The pill's close does the same.
-      await showPast.click();
+      await card.click();
       await expect(bob.getByTestId('suggestion-pill')).toBeVisible();
       await bob.getByTestId('suggestion-close').click();
       await expect(bob.getByTestId('suggestion-pill')).toHaveCount(0);
-      await expect(showPast).toHaveText('View');
+      await expect(card).toHaveAttribute('aria-pressed', 'false');
 
       recorder.finalize('PASSED');
     } catch (error) {
@@ -649,7 +649,9 @@ test.describe('Scenario: Press between three players', () => {
     try {
       const gameId = await createMatch(matchName);
       const feed = async () =>
-        (await api(CAROL, `/api/press?game_id=${gameId}&power=ENGLAND`)).messages;
+        (await api(CAROL, `/api/press?game_id=${gameId}&power=ENGLAND`)).messages.filter(
+          (m: { event_kind?: string | null }) => !m.event_kind,
+        );
       const alice = await openAs(browser, ALICE, matchName);
       const phone = await openAs(browser, ALICE, matchName, true);
       recorder.attachListeners(alice);

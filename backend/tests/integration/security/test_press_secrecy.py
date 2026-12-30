@@ -57,6 +57,9 @@ def three_player_match() -> str:
             headers=headers,
         )
         assert joined.status_code == 200, joined.text
+    from storage.press import clear_press_tracking
+
+    clear_press_tracking(gid)
     return gid
 
 
@@ -402,9 +405,13 @@ def test_a_private_match_needs_its_passcode_for_spectator_press():
     )
     res = client.get(f"/api/press?game_id={gid}", headers={"X-Passcode": "Secret1901"})
     assert res.status_code == 200
-    assert [m["body"] for m in res.json()["messages"]] == ["Hello all"]
+    assert [m["body"] for m in res.json()["messages"] if not m.get("event_kind")] == ["Hello all"]
     # A seated player needs no passcode.
-    assert feed(gid, bob_headers(), "GERMANY")["messages"][0]["body"] == "Hello all"
+    assert [
+        m["body"]
+        for m in feed(gid, bob_headers(), "GERMANY")["messages"]
+        if not m.get("event_kind")
+    ][0] == "Hello all"
 
 
 def test_read_cursors_are_isolated_per_seat_and_validated(match):
@@ -589,7 +596,9 @@ def test_surrendered_player_cannot_reenter_and_sees_only_public_press(match):
     )
     # Alice as spectator sees only public press, never France's private thread.
     spec_feed = client.get(f"/api/press?game_id={match}", headers=alice_headers()).json()
-    assert [m["body"] for m in spec_feed["messages"]] == ["France public note"]
+    assert [m["body"] for m in spec_feed["messages"] if not m.get("event_kind")] == [
+        "France public note"
+    ]
 
 
 def test_replacement_inherits_private_press_unread_with_former_seat_since(match):
@@ -636,16 +645,17 @@ def test_replacement_inherits_private_press_unread_with_former_seat_since(match)
     # Replacement inherits all France threads (including anonymous sends) with reset read marks.
     mallory_feed = feed(match, mallory_headers(), "FRANCE")
     assert mallory_feed["last_read"] == {}
-    assert [m["seq"] for m in mallory_feed["messages"]] == [1, 2, 3, 4]
-    assert [m["body"] for m in mallory_feed["messages"]] == [
+    mallory_chat = [m for m in mallory_feed["messages"] if not m.get("event_kind")]
+    assert [m["seq"] for m in mallory_chat] == [1, 2, 3, 4]
+    assert [m["body"] for m in mallory_chat] == [
         "Old public",
         "Old private",
         "Old anonymous DM",
         "Reply to France",
     ]
-    assert mallory_feed["messages"][2]["sender"] == "FRANCE"
-    assert mallory_feed["messages"][2]["anonymous"] is True
-    for old_fr in mallory_feed["messages"][:3]:
+    assert mallory_chat[2]["sender"] == "FRANCE"
+    assert mallory_chat[2]["anonymous"] is True
+    for old_fr in mallory_chat[:3]:
         assert old_fr["seat_since"] == alice_joined_at
         assert old_fr["seat_since"] != mallory_joined_at
 
@@ -654,9 +664,13 @@ def test_replacement_inherits_private_press_unread_with_former_seat_since(match)
     bob_anon = next(m for m in bob_feed["messages"] if m["body"] == "Old anonymous DM")
     assert bob_anon["sender"] is None
     assert bob_anon["seat_since"] is None
-    assert bodies(match, carol_headers(), "ENGLAND") == ["Old public"]
+    assert [
+        m["body"]
+        for m in feed(match, carol_headers(), "ENGLAND")["messages"]
+        if not m.get("event_kind")
+    ] == ["Old public"]
     spec = client.get(f"/api/press?game_id={match}").json()
-    assert [m["body"] for m in spec["messages"]] == ["Old public"]
+    assert [m["body"] for m in spec["messages"] if not m.get("event_kind")] == ["Old public"]
 
     # Replacement's own new messages carry the new joined_at.
     mallory_sent = send(match, mallory_headers(), "FRANCE", "New commander here", ["GERMANY"])
@@ -689,5 +703,6 @@ def test_plain_leave_and_takeover_behaves_identically(match):
     mallory_joined_at = joined.json()["summary"]["participants"]["FRANCE"]["joined_at"]
     mallory_feed = feed(match, mallory_headers(), "FRANCE")
     assert mallory_feed["last_read"] == {}
-    assert [m["body"] for m in mallory_feed["messages"]] == ["Before plain leave"]
-    assert mallory_feed["messages"][0]["seat_since"] != mallory_joined_at
+    mallory_chat = [m for m in mallory_feed["messages"] if not m.get("event_kind")]
+    assert [m["body"] for m in mallory_chat] == ["Before plain leave"]
+    assert mallory_chat[0]["seat_since"] != mallory_joined_at

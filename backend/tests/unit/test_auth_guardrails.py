@@ -95,6 +95,7 @@ CONTEXT_AUTH_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/press"),
     ("POST", "/api/press/read"),
     ("POST", "/api/press"),
+    ("POST", "/api/press/{message_id}/decline"),
     ("GET", "/api/search"),
     ("GET", "/api/studio/maps"),
     ("GET", "/api/studio/maps/{map_id}"),

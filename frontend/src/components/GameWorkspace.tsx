@@ -34,9 +34,9 @@ import {
   useMobilePressSheet,
 } from './tools/press/MobilePressSheet';
 import { buildPressSectionProps } from './tools/press/pressSectionProps';
-import { SidebarResizeHandle } from './ui/SidebarResizeHandle';
 import { useHistoryFocus } from './useHistoryFocus';
 import { useWorkspaceSuggestion } from './useWorkspaceSuggestion';
+import { WorkspaceResizeHandles } from './WorkspaceResizeHandles';
 
 export type { GameWorkspaceProps } from './gameWorkspaceProps';
 
@@ -106,6 +106,7 @@ export function GameWorkspace({
   directEdit,
   turnClockSettings,
   playerManagementSettings,
+  onOpenAdminTools,
 }: GameWorkspaceProps) {
   const viewingHistory = historyTurn !== null;
   const ignore = () => {};
@@ -176,6 +177,7 @@ export function GameWorkspace({
     historyTurn,
     rightSidebarCollapsed,
     setRightSidebarCollapsed,
+    onClearSelection: () => setSelectedUnitId(null),
   });
   const readOnly = isBoardReadOnly({
     viewingHistory,
@@ -213,6 +215,10 @@ export function GameWorkspace({
     onHighlightProvinces: setHighlightedProvinces,
     onProvincePicked: isCompact ? closePressSheet : undefined,
     draw: pressDraw,
+    admin:
+      turnClockSettings && onOpenAdminTools
+        ? { isHost: true, onOpenTurnControls: onOpenAdminTools }
+        : undefined,
     pastTurns,
   });
 
@@ -461,30 +467,18 @@ export function GameWorkspace({
         </ErrorBoundary>
       )}
 
-      {!isCompact && !leftSidebarCollapsed && setLeftSidebarWidth && (
-        <SidebarResizeHandle
-          side="left"
-          width={leftSidebarWidth}
-          otherOccupiedWidth={
-            rightSidebarCollapsed ? SIDEBAR_RAIL_WIDTH : rightSidebarWidth
-          }
-          getWorkspaceWidth={getWorkspaceWidth}
-          onWidthChange={setLeftSidebarWidth}
-          onResizeStateChange={setResizingSidebars}
-        />
-      )}
-      {!isCompact && !rightSidebarCollapsed && setRightSidebarWidth && (
-        <SidebarResizeHandle
-          side="right"
-          width={rightSidebarWidth}
-          otherOccupiedWidth={
-            leftSidebarCollapsed ? SIDEBAR_RAIL_WIDTH : leftSidebarWidth
-          }
-          getWorkspaceWidth={getWorkspaceWidth}
-          onWidthChange={setRightSidebarWidth}
-          onResizeStateChange={setResizingSidebars}
-        />
-      )}
+      <WorkspaceResizeHandles
+        isCompact={isCompact}
+        leftSidebarCollapsed={leftSidebarCollapsed}
+        rightSidebarCollapsed={rightSidebarCollapsed}
+        leftSidebarWidth={leftSidebarWidth}
+        rightSidebarWidth={rightSidebarWidth}
+        railWidth={SIDEBAR_RAIL_WIDTH}
+        getWorkspaceWidth={getWorkspaceWidth}
+        setLeftSidebarWidth={setLeftSidebarWidth}
+        setRightSidebarWidth={setRightSidebarWidth}
+        onResizeStateChange={setResizingSidebars}
+      />
 
       {isCompact && pressProps && (
         <ErrorBoundary name="MobilePressSheet" variant="panel">

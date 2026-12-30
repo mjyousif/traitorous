@@ -7,6 +7,7 @@ import type {
 import { turnLabel } from '../../../utils/timerHelpers';
 import type { PressSectionProps } from '../PressSection';
 import type { PressDrawContext } from './PressDrawCard';
+import type { PressAdminContext } from './PressEventCard';
 import type { PastTurnOpener } from './PressSuggestionCard';
 
 export interface PressSectionInput {
@@ -23,6 +24,7 @@ export interface PressSectionInput {
   onHighlightProvinces: (ids: string[]) => void;
   onProvincePicked?: () => void;
   draw?: PressDrawContext;
+  admin?: PressAdminContext;
   pastTurns?: PastTurnOpener;
 }
 
@@ -51,6 +53,7 @@ export function buildPressSectionProps(
     onHighlightProvinces: input.onHighlightProvinces,
     onProvincePicked: input.onProvincePicked,
     draw: input.draw,
+    admin: input.admin,
     pastTurns: input.pastTurns,
   };
 }

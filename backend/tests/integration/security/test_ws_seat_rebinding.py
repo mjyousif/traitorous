@@ -246,7 +246,10 @@ def test_vacating_seat_revokes_existing_websocket_access(mode: str):
         seen_final = False
         for _ in range(15):
             msg = receive_json(ws_alice_tab2)
-            assert msg["type"] != "press", f"Leaked private press: {msg}"
+            if msg["type"] == "press":
+                assert all(
+                    m.get("event_kind") and not m.get("recipients") for m in msg["messages"]
+                ), f"Leaked private press: {msg}"
             assert msg["type"] != "press_read", f"Leaked press_read: {msg}"
             if msg["type"] == "game_update":
                 assert msg["state"]["orders"]["FRA_A_PAR"]["order_type"] == "HOLD"

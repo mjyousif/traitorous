@@ -149,6 +149,7 @@ flowchart LR
 | `GET` | `/api/press` | The press (chat) the caller's seat may read, oldest first, plus that seat's per-channel `last_read` cursors (a spectator: the public box alone with `{}`); `?after=<seq>` for newer messages only | *None* | `PressFeed` |
 | `POST` | `/api/press` | Send press from the caller's seat to the public box or a private thread, signed or anonymous | `PressPostRequest` | `PressMessageView` |
 | `POST` | `/api/press/read` | Advance the caller's own per-channel read cursor monotonically and push `press_read` to the same seat's other sockets | `PressReadRequest` | `PressReadResponse` |
+| `POST` | `/api/press/{message_id}/decline` | Record a decline response card inside the same thread as a suggested-orders message | *None* | `PressMessageView` |
 | `GET` | `/api/history/{index}` | One resolved phase as it began, with every power's orders and how each resolved | *None* | `TurnRecord` |
 
 ### Sandbox
@@ -1133,6 +1134,26 @@ Advances the caller's per-channel read cursor (`public`, `backchannel`, or canon
 | :--- | :--- |
 | `403` | The caller does not hold `power`'s seat (spectators included). Surrendered seats are allowed to mark press read. |
 | `404` | The game is a private sandbox (`sbx_*`) or does not exist. |
+
+### `POST /api/press/{message_id}/decline`
+
+Records a decline response card (`suggestion_action: "decline"`, `reply_to_id: message_id`) inside the same thread as a suggested-orders message (or the public box for public suggestions). Requires seat ownership and read access (`can_read`) to the referenced message; the sender cannot decline their own suggestion.
+
+| Parameter | Where | Description |
+| :--- | :--- | :--- |
+| `message_id` | Path | ID of the suggested-orders press message being declined. |
+| `game_id` | Query | The match. |
+| `power` | Query | Optional seat selector (only selects among seats the caller holds). |
+
+#### Response (`PressMessageView`):
+Returns the declining seat's view of the new response message (also broadcast via `broadcast_press` to authorized thread members).
+
+| Status | When |
+| :--- | :--- |
+| `401` | Unauthenticated caller on a hosted/account seat. |
+| `403` | Caller does not hold the seat. |
+| `404` | Game is a sandbox, message does not exist, caller cannot read it, or the message has no `orders`. |
+| `422` | Caller tries to decline their own suggestion. |
 | `409` | The game is a solo or saved sandbox. |
 | `422` | `channel` is malformed or names a thread `power` does not belong to, or `seq < 0`. |
 | `503` | Press or cursor loading from Supabase failed. |

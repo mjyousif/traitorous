@@ -399,7 +399,7 @@ def with_names_and_press(
         ps.press_messages_sent = 0
     if is_game_over(current_state) and press_messages:
         for msg in press_messages:
-            if msg.sender in out.powers:
+            if msg.event_kind is None and msg.sender in out.powers:
                 out.powers[msg.sender].press_messages_sent += 1
         out.awards = compute_awards(out.powers, list(out.powers))
     return out

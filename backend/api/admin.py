@@ -17,6 +17,7 @@ from domain.game_state import (
     MultiplayerGameSummary,
 )
 from domain.ids import DEFAULT_MAP_ID
+from domain.press import PressEventKind
 from domain.requests import (
     AdminAcknowledgeRequest,
     AdminRollbackRequest,
@@ -42,6 +43,7 @@ from security.secrecy import (
     require_saved_sandbox_owner,
 )
 from services.order_guards import reject_if_not_started
+from services.press_events import emit_press_event
 from services.turn_service import publish_game_state, timer_players
 from storage import supabase
 from storage.phases import (
@@ -259,6 +261,12 @@ async def admin_rollback_turn(
         refresh_diagnostics_and_simulation(prev_state)
         GAMES[gid] = prev_state
     await publish_game_state(prev_state, refresh=False, lobby=True)
+    await emit_press_event(
+        prev_state,
+        PressEventKind.ADMIN_ACTION,
+        body=summary_line.removeprefix("[ADMIN OVERRIDE] ").strip(),
+        event_data={"action": "rollback"},
+    )
     return host.sanitize_state()
 
 
@@ -322,6 +330,12 @@ async def admin_set_turn(
             publish=False,
         )
     await publish_game_state(game, refresh=False, lobby=True)
+    await emit_press_event(
+        game,
+        PressEventKind.ADMIN_ACTION,
+        body=summary_line.removeprefix("[ADMIN OVERRIDE] ").strip(),
+        event_data={"action": "set_turn"},
+    )
     return host.sanitize_state()
 
 
