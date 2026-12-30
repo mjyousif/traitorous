@@ -59,7 +59,7 @@ export function collectNamingIssues(draft: StudioDraft): MapValidationIssue[] {
         message: `Nation ID '${power.id}' collides with a province ID or name.`,
       });
     }
-    const adjective = normalizeName(power.adjective);
+    const adjective = normalizeName(power.adjective).replaceAll(' ', '_'); // As an ID would spell it.
     if (adjective !== power.id && isProvince(adjective)) {
       issues.push({
         code: 'DUPLICATE_DATC_ALIAS',

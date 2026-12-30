@@ -192,22 +192,26 @@ def test_movement_orders(board):
     assert sorted(impossible) == [], "only a warning, but no fleets could make them work"
 
 
-# Which units each scene dislodges, and how.
+# Where the units that each scene dislodges may go, and how it dislodges them.
 RETREAT_SCENES = {
     # A fleet that can reach both coasts of SPA, one that can reach both of BUL, and one of STP's.
     "to split coasts": (
-        {"MAO", "CON", "BOT"},
+        {
+            "MAO": "BRE ENG GAS NAF POR SPA/NC SPA/SC WES",
+            "CON": "AEG BUL/EC BUL/SC SMY",
+            "BOT": "FIN LVN STP/SC",
+        },
         ["FRANCE F MAO", "ENGLAND F IRI - MAO", "ENGLAND F NAO S IRI - MAO"],
         ["TURKEY F CON", "RUSSIA F BLA - CON", "RUSSIA A ANK S BLA - CON"],
         ["RUSSIA F BOT", "GERMANY F BAL - BOT", "GERMANY F SWE S BAL - BOT"],
     ),
     "from split coasts": (
-        {"STP", "SPA"},
+        {"STP": "BAR NWY", "SPA": "LYO MAO MAR WES"},
         ["RUSSIA F STP/NC", "GERMANY A FIN - STP", "GERMANY A LVN S FIN - STP"],
         ["FRANCE F SPA/SC", "ITALY A POR - SPA", "ITALY A GAS S POR - SPA"],
     ),
     "around a standoff": (
-        {"MUN"},
+        {"MUN": "BER KIE SIL"},
         ["GERMANY A MUN", "FRANCE A BUR - MUN", "FRANCE A RUH S BUR - MUN", "ITALY A TYR"],
         ["AUSTRIA A VIE - BOH", "RUSSIA A GAL - BOH"],
     ),
@@ -241,7 +245,7 @@ def test_retreat_orders(scene):
     units, retreats = result.new_units, result.retreats
     options = compute_unit_options(units, {}, "Retreats", retreats=retreats)
     dislodged = [u for u in units if u.is_dislodged]
-    assert {u.province for u in dislodged} == expected
+    assert {u.province: " ".join(options[u.id].direct_moves) for u in dislodged} == expected
 
     def survives(unit: Unit, order: Order) -> bool:
         after = adjudicate_turn(

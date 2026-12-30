@@ -177,8 +177,6 @@ async def _resolve_phase(
 
     reject_if_game_over(game)
 
-    append_resolved_phase(gid, game)
-
     topo = get_topology(game.map_id)
     result = adjudicate_turn(
         game.units,
@@ -190,6 +188,8 @@ async def _resolve_phase(
         retreats=game.retreats,
         topology=topo,
     )
+    # Only now: a phase the rules engine could not resolve is still being played.
+    append_resolved_phase(gid, game)
     losses = find_unit_losses(game.units, game.orders, result, game.season, game.year, game.phase)
     prev_label = turn_label(game)
     next_season = result.next_season or ("Fall" if game.season == "Spring" else "Spring")
