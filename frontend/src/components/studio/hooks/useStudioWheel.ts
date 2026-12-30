@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import type { Point } from '../../../types/mapPack';
 import { normalizeWheelDelta } from '../../../utils/wheelIntent';
 
 /** Zoom per pixel of wheel delta: a 100px mouse notch steps 0.15. */
@@ -13,10 +14,11 @@ type SafariGesture = Event & { scale: number };
 /**
  * Wheel and pinch zoom on the Studio canvas and the two world crop canvases. Native and
  * non-passive, so the page itself never scrolls or zooms (as `useMapWheel` does for the game map).
+ * Passes the pointer's client coordinates so canvases zoom toward what the user is pointing at.
  */
 export function useStudioWheel(
   svgRef: React.RefObject<SVGSVGElement | null>,
-  onZoomBy: (delta: number) => void,
+  onZoomBy: (delta: number, focalClient?: Point) => void,
 ): void {
   const zoomByRef = useRef(onZoomBy);
   zoomByRef.current = onZoomBy;
@@ -33,7 +35,10 @@ export function useStudioWheel(
       const { dy } = normalizeWheelDelta(e, window.innerHeight);
       if (dy === 0) return;
       const step = -dy * (e.ctrlKey ? PINCH_ZOOM_RATE : WHEEL_ZOOM_RATE);
-      zoomByRef.current(Math.max(-MAX_STEP, Math.min(MAX_STEP, step)));
+      zoomByRef.current(Math.max(-MAX_STEP, Math.min(MAX_STEP, step)), {
+        x: e.clientX,
+        y: e.clientY,
+      });
     };
     const onGestureStart = (e: Event) => {
       e.preventDefault();

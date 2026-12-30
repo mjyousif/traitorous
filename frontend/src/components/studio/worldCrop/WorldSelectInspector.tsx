@@ -78,8 +78,10 @@ export function WorldSelectInspector({
           ]}
         />
         <p className={styles.hintText}>
-          Toggle <strong>Select Map Region</strong> to lock panning and drag a
-          bounding box anywhere on the Natural Earth vector world map.
+          Drag the crop box or its handles to adjust. Drag outside (or hold{' '}
+          <strong>Space</strong>) to pan, scroll to zoom toward your cursor, or
+          switch to <strong>Select Map Region</strong> (or{' '}
+          <strong>Shift</strong>-drag) to draw a new box.
         </p>
       </Card>
 

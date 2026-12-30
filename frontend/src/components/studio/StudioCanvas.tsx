@@ -41,7 +41,7 @@ export interface StudioCanvasProps {
   edgeSourceId: string | null;
   pointerSvg: Point | null;
   onSetDrag: (drag: DragTarget | null) => void;
-  onZoomBy: (delta: number) => void;
+  onZoomBy: (delta: number, focalClient?: Point) => void;
   onFitView: () => void;
   onSvgPointerDown: (e: React.PointerEvent<SVGSVGElement>) => void;
   onNodePointerDown: (provinceId: string, e: React.PointerEvent) => void;

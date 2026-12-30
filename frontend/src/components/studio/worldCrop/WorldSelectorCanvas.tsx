@@ -1,6 +1,15 @@
 import type React from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Point } from '../../../types/mapPack';
+import {
+  applyCropHandleDrag,
+  type CropHandle,
+  clientToSvgPoint,
+  computeViewBox,
+  isEditableTarget,
+  type StudioCamera,
+  zoomCameraTowardPoint,
+} from '../../../utils/studio/studioCamera';
 import type {
   GeoBBox,
   GeoJsonFeatureCollection,
@@ -9,6 +18,7 @@ import type {
 } from '../../../utils/studio/worldCrop/types';
 import { MapCameraControls } from '../../map/hud/MapCameraControls';
 import { useStudioWheel } from '../hooks/useStudioWheel';
+import { WorldCropOverlay } from './WorldCropOverlay';
 import styles from './WorldCropWorkspace.module.css';
 
 export type WorldInteractionMode = 'pan' | 'select-region';
@@ -69,6 +79,8 @@ function round1(v: number): number {
   return Math.round(v * 10) / 10;
 }
 
+const WORLD_VB = { x: -180, y: -90, width: WORLD_W, height: WORLD_H };
+
 export function WorldSelectorCanvas({
   landData,
   lakesData = null,
@@ -81,39 +93,65 @@ export function WorldSelectorCanvas({
   onChangeBBox,
 }: WorldSelectorCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [camera, setCamera] = useState<StudioCamera>({
+    zoom: 1,
+    pan: { x: 0, y: 0 },
+  });
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const { zoom, pan } = camera;
   const [dragPan, setDragPan] = useState<{
     startClientX: number;
     startClientY: number;
     startPan: Point;
   } | null>(null);
   const [dragAnchor, setDragAnchor] = useState<LonLat | null>(null);
+  const [dragCrop, setDragCrop] = useState<{
+    handle: CropHandle;
+    startClientX: number;
+    startClientY: number;
+    startBBox: GeoBBox;
+  } | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isEditableTarget(e.target)) {
+        setSpaceHeld(true);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceHeld(false);
+    };
+    const onBlur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   const worldPathD = useMemo(() => buildWorldLandPath(landData), [landData]);
   const lakesPathD = useMemo(() => buildWorldLandPath(lakesData), [lakesData]);
 
-  const viewW = WORLD_W / zoom;
-  const viewH = WORLD_H / zoom;
-  const viewX = -180 + (WORLD_W - viewW) * 0.5 + pan.x;
-  const viewY = -90 + (WORLD_H - viewH) * 0.5 + pan.y;
+  const {
+    x: viewX,
+    y: viewY,
+    width: viewW,
+    height: viewH,
+  } = computeViewBox(WORLD_VB, camera);
 
   const clientToLonLat = (clientX: number, clientY: number): LonLat => {
-    const svg = svgRef.current;
-    if (!svg) return [0, 0];
-    const ctm = svg.getScreenCTM?.();
-    if (ctm) {
-      const pt = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
-      return [clamp(pt.x, -180, 180), clamp(-pt.y, -85, 85)];
-    }
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return [0, 0];
-    const scale = Math.min(rect.width / viewW, rect.height / viewH);
-    const ox = rect.left + (rect.width - viewW * scale) * 0.5;
-    const oy = rect.top + (rect.height - viewH * scale) * 0.5;
-    const x = viewX + (clientX - ox) / scale;
-    const y = viewY + (clientY - oy) / scale;
-    return [clamp(x, -180, 180), clamp(-y, -85, 85)];
+    const pt = clientToSvgPoint(
+      svgRef.current,
+      WORLD_VB,
+      camera,
+      clientX,
+      clientY,
+    );
+    if (!pt) return [0, 0];
+    return [clamp(pt.x, -180, 180), clamp(-pt.y, -85, 85)];
   };
 
   const clampPan = (next: Point, nextZoom = zoom): Point => {
@@ -125,25 +163,64 @@ export function WorldSelectorCanvas({
     };
   };
 
-  const zoomBy = (factor: number) => {
-    setZoom((prev) => {
-      const next = clamp(prev * factor, MIN_ZOOM, MAX_ZOOM);
-      setPan((p) => clampPan(p, next));
-      return next;
+  const zoomBy = (factor: number, focalClient?: Point) => {
+    setCamera((prev) => {
+      const nextZoom = clamp(prev.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+      const focalSvg = focalClient
+        ? clientToSvgPoint(
+            svgRef.current,
+            WORLD_VB,
+            prev,
+            focalClient.x,
+            focalClient.y,
+          )
+        : null;
+      const anchored = zoomCameraTowardPoint(
+        WORLD_VB,
+        prev,
+        nextZoom,
+        focalSvg,
+      );
+      return {
+        zoom: anchored.zoom,
+        pan: clampPan(anchored.pan, anchored.zoom),
+      };
     });
   };
 
-  useStudioWheel(svgRef, (delta) => zoomBy(1 + delta));
+  useStudioWheel(svgRef, (delta, focalClient) =>
+    zoomBy(1 + delta, focalClient),
+  );
 
-  const resetView = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+  const resetView = () => setCamera({ zoom: 1, pan: { x: 0, y: 0 } });
+
+  const handleCropHandlePointerDown = (
+    handle: CropHandle,
+    e: React.PointerEvent,
+  ) => {
+    if (e.button !== 0 || spaceHeld || e.shiftKey) return;
+    e.stopPropagation();
+    svgRef.current?.setPointerCapture?.(e.pointerId);
+    setDragCrop({
+      handle,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startBBox: bbox,
+    });
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    if (interactionMode === 'select-region') {
+    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+      setDragPan({
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startPan: pan,
+      });
+      return;
+    }
+    if (e.button !== 0) return;
+    if (interactionMode === 'select-region' || e.shiftKey) {
       const start = clientToLonLat(e.clientX, e.clientY);
       setDragAnchor(start);
       return;
@@ -156,6 +233,29 @@ export function WorldSelectorCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (dragCrop && svgRef.current) {
+      const startLonLat = clientToSvgPoint(
+        svgRef.current,
+        WORLD_VB,
+        camera,
+        dragCrop.startClientX,
+        dragCrop.startClientY,
+      );
+      const currLonLat = clientToSvgPoint(
+        svgRef.current,
+        WORLD_VB,
+        camera,
+        e.clientX,
+        e.clientY,
+      );
+      if (!startLonLat || !currLonLat) return;
+      const dxLon = currLonLat.x - startLonLat.x;
+      const dyLat = -(currLonLat.y - startLonLat.y);
+      onChangeBBox(
+        applyCropHandleDrag(dragCrop.startBBox, dragCrop.handle, dxLon, dyLat),
+      );
+      return;
+    }
     if (dragAnchor) {
       const curr = clientToLonLat(e.clientX, e.clientY);
       const minLon = round1(Math.min(dragAnchor[0], curr[0]));
@@ -173,15 +273,20 @@ export function WorldSelectorCanvas({
       const scale = Math.min(rect.width / viewW, rect.height / viewH);
       const dx = (e.clientX - dragPan.startClientX) / scale;
       const dy = (e.clientY - dragPan.startClientY) / scale;
-      setPan(
-        clampPan({ x: dragPan.startPan.x - dx, y: dragPan.startPan.y - dy }),
-      );
+      setCamera((prev) => ({
+        zoom: prev.zoom,
+        pan: clampPan(
+          { x: dragPan.startPan.x - dx, y: dragPan.startPan.y - dy },
+          prev.zoom,
+        ),
+      }));
     }
   };
 
   const handlePointerUp = () => {
     setDragAnchor(null);
     setDragPan(null);
+    setDragCrop(null);
   };
 
   const boxX = bbox.minLon;
@@ -249,28 +354,17 @@ export function WorldSelectorCanvas({
           />
         )}
 
-        {/* Selected bounding box overlay */}
-        <g pointerEvents="none" data-testid="world-selector-bbox">
-          <rect
-            x={boxX}
-            y={boxY}
-            width={boxW}
-            height={boxH}
-            fill="rgba(212, 163, 73, 0.22)"
-            stroke="#fcd34d"
-            strokeWidth={1.8 * strokeUnit}
-          />
-          <rect
-            x={boxX}
-            y={boxY}
-            width={boxW}
-            height={boxH}
-            fill="none"
-            stroke="#141820"
-            strokeWidth={0.6 * strokeUnit}
-            strokeDasharray={`${3 * strokeUnit} ${2 * strokeUnit}`}
-          />
-        </g>
+        {/* Photoshop/Figma-style crop overlay with scrim, handles, and move area */}
+        <WorldCropOverlay
+          boxX={boxX}
+          boxY={boxY}
+          boxW={boxW}
+          boxH={boxH}
+          strokeUnit={strokeUnit}
+          interactive={!spaceHeld && interactionMode === 'pan'}
+          showGuides={Boolean(dragCrop || dragAnchor)}
+          onHandlePointerDown={handleCropHandlePointerDown}
+        />
       </svg>
 
       {(loading || error) && (

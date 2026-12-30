@@ -11,6 +11,12 @@ import {
   syncAutoCoastTags,
 } from '../../../utils/studio/splitCoasts';
 import {
+  clientToSvgPoint,
+  isEditableTarget,
+  type StudioCamera,
+  zoomCameraTowardPoint,
+} from '../../../utils/studio/studioCamera';
+import {
   addProvinceToDraft,
   applyMarkerPositionInDraft,
   nextProvinceCode,
@@ -58,8 +64,12 @@ export function useStudioCanvas({
   triggerToast,
 }: UseStudioCanvasOptions) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Point>(DEFAULT_PAN);
+  const [camera, setCamera] = useState<StudioCamera>({
+    zoom: 1,
+    pan: DEFAULT_PAN,
+  });
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const { zoom, pan } = camera;
   const [drag, setDrag] = useState<DragTarget | null>(null);
   const [edgeSourceId, setEdgeSourceId] = useState<string | null>(null);
   const [pointerSvg, setPointerSvg] = useState<Point | null>(null);
@@ -89,6 +99,26 @@ export function useStudioCanvas({
     setEdgeSourceId(null);
   }, [tool, stage]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isEditableTarget(e.target)) {
+        setSpaceHeld(true);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceHeld(false);
+    };
+    const onBlur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+
   const clientToSvg = useCallback(
     (clientX: number, clientY: number): Point => {
       const svg = svgRef.current;
@@ -115,12 +145,11 @@ export function useStudioCanvas({
   );
 
   const fitView = useCallback(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setCamera({ zoom: 1, pan: DEFAULT_PAN });
   }, []);
 
   const zoomBy = useCallback(
-    (delta: number) => {
+    (delta: number, focalClient?: Point) => {
       const vb: MapViewBox = draft.manifest.viewBox;
       const bounds = {
         viewBoxWidth: vb.width,
@@ -130,16 +159,26 @@ export function useStudioCanvas({
         minZoom: 0.4,
         maxZoom: 4,
       };
-      setZoom((prev) => {
-        const next = Math.max(
+      setCamera((prev) => {
+        const nextZoom = Math.max(
           0.4,
-          Math.min(4, Number((prev + delta).toFixed(4))),
+          Math.min(4, Number((prev.zoom + delta).toFixed(4))),
         );
-        setPan((p) => {
-          const clamped = clampCamera({ x: p.x, y: p.y, zoom: next }, bounds);
-          return { x: clamped.x, y: clamped.y };
-        });
-        return next;
+        const focalSvg = focalClient
+          ? clientToSvgPoint(
+              svgRef.current,
+              vb,
+              prev,
+              focalClient.x,
+              focalClient.y,
+            )
+          : null;
+        const anchored = zoomCameraTowardPoint(vb, prev, nextZoom, focalSvg);
+        const clamped = clampCamera(
+          { x: anchored.pan.x, y: anchored.pan.y, zoom: anchored.zoom },
+          bounds,
+        );
+        return { zoom: anchored.zoom, pan: { x: clamped.x, y: clamped.y } };
       });
     },
     [draft.manifest.viewBox],
@@ -228,7 +267,7 @@ export function useStudioCanvas({
 
   const handleSvgPointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
-      if (e.button === 1 || e.shiftKey) {
+      if (e.button === 1 || e.shiftKey || spaceHeld) {
         setDrag({
           kind: 'pan',
           startClientX: e.clientX,
@@ -256,7 +295,7 @@ export function useStudioCanvas({
         startPan: pan,
       });
     },
-    [clientToSvg, createProvinceAt, edgeSourceId, pan, stage, tool],
+    [clientToSvg, createProvinceAt, edgeSourceId, pan, spaceHeld, stage, tool],
   );
 
   const handleNodePointerDown = useCallback(
@@ -311,18 +350,24 @@ export function useStudioCanvas({
             : 1;
         const dx = (e.clientX - drag.startClientX) / (scale * zoom);
         const dy = (e.clientY - drag.startClientY) / (scale * zoom);
-        const clamped = clampCamera(
-          { x: drag.startPan.x - dx, y: drag.startPan.y - dy, zoom },
-          {
-            viewBoxWidth: vb.width,
-            viewBoxHeight: vb.height,
-            centerX: vb.x + vb.width / 2,
-            centerY: vb.y + vb.height / 2,
-            minZoom: 0.4,
-            maxZoom: 4,
-          },
-        );
-        setPan({ x: clamped.x, y: clamped.y });
+        setCamera((prev) => {
+          const clamped = clampCamera(
+            {
+              x: drag.startPan.x - dx,
+              y: drag.startPan.y - dy,
+              zoom: prev.zoom,
+            },
+            {
+              viewBoxWidth: vb.width,
+              viewBoxHeight: vb.height,
+              centerX: vb.x + vb.width / 2,
+              centerY: vb.y + vb.height / 2,
+              minZoom: 0.4,
+              maxZoom: 4,
+            },
+          );
+          return { zoom: prev.zoom, pan: { x: clamped.x, y: clamped.y } };
+        });
         return;
       }
 

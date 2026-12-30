@@ -1,6 +1,13 @@
 import type React from 'react';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Point } from '../../../types/mapPack';
+import {
+  clientToSvgPoint,
+  computeViewBox,
+  isEditableTarget,
+  type StudioCamera,
+  zoomCameraTowardPoint,
+} from '../../../utils/studio/studioCamera';
 import { buildVoronoiCells } from '../../../utils/studio/worldCrop/silhouetteGeometry';
 import type {
   CroppedSilhouette,
@@ -57,8 +64,12 @@ export function SilhouetteAuthorCanvas({
   const seaMaskId = useId();
   const hatchId = useId();
 
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [camera, setCamera] = useState<StudioCamera>({
+    zoom: 1,
+    pan: { x: 0, y: 0 },
+  });
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const { zoom, pan } = camera;
   const [dragPan, setDragPan] = useState<{
     startClientX: number;
     startClientY: number;
@@ -66,15 +77,50 @@ export function SilhouetteAuthorCanvas({
   } | null>(null);
   const [dragNodeId, setDragNodeId] = useState<string | null>(null);
 
-  useStudioWheel(svgRef, (delta) =>
-    setZoom((prev) => Math.max(0.5, Math.min(8, prev * (1 + delta)))),
-  );
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isEditableTarget(e.target)) {
+        setSpaceHeld(true);
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceHeld(false);
+    };
+    const onBlur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   const vb = silhouette.viewBox;
-  const viewW = vb.width / zoom;
-  const viewH = vb.height / zoom;
-  const viewX = vb.x + (vb.width - viewW) * 0.5 + pan.x;
-  const viewY = vb.y + (vb.height - viewH) * 0.5 + pan.y;
+
+  useStudioWheel(svgRef, (delta, focalClient) =>
+    setCamera((prev) => {
+      const nextZoom = Math.max(0.5, Math.min(8, prev.zoom * (1 + delta)));
+      const focalSvg = focalClient
+        ? clientToSvgPoint(
+            svgRef.current,
+            vb,
+            prev,
+            focalClient.x,
+            focalClient.y,
+          )
+        : null;
+      return zoomCameraTowardPoint(vb, prev, nextZoom, focalSvg);
+    }),
+  );
+
+  const {
+    x: viewX,
+    y: viewY,
+    width: viewW,
+    height: viewH,
+  } = computeViewBox(vb, camera);
 
   const voronoiCells = useMemo(
     () => (underlays.voronoi ? buildVoronoiCells(nodes, vb) : []),
@@ -114,6 +160,15 @@ export function SilhouetteAuthorCanvas({
   };
 
   const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button === 1 || (e.button === 0 && spaceHeld)) {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setDragPan({
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startPan: pan,
+      });
+      return;
+    }
     if (e.button !== 0) return;
     if (tool === 'place-node') {
       const pt = clientToSvg(e.clientX, e.clientY);
@@ -161,7 +216,10 @@ export function SilhouetteAuthorCanvas({
       const scale = Math.min(rect.width / viewW, rect.height / viewH);
       const dx = (e.clientX - dragPan.startClientX) / scale;
       const dy = (e.clientY - dragPan.startClientY) / scale;
-      setPan({ x: dragPan.startPan.x - dx, y: dragPan.startPan.y - dy });
+      setCamera((prev) => ({
+        zoom: prev.zoom,
+        pan: { x: dragPan.startPan.x - dx, y: dragPan.startPan.y - dy },
+      }));
     }
   };
 
@@ -355,12 +413,19 @@ export function SilhouetteAuthorCanvas({
         cameraPosition="bottom-left"
         showOptions={false}
         zoomLimit={zoom <= 0.5 ? 'min' : zoom >= 8 ? 'max' : null}
-        onZoomIn={() => setZoom((z) => Math.min(8, z * 1.25))}
-        onZoomOut={() => setZoom((z) => Math.max(0.5, z * 0.8))}
-        onResetCamera={() => {
-          setZoom(1);
-          setPan({ x: 0, y: 0 });
-        }}
+        onZoomIn={() =>
+          setCamera((prev) => ({
+            zoom: Math.min(8, prev.zoom * 1.25),
+            pan: prev.pan,
+          }))
+        }
+        onZoomOut={() =>
+          setCamera((prev) => ({
+            zoom: Math.max(0.5, prev.zoom * 0.8),
+            pan: prev.pan,
+          }))
+        }
+        onResetCamera={() => setCamera({ zoom: 1, pan: { x: 0, y: 0 } })}
       />
     </div>
   );
