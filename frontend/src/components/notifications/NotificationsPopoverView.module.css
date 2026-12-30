@@ -1,46 +1,4 @@
 @layer components {
-  .container {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--surface-hover);
-  }
-
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .back-btn {
-    flex: none;
-    margin-left: -4px;
-  }
-
-  .title {
-    margin: 0;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--text-ivory);
-    white-space: nowrap;
-  }
-
-  .mark-all-btn {
-    flex: none;
-    padding: 4px 8px;
-    font-size: 0.72rem;
-    white-space: nowrap;
-  }
-
   .error {
     margin: 0;
     padding: 0 2px;

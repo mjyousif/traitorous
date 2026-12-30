@@ -295,13 +295,20 @@ describe('GameSettingsMenu', () => {
       'true',
     );
     await userEvent.click(screen.getByTestId('game-settings-admin-settings'));
-    expect(screen.getByTestId('admin-settings-panel')).toBeInTheDocument();
+    const adminPanel = screen.getByTestId('admin-settings-panel');
+    expect(adminPanel).toBeInTheDocument();
+    expect(
+      within(adminPanel).getByRole('heading', { name: 'Administrator' }),
+    ).toBeInTheDocument();
+    const backBtn = within(adminPanel).getByTestId('game-settings-back');
+    expect(backBtn).toHaveAttribute('aria-label', 'Back');
+    expect(backBtn).toHaveTextContent('');
     expect(screen.getByTestId('btn-toggle-direct-edit')).toHaveAttribute(
       'data-active',
       'true',
     );
 
-    await userEvent.click(screen.getByTestId('game-settings-back'));
+    await userEvent.click(backBtn);
     expect(screen.getByTestId('game-settings-copy-link')).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId('game-settings-admin-settings'));

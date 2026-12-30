@@ -1,9 +1,11 @@
-import { Clock, LogOut, Pencil, Play, Users } from 'lucide-react';
+import { ChevronLeft, Clock, LogOut, Pencil, Play, Users } from 'lucide-react';
 import type React from 'react';
 import type { ReactNode } from 'react';
 import { cx } from '../../utils/cx';
 import displayStyles from '../header/DisplaySettings.module.css';
+import popoverStyles from '../header/HeaderPopover.module.css';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import styles from './AdminSettingsMenu.module.css';
 
 export interface AdminSettingsMenuProps {
@@ -34,6 +36,7 @@ interface AdminModeOption {
 }
 
 export interface AdminSettingsOptionsProps extends AdminSettingsMenuProps {
+  onBack?: () => void;
   /** Called before triggering an admin action so a parent popover can close. */
   onActionSelected?: () => void;
 }
@@ -43,6 +46,7 @@ export interface AdminSettingsOptionsProps extends AdminSettingsMenuProps {
  * "Administrator" subview.
  */
 export function AdminSettingsOptions({
+  onBack,
   onOpenAdminTools,
   onOpenPlayerManagement,
   adminOverrideActive = false,
@@ -99,11 +103,40 @@ export function AdminSettingsOptions({
   ];
 
   return (
-    <>
-      <h2 className={displayStyles.displaySettingsTitle}>Administrator</h2>
-      <p className={displayStyles.displaySettingsNote}>
-        Board override and turn management tools.
-      </p>
+    <div className={popoverStyles.subview} data-testid="admin-settings-panel">
+      <div className={popoverStyles.subviewHeader}>
+        <div className={popoverStyles.subviewHeaderLeft}>
+          {onBack && (
+            <IconButton
+              emphasis="ghost"
+              size="sm"
+              className={popoverStyles.subviewBackBtn}
+              data-testid="game-settings-back"
+              onClick={onBack}
+              aria-label="Back"
+              title="Back"
+            >
+              <ChevronLeft size={16} />
+            </IconButton>
+          )}
+          <h2 className={popoverStyles.subviewTitle}>Administrator</h2>
+        </div>
+        {anyModeActive && onExitAdmin && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={popoverStyles.subviewHeaderAction}
+            data-testid="btn-exit-admin-mode"
+            onClick={() => {
+              onActionSelected?.();
+              onExitAdmin();
+            }}
+          >
+            <LogOut size={13} />
+            <span>Exit Admin Mode</span>
+          </Button>
+        )}
+      </div>
 
       <div
         className={cx(
@@ -144,22 +177,6 @@ export function AdminSettingsOptions({
             ),
         )}
       </div>
-
-      {anyModeActive && onExitAdmin && (
-        <Button
-          variant="secondary"
-          fullWidth
-          data-testid="btn-exit-admin-mode"
-          className={styles.adminModeExitBtn}
-          onClick={() => {
-            onActionSelected?.();
-            onExitAdmin();
-          }}
-        >
-          <LogOut size={14} />
-          <span>Exit Admin Mode</span>
-        </Button>
-      )}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { CheckCheck, ChevronLeft } from 'lucide-react';
 import type { AuthUser } from '../../types/diplomacy';
+import popoverStyles from '../header/HeaderPopover.module.css';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import scrollbarStyles from '../ui/Scrollbars.module.css';
@@ -36,16 +37,16 @@ export function NotificationsPopoverView({
 
   return (
     <div
-      className={styles.container}
+      className={popoverStyles.subview}
       data-testid="account-menu-notifications-panel"
     >
-      <div className={styles.header}>
-        <div className={styles.headerLeft}>
+      <div className={popoverStyles.subviewHeader}>
+        <div className={popoverStyles.subviewHeaderLeft}>
           {onBack && (
             <IconButton
               emphasis="ghost"
               size="sm"
-              className={styles.backBtn}
+              className={popoverStyles.subviewBackBtn}
               data-testid="account-menu-back"
               onClick={onBack}
               aria-label="Back"
@@ -54,12 +55,12 @@ export function NotificationsPopoverView({
               <ChevronLeft size={16} />
             </IconButton>
           )}
-          <h2 className={styles.title}>Notifications</h2>
+          <h2 className={popoverStyles.subviewTitle}>Notifications</h2>
         </div>
         <Button
           variant="ghost"
           size="sm"
-          className={styles.markAllBtn}
+          className={popoverStyles.subviewHeaderAction}
           onClick={() => void markAllRead()}
           disabled={unreadCount === 0}
           data-testid="notifications-mark-all-read"

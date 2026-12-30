@@ -115,26 +115,46 @@
     color: var(--text-muted);
   }
 
-  .subview-back-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
-    margin: -4px 0 10px -4px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 0.76rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--transition-fast);
+  .subview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
-  .subview-back-btn:hover {
-    background: var(--surface-raised);
-    color: var(--color-white);
+  .subview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--surface-hover);
+  }
+
+  .subview-header-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .subview-header-action {
+    flex: none;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .subview-back-btn {
+    flex: none;
+    margin-left: -4px;
+  }
+
+  .subview-title {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-ivory);
+    white-space: nowrap;
   }
 }
 
@@ -161,10 +181,5 @@
     );
     overscroll-behavior: contain;
     border-radius: var(--popover-radius-compact);
-  }
-
-  :global([data-layout="compact"]) .subview-back-btn {
-    min-height: var(--touch-target);
-    font-size: 0.88rem;
   }
 }
