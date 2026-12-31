@@ -64,19 +64,20 @@ flowchart LR
 | `GET` | `/api/maps/{map_id}/art/{asset_path}` | Fetch Layer 3 art/flag asset (`.svg`, `.png`, `.webp`) with `Cache-Control` (drafts require author auth; `404` for non-owners) | *None* | Binary/SVG asset |
 
 ### Map Creator Studio (`/api/studio/maps/*`)
-> Requires `ENABLE_MAP_STUDIO=true` (returns `404 Not Found` when disabled).
+> `ENABLE_MAP_STUDIO=true` is required for creating, updating, deleting, and publishing custom maps (`POST`, `PUT`, `DELETE`, `POST /publish`; returns `403 Forbidden` when disabled). Reading, validation, ephemeral playtesting (`POST /api/studio/maps/playtest`), and reverting a published map to private (`POST /unpublish`) stay available.
 
 | Method | Endpoint | Description | Request Body | Response Model |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/studio/maps` | List the signed-in caller's custom drafts/published maps (`myMaps`) and cloneable public `templates` | *None* | `StudioMapListResponse` |
 | `GET` | `/api/studio/maps/{map_id}` | Fetch full 4-layer bundle + ownership metadata (`rulesLocked` populated only for the owner; private drafts require author auth) | *None* | `StudioMapDetailResponse` |
-| `POST` | `/api/studio/maps` | Create a new private custom Map Pack draft (`401` if guest, `409` on ID collision) | `StudioMapBundle` | `StudioMapDetailResponse` |
-| `PUT` | `/api/studio/maps/{map_id}` | Update an existing custom Map Pack (`403` on bundled or non-owner maps; `409` `RULES_LOCKED` on rule/node edits once multiplayer matches exist; `422` if invalid while published; `503` if usage check unavailable) | `StudioMapBundle` | `StudioMapDetailResponse` |
-| `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation (`401` if guest) | `StudioMapBundle` | `MapValidationReport` |
-| `POST` | `/api/studio/maps/{map_id}/publish` | Validate and publish a custom Map Pack to public Lobby listings (owner only; `422` if invalid) | *None* | `StudioPublishResponse` |
-| `POST` | `/api/studio/maps/{map_id}/unpublish` | Revert a published custom Map Pack to private draft (owner only) | *None* | `StudioPublishResponse` |
-| `DELETE` | `/api/studio/maps/{map_id}` | Delete a custom Map Pack (`403` on bundled or non-owner maps; `409` `MAP_IN_USE` while multiplayer matches reference it; `503` if usage check unavailable) | *None* | `{ status, id }` |
-| `POST` | `/api/studio/maps/{map_id}/playtest` | Validate and launch a fresh Solo Sandbox session on the custom Map Pack | *None* | `GameBootstrapResponse` |
+| `POST` | `/api/studio/maps` | Create a new private custom Map Pack draft (`401` if guest, `403` when gated, `409` on ID collision, `413` over 2 MB, `429` rate-limited) | `StudioMapBundle` | `StudioMapDetailResponse` |
+| `PUT` | `/api/studio/maps/{map_id}` | Update an existing custom Map Pack (`403` on bundled/non-owner or when gated; `409` `RULES_LOCKED` on rule/node edits once multiplayer matches exist; `413` over 2 MB; `422` if invalid while published; `429` rate-limited; `503` if usage check unavailable) | `StudioMapBundle` | `StudioMapDetailResponse` |
+| `POST` | `/api/studio/maps/validate` | Run full structural, adjacency, geometry, style, and DATC compilation validation (`413` over 2 MB, `429` rate-limited for guests) | `StudioMapBundle` | `MapValidationReport` |
+| `POST` | `/api/studio/maps/playtest` | Validate and launch an ephemeral in-memory Solo Sandbox session without saving (`413` over 2 MB, `422` if invalid, `429` rate-limited, `503` when ephemeral store is full) | `StudioMapBundle` | `GameBootstrapResponse` |
+| `POST` | `/api/studio/maps/{map_id}/publish` | Validate and publish a custom Map Pack to public Lobby listings (owner only; `403` when gated, `422` if invalid) | *None* | `StudioPublishResponse` |
+| `POST` | `/api/studio/maps/{map_id}/unpublish` | Revert a published custom Map Pack to private draft (owner only; remains available when gated) | *None* | `StudioPublishResponse` |
+| `DELETE` | `/api/studio/maps/{map_id}` | Delete a custom Map Pack (`403` on bundled/non-owner or when gated; `409` `MAP_IN_USE` while multiplayer matches reference it; `503` if usage check unavailable) | *None* | `{ status, id }` |
+| `POST` | `/api/studio/maps/{map_id}/playtest` | Validate and launch a fresh Solo Sandbox session on the custom Map Pack (`429` rate-limited) | *None* | `GameBootstrapResponse` |
 
 ### Lobby & Match Management
 | Method | Endpoint | Description | Request Body | Response Model |
