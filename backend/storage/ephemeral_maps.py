@@ -3,6 +3,11 @@
 Allows anyone (including signed-out visitors) to playtest an unsaved Studio draft
 in a live sandbox when `ENABLE_MAP_STUDIO` is off, with zero database or disk writes.
 Ephemeral packs never appear in `/api/maps` or `/api/studio/maps` listings.
+
+Each owner (`user:<id>` or `ip:<addr>`) can hold at most `MAX_EPHEMERAL_MAPS_PER_OWNER`
+entries; creating a new entry only evicts that owner's own oldest entry. When the global
+cap (`MAX_EPHEMERAL_MAPS`) is full with other callers' maps, registration refuses with
+`EphemeralMapCapacityError` instead of evicting someone else's active playtest.
 """
 
 import hashlib
@@ -18,10 +23,15 @@ from storage.map_store import MapNotFoundError, MapStore
 
 EPHEMERAL_MAP_PREFIX = "playtest_"
 MAX_EPHEMERAL_MAPS = 64
+MAX_EPHEMERAL_MAPS_PER_OWNER = 2
 EPHEMERAL_TTL_SECONDS = 7200.0
 
 
-@dataclass(frozen=True)
+class EphemeralMapCapacityError(RuntimeError):
+    """Raised when the global ephemeral playtest store is full."""
+
+
+@dataclass
 class _EphemeralEntry:
     manifest: MapManifest
     nodes: NodeLayer
@@ -30,6 +40,7 @@ class _EphemeralEntry:
     openings_bytes: bytes
     meta: MapPackMeta
     version: str
+    owner_key: str
     expires_at: float
 
 
@@ -52,12 +63,33 @@ def clear_ephemeral_maps() -> None:
     _EPHEMERAL_MAPS.clear()
 
 
-def register_ephemeral_map(bundle: StudioMapBundle, author_id: str | None) -> str:
+def active_ephemeral_map_ids() -> set[str]:
+    """Return all currently live ephemeral map IDs after pruning expired entries."""
+    _prune_expired(time.monotonic())
+    return set(_EPHEMERAL_MAPS.keys())
+
+
+def register_ephemeral_map(
+    bundle: StudioMapBundle,
+    author_id: str | None,
+    *,
+    owner_key: str | None = None,
+) -> str:
     """Store a validated Studio bundle in memory and return its unguessable `playtest_*` ID."""
     now = time.monotonic()
     _prune_expired(now)
-    while len(_EPHEMERAL_MAPS) >= MAX_EPHEMERAL_MAPS:
-        _EPHEMERAL_MAPS.popitem(last=False)
+    resolved_owner = owner_key or (f"user:{author_id}" if author_id else "guest")
+
+    # Evict only this owner's own oldest entry before checking global capacity.
+    owner_ids = [mid for mid, entry in _EPHEMERAL_MAPS.items() if entry.owner_key == resolved_owner]
+    while len(owner_ids) >= MAX_EPHEMERAL_MAPS_PER_OWNER:
+        oldest_owned = owner_ids.pop(0)
+        _EPHEMERAL_MAPS.pop(oldest_owned, None)
+
+    if len(_EPHEMERAL_MAPS) >= MAX_EPHEMERAL_MAPS:
+        raise EphemeralMapCapacityError(
+            "Too many active playtest maps right now. Try again shortly."
+        )
 
     map_id = f"{EPHEMERAL_MAP_PREFIX}{uuid.uuid4().hex[:16]}"
     manifest = bundle.manifest.model_copy(update={"id": map_id})
@@ -92,6 +124,7 @@ def register_ephemeral_map(bundle: StudioMapBundle, author_id: str | None) -> st
         openings_bytes=openings_bytes,
         meta=meta,
         version=version,
+        owner_key=resolved_owner,
         expires_at=now + EPHEMERAL_TTL_SECONDS,
     )
     return map_id
@@ -103,6 +136,8 @@ def _get_ephemeral_entry(map_id: str) -> _EphemeralEntry:
     entry = _EPHEMERAL_MAPS.get(map_id)
     if entry is None:
         raise MapNotFoundError(f"Map pack '{map_id}' not found.")
+    # Sliding TTL so an active playtest sandbox never expires mid-session.
+    entry.expires_at = now + EPHEMERAL_TTL_SECONDS
     _EPHEMERAL_MAPS.move_to_end(map_id)
     return entry
 

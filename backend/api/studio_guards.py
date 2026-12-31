@@ -1,5 +1,8 @@
 """Ownership, rules-lock, and update validation guards for Map Creator Studio routes."""
 
+import asyncio
+import json
+
 from domain.map_pack import (
     ART_SLOTS,
     GeometryLayer,
@@ -10,17 +13,91 @@ from domain.map_pack import (
 from domain.map_rules_hash import compute_map_rules_hash
 from domain.studio import MapPackMeta, StudioMapBundle
 from fastapi import HTTPException, Request, status
+from features import is_map_studio_publish_enabled
 from security.auth import AuthUser
 from security.auth_rate_limit import AuthRateLimited
 from security.map_access import handle_map_store_error
 from security.rate_limit import SlidingWindowLimiter
 from services.map_validator import validate_map_pack
+from storage.ephemeral_maps import active_ephemeral_map_ids, is_ephemeral_map_id
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore
 from storage.map_usage import has_multiplayer_games
+from storage.store import GAMES, delete_game_everywhere
 from storage.supabase_http import SupabaseUnavailable
 
 MAX_STUDIO_BUNDLE_BYTES = 2 * 1024 * 1024  # 2 MB cap on incoming Studio bundles
 MAX_STUDIO_MAPS_PER_USER = 50
+
+
+def require_studio_write_enabled() -> None:
+    """Reject persistent Studio mutations with 403 when `ENABLE_MAP_STUDIO` is off."""
+    if not is_map_studio_publish_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Saving and publishing custom maps is currently disabled. "
+                "You can still edit and playtest drafts in a live sandbox."
+            ),
+        )
+
+
+_EPHEMERAL_SANDBOXES_BY_OWNER: dict[str, list[str]] = {}
+
+
+def reset_ephemeral_sandbox_tracker() -> None:
+    """Clear tracked ephemeral playtest sandbox IDs (used by tests)."""
+    _EPHEMERAL_SANDBOXES_BY_OWNER.clear()
+
+
+def track_ephemeral_sandbox(owner_key: str, game_id: str) -> None:
+    """Record a playtest sandbox ID under its caller so the next playtest replaces it."""
+    bucket = _EPHEMERAL_SANDBOXES_BY_OWNER.setdefault(owner_key, [])
+    if game_id not in bucket:
+        bucket.append(game_id)
+
+
+async def cleanup_caller_ephemeral_sandboxes(owner_key: str) -> None:
+    """Delete this caller's previous playtest sandbox(es) and sweep expired ephemeral ones."""
+    live_maps = active_ephemeral_map_ids()
+    to_delete: set[str] = set(_EPHEMERAL_SANDBOXES_BY_OWNER.pop(owner_key, []))
+    for other_owner, gids in list(_EPHEMERAL_SANDBOXES_BY_OWNER.items()):
+        keep: list[str] = []
+        for gid in gids:
+            game = GAMES.get(gid)
+            if game is None:
+                continue
+            if is_ephemeral_map_id(game.map_id) and game.map_id not in live_maps:
+                to_delete.add(gid)
+            else:
+                keep.append(gid)
+        if keep:
+            _EPHEMERAL_SANDBOXES_BY_OWNER[other_owner] = keep
+        else:
+            _EPHEMERAL_SANDBOXES_BY_OWNER.pop(other_owner, None)
+    for gid in to_delete:
+        await delete_game_everywhere(gid)
+
+
+async def validate_for_playtest(
+    manifest: MapManifest,
+    nodes: NodeLayer,
+    geometry: GeometryLayer,
+    style: StyleLayer,
+) -> None:
+    """Validate a map pack off the event loop and raise 422 if invalid for playtesting."""
+    report = await asyncio.to_thread(validate_map_pack, manifest, nodes, geometry, style)
+    if not report.valid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=json.loads(
+                json.dumps(
+                    {
+                        "message": "Map Pack must pass validation before playtesting.",
+                        "errors": [e.model_dump(by_alias=True) for e in report.errors],
+                    }
+                )
+            ),
+        )
 
 
 async def require_studio_bundle_size(request: Request) -> None:

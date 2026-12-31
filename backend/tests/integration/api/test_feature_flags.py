@@ -148,6 +148,62 @@ def test_ephemeral_playtest_works_while_writes_are_gated(monkeypatch: pytest.Mon
         clear_ephemeral_maps()
 
 
+def test_ephemeral_playtest_never_evicts_other_users_and_cleans_guest_sandboxes(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Per-owner eviction protects others' maps; full global cap returns 503; guests replace."""
+    from api.studio_guards import reset_ephemeral_sandbox_tracker
+    from storage import ephemeral_maps
+    from storage.store import GAMES
+
+    clear_ephemeral_maps()
+    reset_ephemeral_sandbox_tracker()
+    STUDIO_PLAYTEST_LIMITER.reset()
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    monkeypatch.setattr(ephemeral_maps, "MAX_EPHEMERAL_MAPS", 2)
+    monkeypatch.setattr(ephemeral_maps, "MAX_EPHEMERAL_MAPS_PER_OWNER", 1)
+    try:
+        bundle = _sample_studio_bundle("evict_test")
+        alice_first = client.post("/api/studio/maps/playtest", json=bundle, headers=alice_headers())
+        assert alice_first.status_code == 200
+        alice_map_1 = alice_first.json()["state"]["map_id"]
+
+        # Guest fills the second global slot.
+        guest_first = client.post("/api/studio/maps/playtest", json=bundle)
+        assert guest_first.status_code == 200
+        guest_game_1 = guest_first.json()["state"]["game_id"]
+        guest_map_1 = guest_first.json()["state"]["map_id"]
+        assert guest_game_1 in GAMES
+
+        # Bob cannot evict Alice or Guest when the global cap is full.
+        bob_res = client.post("/api/studio/maps/playtest", json=bundle, headers=bob_headers())
+        assert bob_res.status_code == 503
+        assert alice_map_1 in ephemeral_maps.active_ephemeral_map_ids()
+        assert guest_map_1 in ephemeral_maps.active_ephemeral_map_ids()
+
+        # Alice replaces only her own entry; Guest's map stays alive.
+        alice_second = client.post(
+            "/api/studio/maps/playtest", json=bundle, headers=alice_headers()
+        )
+        assert alice_second.status_code == 200
+        alice_map_2 = alice_second.json()["state"]["map_id"]
+        active = ephemeral_maps.active_ephemeral_map_ids()
+        assert alice_map_1 not in active
+        assert alice_map_2 in active
+        assert guest_map_1 in active
+
+        # Guest's second playtest replaces the first guest sandbox instead of piling up in GAMES.
+        guest_second = client.post("/api/studio/maps/playtest", json=bundle)
+        assert guest_second.status_code == 200
+        guest_game_2 = guest_second.json()["state"]["game_id"]
+        assert guest_game_1 not in GAMES
+        assert guest_game_2 in GAMES
+    finally:
+        clear_ephemeral_maps()
+        reset_ephemeral_sandbox_tracker()
+        STUDIO_PLAYTEST_LIMITER.reset()
+
+
 @pytest.mark.parametrize("raw_value", ["1", "true", "TRUE", "yes", "on", " True "])
 def test_studio_flag_truthy_values_enable_publish(monkeypatch: pytest.MonkeyPatch, raw_value: str):
     monkeypatch.setenv("ENABLE_MAP_STUDIO", raw_value)

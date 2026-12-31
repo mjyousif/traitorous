@@ -1,10 +1,9 @@
 """Interactive Map & Nation Creator Studio API (`/api/studio/maps/*`)."""
 
-import json
-
 from api.games import sync_lobby_with_db
 from api.solo_sandbox_helpers import clear_caller_draft_sandboxes, create_or_resume_solo_sandbox
 from api.studio_guards import (
+    cleanup_caller_ephemeral_sandboxes,
     collect_studio_live_svgs,
     enforce_delete_guard,
     enforce_studio_rate_limit,
@@ -13,6 +12,9 @@ from api.studio_guards import (
     load_studio_layers,
     require_map_usage,
     require_studio_bundle_size,
+    require_studio_write_enabled,
+    track_ephemeral_sandbox,
+    validate_for_playtest,
     with_lock_state,
 )
 from domain.map_pack import (
@@ -35,7 +37,6 @@ from domain.studio import (
 )
 from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from features import is_map_studio_publish_enabled
 from security.auth import AuthUser, get_current_user
 from security.auth_rate_limit import (
     STUDIO_PLAYTEST_LIMITER,
@@ -52,7 +53,7 @@ from security.map_access import (
 from security.map_assets import sanitize_art_asset_path, sanitize_svg_fragment
 from security.passcode import client_address
 from services.map_validator import validate_map_pack
-from storage.ephemeral_maps import register_ephemeral_map
+from storage.ephemeral_maps import EphemeralMapCapacityError, register_ephemeral_map
 from storage.map_store import (
     InvalidMapAssetError,
     MapNotFoundError,
@@ -67,17 +68,6 @@ router = APIRouter(
     prefix="/api/studio/maps",
     tags=["Map Creator Studio"],
 )
-
-
-def _require_studio_write_enabled() -> None:
-    if not is_map_studio_publish_enabled():
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Saving and publishing custom maps is currently disabled. "
-                "You can still edit and playtest drafts in a live sandbox."
-            ),
-        )
 
 
 def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser) -> MapPackMeta:
@@ -233,7 +223,7 @@ def create_studio_map(
     bundle: StudioMapBundle,
     user: AuthUser = Depends(require_authenticated_user),
 ):
-    _require_studio_write_enabled()
+    require_studio_write_enabled()
     enforce_studio_rate_limit(
         STUDIO_WRITE_LIMITER,
         user.user_id,
@@ -295,7 +285,7 @@ def update_studio_map(
     bundle: StudioMapBundle,
     user: AuthUser = Depends(require_authenticated_user),
 ):
-    _require_studio_write_enabled()
+    require_studio_write_enabled()
     enforce_studio_rate_limit(
         STUDIO_WRITE_LIMITER,
         user.user_id,
@@ -360,7 +350,7 @@ def validate_studio_map(
 def _set_map_visibility(map_id: str, user: AuthUser, *, is_public: bool) -> StudioPublishResponse:
     # Unpublishing only reduces exposure, so authors may always revert a published map to private.
     if is_public:
-        _require_studio_write_enabled()
+        require_studio_write_enabled()
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     manifest, nodes, geometry, style = load_studio_layers(store, map_id)
@@ -403,7 +393,7 @@ def delete_studio_map(
     map_id: str,
     user: AuthUser = Depends(require_authenticated_user),
 ):
-    _require_studio_write_enabled()
+    require_studio_write_enabled()
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     enforce_delete_guard(map_id)
@@ -423,6 +413,7 @@ async def playtest_ephemeral_studio_map(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     client = client_address(request)
+    owner_key = f"user:{current_user.user_id}" if current_user else f"ip:{client}"
     enforce_studio_rate_limit(
         STUDIO_PLAYTEST_LIMITER,
         current_user.user_id if current_user else client,
@@ -434,27 +425,20 @@ async def playtest_ephemeral_studio_map(
         _validate_bundle_art_refs(bundle)
     except InvalidMapAssetError as ex:
         raise HTTPException(status_code=400, detail=str(ex)) from ex
-    report = validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
-    if not report.valid:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=json.loads(
-                json.dumps(
-                    {
-                        "message": "Map Pack must pass validation before playtesting.",
-                        "errors": [e.model_dump(by_alias=True) for e in report.errors],
-                    }
-                )
-            ),
-        )
+    await validate_for_playtest(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
+    await cleanup_caller_ephemeral_sandboxes(owner_key)
     if current_user:
         await clear_caller_draft_sandboxes(None, current_user, sync_lobby_with_db)
-    ephemeral_id = register_ephemeral_map(
-        bundle,
-        author_id=current_user.user_id if current_user else None,
-    )
+    try:
+        ephemeral_id = register_ephemeral_map(
+            bundle,
+            author_id=current_user.user_id if current_user else None,
+            owner_key=owner_key,
+        )
+    except EphemeralMapCapacityError as ex:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(ex)) from ex
     invalidate_topology(ephemeral_id)
-    return await create_or_resume_solo_sandbox(
+    resp = await create_or_resume_solo_sandbox(
         resume_game_id=None,
         source_game_id=None,
         passcode=None,
@@ -465,6 +449,8 @@ async def playtest_ephemeral_studio_map(
         force_new=True,
         persist=False,
     )
+    track_ephemeral_sandbox(owner_key, resp.state.game_id)
+    return resp
 
 
 @router.post("/{map_id}/playtest", response_model=GameBootstrapResponse)
@@ -474,6 +460,7 @@ async def playtest_studio_map(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     client = client_address(request)
+    owner_key = f"user:{current_user.user_id}" if current_user else f"ip:{client}"
     enforce_studio_rate_limit(
         STUDIO_PLAYTEST_LIMITER,
         current_user.user_id if current_user else client,
@@ -483,24 +470,13 @@ async def playtest_studio_map(
     require_map_read_access(store, map_id, current_user)
 
     manifest, nodes, geometry, style = load_studio_layers(store, map_id)
-    report = validate_map_pack(manifest, nodes, geometry, style)
-    if not report.valid:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=json.loads(
-                json.dumps(
-                    {
-                        "message": "Map Pack must pass validation before playtesting.",
-                        "errors": [e.model_dump(by_alias=True) for e in report.errors],
-                    }
-                )
-            ),
-        )
+    await validate_for_playtest(manifest, nodes, geometry, style)
+    await cleanup_caller_ephemeral_sandboxes(owner_key)
     if current_user:
         await clear_caller_draft_sandboxes(None, current_user, sync_lobby_with_db)
     store.invalidate_cache(map_id)
     invalidate_topology(map_id)
-    return await create_or_resume_solo_sandbox(
+    resp = await create_or_resume_solo_sandbox(
         resume_game_id=None,
         source_game_id=None,
         passcode=None,
@@ -510,3 +486,6 @@ async def playtest_studio_map(
         map_id=map_id,
         force_new=True,
     )
+    if current_user is None:
+        track_ephemeral_sandbox(owner_key, resp.state.game_id)
+    return resp
