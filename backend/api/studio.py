@@ -3,13 +3,16 @@
 import json
 
 from api.games import sync_lobby_with_db
-from api.solo_sandbox_helpers import create_or_resume_solo_sandbox
+from api.solo_sandbox_helpers import clear_caller_draft_sandboxes, create_or_resume_solo_sandbox
 from api.studio_guards import (
     collect_studio_live_svgs,
     enforce_delete_guard,
+    enforce_studio_rate_limit,
     enforce_update_guards,
+    enforce_user_map_cap,
     load_studio_layers,
     require_map_usage,
+    require_studio_bundle_size,
     with_lock_state,
 )
 from domain.map_pack import (
@@ -34,7 +37,11 @@ from engine.topology.registry import invalidate_topology
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from features import is_map_studio_publish_enabled
 from security.auth import AuthUser, get_current_user
-from security.auth_rate_limit import STUDIO_VALIDATE_LIMITER, AuthRateLimited
+from security.auth_rate_limit import (
+    STUDIO_PLAYTEST_LIMITER,
+    STUDIO_VALIDATE_LIMITER,
+    STUDIO_WRITE_LIMITER,
+)
 from security.deps import require_authenticated_user
 from security.map_access import (
     handle_map_store_error,
@@ -216,13 +223,24 @@ def get_studio_map(
     )
 
 
-@router.post("", response_model=StudioMapDetailResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=StudioMapDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_studio_bundle_size)],
+)
 def create_studio_map(
     bundle: StudioMapBundle,
     user: AuthUser = Depends(require_authenticated_user),
 ):
     _require_studio_write_enabled()
+    enforce_studio_rate_limit(
+        STUDIO_WRITE_LIMITER,
+        user.user_id,
+        "Too many map save requests. Wait a moment before trying again.",
+    )
     store = get_map_store()
+    enforce_user_map_cap(store, user.user_id)
     map_id = bundle.manifest.id
     try:
         _validate_map_id(map_id)
@@ -267,13 +285,22 @@ def create_studio_map(
     )
 
 
-@router.put("/{map_id}", response_model=StudioMapDetailResponse)
+@router.put(
+    "/{map_id}",
+    response_model=StudioMapDetailResponse,
+    dependencies=[Depends(require_studio_bundle_size)],
+)
 def update_studio_map(
     map_id: str,
     bundle: StudioMapBundle,
     user: AuthUser = Depends(require_authenticated_user),
 ):
     _require_studio_write_enabled()
+    enforce_studio_rate_limit(
+        STUDIO_WRITE_LIMITER,
+        user.user_id,
+        "Too many map save requests. Wait a moment before trying again.",
+    )
     if bundle.manifest.id != map_id:
         raise HTTPException(
             status_code=400,
@@ -311,27 +338,29 @@ def update_studio_map(
     )
 
 
-@router.post("/validate", response_model=MapValidationReport)
+@router.post(
+    "/validate",
+    response_model=MapValidationReport,
+    dependencies=[Depends(require_studio_bundle_size)],
+)
 def validate_studio_map(
     bundle: StudioMapBundle,
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     if current_user is None:
-        client = client_address(request)
-        try:
-            STUDIO_VALIDATE_LIMITER.check(client)
-        except AuthRateLimited as ex:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many validation requests. Sign in or wait a moment before trying again.",
-            ) from ex
-        STUDIO_VALIDATE_LIMITER.record(client)
+        enforce_studio_rate_limit(
+            STUDIO_VALIDATE_LIMITER,
+            client_address(request),
+            "Too many validation requests. Sign in or wait a moment before trying again.",
+        )
     return validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
 
 
 def _set_map_visibility(map_id: str, user: AuthUser, *, is_public: bool) -> StudioPublishResponse:
-    _require_studio_write_enabled()
+    # Unpublishing only reduces exposure, so authors may always revert a published map to private.
+    if is_public:
+        _require_studio_write_enabled()
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     manifest, nodes, geometry, style = load_studio_layers(store, map_id)
@@ -383,22 +412,22 @@ def delete_studio_map(
     return {"status": "deleted", "id": map_id}
 
 
-@router.post("/playtest", response_model=GameBootstrapResponse)
+@router.post(
+    "/playtest",
+    response_model=GameBootstrapResponse,
+    dependencies=[Depends(require_studio_bundle_size)],
+)
 async def playtest_ephemeral_studio_map(
     bundle: StudioMapBundle,
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
-    if current_user is None:
-        client = client_address(request)
-        try:
-            STUDIO_VALIDATE_LIMITER.check(client)
-        except AuthRateLimited as ex:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many playtest requests. Sign in or wait a moment before trying again.",
-            ) from ex
-        STUDIO_VALIDATE_LIMITER.record(client)
+    client = client_address(request)
+    enforce_studio_rate_limit(
+        STUDIO_PLAYTEST_LIMITER,
+        current_user.user_id if current_user else client,
+        "Too many playtest requests. Wait a moment before trying again.",
+    )
     try:
         bundle = _with_clean_coast_tags(bundle)
         bundle = _normalize_bundle_art_refs(bundle)
@@ -418,6 +447,8 @@ async def playtest_ephemeral_studio_map(
                 )
             ),
         )
+    if current_user:
+        await clear_caller_draft_sandboxes(None, current_user, sync_lobby_with_db)
     ephemeral_id = register_ephemeral_map(
         bundle,
         author_id=current_user.user_id if current_user else None,
@@ -429,7 +460,7 @@ async def playtest_ephemeral_studio_map(
         passcode=None,
         current_user=current_user,
         sync_lobby=sync_lobby_with_db,
-        client=client_address(request),
+        client=client,
         map_id=ephemeral_id,
         force_new=True,
         persist=False,
@@ -442,6 +473,12 @@ async def playtest_studio_map(
     request: Request,
     current_user: AuthUser | None = Depends(get_current_user),
 ):
+    client = client_address(request)
+    enforce_studio_rate_limit(
+        STUDIO_PLAYTEST_LIMITER,
+        current_user.user_id if current_user else client,
+        "Too many playtest requests. Wait a moment before trying again.",
+    )
     store = get_map_store()
     require_map_read_access(store, map_id, current_user)
 
@@ -459,6 +496,8 @@ async def playtest_studio_map(
                 )
             ),
         )
+    if current_user:
+        await clear_caller_draft_sandboxes(None, current_user, sync_lobby_with_db)
     store.invalidate_cache(map_id)
     invalidate_topology(map_id)
     return await create_or_resume_solo_sandbox(
@@ -467,7 +506,7 @@ async def playtest_studio_map(
         passcode=None,
         current_user=current_user,
         sync_lobby=sync_lobby_with_db,
-        client=client_address(request),
+        client=client,
         map_id=map_id,
         force_new=True,
     )

@@ -7,6 +7,7 @@ import features
 import pytest
 from fastapi.testclient import TestClient
 from main import app
+from security.auth_rate_limit import STUDIO_PLAYTEST_LIMITER, STUDIO_WRITE_LIMITER
 from storage.ephemeral_maps import clear_ephemeral_maps
 from tests.integration.api.test_studio_maps import _sample_studio_bundle
 from tests.integration.security.helpers import alice_headers, bob_headers
@@ -38,7 +39,6 @@ _WRITE_ENDPOINTS = [
     ("PUT", "/api/studio/maps/custom_test"),
     ("DELETE", "/api/studio/maps/custom_test"),
     ("POST", "/api/studio/maps/custom_test/publish"),
-    ("POST", "/api/studio/maps/custom_test/unpublish"),
 ]
 
 
@@ -91,9 +91,18 @@ def test_studio_authoring_remains_public_when_publish_flag_disabled(
     assert "templates" in res.json()
 
 
+def test_unpublish_remains_allowed_when_flag_disabled(monkeypatch: pytest.MonkeyPatch):
+    """Authors can always revert a published map back to private even with the flag off."""
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    res = client.post("/api/studio/maps/does_not_exist/unpublish", headers=alice_headers())
+    assert res.status_code == 404
+
+
 def test_ephemeral_playtest_works_while_writes_are_gated(monkeypatch: pytest.MonkeyPatch):
     """Guests and signed-in users can playtest unsaved drafts in memory without persisting."""
     clear_ephemeral_maps()
+    STUDIO_PLAYTEST_LIMITER.reset()
+    STUDIO_WRITE_LIMITER.reset()
     monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
     try:
         bundle = _sample_studio_bundle("ephemeral_test")

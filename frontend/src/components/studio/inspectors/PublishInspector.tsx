@@ -208,7 +208,7 @@ export function PublishInspector({
             <Button
               variant="secondary"
               fullWidth
-              disabled={busy || !isSignedIn || !canPublish}
+              disabled={busy || !isSignedIn}
               data-testid="studio-unpublish-btn"
               onClick={onUnpublish}
             >

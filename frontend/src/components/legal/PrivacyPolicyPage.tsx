@@ -3,7 +3,7 @@ import { LegalContactLink } from './LegalContactLink';
 import { LegalPage } from './LegalPage';
 
 /** When the policy text last changed. Update it with every change to what the page says. */
-export const PRIVACY_POLICY_UPDATED = '22 December 2026';
+export const PRIVACY_POLICY_UPDATED = '30 December 2026';
 
 const ContactLink = LegalContactLink;
 
@@ -153,6 +153,13 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = () => (
         <strong>OpenAI</strong> checks non-empty press message text for hate
         content via its Moderation API when enabled; no account, game, or IP
         metadata is included in the request.
+      </li>
+      <li>
+        <strong>Amazon Web Services (AWS Open Data)</strong> serves public
+        elevation tiles (<code>elevation-tiles-prod</code>) directly to your
+        browser when rendering topographic terrain on custom maps in Map Studio;
+        AWS receives your IP address and the requested map tile coordinates,
+        with no account or game data.
       </li>
     </ul>
     <p>

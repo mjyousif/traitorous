@@ -42,6 +42,7 @@ flowchart LR
 | Wrong-passcode counts | `security/passcode.py`, memory only | Counted by IP, never saved |
 | Finished-game statistics | `public.game_results` | No personal data, kept after the game is deleted |
 | Page assets, fonts included | This server (`frontend/src/styles/fonts.css`, Fontsource npm packages) | Nothing is loaded from a font, analytics or ad service, so a page view reaches no third party |
+| Custom map terrain tiles | AWS Open Data (`elevation-tiles-prod`), fetched directly by the browser when baking relief on Map Studio maps (`frontend/src/map/terrariumTerrain.ts`) | AWS receives the visitor's IP address and tile coordinates only; no account or game data |
 
 Players delete their own account from Account Settings ([Account Deletion](account-deletion.md)), and the page says what that removes and what stays (finished games keep the seat under "Former envoy", statistics hold no personal data). Access and correction requests, and deletion for a player who cannot sign in, go to `privacy@traitoro.us` (`LEGAL_CONTACT_EMAIL` in `components/legal/LegalContactLink.tsx`, shared with the [Terms of Service](terms-of-service.md)), which Porkbun forwards to the maintainer.
 

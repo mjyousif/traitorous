@@ -635,3 +635,64 @@ def test_studio_skins_round_trip_and_strip_art(isolated_map_store):
     assert [s["id"] for s in map_res.json()["skins"]] == ["table", "classic"]
     assert map_res.json()["defaultSkin"] == "table"
     assert map_res.json()["skins"][0]["art"]["background"] is None
+
+
+def test_playtest_is_rate_limited_for_signed_in_and_guest():
+    import api.studio as studio_api
+    from storage.ephemeral_maps import clear_ephemeral_maps
+
+    bundle = _sample_studio_bundle("studio_playtest_limit")
+    studio_api.STUDIO_PLAYTEST_LIMITER.reset()
+    clear_ephemeral_maps()
+    try:
+        for _ in range(studio_api.STUDIO_PLAYTEST_LIMITER.limit):
+            assert (
+                client.post(
+                    "/api/studio/maps/playtest", json=bundle, headers=alice_headers()
+                ).status_code
+                == 200
+            )
+        assert (
+            client.post(
+                "/api/studio/maps/playtest", json=bundle, headers=alice_headers()
+            ).status_code
+            == 429
+        )
+        # Saved-map playtest shares the same per-caller limiter.
+        assert (
+            client.post(
+                "/api/studio/maps/studio_playtest_limit/playtest", headers=alice_headers()
+            ).status_code
+            == 429
+        )
+    finally:
+        studio_api.STUDIO_PLAYTEST_LIMITER.reset()
+        clear_ephemeral_maps()
+
+
+def test_oversized_studio_bundle_is_rejected_with_413(isolated_map_store):
+    import api.studio_guards as studio_guards
+
+    oversized = _sample_studio_bundle("studio_huge")
+    oversized["manifest"]["name"] = "x" * (studio_guards.MAX_STUDIO_BUNDLE_BYTES + 100)
+    assert client.post("/api/studio/maps/validate", json=oversized).status_code == 413
+    assert client.post("/api/studio/maps/playtest", json=oversized).status_code == 413
+
+
+def test_per_user_saved_map_cap(isolated_map_store, monkeypatch: pytest.MonkeyPatch):
+    import api.studio_guards as studio_guards
+
+    monkeypatch.setattr(studio_guards, "MAX_STUDIO_MAPS_PER_USER", 1)
+    first = client.post(
+        "/api/studio/maps",
+        json=_sample_studio_bundle("studio_cap_one"),
+        headers=alice_headers(),
+    )
+    assert first.status_code == 201
+    second = client.post(
+        "/api/studio/maps",
+        json=_sample_studio_bundle("studio_cap_two"),
+        headers=alice_headers(),
+    )
+    assert second.status_code == 400
+    assert "maximum" in second.json()["detail"].lower()

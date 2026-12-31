@@ -9,13 +9,63 @@ from domain.map_pack import (
 )
 from domain.map_rules_hash import compute_map_rules_hash
 from domain.studio import MapPackMeta, StudioMapBundle
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Request, status
 from security.auth import AuthUser
+from security.auth_rate_limit import AuthRateLimited
 from security.map_access import handle_map_store_error
+from security.rate_limit import SlidingWindowLimiter
 from services.map_validator import validate_map_pack
 from storage.map_store import InvalidMapAssetError, MapNotFoundError, MapStore
 from storage.map_usage import has_multiplayer_games
 from storage.supabase_http import SupabaseUnavailable
+
+MAX_STUDIO_BUNDLE_BYTES = 2 * 1024 * 1024  # 2 MB cap on incoming Studio bundles
+MAX_STUDIO_MAPS_PER_USER = 50
+
+
+async def require_studio_bundle_size(request: Request) -> None:
+    """Reject oversized Studio map pack payloads before JSON parsing / validation."""
+    raw_len = request.headers.get("content-length")
+    if raw_len:
+        try:
+            if int(raw_len) > MAX_STUDIO_BUNDLE_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    detail="Map pack bundle exceeds the 2 MB size limit.",
+                )
+        except ValueError:
+            pass
+    if len(await request.body()) > MAX_STUDIO_BUNDLE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Map pack bundle exceeds the 2 MB size limit.",
+        )
+
+
+def enforce_studio_rate_limit(
+    limiter: SlidingWindowLimiter[str],
+    key: str,
+    detail: str,
+) -> None:
+    """Check and record a request against a Studio sliding-window limiter."""
+    try:
+        limiter.check(key)
+    except AuthRateLimited as ex:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=detail,
+        ) from ex
+    limiter.record(key)
+
+
+def enforce_user_map_cap(store: MapStore, user_id: str) -> None:
+    """Prevent a single account from creating unbounded custom maps."""
+    my_maps, _ = store.list_studio_packs(user_id)
+    if len(my_maps) >= MAX_STUDIO_MAPS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"You have reached the maximum of {MAX_STUDIO_MAPS_PER_USER} saved custom maps.",
+        )
 
 
 def load_studio_layers(
