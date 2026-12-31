@@ -186,7 +186,7 @@ export function PublishInspector({
           <span>Playtest in Live Sandbox</span>
         </Button>
 
-        {!isSignedIn && (
+        {!isSignedIn && canPublish && (
           <p className={styles.mutedHint}>
             Sign in to save drafts to your account and publish maps for
             multiplayer games.
@@ -235,8 +235,8 @@ export function PublishInspector({
             className={styles.mutedHint}
             data-testid="studio-publish-gated-hint"
           >
-            Publishing custom maps to multiplayer lobbies is coming soon. You
-            can save drafts and playtest them in live sandboxes today.
+            Saving and publishing custom maps is currently disabled. You can
+            design maps, export JSON, and playtest them in live sandboxes today.
           </p>
         )}
 
@@ -250,6 +250,7 @@ export function PublishInspector({
             variant="danger-soft"
             data-testid="studio-delete-btn"
             disabled={
+              !canPublish ||
               draft.isNewUnsaved ||
               !isSignedIn ||
               loadingMap ||

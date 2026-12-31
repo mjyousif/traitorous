@@ -2,14 +2,15 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { AuthUser } from '../../types/diplomacy';
 import { cx } from '../../utils/cx';
-import {
-  type BorderGenOptions,
-  DEFAULT_BORDER_OPTIONS,
-  type StudioLayerVisibility,
-  type StudioStage,
-  type StudioTool,
-  type StudioWorkspaceMode,
+import type {
+  BorderGenOptions,
+  StudioDraft,
+  StudioLayerVisibility,
+  StudioStage,
+  StudioTool,
+  StudioWorkspaceMode,
 } from '../../utils/studio/studioTypes';
+import { DEFAULT_BORDER_OPTIONS } from '../../utils/studio/studioTypes';
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
 import { useStudioCanvas } from './hooks/useStudioCanvas';
@@ -34,11 +35,13 @@ const WorldCropWorkspace = lazy(() =>
 
 export interface MapStudioPageProps {
   initialMapId?: string | null;
+  initialDraft?: StudioDraft | null;
   authUser: AuthUser | null;
   isCompact?: boolean;
   canPublish?: boolean;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onPlaytestMap: (mapId: string) => Promise<void>;
+  onPlaytestDraft?: (draft: StudioDraft) => Promise<void>;
   onHostWithMap: (mapId: string) => void;
   onMapIdChange?: (mapId: string | null) => void;
   triggerToast: (msg: string) => void;
@@ -46,17 +49,19 @@ export interface MapStudioPageProps {
 
 export function MapStudioPage({
   initialMapId,
+  initialDraft,
   authUser,
   isCompact = false,
   canPublish = true,
   onOpenAuth,
   onPlaytestMap,
+  onPlaytestDraft,
   onHostWithMap,
   onMapIdChange,
   triggerToast,
 }: MapStudioPageProps) {
   const [requestedMode, setWorkspaceMode] = useState<StudioWorkspaceMode>(
-    initialMapId ? 'manual' : 'hub',
+    initialMapId || initialDraft ? 'manual' : 'hub',
   );
   const [worldCropMounted, setWorldCropMounted] = useState(false);
   const [worldCropPhase, setWorldCropPhase] = useState<'select' | 'author'>(
@@ -89,6 +94,7 @@ export function MapStudioPage({
 
   const doc = useStudioDocument({
     initialMapId,
+    initialDraft,
     previewSkinId,
     onMapIdChange,
     triggerToast,
@@ -150,6 +156,10 @@ export function MapStudioPage({
   const isSignedIn = Boolean(authUser && authUser.id !== 'guest');
 
   const handleSave = async () => {
+    if (!canPublish) {
+      triggerToast('Saving custom maps is currently disabled.');
+      return;
+    }
     if (!isSignedIn) {
       onOpenAuth('Sign in to save your custom map draft.', 'signin');
       return;
@@ -166,7 +176,11 @@ export function MapStudioPage({
       setStage('publish');
       return;
     }
-    if (!isSignedIn) {
+    if (!canPublish || !isSignedIn) {
+      if (onPlaytestDraft) {
+        await onPlaytestDraft(doc.draft);
+        return;
+      }
       onOpenAuth(
         'Sign in to save your draft map pack before launching a live sandbox playtest.',
         'signin',
@@ -273,6 +287,7 @@ export function MapStudioPage({
           dirty={doc.dirty}
           loadingMap={doc.loadingMap}
           saving={doc.saving}
+          canSave={canPublish}
           rulesChanged={doc.rulesChanged}
           canUndo={doc.canUndo}
           canRedo={doc.canRedo}

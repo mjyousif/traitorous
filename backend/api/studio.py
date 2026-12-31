@@ -45,6 +45,7 @@ from security.map_access import (
 from security.map_assets import sanitize_art_asset_path, sanitize_svg_fragment
 from security.passcode import client_address
 from services.map_validator import validate_map_pack
+from storage.ephemeral_maps import register_ephemeral_map
 from storage.map_store import (
     InvalidMapAssetError,
     MapNotFoundError,
@@ -59,6 +60,17 @@ router = APIRouter(
     prefix="/api/studio/maps",
     tags=["Map Creator Studio"],
 )
+
+
+def _require_studio_write_enabled() -> None:
+    if not is_map_studio_publish_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Saving and publishing custom maps is currently disabled. "
+                "You can still edit and playtest drafts in a live sandbox."
+            ),
+        )
 
 
 def _require_editable_owner(store: MapStore, map_id: str, current_user: AuthUser) -> MapPackMeta:
@@ -209,6 +221,7 @@ def create_studio_map(
     bundle: StudioMapBundle,
     user: AuthUser = Depends(require_authenticated_user),
 ):
+    _require_studio_write_enabled()
     store = get_map_store()
     map_id = bundle.manifest.id
     try:
@@ -260,6 +273,7 @@ def update_studio_map(
     bundle: StudioMapBundle,
     user: AuthUser = Depends(require_authenticated_user),
 ):
+    _require_studio_write_enabled()
     if bundle.manifest.id != map_id:
         raise HTTPException(
             status_code=400,
@@ -317,11 +331,7 @@ def validate_studio_map(
 
 
 def _set_map_visibility(map_id: str, user: AuthUser, *, is_public: bool) -> StudioPublishResponse:
-    if not is_map_studio_publish_enabled():
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Publishing custom maps to the lobby is currently disabled.",
-        )
+    _require_studio_write_enabled()
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     manifest, nodes, geometry, style = load_studio_layers(store, map_id)
@@ -364,12 +374,66 @@ def delete_studio_map(
     map_id: str,
     user: AuthUser = Depends(require_authenticated_user),
 ):
+    _require_studio_write_enabled()
     store = get_map_store()
     _require_editable_owner(store, map_id, user)
     enforce_delete_guard(map_id)
     store.delete_map_pack(map_id)
     invalidate_topology(map_id)
     return {"status": "deleted", "id": map_id}
+
+
+@router.post("/playtest", response_model=GameBootstrapResponse)
+async def playtest_ephemeral_studio_map(
+    bundle: StudioMapBundle,
+    request: Request,
+    current_user: AuthUser | None = Depends(get_current_user),
+):
+    if current_user is None:
+        client = client_address(request)
+        try:
+            STUDIO_VALIDATE_LIMITER.check(client)
+        except AuthRateLimited as ex:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many playtest requests. Sign in or wait a moment before trying again.",
+            ) from ex
+        STUDIO_VALIDATE_LIMITER.record(client)
+    try:
+        bundle = _with_clean_coast_tags(bundle)
+        bundle = _normalize_bundle_art_refs(bundle)
+        _validate_bundle_art_refs(bundle)
+    except InvalidMapAssetError as ex:
+        raise HTTPException(status_code=400, detail=str(ex)) from ex
+    report = validate_map_pack(bundle.manifest, bundle.nodes, bundle.geometry, bundle.style)
+    if not report.valid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=json.loads(
+                json.dumps(
+                    {
+                        "message": "Map Pack must pass validation before playtesting.",
+                        "errors": [e.model_dump(by_alias=True) for e in report.errors],
+                    }
+                )
+            ),
+        )
+    ephemeral_id = register_ephemeral_map(
+        bundle,
+        author_id=current_user.user_id if current_user else None,
+    )
+    invalidate_topology(ephemeral_id)
+    return await create_or_resume_solo_sandbox(
+        resume_game_id=None,
+        source_game_id=None,
+        passcode=None,
+        current_user=current_user,
+        sync_lobby=sync_lobby_with_db,
+        client=client_address(request),
+        map_id=ephemeral_id,
+        force_new=True,
+        persist=False,
+    )
 
 
 @router.post("/{map_id}/playtest", response_model=GameBootstrapResponse)

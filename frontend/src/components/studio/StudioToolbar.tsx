@@ -31,6 +31,7 @@ export interface StudioToolbarProps {
   dirty: boolean;
   loadingMap: boolean;
   saving: boolean;
+  canSave?: boolean;
   rulesChanged: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -57,6 +58,7 @@ export function StudioToolbar({
   dirty,
   loadingMap,
   saving,
+  canSave = true,
   rulesChanged,
   canUndo,
   canRedo,
@@ -199,7 +201,12 @@ export function StudioToolbar({
           <Button
             size="sm"
             variant="secondary"
-            disabled={saving || loadingMap || rulesChanged}
+            disabled={!canSave || saving || loadingMap || rulesChanged}
+            title={
+              !canSave
+                ? 'Saving custom maps is currently disabled — use Playtest to try your map in a live sandbox.'
+                : undefined
+            }
             data-testid="studio-save-btn"
             onClick={onSave}
           >

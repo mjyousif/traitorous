@@ -7,7 +7,9 @@ import features
 import pytest
 from fastapi.testclient import TestClient
 from main import app
-from tests.integration.security.helpers import alice_headers
+from storage.ephemeral_maps import clear_ephemeral_maps
+from tests.integration.api.test_studio_maps import _sample_studio_bundle
+from tests.integration.security.helpers import alice_headers, bob_headers
 
 client = TestClient(app)
 
@@ -31,7 +33,10 @@ def agent_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     return path
 
 
-_PUBLISH_ENDPOINTS = [
+_WRITE_ENDPOINTS = [
+    ("POST", "/api/studio/maps"),
+    ("PUT", "/api/studio/maps/custom_test"),
+    ("DELETE", "/api/studio/maps/custom_test"),
     ("POST", "/api/studio/maps/custom_test/publish"),
     ("POST", "/api/studio/maps/custom_test/unpublish"),
 ]
@@ -51,8 +56,8 @@ def test_features_defaults_to_public_studio_and_gated_publish(monkeypatch: pytes
 
 
 @pytest.mark.parametrize("raw_value", [None, "", "false", "0", "no", "off", "maybe"])
-@pytest.mark.parametrize("method,path", _PUBLISH_ENDPOINTS)
-def test_studio_publish_endpoints_return_403_when_flag_disabled(
+@pytest.mark.parametrize("method,path", _WRITE_ENDPOINTS)
+def test_studio_write_endpoints_return_403_when_flag_disabled(
     monkeypatch: pytest.MonkeyPatch,
     raw_value: str | None,
     method: str,
@@ -72,7 +77,8 @@ def test_studio_publish_endpoints_return_403_when_flag_disabled(
         "copyright_agent": None,
     }
 
-    res = client.request(method, path, headers=alice_headers())
+    kwargs = {"json": _sample_studio_bundle("custom_test")} if method in ("POST", "PUT") else {}
+    res = client.request(method, path, headers=alice_headers(), **kwargs)
     assert res.status_code == 403
 
 
@@ -83,6 +89,54 @@ def test_studio_authoring_remains_public_when_publish_flag_disabled(
     res = client.get("/api/studio/maps", headers=alice_headers())
     assert res.status_code == 200
     assert "templates" in res.json()
+
+
+def test_ephemeral_playtest_works_while_writes_are_gated(monkeypatch: pytest.MonkeyPatch):
+    """Guests and signed-in users can playtest unsaved drafts in memory without persisting."""
+    clear_ephemeral_maps()
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    try:
+        bundle = _sample_studio_bundle("ephemeral_test")
+
+        # Guest ephemeral playtest works without auth or saving.
+        guest_res = client.post("/api/studio/maps/playtest", json=bundle)
+        assert guest_res.status_code == 200, guest_res.text
+        guest_map_id = guest_res.json()["state"]["map_id"]
+        assert guest_map_id.startswith("playtest_")
+        assert client.get(f"/api/maps/{guest_map_id}").status_code == 200
+
+        # Signed-in user ephemeral playtest is private to its author.
+        alice_res = client.post("/api/studio/maps/playtest", json=bundle, headers=alice_headers())
+        assert alice_res.status_code == 200, alice_res.text
+        alice_map_id = alice_res.json()["state"]["map_id"]
+        assert alice_map_id.startswith("playtest_")
+        assert client.get(f"/api/maps/{alice_map_id}", headers=alice_headers()).status_code == 200
+        assert client.get(f"/api/maps/{alice_map_id}", headers=bob_headers()).status_code == 404
+        assert client.get(f"/api/maps/{alice_map_id}").status_code == 404
+
+        # Ephemeral maps never appear in public or studio listings.
+        public_ids = {m["id"] for m in client.get("/api/maps").json()}
+        assert guest_map_id not in public_ids
+        assert alice_map_id not in public_ids
+        studio_listing = client.get("/api/studio/maps", headers=alice_headers()).json()
+        listed_ids = {m["id"] for m in studio_listing["myMaps"] + studio_listing["templates"]}
+        assert guest_map_id not in listed_ids
+        assert alice_map_id not in listed_ids
+
+        # Ephemeral maps cannot be used to create multiplayer games.
+        game_res = client.post(
+            "/api/games",
+            json={"name": "Blocked", "map_id": alice_map_id},
+            headers=alice_headers(),
+        )
+        assert game_res.status_code == 404
+
+        # Invalid bundles are rejected with 422.
+        invalid = _sample_studio_bundle("invalid_playtest")
+        invalid["nodes"]["powers"] = []
+        assert client.post("/api/studio/maps/playtest", json=invalid).status_code == 422
+    finally:
+        clear_ephemeral_maps()
 
 
 @pytest.mark.parametrize("raw_value", ["1", "true", "TRUE", "yes", "on", " True "])

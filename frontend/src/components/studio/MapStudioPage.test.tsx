@@ -451,7 +451,7 @@ describe('MapStudioPage', () => {
     expect(triggerToast).toHaveBeenCalled();
   });
 
-  it('disables Publish to Lobby and shows a coming-soon hint when canPublish is false', async () => {
+  it('disables Save, Delete, and Publish when canPublish is false, and playtests unsaved drafts ephemerally', async () => {
     const base = makeAegeanDraft('aegean_gated');
     vi.stubGlobal(
       'fetch',
@@ -476,18 +476,16 @@ describe('MapStudioPage', () => {
       }),
     );
     const user = userEvent.setup();
+    const onPlaytestDraft = vi.fn(async () => {});
+    const onPlaytestMap = vi.fn(async () => {});
     render(
       <MapStudioPage
         initialMapId="aegean_gated"
         canPublish={false}
-        authUser={{
-          id: 'u_alice',
-          user_id: 'u_alice',
-          displayName: 'Alice',
-          email: null,
-        }}
+        authUser={null}
         onOpenAuth={vi.fn()}
-        onPlaytestMap={vi.fn(async () => {})}
+        onPlaytestMap={onPlaytestMap}
+        onPlaytestDraft={onPlaytestDraft}
         onHostWithMap={vi.fn()}
         triggerToast={vi.fn()}
       />,
@@ -499,12 +497,18 @@ describe('MapStudioPage', () => {
         'false',
       ),
     );
+    expect(screen.getByTestId('studio-save-btn')).toBeDisabled();
     await user.click(
       within(
         screen.getByRole('tablist', { name: 'Map Studio stages' }),
       ).getByRole('tab', { name: 'Publish' }),
     );
     expect(screen.getByTestId('studio-publish-btn')).toBeDisabled();
+    expect(screen.getByTestId('studio-delete-btn')).toBeDisabled();
     expect(screen.getByTestId('studio-publish-gated-hint')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('studio-playtest-btn'));
+    expect(onPlaytestDraft).toHaveBeenCalledTimes(1);
+    expect(onPlaytestMap).not.toHaveBeenCalled();
   });
 });

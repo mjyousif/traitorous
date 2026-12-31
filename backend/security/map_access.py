@@ -23,9 +23,17 @@ def _get_meta_or_http(store: MapStore, map_id: str) -> MapPackMeta:
 
 
 def require_map_read_access(store: MapStore, map_id: str, current_user: AuthUser | None) -> bool:
-    """Ensure draft maps are readable only by their author; returns `is_public`."""
+    """Ensure draft maps are readable only by their author; returns `is_public`.
+
+    Unguessable `playtest_*` maps created by signed-out visitors (`author_id is None`)
+    are readable by capability ID so ephemeral sandbox playtests work without sign-in.
+    """
+    from storage.ephemeral_maps import is_ephemeral_map_id
+
     meta = _get_meta_or_http(store, map_id)
     if not meta.is_public:
+        if is_ephemeral_map_id(map_id) and meta.author_id is None:
+            return False
         if not current_user or not meta.author_id or current_user.user_id != meta.author_id:
             raise HTTPException(status_code=404, detail=f"Map pack '{map_id}' not found.")
     return meta.is_public

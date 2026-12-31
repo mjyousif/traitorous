@@ -1,4 +1,5 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
+import { buildStudioBundlePayload } from '../components/studio/hooks/studioApi';
 import { apiFetch, readErrorDetail } from '../lib/api';
 import { preloadStudio } from '../lib/studioPreload';
 import { activateMapPack, invalidateMapPack } from '../map/mapPackStore';
@@ -9,6 +10,7 @@ import type {
   ProvinceInfo,
 } from '../types/diplomacy';
 import { initialStudioMapId } from '../utils/gameRoute';
+import type { StudioDraft } from '../utils/studio/studioTypes';
 import type { ViewMode } from '../utils/viewMode';
 
 export interface StudioNavigationOptions {
@@ -60,6 +62,9 @@ export function useStudioNavigation({
   const [playtestReturnMapId, setPlaytestReturnMapId] = useState<string | null>(
     null,
   );
+  const [playtestReturnDraft, setPlaytestReturnDraft] =
+    useState<StudioDraft | null>(null);
+  const [restoredDraft, setRestoredDraft] = useState<StudioDraft | null>(null);
 
   const openStudio = async (mapId: string | null = null): Promise<boolean> => {
     if (!enabled) return false;
@@ -67,9 +72,36 @@ export function useStudioNavigation({
     preloadStudio();
     closeAdminTools();
     setPlaytestReturnMapId(null);
+    setPlaytestReturnDraft(null);
+    setRestoredDraft(null);
     setStudioMapId(mapId);
     setViewMode('studio');
     return true;
+  };
+
+  const applyPlaytestBootstrap = async (
+    data: {
+      state: GameState;
+      summary: MultiplayerGameSummary;
+      provinces: Record<string, ProvinceInfo>;
+    },
+    mapId: string,
+    label: string,
+  ) => {
+    await activateMapPack(mapId);
+    boardRequestSeq.current++;
+    setActiveGameId(data.state.game_id);
+    setActiveGameSummary(data.summary);
+    applyServerState(data.state);
+    setProvinces(data.provinces);
+    setSelectedUnitId(null);
+    setLockedPower(null);
+    setSandboxGameId(null);
+    setSandboxMode(false);
+    setShowSimulationOverlay(false);
+    clearLastHypotheticalBranch?.();
+    setViewMode('sandbox');
+    triggerToast(`Playtesting '${label}' in live DATC Sandbox.`);
   };
 
   const handlePlaytestStudioMap = async (mapId: string) => {
@@ -87,22 +119,40 @@ export function useStudioNavigation({
         return;
       }
       const data = await res.json();
-      await activateMapPack(mapId);
-      boardRequestSeq.current++;
-      setActiveGameId(data.state.game_id);
-      setActiveGameSummary(data.summary);
-      applyServerState(data.state);
-      setProvinces(data.provinces);
-      setSelectedUnitId(null);
-      setLockedPower(null);
-      setSandboxGameId(null);
-      setSandboxMode(false);
-      setShowSimulationOverlay(false);
-      clearLastHypotheticalBranch?.();
       setStudioMapId(mapId);
       setPlaytestReturnMapId(mapId);
-      setViewMode('sandbox');
-      triggerToast(`Playtesting '${mapId}' in live DATC Sandbox.`);
+      setPlaytestReturnDraft(null);
+      setRestoredDraft(null);
+      await applyPlaytestBootstrap(data, mapId, mapId);
+    } catch (err) {
+      triggerToast(
+        err instanceof Error ? err.message : 'Failed to launch playtest.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePlaytestStudioDraft = async (draft: StudioDraft) => {
+    setLoading(true);
+    try {
+      const res = await apiFetch('/studio/maps/playtest', {
+        method: 'POST',
+        json: buildStudioBundlePayload(draft),
+      });
+      if (!res.ok) {
+        triggerToast(
+          await readErrorDetail(res, 'Failed to launch map playtest.'),
+        );
+        return;
+      }
+      const data = await res.json();
+      const ephemeralMapId = String(data.state.map_id);
+      invalidateMapPack(ephemeralMapId);
+      setPlaytestReturnMapId(null);
+      setPlaytestReturnDraft(draft);
+      setRestoredDraft(null);
+      await applyPlaytestBootstrap(data, ephemeralMapId, draft.manifest.name);
     } catch (err) {
       triggerToast(
         err instanceof Error ? err.message : 'Failed to launch playtest.',
@@ -113,7 +163,16 @@ export function useStudioNavigation({
   };
 
   const handleReturnToStudio = () => {
-    if (!enabled || !playtestReturnMapId) return;
+    if (!enabled) return;
+    if (playtestReturnDraft) {
+      setRestoredDraft(playtestReturnDraft);
+      setPlaytestReturnDraft(null);
+      setPlaytestReturnMapId(null);
+      setStudioMapId(null);
+      setViewMode('studio');
+      return;
+    }
+    if (!playtestReturnMapId) return;
     setStudioMapId(playtestReturnMapId);
     setPlaytestReturnMapId(null);
     setViewMode('studio');
@@ -121,15 +180,21 @@ export function useStudioNavigation({
 
   const handleHostCustomMap = (mapId: string) => {
     setPlaytestReturnMapId(null);
+    setPlaytestReturnDraft(null);
+    setRestoredDraft(null);
     void openNewGame(mapId);
   };
 
   return {
     studioMapId,
     setStudioMapId,
-    playtestReturnMapId,
+    playtestReturnMapId:
+      playtestReturnMapId ??
+      (playtestReturnDraft ? playtestReturnDraft.manifest.id : null),
+    restoredDraft,
     openStudio,
     handlePlaytestStudioMap,
+    handlePlaytestStudioDraft,
     handleReturnToStudio,
     handleHostCustomMap,
   };

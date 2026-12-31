@@ -207,11 +207,13 @@ export function AppContent({
       <Suspense fallback={<LoadingScreen />}>
         <MapStudioPage
           initialMapId={studioNav.studioMapId}
+          initialDraft={studioNav.restoredDraft}
           authUser={authUser}
           isCompact={isCompact}
           canPublish={mapStudioPublishEnabled}
           onOpenAuth={openAuthPrompt}
           onPlaytestMap={studioNav.handlePlaytestStudioMap}
+          onPlaytestDraft={studioNav.handlePlaytestStudioDraft}
           onHostWithMap={studioNav.handleHostCustomMap}
           onMapIdChange={studioNav.setStudioMapId}
           triggerToast={triggerToast}

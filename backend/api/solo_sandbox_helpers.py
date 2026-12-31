@@ -205,6 +205,7 @@ async def create_or_resume_solo_sandbox(
     client: str,
     map_id: str | None = None,
     force_new: bool = False,
+    persist: bool = True,
 ) -> GameBootstrapResponse:
     """Create a fresh draft sandbox, resume an existing draft, or export a board state."""
     resolve_seat_user(current_user, None)
@@ -261,5 +262,6 @@ async def create_or_resume_solo_sandbox(
     await ensure_profile_loaded(current_user.user_id if current_user else None)
     summary = _build_solo_draft_summary(gid, game_state, default_power, current_user)
     GAME_SUMMARIES[gid] = summary
-    await persist_game(gid)
+    if persist:
+        await persist_game(gid)
     return bootstrap_response(game_state, summary, current_user)

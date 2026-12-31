@@ -403,15 +403,17 @@ class LocalFileMapStore:
 @lru_cache(maxsize=1)
 def get_map_store() -> MapStore:
     """Return the singleton MapStore selected by `MAP_STORE_BACKEND` (`auto`, `local`, `supabase`)."""
+    from storage.ephemeral_maps import EphemeralOverlayMapStore
+
     backend = os.getenv("MAP_STORE_BACKEND", "auto").strip().lower()
     local = LocalFileMapStore()
     if backend == "local":
-        return local
+        return EphemeralOverlayMapStore(local)
 
     from storage.supabase_http import is_persistence_enabled
 
     if backend == "supabase" or (backend == "auto" and is_persistence_enabled()):
         from storage.supabase_map_store import SupabaseMapStore
 
-        return SupabaseMapStore(fallback=local)
-    return local
+        return EphemeralOverlayMapStore(SupabaseMapStore(fallback=local))
+    return EphemeralOverlayMapStore(local)

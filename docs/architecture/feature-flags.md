@@ -67,7 +67,7 @@ sequenceDiagram
 
 | Env Var | `GET /api/features` Field | Frontend Property (`FeatureFlags`) | Production Default | Local Dev Launcher Default | Gated Surface | Explicitly Not Gated |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ENABLE_MAP_STUDIO` | `map_studio_publish` (`map_studio` is always `true`) | `mapStudioPublish` (`mapStudio` defaults to `true`) | `false` | `true` (overridable via shell env) | Publishing & unpublishing custom maps to public multiplayer lobbies (`POST /api/studio/maps/{id}/publish` and `/unpublish`, plus the **Publish to Lobby** / **Revert to Private Draft** buttons in `PublishInspector`) | Map Studio UI (`/studio` & `/studio/:mapId`), draft authoring, validation, sandbox playtesting, public `/api/maps/*` endpoints, bundled maps, and `/studio-geo/` |
+| `ENABLE_MAP_STUDIO` | `map_studio_publish` (`map_studio` is always `true`) | `mapStudioPublish` (`mapStudio` defaults to `true`) | `false` | `true` (overridable via shell env) | Creating, updating, deleting, publishing, and unpublishing custom maps (`POST /api/studio/maps`, `PUT /api/studio/maps/{id}`, `DELETE /api/studio/maps/{id}`, `POST /publish`, `POST /unpublish`, plus the **Save Draft**, **Delete Map**, **Publish to Lobby**, and **Revert to Private Draft** buttons) | Map Studio UI (`/studio` & `/studio/:mapId`), draft authoring, validation, ephemeral in-memory sandbox playtesting (`POST /api/studio/maps/playtest`), public `/api/maps/*` endpoints, bundled maps, and `/studio-geo/` |
 | `ENABLE_AERO_THEME` | `aero_theme` | `aeroTheme` | `false` | `true` (overridable via shell env) | The **Frutiger Aero** choice in Display Settings, and drawing the app and pieces in it (see [Frutiger Aero Behind a Flag](#frutiger-aero-behind-a-flag)) | The saved choice, which is kept. Map looks, Pearl included, which are no part of a theme |
 
 ---
@@ -87,11 +87,11 @@ sequenceDiagram
 - `GET /api/features` returns `FeatureFlags` (`{"map_studio": bool, "map_studio_publish": bool, "aero_theme": bool, "copyright_agent": CopyrightAgent | null}`) with `Cache-Control: no-store`. `copyright_agent` is not a flag: it is the public DMCA agent the Terms of Service names, read from `backend/copyright_agent.json`.
 - Registered in [`backend/main.py`](../../backend/main.py) inside the `saved_sandbox_guard` HTTP router loop so it obeys the route-guard invariant enforced by `test_every_api_route_is_behind_the_saved_sandbox_guard` in [`backend/tests/integration/security/test_match_guards.py`](../../backend/tests/integration/security/test_match_guards.py) while remaining accessible to unauthenticated visitors.
 
-### Studio Publish Gate (`backend/api/studio.py`)
+### Studio Write & Publish Gate (`backend/api/studio.py`)
 
-Map Studio authoring, validation, and sandbox playtesting are publicly enabled (`is_map_studio_enabled()` returns `True`). Publishing and unpublishing custom maps to multiplayer lobbies stay gated by `is_map_studio_publish_enabled()` (`ENABLE_MAP_STUDIO`):
+Map Studio authoring, validation, and ephemeral in-memory sandbox playtesting (`POST /api/studio/maps/playtest` backed by `backend/storage/ephemeral_maps.py`, with zero database or disk writes) are publicly enabled (`is_map_studio_enabled()` returns `True`). Saving, updating, deleting, and publishing/unpublishing custom maps stay gated by `is_map_studio_publish_enabled()` (`ENABLE_MAP_STUDIO`):
 
-- When `is_map_studio_publish_enabled()` is `False`, `POST /api/studio/maps/{map_id}/publish` and `POST /api/studio/maps/{map_id}/unpublish` immediately raise `HTTPException(status_code=403, detail="Publishing custom maps to the lobby is currently disabled.")` before reading from the store or running validation.
+- When `is_map_studio_publish_enabled()` is `False`, `POST /api/studio/maps`, `PUT /api/studio/maps/{map_id}`, `DELETE /api/studio/maps/{map_id}`, `POST /api/studio/maps/{map_id}/publish`, and `POST /api/studio/maps/{map_id}/unpublish` immediately raise `HTTPException(status_code=403)` before touching the store or running validation.
 
 ---
 

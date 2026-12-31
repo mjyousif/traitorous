@@ -87,17 +87,17 @@ def get_copyright_agent() -> CopyrightAgent | None:
 
 
 def is_map_studio_enabled() -> bool:
-    """Whether the Map & Nation Creator Studio UI and `/api/studio/maps/*` authoring API are enabled.
+    """Whether the Map & Nation Creator Studio UI, validation, and ephemeral playtesting are enabled.
 
-    Authoring, validation, and sandbox playtesting are now public so players can preview and give
-    feedback; publishing custom maps to multiplayer lobbies remains gated by
+    Authoring, validation, and in-memory sandbox playtesting are public so players can experiment
+    and give feedback; saving, updating, deleting, and publishing custom maps remain gated by
     `is_map_studio_publish_enabled()`.
     """
     return True
 
 
 def is_map_studio_publish_enabled() -> bool:
-    """Whether publishing/unpublishing custom maps to multiplayer lobbies is enabled."""
+    """Whether creating, updating, deleting, and publishing custom maps is enabled."""
     return parse_bool_env("ENABLE_MAP_STUDIO", default=False)
 
 

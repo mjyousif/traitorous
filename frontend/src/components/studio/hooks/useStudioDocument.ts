@@ -19,6 +19,7 @@ import { useStudioRulesLock } from './useStudioRulesLock';
 
 export interface UseStudioDocumentOptions {
   initialMapId?: string | null;
+  initialDraft?: StudioDraft | null;
   previewSkinId?: string | null;
   onMapIdChange?: (mapId: string | null) => void;
   triggerToast?: (msg: string) => void;
@@ -26,6 +27,7 @@ export interface UseStudioDocumentOptions {
 
 export function useStudioDocument({
   initialMapId,
+  initialDraft,
   previewSkinId,
   onMapIdChange,
   triggerToast,
@@ -191,6 +193,16 @@ export function useStudioDocument({
   useEffect(() => {
     void fetchLibrary();
   }, [fetchLibrary]);
+
+  useEffect(() => {
+    if (!initialDraft) return;
+    openDocument(initialDraft);
+    setHasDocument(true);
+    clearBaseline();
+    setDirty(true);
+    loadedInitialRef.current = null;
+    onMapIdChange?.(null);
+  }, [clearBaseline, initialDraft, onMapIdChange, openDocument, setDirty]);
 
   useEffect(() => {
     if (!initialMapId || loadedInitialRef.current === initialMapId) return;
