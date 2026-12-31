@@ -99,12 +99,6 @@ describe('WorldCropWorkspace', () => {
       ).not.toBeDisabled(),
     );
 
-    // Toggle Select Map Region mode (locks pan)
-    await user.click(screen.getByRole('button', { name: 'Select Map Region' }));
-    expect(
-      screen.getByTestId('world-selector-svg').getAttribute('data-mode'),
-    ).toBe('select-region');
-
     // Uncheck starter kit to test manual blank-canvas node placement
     await user.click(screen.getByTestId('world-use-starter-kit'));
 

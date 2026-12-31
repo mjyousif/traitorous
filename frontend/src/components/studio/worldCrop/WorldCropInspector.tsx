@@ -26,13 +26,10 @@ import type {
 } from './SilhouetteAuthorCanvas';
 import styles from './WorldCropWorkspace.module.css';
 import { WorldSelectInspector } from './WorldSelectInspector';
-import type { WorldInteractionMode } from './WorldSelectorCanvas';
 
 export interface WorldCropInspectorProps {
   phase: 'select' | 'author';
   // Phase: select
-  interactionMode: WorldInteractionMode;
-  onChangeInteractionMode: (mode: WorldInteractionMode) => void;
   resolution: NaturalEarthResolution;
   onChangeResolution: (res: NaturalEarthResolution) => void;
   bbox: GeoBBox;
@@ -85,8 +82,6 @@ const TOOL_OPTIONS: {
 
 export function WorldCropInspector({
   phase,
-  interactionMode,
-  onChangeInteractionMode,
   resolution,
   onChangeResolution,
   bbox,
@@ -133,8 +128,6 @@ export function WorldCropInspector({
   if (phase === 'select') {
     return (
       <WorldSelectInspector
-        interactionMode={interactionMode}
-        onChangeInteractionMode={onChangeInteractionMode}
         bbox={bbox}
         onChangeBBox={onChangeBBox}
         useStarterKit={useStarterKit}

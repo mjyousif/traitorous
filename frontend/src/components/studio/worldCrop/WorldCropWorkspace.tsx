@@ -27,10 +27,7 @@ import { useNaturalEarthData } from './useNaturalEarthData';
 import { useWorldCropAuthoring } from './useWorldCropAuthoring';
 import { WorldCropInspector } from './WorldCropInspector';
 import styles from './WorldCropWorkspace.module.css';
-import {
-  type WorldInteractionMode,
-  WorldSelectorCanvas,
-} from './WorldSelectorCanvas';
+import { WorldSelectorCanvas } from './WorldSelectorCanvas';
 
 export interface WorldCropHandoffPayload {
   silhouette: CroppedSilhouette;
@@ -63,8 +60,6 @@ export function WorldCropWorkspace({
   onHandoffToStudio,
 }: WorldCropWorkspaceProps) {
   const { confirm, confirmModal } = useConfirm();
-  const [interactionMode, setInteractionMode] =
-    useState<WorldInteractionMode>('pan');
   const [resolution, setResolution] = useState<NaturalEarthResolution>('50m');
   const [bbox, setBBox] = useState<GeoBBox>(DEFAULT_BBOX);
   const [useStarterKit, setUseStarterKit] = useState(true);
@@ -241,7 +236,6 @@ export function WorldCropWorkspace({
           isCompact={isCompact}
           loading={previewData.loading || generating}
           error={previewData.error}
-          interactionMode={interactionMode}
           bbox={bbox}
           onChangeBBox={setBBox}
         />
@@ -285,8 +279,6 @@ export function WorldCropWorkspace({
         {!mobileCollapsed && (
           <WorldCropInspector
             phase={phase}
-            interactionMode={interactionMode}
-            onChangeInteractionMode={setInteractionMode}
             resolution={resolution}
             onChangeResolution={setResolution}
             bbox={bbox}

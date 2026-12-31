@@ -8,14 +8,10 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
-import { SegmentedControl } from '../../ui/SegmentedControl';
 import { NumberInput } from '../inspectors/NumberInput';
 import styles from './WorldCropWorkspace.module.css';
-import type { WorldInteractionMode } from './WorldSelectorCanvas';
 
 export interface WorldSelectInspectorProps {
-  interactionMode: WorldInteractionMode;
-  onChangeInteractionMode: (mode: WorldInteractionMode) => void;
   bbox: GeoBBox;
   onChangeBBox: (bbox: GeoBBox) => void;
   useStarterKit: boolean;
@@ -29,8 +25,6 @@ export interface WorldSelectInspectorProps {
 }
 
 export function WorldSelectInspector({
-  interactionMode,
-  onChangeInteractionMode,
   bbox,
   onChangeBBox,
   useStarterKit,
@@ -64,27 +58,6 @@ export function WorldSelectInspector({
       className={`${styles.inspectorBody} ${scrollbarStyles.thin}`}
       data-testid="world-crop-select-inspector"
     >
-      <Card className={styles.card}>
-        <h3 className={styles.cardTitle}>World Interaction</h3>
-        <SegmentedControl
-          semantics="toggle"
-          tone="gold"
-          ariaLabel="World map interaction mode"
-          value={interactionMode}
-          onChange={onChangeInteractionMode}
-          options={[
-            { value: 'pan', label: 'Pan Map' },
-            { value: 'select-region', label: 'Select Map Region' },
-          ]}
-        />
-        <p className={styles.hintText}>
-          Drag the crop box or its handles to adjust. Drag outside (or hold{' '}
-          <strong>Space</strong>) to pan, scroll to zoom toward your cursor, or
-          switch to <strong>Select Map Region</strong> (or{' '}
-          <strong>Shift</strong>-drag) to draw a new box.
-        </p>
-      </Card>
-
       <Card className={styles.card}>
         <h3 className={styles.cardTitle}>Region Presets</h3>
         <div className={styles.presetGrid}>

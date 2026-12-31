@@ -21,8 +21,6 @@ import { useStudioWheel } from '../hooks/useStudioWheel';
 import { WorldCropOverlay } from './WorldCropOverlay';
 import styles from './WorldCropWorkspace.module.css';
 
-export type WorldInteractionMode = 'pan' | 'select-region';
-
 export interface WorldSelectorCanvasProps {
   landData: GeoJsonFeatureCollection | null;
   lakesData?: GeoJsonFeatureCollection | null;
@@ -30,7 +28,6 @@ export interface WorldSelectorCanvasProps {
   isCompact?: boolean;
   loading: boolean;
   error: string | null;
-  interactionMode: WorldInteractionMode;
   bbox: GeoBBox;
   onChangeBBox: (bbox: GeoBBox) => void;
 }
@@ -88,7 +85,6 @@ export function WorldSelectorCanvas({
   isCompact = false,
   loading,
   error,
-  interactionMode,
   bbox,
   onChangeBBox,
 }: WorldSelectorCanvasProps) {
@@ -220,7 +216,7 @@ export function WorldSelectorCanvas({
       return;
     }
     if (e.button !== 0) return;
-    if (interactionMode === 'select-region' || e.shiftKey) {
+    if (e.shiftKey) {
       const start = clientToLonLat(e.clientX, e.clientY);
       setDragAnchor(start);
       return;
@@ -304,7 +300,6 @@ export function WorldSelectorCanvas({
         ref={svgRef}
         className={styles.svgCanvas}
         data-testid="world-selector-svg"
-        data-mode={interactionMode}
         data-dragging={dragPan ? 'true' : 'false'}
         viewBox={`${viewX} ${viewY} ${viewW} ${viewH}`}
         preserveAspectRatio="xMidYMid meet"
@@ -361,7 +356,7 @@ export function WorldSelectorCanvas({
           boxW={boxW}
           boxH={boxH}
           strokeUnit={strokeUnit}
-          interactive={!spaceHeld && interactionMode === 'pan'}
+          interactive={!spaceHeld}
           showGuides={Boolean(dragCrop || dragAnchor)}
           onHandlePointerDown={handleCropHandlePointerDown}
         />

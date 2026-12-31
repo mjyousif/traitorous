@@ -24,7 +24,6 @@
     cursor: grab;
   }
 
-  .svgCanvas[data-mode="select-region"],
   .svgCanvas[data-tool="place-node"] {
     cursor: crosshair;
   }
