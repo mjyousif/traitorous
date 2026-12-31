@@ -156,31 +156,30 @@ def test_lobby_update_payload_cache_ttl_and_invalidation(monkeypatch):
     assert calls == 3
 
 
-def test_check_game_capacity_lru_unloads_idle_persisted_games_and_keeps_summaries():
+def test_check_game_capacity_lru_unloads_idle_persisted_games_and_keeps_summaries(monkeypatch):
     old_id, connected_id, unsaved_id, recent_id = "lru_old", "lru_conn", "lru_unsaved", "lru_recent"
     ids = (old_id, connected_id, unsaved_id, recent_id)
+    games = {gid: _dummy_state(gid) for gid in ids}
+    summaries = {gid: _summary(gid, status="active") for gid in ids}
+    last_access = {gid: float(i + 1) for i, gid in enumerate(ids)}
+    monkeypatch.setattr(store, "GAMES", games)
+    monkeypatch.setattr(store, "GAME_SUMMARIES", summaries)
+    monkeypatch.setattr(store, "GAME_LAST_ACCESS", last_access)
+    store.UNSAVED_GAMES.add(unsaved_id)
     try:
-        for i, gid in enumerate(ids):
-            store.GAMES[gid] = _dummy_state(gid)
-            store.GAME_SUMMARIES[gid] = _summary(gid, status="active")
-            store.GAME_LAST_ACCESS[gid] = float(i + 1)
-        store.UNSAVED_GAMES.add(unsaved_id)
-
         with (
             patch.object(store.supabase, "is_persistence_enabled", return_value=True),
-            patch.object(store, "MAX_ACTIVE_GAMES", len(store.GAMES)),
+            patch.object(store, "MAX_ACTIVE_GAMES", len(games)),
             patch("storage.capacity._has_connections_fn", lambda gid: gid == connected_id),
         ):
             store.check_game_capacity()
 
         # Oldest idle persisted game is unloaded from GAMES, but its summary stays for the lobby.
-        assert old_id not in store.GAMES
-        assert old_id in store.GAME_SUMMARIES
+        assert old_id not in games
+        assert old_id in summaries
         # Connected, unsaved, and more recent games stay loaded.
-        assert connected_id in store.GAMES
-        assert unsaved_id in store.GAMES
-        assert recent_id in store.GAMES
+        assert connected_id in games
+        assert unsaved_id in games
+        assert recent_id in games
     finally:
         store.UNSAVED_GAMES.discard(unsaved_id)
-        for gid in ids:
-            store.evict_game(gid)
