@@ -1,5 +1,7 @@
 import pytest
+from security.game_limits import reset_create_game_limits
 from security.passcode import reset_passcode_tries
+from security.ws_limits import WS_CONNECTION_TRACKER
 from tests.auth_helpers import TEST_JWT_SECRET
 
 
@@ -24,11 +26,18 @@ def skip_the_waiting_room(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def forget_wrong_passcodes():
-    """Wrong passcodes are counted per client, and every test client shares one address."""
+def forget_wrong_passcodes(monkeypatch):
+    """Wrong passcodes and creation limits are counted in memory; isolate them between tests."""
+    # Many integration tests share ALICE_ID across a pytest-xdist worker without evicting old
+    # matches, so raise the cumulative open-hosted cap here; unit tests verify the real cap.
+    monkeypatch.setattr("security.game_limits.MAX_HOSTED_GAMES_PER_USER", 10_000)
     reset_passcode_tries()
+    reset_create_game_limits()
+    WS_CONNECTION_TRACKER.reset()
     yield
     reset_passcode_tries()
+    reset_create_game_limits()
+    WS_CONNECTION_TRACKER.reset()
 
 
 @pytest.fixture(autouse=True)
@@ -36,11 +45,14 @@ def reset_lobby_and_profile_caches():
     """Keep lobby and profile TTL caches isolated between tests."""
     from api.games import reset_lobby_cache
     from storage.profiles import PROFILE_FETCHED_AT
+    from ws.connection_manager import invalidate_lobby_payload_cache
 
     reset_lobby_cache()
+    invalidate_lobby_payload_cache()
     PROFILE_FETCHED_AT.clear()
     yield
     reset_lobby_cache()
+    invalidate_lobby_payload_cache()
     PROFILE_FETCHED_AT.clear()
 
 
