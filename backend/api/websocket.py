@@ -22,6 +22,7 @@ from security.secrecy import (
 from security.ws_limits import (
     CLOSE_TRY_AGAIN_LATER,
     WS_CONNECTION_TRACKER,
+    WS_IDLE_TIMEOUT_SECONDS,
     SocketMessageRateLimiter,
 )
 from services import turn_service
@@ -193,7 +194,13 @@ async def ws_game_endpoint(
             last_refresh_at: float | None = None
             msg_limiter = SocketMessageRateLimiter()
             while True:
-                data = await websocket.receive_json()
+                try:
+                    data = await asyncio.wait_for(
+                        websocket.receive_json(), timeout=WS_IDLE_TIMEOUT_SECONDS
+                    )
+                except TimeoutError:
+                    await websocket.close(code=1001)
+                    return
                 if not msg_limiter.allow():
                     await websocket.close(code=1008)
                     return
@@ -247,7 +254,13 @@ async def ws_lobby_endpoint(websocket: WebSocket):
             last_refresh_at: float | None = None
             msg_limiter = SocketMessageRateLimiter()
             while True:
-                data = await websocket.receive_json()
+                try:
+                    data = await asyncio.wait_for(
+                        websocket.receive_json(), timeout=WS_IDLE_TIMEOUT_SECONDS
+                    )
+                except TimeoutError:
+                    await websocket.close(code=1001)
+                    return
                 if not msg_limiter.allow():
                     await websocket.close(code=1008)
                     return

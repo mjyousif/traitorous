@@ -26,19 +26,11 @@ CREATE_GAME_LIMITER: SlidingWindowLimiter[str] = SlidingWindowLimiter(
 )
 
 
-def check_create_game_limits(
+def check_open_hosted_cap(
     user_id: str,
     summaries: Iterable[MultiplayerGameSummary],
 ) -> None:
-    """Enforce per-user burst rate limit and cap on open hosted multiplayer matches."""
-    try:
-        CREATE_GAME_LIMITER.consume(user_id)
-    except CreateGameRateLimited:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many games created recently. Please wait a minute and try again.",
-        ) from None
-
+    """Enforce the per-user cap on open hosted multiplayer matches (no awaits inside)."""
     open_hosted = sum(
         1
         for s in summaries
@@ -55,6 +47,22 @@ def check_create_game_limits(
                 "Finish or delete one before creating another."
             ),
         )
+
+
+def check_create_game_limits(
+    user_id: str,
+    summaries: Iterable[MultiplayerGameSummary],
+) -> None:
+    """Enforce per-user burst rate limit and cap on open hosted multiplayer matches."""
+    try:
+        CREATE_GAME_LIMITER.consume(user_id)
+    except CreateGameRateLimited:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many games created recently. Please wait a minute and try again.",
+        ) from None
+
+    check_open_hosted_cap(user_id, summaries)
 
 
 def reset_create_game_limits() -> None:

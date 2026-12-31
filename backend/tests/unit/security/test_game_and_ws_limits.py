@@ -106,6 +106,17 @@ def test_socket_connection_tracker_caps_and_release():
     assert tracker.by_ip == {}
 
 
+def test_socket_connection_tracker_groups_ipv6_by_64():
+    tracker = SocketConnectionTracker(max_per_ip=2, max_global=10)
+    assert tracker.try_acquire("2001:db8:abcd:1234::1") is True
+    assert tracker.try_acquire("2001:db8:abcd:1234::2") is True
+    assert tracker.try_acquire("2001:db8:abcd:1234::ff") is False
+    # Different /64 gets its own bucket.
+    assert tracker.try_acquire("2001:db8:abcd:5678::1") is True
+    tracker.release("2001:db8:abcd:1234::99")
+    assert tracker.try_acquire("2001:db8:abcd:1234::3") is True
+
+
 def test_socket_message_rate_limiter(monkeypatch):
     clock = {"now": 100.0}
     monkeypatch.setattr("security.ws_limits.time.monotonic", lambda: clock["now"])
