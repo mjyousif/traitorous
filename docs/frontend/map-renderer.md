@@ -183,6 +183,8 @@ Marks show whether a piece is an army or a fleet: `icons` (crossed swords and a 
 
 **Drawing.** `MapPiece` is the only place piece bodies are drawn: units, simulation ghosts, winter builds and the previews in the settings menu all use it, so every style looks the same everywhere. `getPieceFrame` supplies a shared frame derived from `baseSize` that sets ring sizes, badge offsets, banner positions, the step-aside offset for a dislodged unit, and an invisible hit area that keeps pieces easy to click. Rings follow each piece's real shape: a circle around a disc or bubble, or a Kriegsspiel block's own shape (`PieceOutline` takes the unit type for that). The point lookups read the active layout, so arrows, support lines, convoy paths and the floating unit menu all follow the pieces.
 
+Province labels keep their style-defined anchors, angles and font sizes. Above 100% zoom, the label text counter-scales in map units by `zoom^-0.4` so its size grows more slowly on screen than the board.
+
 ![Classic beside Star seat with every province occupied](images/display-settings-before-after.jpg)
 
 Because every style now binds onto the single canonical placement in `style.json` / `geometry.json` (`buildMapLayout.ts`), switching styles (and moving Clydeside's `unit` point ashore for `europe_1901`) no longer shifts province names or separate supply center stars.

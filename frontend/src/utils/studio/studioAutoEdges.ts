@@ -66,8 +66,37 @@ function inferLandSeaEdgesFromCoastlines(
   const provs = draft.nodes.provinces;
   const seaNodes = Object.keys(provs)
     .filter((id) => provs[id].type === 'SEA' && draft.nodePositions[id])
-    .map((id) => ({ id, pt: draft.nodePositions[id] }));
+    .map((id) => ({
+      id,
+      pt: draft.nodePositions[id],
+      rings: parseMultiPolygonPath(draft.geometry.provinces[id]?.path ?? ''),
+    }));
   if (seaNodes.length === 0) return [];
+  const anySeaHasRings = seaNodes.some((s) => s.rings.length > 0);
+
+  const seaContainsWaterPt = (rings: Point[][], pt: Point): boolean => {
+    for (const ring of rings) {
+      if (pointInRing(pt, ring)) return true;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % ring.length];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const lenSq = dx * dx + dy * dy;
+        const t =
+          lenSq > 1e-6
+            ? Math.max(
+                0,
+                Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq),
+              )
+            : 0;
+        if (Math.hypot(pt.x - (a.x + t * dx), pt.y - (a.y + t * dy)) <= 4) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
 
   const indexedLand = indexPolygons(landPolygons);
   const unseededLakeHoles: {
@@ -141,9 +170,12 @@ function inferLandSeaEdgesFromCoastlines(
           if (!inViewBox(waterPt)) continue;
           if (isInsideUnseededLake(waterPt, unseededLakeHoles)) continue;
 
-          let bestSeaId = seaNodes[0].id;
+          let bestSeaId: string | null = null;
           let bestDistSq = Number.POSITIVE_INFINITY;
           for (const sea of seaNodes) {
+            if (anySeaHasRings) {
+              if (!seaContainsWaterPt(sea.rings, waterPt)) continue;
+            }
             const dSq =
               (waterPt.x - sea.pt.x) ** 2 + (waterPt.y - sea.pt.y) ** 2;
             if (dSq < bestDistSq) {
@@ -151,6 +183,7 @@ function inferLandSeaEdgesFromCoastlines(
               bestSeaId = sea.id;
             }
           }
+          if (!bestSeaId) continue;
           coastLenBySea.set(
             bestSeaId,
             (coastLenBySea.get(bestSeaId) ?? 0) + subLen,
@@ -281,43 +314,112 @@ export function generateStudioEdgesForDraft(draft: StudioDraft): {
     const pairList: [string, string][] = [];
 
     if (hasPolygons) {
+      const indexedLand = indexPolygons(landPolygons);
+      const seaTouchOverWater = (idA: string, idB: string): boolean => {
+        const rA = parseMultiPolygonPath(
+          draft.geometry.provinces[idA]?.path ?? '',
+        );
+        const rB = parseMultiPolygonPath(
+          draft.geometry.provinces[idB]?.path ?? '',
+        );
+        let waterOverlap = 0;
+        for (const polyA of rA) {
+          for (const polyB of rB) {
+            for (let i = 0; i < polyA.length; i++) {
+              const a1 = polyA[i];
+              const a2 = polyA[(i + 1) % polyA.length];
+              const da = Math.hypot(a2.x - a1.x, a2.y - a1.y);
+              if (da < 1) continue;
+              const ux = (a2.x - a1.x) / da;
+              const uy = (a2.y - a1.y) / da;
+              for (let j = 0; j < polyB.length; j++) {
+                const b1 = polyB[j];
+                const b2 = polyB[(j + 1) % polyB.length];
+                const db = Math.hypot(b2.x - b1.x, b2.y - b1.y);
+                if (db < 1) continue;
+                const cross = Math.abs(
+                  ux * ((b2.y - b1.y) / db) - uy * ((b2.x - b1.x) / db),
+                );
+                if (cross > 0.25) continue;
+                const t1 = (b1.x - a1.x) * ux + (b1.y - a1.y) * uy;
+                const t2 = (b2.x - a1.x) * ux + (b2.y - a1.y) * uy;
+                const lo = Math.max(0, Math.min(t1, t2));
+                const hi = Math.min(da, Math.max(t1, t2));
+                if (hi - lo <= 1) continue;
+                const mid = {
+                  x: a1.x + ((lo + hi) / 2) * ux,
+                  y: a1.y + ((lo + hi) / 2) * uy,
+                };
+                const bx = b2.x - b1.x;
+                const by = b2.y - b1.y;
+                const tB = Math.max(
+                  0,
+                  Math.min(
+                    1,
+                    ((mid.x - b1.x) * bx + (mid.y - b1.y) * by) / (db * db),
+                  ),
+                );
+                const dist = Math.hypot(
+                  mid.x - (b1.x + tB * bx),
+                  mid.y - (b1.y + tB * by),
+                );
+                if (
+                  dist <= 4.5 &&
+                  !isPointInIndexedPolygons(mid, indexedLand)
+                ) {
+                  waterOverlap += hi - lo;
+                  if (waterOverlap >= 6) return true;
+                }
+              }
+            }
+          }
+        }
+        return false;
+      };
+
       for (const [a, b] of findTouchingProvinces(draft.nodes, draft.geometry)) {
         const pa = provs[a];
         const pb = provs[b];
         if (!pa || !pb) continue;
         if (pa.type !== 'SEA' && pb.type !== 'SEA') {
           pairList.push([a, b]);
+        } else if (
+          pa.type === 'SEA' &&
+          pb.type === 'SEA' &&
+          seaTouchOverWater(a, b)
+        ) {
+          pairList.push([a, b]);
         }
       }
       pairList.push(...inferLandSeaEdgesFromCoastlines(draft, landPolygons));
     }
 
-    const silNodes: SilhouetteNode[] = provIds.map((id) => {
-      const p = provs[id];
-      const pt = draft.nodePositions[id];
-      return {
-        id,
-        x: pt.x,
-        y: pt.y,
-        type:
-          p.type === 'SEA'
-            ? 'sea'
-            : p.type === 'IMPASSABLE'
-              ? 'impassable'
-              : 'land',
-        is_supply_center: p.isSupplyCenter,
-      };
-    });
-    const rayEdges = generateVoronoiEdges(
-      silNodes,
-      draft.manifest.viewBox,
-      landPolygons,
-    );
-    for (const [a, b] of rayEdges) {
-      const pa = provs[a];
-      const pb = provs[b];
-      if (!pa || !pb) continue;
-      if (!hasPolygons || (pa.type === 'SEA' && pb.type === 'SEA')) {
+    if (!hasPolygons) {
+      const silNodes: SilhouetteNode[] = provIds.map((id) => {
+        const p = provs[id];
+        const pt = draft.nodePositions[id];
+        return {
+          id,
+          x: pt.x,
+          y: pt.y,
+          type:
+            p.type === 'SEA'
+              ? 'sea'
+              : p.type === 'IMPASSABLE'
+                ? 'impassable'
+                : 'land',
+          is_supply_center: p.isSupplyCenter,
+        };
+      });
+      const rayEdges = generateVoronoiEdges(
+        silNodes,
+        draft.manifest.viewBox,
+        landPolygons,
+      );
+      for (const [a, b] of rayEdges) {
+        const pa = provs[a];
+        const pb = provs[b];
+        if (!pa || !pb) continue;
         pairList.push([a, b]);
       }
     }

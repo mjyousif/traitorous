@@ -66,13 +66,11 @@ export interface StudioHandoffResult {
 }
 
 /**
- * Turns a cropped coastline and the nodes placed on it into a new, unsaved map: 3-letter
- * codes, borders drawn inside the coastline, and edges wherever two provinces share a border.
- * Land next to the sea becomes `COAST`.
+ * Turns a cropped coastline (and any optional seed nodes) into a new, unsaved map draft.
  */
 export function buildStudioHandoffDraft(
   silhouette: CroppedSilhouette,
-  nodes: SilhouetteNode[],
+  nodes: SilhouetteNode[] = [],
   crop: MapCropSource,
 ): StudioHandoffResult {
   const usedIds = new Set<string>();
@@ -132,6 +130,9 @@ export function buildStudioHandoffDraft(
   };
   return {
     draft,
-    summary: `Drew ${nodes.length} provinces and ${edges.length} connections from your crop.`,
+    summary:
+      nodes.length === 0
+        ? 'Coastline ready — place magnetic border points on the map to draw provinces.'
+        : `Drew ${nodes.length} provinces and ${edges.length} connections from your crop.`,
   };
 }

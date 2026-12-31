@@ -7,6 +7,7 @@ import { ErrorScreen, LoadingScreen } from './components/AppStatusScreens';
 import { useMapOptionsValue } from './components/map/mapOptions';
 import { useConfirm } from './components/modal/ConfirmModal';
 import { withTerritoryNames } from './data/provinceAbbreviations';
+import type { StudioHeaderState } from './components/studio/studioHeaderTypes';
 import { useActiveMapSync } from './hooks/useActiveMapSync';
 import { useAdminActions } from './hooks/useAdminActions';
 import { useAdminMode } from './hooks/useAdminMode';
@@ -60,6 +61,9 @@ export function App() {
   const [hoveredUnitId, setHoveredUnitId] = useState<string | null>(null);
   const [highlightedProvinces, setHighlightedProvinces] = useState<string[]>(
     [],
+  );
+  const [studioHeader, setStudioHeader] = useState<StudioHeaderState | null>(
+    null,
   );
   const isCompact = useCompactLayout();
   const layout = useWorkspaceLayout({ viewMode, activeGameId, isCompact });
@@ -373,13 +377,16 @@ export function App() {
           onStepHistoryTurn={adminActions.stepPastTurn}
           onOpenGameOverModal={gameOver.openGameOverModal}
           onOpenSearch={
-            isBoardView(viewMode)
+            isBoardView(viewMode) || viewMode === 'studio'
               ? undefined
               : () => searchProfile.setSearchModalOpen(true)
           }
           onOpenProfile={() => void searchProfile.openProfile(null)}
           onOpenStudio={
             mapStudioEnabled ? () => void studioNav.openStudio(null) : undefined
+          }
+          studioHeader={
+            viewMode === 'studio' && mapStudioEnabled ? studioHeader : null
           }
           playtestReturnMapId={
             mapStudioEnabled ? studioNav.playtestReturnMapId : null
@@ -436,6 +443,7 @@ export function App() {
           clearRoutePasscodeRequest={route.clearPasscodeRequest}
           studioNav={studioNav}
           mapStudioEnabled={mapStudioEnabled}
+          onStudioHeaderChange={setStudioHeader}
           copyrightAgent={featureFlags.copyrightAgent}
           triggerToast={triggerToast}
           {...topNav.contentProps}

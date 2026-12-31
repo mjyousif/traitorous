@@ -1,5 +1,5 @@
 // @scenario map_studio
-// @description Map & Nation Creator Studio: crop a region of the world, place provinces, generate borders, set up nations and a designed flag, save, validate, playtest, reopen and redraw borders, publish, host a match on the map, rules lock and fork, on desktop and phone.
+// @description Map & Nation Creator Studio: crop a region of the world, draw provinces magnetically (clicks and click-and-hold), change coastline detail, auto-fit labels in Cartography, set up nations and a designed flag, save, validate, playtest, reopen, publish, host a match on the map, rules lock and fork, on desktop and phone.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { ScenarioRecorder } from './helpers';
@@ -13,21 +13,69 @@ const DEMO_USER = {
   needsUsernameSetup: false,
 };
 
-/** Provinces on the default crop (the Mediterranean), by real position. */
-const PROVINCES = [
-  { name: 'IBERIA', lon: -4, lat: 40, sc: true },
-  { name: 'GAUL', lon: 3, lat: 46.5, sc: true },
-  { name: 'ITALIA', lon: 13.2, lat: 42.3, sc: true },
-  { name: 'BALKANS', lon: 21, lat: 43.5, sc: true },
-  { name: 'ANATOLIA', lon: 33, lat: 39, sc: true },
-  { name: 'NUMIDIA', lon: 4, lat: 34.5, sc: true },
-  { name: 'EGYPT', lon: 29, lat: 30.6, sc: true },
-  { name: 'WEST SEA', lon: 5.5, lat: 40 },
-  { name: 'MID SEA', lon: 18, lat: 35.5 },
-  { name: 'EAST SEA', lon: 29, lat: 34 },
-  { name: 'BLACK SEA', lon: 34, lat: 43.3 },
-];
 const CROP = { minLon: -10, minLat: 30, maxLon: 40, maxLat: 48 };
+
+/**
+ * The default crop (the Mediterranean) cut into a grid of cells. Each cell is drawn once as land
+ * and once as sea, so every shape is clipped to the coast and the cells share borders.
+ */
+const GRID_LON = [-10.5, 10, 25, 40.5];
+const GRID_LAT = [48.5, 39, 29.5];
+const LAND_NAMES = [
+  ['GAUL', 'BALKANS', 'PONTUS'],
+  ['ATLAS', 'LIBYA', 'LEVANT'],
+];
+
+const toUv = (lon: number, lat: number): [number, number] => [
+  (lon - CROP.minLon) / (CROP.maxLon - CROP.minLon),
+  (CROP.maxLat - lat) / (CROP.maxLat - CROP.minLat),
+];
+
+type DrawTool = 'draw-land' | 'draw-sea';
+
+/** Draws one grid cell as a province with the magnetic tool: four clicks, then back to the first. */
+async function drawCell(
+  page: Page,
+  col: number,
+  row: number,
+  tool: DrawTool,
+  landName?: string,
+) {
+  await page.getByTestId(`studio-tool-${tool}`).click();
+  const corners: [number, number][] = [
+    [GRID_LON[col], GRID_LAT[row]],
+    [GRID_LON[col + 1], GRID_LAT[row]],
+    [GRID_LON[col + 1], GRID_LAT[row + 1]],
+    [GRID_LON[col], GRID_LAT[row + 1]],
+  ];
+  const before = await page.locator('[data-studio-prov]').count();
+  for (const [lon, lat] of corners) {
+    await clickSvgUv(page, 'studio-canvas-svg', ...toUv(lon, lat));
+  }
+  await clickSvgUv(page, 'studio-canvas-svg', ...toUv(...corners[0]));
+  // A cell with no land (or no water) is refused with a toast and nothing is drawn.
+  await page.waitForTimeout(150);
+  const after = await page.locator('[data-studio-prov]').count();
+  if (after === before) {
+    await page.getByTestId('studio-magnetic-cancel-btn').click();
+    return false;
+  }
+  if (landName) {
+    await page.locator('#studio-prov-name').fill(landName);
+    await page.getByTestId('studio-prov-sc-checkbox').check();
+  }
+  return true;
+}
+
+/** Draws the whole Mediterranean grid, the land cells named and marked as supply centers. */
+async function drawGrid(page: Page) {
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 3; col++) {
+      await drawCell(page, col, row, 'draw-land', LAND_NAMES[row][col]);
+      await drawCell(page, col, row, 'draw-sea');
+    }
+  }
+}
 
 const stages = (page: Page) =>
   page.getByRole('tablist', { name: 'Map Studio stages' });
@@ -68,38 +116,75 @@ async function swipeSideways(page: Page, canvasTestId: string) {
   await expect(zoom).toHaveText('115%');
 }
 
-/** Crops the default region and places `provinces` on it. */
-async function cropAndPlace(page: Page, provinces: typeof PROVINCES) {
-  await expect(page.getByTestId('world-crop-workspace')).toBeVisible();
-  const generate = page.getByTestId('world-generate-silhouette-btn');
-  await expect(generate).toBeEnabled({ timeout: 15000 });
-  await generate.click();
-  const svg = page.getByTestId('silhouette-author-svg');
-  await expect(svg).toBeVisible({ timeout: 15000 });
-  for (const [index, { name, lon, lat, sc }] of provinces.entries()) {
-    const point = await svg.evaluate(
-      (el, at) => {
-        const { x, y, width, height } = (el as SVGSVGElement).viewBox.baseVal;
-        const matrix = (el as SVGSVGElement).getScreenCTM();
-        if (!matrix) throw new Error('The crop is not drawn');
-        const to = new DOMPoint(x + at.u * width, y + at.v * height);
-        const { x: left, y: top } = to.matrixTransform(matrix);
-        return { left, top };
-      },
-      {
-        u: (lon - CROP.minLon) / (CROP.maxLon - CROP.minLon),
-        v: (CROP.maxLat - lat) / (CROP.maxLat - CROP.minLat),
-      },
+/** Resolves normalized `(u, v)` coordinates inside an SVG element's current `viewBox`. */
+async function resolveSvgUv(
+  page: Page,
+  svgTestId: string,
+  u: number,
+  v: number,
+): Promise<{ left: number; top: number }> {
+  const svg = page.getByTestId(svgTestId);
+  return svg.evaluate(
+    (el, at) => {
+      const { x, y, width, height } = (el as SVGSVGElement).viewBox.baseVal;
+      const matrix = (el as SVGSVGElement).getScreenCTM();
+      if (!matrix) throw new Error('SVG is not drawn');
+      const to = new DOMPoint(x + at.u * width, y + at.v * height);
+      const { x: left, y: top } = to.matrixTransform(matrix);
+      return { left, top };
+    },
+    { u, v },
+  );
+}
+
+/** Clicks normalized `(u, v)` coordinates inside an SVG element's current `viewBox`. */
+async function clickSvgUv(page: Page, svgTestId: string, u: number, v: number) {
+  const point = await resolveSvgUv(page, svgTestId, u, v);
+  await page.mouse.click(point.left, point.top);
+}
+
+/** Moves the pointer to normalized `(u, v)` coordinates inside an SVG element's current `viewBox`. */
+async function moveSvgUv(page: Page, svgTestId: string, u: number, v: number) {
+  const point = await resolveSvgUv(page, svgTestId, u, v);
+  await page.mouse.move(point.left, point.top);
+}
+
+/** Clicks and holds to drag across normalized `(u, v)` waypoints inside an SVG element. */
+async function dragSvgUvTrail(
+  page: Page,
+  svgTestId: string,
+  waypoints: [number, number][],
+) {
+  if (waypoints.length === 0) return;
+  const first = await resolveSvgUv(
+    page,
+    svgTestId,
+    waypoints[0][0],
+    waypoints[0][1],
+  );
+  await page.mouse.move(first.left, first.top);
+  await page.mouse.down();
+  for (let i = 1; i < waypoints.length; i++) {
+    const pt = await resolveSvgUv(
+      page,
+      svgTestId,
+      waypoints[i][0],
+      waypoints[i][1],
     );
-    await page.mouse.click(point.left, point.top);
-    await expect(
-      page.getByTestId('silhouette-nodes-layer').locator('> g'),
-    ).toHaveCount(index + 1);
-    if (sc) await page.getByTestId('silhouette-node-sc-checkbox').check();
-    const id = page.getByTestId('silhouette-node-id-input');
-    await id.fill(name);
-    await id.press('Enter');
+    await page.mouse.move(pt.left, pt.top, { steps: 10 });
   }
+  await page.mouse.up();
+}
+
+/** Crops the default region and continues straight into Provinces. */
+async function cropAndContinue(page: Page) {
+  await expect(page.getByTestId('world-crop-workspace')).toBeVisible();
+  const go = page.getByTestId('world-generate-silhouette-btn');
+  await expect(go).toBeEnabled({ timeout: 15000 });
+  await go.click();
+  await expect(page.getByTestId('studio-provinces-inspector')).toBeVisible({
+    timeout: 15000,
+  });
 }
 
 test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
@@ -147,13 +232,51 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await recorder.recordStep(page, '02c_studio_sideways_swipe_keeps_zoom');
       await page.getByRole('button', { name: 'Reset view' }).click();
 
+      // 0-node Silhouette handoff opens Borders directly with Magnetic Draw Land active.
+      await page.getByTestId('world-generate-silhouette-btn').click();
+      const zeroSend = page.getByTestId('silhouette-send-to-studio-btn');
+      await expect(zeroSend).toBeEnabled({ timeout: 15000 });
+      await zeroSend.click();
+      await expect(page.getByTestId('studio-borders-inspector')).toBeVisible();
+      await expect(
+        page.getByTestId('studio-border-tool-draw-land'),
+      ).toHaveAttribute('data-active', 'true');
+      // Click-and-hold drag across Iberia to auto-drop a trail of magnetic dots, then hover near start.
+      await dragSvgUvTrail(page, 'studio-canvas-svg', [
+        [0.02, 0.25],
+        [0.24, 0.3],
+        [0.18, 0.62],
+      ]);
+      await moveSvgUv(page, 'studio-canvas-svg', 0.03, 0.6);
+      await expect(
+        page.getByTestId('studio-magnetic-active-bar'),
+      ).toContainText('points placed');
+      const droppedDots = await page
+        .locator('[data-testid^="studio-magnetic-anchor-"]')
+        .count();
+      expect(droppedDots).toBeGreaterThanOrEqual(5);
+      await recorder.recordStep(page, '02d_studio_magnetic_trace_desktop');
+      // Connect back to the first dot to create the clipped Iberia province.
+      await clickSvgUv(page, 'studio-canvas-svg', 0.02, 0.25);
+      await expect(page.locator('[data-studio-prov="LAA"]')).toHaveCount(1);
+      await expect(
+        page.getByTestId('studio-border-selected-province-card'),
+      ).toContainText('LAA');
+      await recorder.recordStep(
+        page,
+        '02e_studio_magnetic_province_created_desktop',
+      );
+
+      // Return to Crop -> place full Mediterranean seed set for full match playtest.
+      await page.getByTestId('studio-step-world-crop').click();
       await cropAndPlace(page, PROVINCES);
       await recorder.recordStep(page, '03_studio_provinces_placed');
 
-      // Continue draws the borders and the connections between provinces.
+      // Continue draws the borders and the connections between provinces (confirming replacement of the 1-province sketch).
       const next = page.getByTestId('silhouette-send-to-studio-btn');
       await expect(next).toBeEnabled({ timeout: 15000 });
       await next.click();
+      await page.getByTestId('btn-confirm-modal-confirm').click();
       await expect(page.getByTestId('studio-canvas-svg')).toBeVisible();
       await expect(page.locator('[data-studio-prov]')).toHaveCount(
         PROVINCES.length,
@@ -162,6 +285,10 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       customMapId = (await root.getAttribute('data-map-id')) ?? '';
       expect(customMapId).toMatch(/^mediterranean_[a-z0-9]+$/);
       await recorder.recordStep(page, '04_studio_nodes_stage');
+
+      await openStage(page, 'Style');
+      await page.getByRole('button', { name: 'Auto-fit labels' }).click();
+      await recorder.recordStep(page, '04b_studio_auto_fit_labels');
 
       // Redraw the borders with another setting.
       await openStage(page, 'Borders');
@@ -382,6 +509,37 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       await typeNegativeLongitude(mobilePage, () =>
         recorder.recordStep(mobilePage, '17b_mobile_negative_longitude'),
       );
+
+      // Verify 0-node magnetic border drawing on phone (390x844)
+      await mobilePage.getByTestId('world-generate-silhouette-btn').click();
+      const mobileZeroNext = mobilePage.getByTestId(
+        'silhouette-send-to-studio-btn',
+      );
+      await expect(mobileZeroNext).toBeEnabled({ timeout: 15000 });
+      await mobileZeroNext.click();
+      await expect(
+        mobilePage.getByTestId('studio-borders-inspector'),
+      ).toBeVisible();
+      await clickSvgUv(mobilePage, 'studio-canvas-svg', 0.03, 0.26);
+      await clickSvgUv(mobilePage, 'studio-canvas-svg', 0.24, 0.31);
+      await clickSvgUv(mobilePage, 'studio-canvas-svg', 0.22, 0.72);
+      await expect(
+        mobilePage.getByTestId('studio-magnetic-active-bar'),
+      ).toContainText('3 points placed');
+      await recorder.recordStep(
+        mobilePage,
+        '17c_mobile_magnetic_trace_390x844',
+      );
+      await mobilePage.getByTestId('studio-magnetic-close-btn').click();
+      await expect(mobilePage.locator('[data-studio-prov="LAA"]')).toHaveCount(
+        1,
+      );
+      await recorder.recordStep(
+        mobilePage,
+        '17d_mobile_magnetic_province_390x844',
+      );
+
+      await mobilePage.getByTestId('studio-step-world-crop').click();
       await cropAndPlace(mobilePage, PROVINCES.slice(0, 4));
       await recorder.recordStep(mobilePage, '18_mobile_placed_390x844');
       const mobileNext = mobilePage.getByTestId(
@@ -389,6 +547,13 @@ test.describe('Scenario: Interactive Map & Nation Creator Studio', () => {
       );
       await expect(mobileNext).toBeEnabled({ timeout: 15000 });
       await mobileNext.click();
+      await mobilePage.getByTestId('btn-confirm-modal-confirm').click();
+      await openStage(mobilePage, 'Style');
+      await mobilePage.getByRole('button', { name: 'Auto-fit labels' }).click();
+      await recorder.recordStep(
+        mobilePage,
+        '18b_mobile_auto_fit_labels_390x844',
+      );
       await openStage(mobilePage, 'Borders');
       await mobilePage.getByTestId('studio-generate-borders-btn').click();
       await expect(mobilePage.locator('[data-studio-prov]')).toHaveCount(4);

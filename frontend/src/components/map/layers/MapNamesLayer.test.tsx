@@ -2,6 +2,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { withTerritoryNames } from '../../../data/provinceAbbreviations';
+import { ZoomScaleContext } from '../../pieces/pieceScale';
 import type { ProvinceInfo, ProvinceType } from '../../../types/diplomacy';
 import { MapNamesLayer } from './MapNamesLayer';
 
@@ -23,10 +24,12 @@ const PROVINCES = {
   SWI: info('SWI', 'Switzerland', 'IMPASSABLE'),
 };
 
-function lines(provinces: Record<string, ProvinceInfo>) {
+function lines(provinces: Record<string, ProvinceInfo>, zoomScale = 1) {
   const { container } = render(
     <svg>
-      <MapNamesLayer provinces={provinces} />
+      <ZoomScaleContext.Provider value={zoomScale}>
+        <MapNamesLayer provinces={provinces} />
+      </ZoomScaleContext.Provider>
     </svg>,
   );
   return container;
@@ -126,6 +129,22 @@ describe('MapNamesLayer', () => {
     );
     expect(code).not.toBe(full);
     expect(code).toBe(full + 15);
+  });
+
+  it('shrinks text on zoom-in while keeping the label anchor and angle', () => {
+    const table = { CON: info('CON', 'Constantinople', 'LAND') };
+    const groupOf = (root: Element) =>
+      [...root.querySelectorAll('text')]
+        .find((t) => t.textContent === 'Constantinople')
+        ?.parentElement;
+    const normal = groupOf(lines(table))?.getAttribute('transform') ?? '';
+    const zoomed = groupOf(lines(table, 2 ** -0.35))?.getAttribute('transform') ?? '';
+
+    expect(normal).toContain('translate(');
+    expect(normal).toContain('rotate(');
+    expect(normal).not.toContain('scale(');
+    expect(zoomed).toContain(normal);
+    expect(zoomed).toMatch(/scale\(0\.7578/);
   });
 
   it('keeps coast tags', () => {

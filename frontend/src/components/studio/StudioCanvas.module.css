@@ -10,22 +10,38 @@
     touch-action: none;
   }
 
+  .cameraViewport {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .cameraViewport[data-map-dragging="true"] {
+    cursor: grabbing;
+  }
+
+  .cameraViewport[data-tool="draw-land"],
+  .cameraViewport[data-tool="draw-sea"],
+  .cameraViewport[data-tool="draw-impassable"],
+  .cameraViewport[data-tool="split"] {
+    cursor: crosshair;
+  }
+
+  .cameraViewport[data-tool="draw-edge"] {
+    cursor: cell;
+  }
+
   .svgCanvas {
     width: 100%;
     height: 100%;
     display: block;
-    cursor: grab;
   }
 
-  .svgCanvas[data-tool="add-land"],
-  .svgCanvas[data-tool="add-sea"],
-  .svgCanvas[data-tool="add-impassable"],
-  .svgCanvas[data-tool="brush"] {
-    cursor: crosshair;
-  }
-
-  .svgCanvas[data-tool="draw-edge"] {
-    cursor: cell;
+  .cameraSceneGroup {
+    will-change: transform;
   }
 
   .canvasHudTopLeft {
@@ -41,6 +57,10 @@
     background: var(--hud-bg);
     border: 1px solid var(--hud-border);
     box-shadow: var(--hud-shadow);
+  }
+
+  .canvasHudTopLeft[data-shifted="true"] {
+    left: 52px;
   }
 
   .layerToggleBtn {
@@ -64,61 +84,55 @@
     color: var(--gold-text);
   }
 
-  .zoomControls {
+  .lassoHud {
     position: absolute;
-    bottom: 14px;
-    left: 14px;
+    top: 12px;
+    right: calc(12px + var(--map-inset-right, 0px));
     z-index: var(--z-map-hud);
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px;
+    gap: 6px;
+    padding: 5px 8px;
     border-radius: var(--radius-md);
     background: var(--hud-bg);
-    border: 1px solid var(--hud-border);
+    border: 1px solid var(--gold-primary);
     box-shadow: var(--hud-shadow);
+    transition: right 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .zoomBtn {
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-xs);
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-primary);
-    cursor: pointer;
+  .lassoHud[data-shifted="true"] {
+    right: calc(52px + var(--map-inset-right, 0px));
   }
 
-  .zoomBtn:hover {
-    background: var(--surface-elevated);
-    border-color: var(--border-slate);
+  :global([data-resizing="true"]) .lassoHud,
+  :global([data-layout-shift="true"]) .lassoHud {
+    transition: none;
   }
 
-  .zoomReadout {
-    min-width: 44px;
-    text-align: center;
+  .lassoHudCount {
     font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--text-secondary);
+    font-weight: 700;
+    color: var(--gold-text);
+    padding: 0 4px;
   }
 }
 
 @layer compact {
-  [data-layout="compact"] .canvasHudTopLeft {
+  [data-layout="compact"] .canvasHudTopLeft,
+  [data-layout="compact"] .canvasHudTopLeft[data-shifted="true"] {
     top: 8px;
     left: 8px;
     right: 8px;
   }
 
-  [data-layout="compact"] .zoomControls {
+  [data-layout="compact"] .lassoHud,
+  [data-layout="compact"] .lassoHud[data-shifted="true"] {
+    top: auto;
+    right: auto;
     bottom: 10px;
     left: 10px;
-  }
-
-  [data-layout="compact"] .zoomBtn {
-    width: 34px;
-    height: 34px;
+    gap: 4px;
+    padding: 4px 6px;
   }
 }

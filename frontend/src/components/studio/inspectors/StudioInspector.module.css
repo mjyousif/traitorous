@@ -20,6 +20,271 @@
     border-radius: var(--radius-md);
   }
 
+  .sectionCardInner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 2px;
+    accent-color: var(--gold-warm);
+  }
+
+  .nameIdRow {
+    display: grid;
+    grid-template-columns: 1fr 72px;
+    gap: 8px;
+    align-items: end;
+  }
+
+  .nameIdRow input,
+  .selectInput {
+    height: 34px;
+    box-sizing: border-box;
+  }
+
+  .checkboxRowSpaced {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 2px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  section.lastSection {
+    border-bottom: none;
+  }
+
+  section.step2Section.step2Section {
+    padding: 14px 18px 22px;
+    color-scheme: dark;
+  }
+
+  section.step2Section.step2Section[data-open="false"] {
+    padding: 14px 18px 14px;
+  }
+
+  section.step2Section.step2Section[data-open="false"] div.step2SectionHeader {
+    margin-bottom: 0;
+  }
+
+  div.step2SectionHeader {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: 0.01em;
+    margin-bottom: 10px;
+  }
+
+  div.step2SectionHeader > button {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+    color: inherit;
+  }
+
+  div.step2SectionHeader > button > span:first-child {
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  div.step2SectionHeader > button > span:first-child > span:first-child {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .sectionTitleIcon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--gold-warm);
+  }
+
+  .step2Section input[type="checkbox"],
+  .step2Controls input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    flex: none;
+    margin: 0;
+    border-radius: 4px;
+    border: 1px solid var(--border-slate-strong);
+    background: var(--surface-elevated);
+    cursor: pointer;
+    position: relative;
+    transition:
+      background 0.12s ease,
+      border-color 0.12s ease;
+  }
+
+  .step2Section input[type="checkbox"]:checked,
+  .step2Controls input[type="checkbox"]:checked {
+    background: var(--gold-warm);
+    border-color: var(--gold-warm);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2314171c' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2 5 8.7 9.5 3.5'/%3E%3C/svg%3E");
+    background-size: 11px 11px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .step2Section input[type="checkbox"]:focus-visible,
+  .step2Controls input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--info-sky);
+    outline-offset: 1px;
+  }
+
+  .guidesGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding-top: 2px;
+  }
+
+  .edgesSubhead {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .edgesHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .step2Controls input:not([type="checkbox"]):not([type="color"]),
+  .step2Controls button[aria-haspopup="listbox"] {
+    height: 36px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 0.84rem;
+  }
+
+  .nationActiveCard {
+    border-color: var(--gold-warm);
+  }
+
+  .edgesTable {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .edgesTable td {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+  }
+
+  .edgesTable tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .edgesTable td.edgesTableNameCell {
+    padding-right: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: visible;
+  }
+
+  .edgesTable td.edgesTableModeCell {
+    width: 90px;
+    padding-right: 8px;
+    overflow: visible;
+  }
+
+  .edgesTable td.edgesTableActionCell {
+    width: 28px;
+    text-align: right;
+  }
+
+  .edgesTable button[aria-haspopup="listbox"] {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .edgeCardName {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .edgeCardTarget {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .edgeCardMode {
+    flex: 0 0 78px;
+    width: 78px;
+  }
+
+  .edgesTableSelect {
+    width: 100%;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-slate);
+    background: var(--surface-elevated);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    box-sizing: border-box;
+  }
+
+  .edgesTableSelect:disabled {
+    opacity: var(--button-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .edgesTableActions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .edgesTableEmpty {
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .provinceDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .provinceRowMeta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .provinceScStar {
+    color: var(--gold-warm);
+  }
+
   .sectionTitle {
     margin: 0;
     font-size: 11px;
@@ -30,6 +295,18 @@
   }
 
   .toolGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .toolGrid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .actionRow3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
@@ -156,14 +433,47 @@
     color: var(--text-secondary);
   }
 
+  .flagColorRow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .flagColorItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .step2Controls input[type="color"].colorInput,
   .colorInput {
-    width: 34px;
+    width: 26px;
     height: 26px;
-    border: 1px solid var(--border-slate);
+    border: none;
     border-radius: var(--radius-xs);
     background: transparent;
     padding: 0;
     cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: none;
+  }
+
+  .colorInput::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .colorInput::-webkit-color-swatch {
+    border: none;
+    border-radius: var(--radius-xs);
+  }
+
+  .colorInput::-moz-color-swatch {
+    border: none;
+    border-radius: var(--radius-xs);
   }
 
   .rangeRow {
@@ -312,12 +622,17 @@
 
   .selectInput {
     width: 100%;
-    padding: 6px 8px;
+    padding: 0 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-slate);
     background: var(--surface-elevated);
     color: var(--text-primary);
     font-size: 12px;
+  }
+
+  .selectInput:disabled {
+    opacity: var(--button-disabled-opacity);
+    cursor: not-allowed;
   }
 
   .rulesLockBanner {

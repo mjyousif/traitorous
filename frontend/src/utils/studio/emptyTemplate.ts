@@ -14,7 +14,7 @@ function makeSuffix(): string {
   );
 }
 
-/** Truly empty 2-power scratch canvas (0 provinces, 0 edges, 0 units). */
+/** Truly empty scratch canvas (0 powers, 0 provinces, 0 edges, 0 units). */
 export function createEmptyScratchDraft(id?: string): StudioDraft {
   const mapId = id ?? `scratch_${makeSuffix()}`;
   return {
@@ -35,10 +35,7 @@ export function createEmptyScratchDraft(id?: string): StudioDraft {
       },
     },
     nodes: {
-      powers: [
-        { id: 'ALPHA', name: 'Alpha', shortName: 'Alpha', adjective: 'Alphan' },
-        { id: 'OMEGA', name: 'Omega', shortName: 'Omega', adjective: 'Omegan' },
-      ],
+      powers: [],
       provinces: {},
       startingUnits: [],
     },
@@ -46,10 +43,7 @@ export function createEmptyScratchDraft(id?: string): StudioDraft {
     style: {
       theme: { ...DEFAULT_STUDIO_THEME },
       typography: { ...DEFAULT_STUDIO_TYPOGRAPHY },
-      powers: {
-        ALPHA: { color: '#2563eb' },
-        OMEGA: { color: '#dc2626' },
-      },
+      powers: {},
       provinces: {},
       coastTags: [],
     },

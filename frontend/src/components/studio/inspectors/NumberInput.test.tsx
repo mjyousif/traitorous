@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeAegeanDraft } from '../../../test/studioDraftFixtures';
+import {
+  autoLabelFootprints,
+  overlapsAny,
+} from '../../../utils/studio/labelCollision';
+import type { AutoLabelFootprint } from '../../../utils/studio/labelCollision';
 import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { StyleInspector } from './StyleInspector';
 
@@ -83,5 +88,64 @@ describe('Studio number fields', () => {
     await user.tab();
     expect(name().size).toBe(6);
     expect(field('Size')).toHaveValue(6);
+  });
+
+  it('auto-fits labels without overlapping them', async () => {
+    const user = userEvent.setup();
+    const initial = makeAegeanDraft();
+    const onDraft = vi.fn();
+    render(<Harness initial={initial} onDraft={onDraft} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Auto-fit labels' }),
+    );
+
+    const next = onDraft.mock.lastCall?.[0] as typeof initial;
+    expect(next).toBeDefined();
+    let changed = 0;
+    const occupied: AutoLabelFootprint[] = [];
+    for (const [id, provinceStyle] of Object.entries(initial.style.provinces)) {
+      if (!provinceStyle.name) continue;
+      const typography = initial.style.typography[
+        initial.nodes.provinces[id].type
+      ];
+      const supplyCenter = initial.nodes.provinces[id].isSupplyCenter
+        ? typography.supplyCenter
+        : undefined;
+      const sizeScale = initial.nodes.provinces[id].isSupplyCenter
+        ? supplyCenter?.sizeScale ?? typography.sizeScale ?? 1
+        : typography.sizeScale ?? 1;
+      const uppercase = supplyCenter?.uppercase ?? typography.uppercase;
+      const text = uppercase
+        ? initial.nodes.provinces[id].name.toUpperCase()
+        : initial.nodes.provinces[id].name;
+      const actual = next.style.provinces[id].name!;
+      const footprints = autoLabelFootprints(
+        text,
+        actual,
+        {
+          ...actual,
+          spacing:
+            actual.spacing ??
+            supplyCenter?.letterSpacing ??
+            typography.letterSpacing,
+        },
+        sizeScale,
+      );
+      expect(overlapsAny(footprints, occupied), id).toBe(false);
+      occupied.push(...footprints);
+      expect(actual.size, id).toBeGreaterThanOrEqual(13);
+      expect(actual.size, id).toBeLessThanOrEqual(16);
+      if (
+        actual.angle !== provinceStyle.name.angle ||
+        actual.x !== provinceStyle.name.x ||
+        actual.y !== provinceStyle.name.y ||
+        actual.size !== provinceStyle.name.size ||
+        JSON.stringify(actual.wrap) !== JSON.stringify(provinceStyle.name.wrap)
+      ) {
+        changed++;
+      }
+    }
+    expect(changed).toBeGreaterThan(0);
   });
 });

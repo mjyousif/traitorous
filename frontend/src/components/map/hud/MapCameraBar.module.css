@@ -113,6 +113,26 @@
     background: var(--hud-control-active-bg);
   }
 
+  .camera-btn[aria-pressed="true"] {
+    background: color-mix(
+      in srgb,
+      var(--gold-primary) 28%,
+      var(--surface-panel)
+    );
+    border-color: var(--gold-primary);
+    color: var(--gold-text);
+  }
+
+  .camera-btn[aria-pressed="true"]:hover:not([aria-disabled="true"]) {
+    background: color-mix(
+      in srgb,
+      var(--gold-primary) 36%,
+      var(--surface-panel)
+    );
+    border-color: var(--gold-bright);
+    color: var(--gold-text);
+  }
+
   .camera-btn[aria-disabled="true"] {
     opacity: var(--button-disabled-opacity);
     cursor: default;
@@ -121,12 +141,6 @@
   .camera-btn:focus-visible {
     outline: 2px solid var(--info-sky);
     outline-offset: -2px;
-  }
-
-  /* The map options button and the panel it opens beside the bar. */
-  .options-root {
-    position: relative;
-    display: flex;
   }
 
   .separator {

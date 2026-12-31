@@ -12,6 +12,8 @@ export interface StudioCanvasOverlaysProps {
   draft: StudioDraft;
   stage: StudioStage;
   tool: StudioTool;
+  zoom?: number;
+  disableNodeHit?: boolean;
   selectedProvinceId: string | null;
   highlightedProvinceIds?: string[];
   layers: StudioLayerVisibility;
@@ -25,6 +27,8 @@ export function StudioCanvasOverlays({
   draft,
   stage,
   tool,
+  zoom = 1,
+  disableNodeHit = false,
   selectedProvinceId,
   highlightedProvinceIds = [],
   layers,
@@ -36,6 +40,7 @@ export function StudioCanvasOverlays({
   const selectedStyle = selectedProvinceId
     ? draft.style.provinces[selectedProvinceId]
     : undefined;
+  const inv = 1 / Math.max(1, zoom);
 
   return (
     <g>
@@ -60,12 +65,12 @@ export function StudioCanvasOverlays({
               x2={b.x}
               y2={b.y}
               stroke={stroke}
-              strokeWidth={edge.mode === 'border' ? 1.6 : 2.2}
+              strokeWidth={(edge.mode === 'border' ? 1.6 : 2.2) * inv}
               strokeDasharray={
                 edge.mode === 'border'
-                  ? '3 4'
+                  ? `${3 * inv} ${4 * inv}`
                   : edge.mode === 'fleet'
-                    ? '5 4'
+                    ? `${5 * inv} ${4 * inv}`
                     : undefined
               }
               opacity={edge.mode === 'border' ? 0.85 : 1}
@@ -74,7 +79,7 @@ export function StudioCanvasOverlays({
           );
         })}
 
-      {stage === 'nodes' &&
+      {stage === 'provinces' &&
         tool === 'draw-edge' &&
         edgeSourceId &&
         draft.nodePositions[edgeSourceId] &&
@@ -85,8 +90,8 @@ export function StudioCanvasOverlays({
             x2={pointerSvg.x}
             y2={pointerSvg.y}
             stroke="#facc15"
-            strokeWidth={2.5}
-            strokeDasharray="4 4"
+            strokeWidth={2.5 * inv}
+            strokeDasharray={`${4 * inv} ${4 * inv}`}
             pointerEvents="none"
           />
         )}
@@ -108,10 +113,15 @@ export function StudioCanvasOverlays({
           return (
             <g
               key={`node_${pid}`}
-              transform={`translate(${pt.x}, ${pt.y})`}
+              transform={`translate(${pt.x}, ${pt.y}) scale(${inv})`}
               data-testid={`studio-node-${pid}`}
-              style={{ cursor: stage === 'nodes' ? 'pointer' : 'default' }}
-              onPointerDown={(e) => onNodePointerDown(pid, e)}
+              pointerEvents={disableNodeHit ? 'none' : undefined}
+              style={{
+                cursor: stage === 'provinces' ? 'pointer' : 'default',
+              }}
+              onPointerDown={
+                disableNodeHit ? undefined : (e) => onNodePointerDown(pid, e)
+              }
             >
               <circle r={16} fill="transparent" />
               <circle
@@ -120,7 +130,7 @@ export function StudioCanvasOverlays({
                 stroke={isHighlighted ? '#facc15' : '#ffffff'}
                 strokeWidth={isHighlighted ? 2.8 : 1.5}
               />
-              {stage === 'nodes' && (
+              {stage === 'provinces' && (
                 <text
                   y={-14}
                   textAnchor="middle"
@@ -138,7 +148,7 @@ export function StudioCanvasOverlays({
           );
         })}
 
-      {stage === 'style' && selectedProvinceId && selectedStyle && (
+      {stage === 'cartography' && selectedProvinceId && selectedStyle && (
         <g>
           <circle
             cx={selectedStyle.unit[0]}

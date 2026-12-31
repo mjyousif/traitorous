@@ -6,21 +6,28 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Plus,
-  SlidersHorizontal,
 } from 'lucide-react';
 import type React from 'react';
-import { useRef, useState } from 'react';
-import { useDismissableLayer } from '../../../hooks/useDismissableLayer';
 import type { CameraPosition } from '../../../utils/displayPrefs';
 import type { ZoomLimit } from '../../../utils/mapCameraHelpers';
-import { useMapOptions } from '../mapOptions';
 import styles from './MapCameraBar.module.css';
-import { MapOptionsPanel } from './MapOptionsPanel';
+
+export interface MapCameraTool {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  active: boolean;
+  disabled?: boolean;
+  testId?: string;
+  onSelect: () => void;
+}
 
 export interface MapCameraBarProps {
   position?: CameraPosition;
   collapsed?: boolean;
   onToggleSidebar?: () => void;
+  /** Optional mode/tool buttons shown at the top of the zoom controls (e.g. Map Studio). */
+  topTools?: MapCameraTool[];
   /** The button for this end of the range is dimmed, but keeps its focus. */
   zoomLimit?: ZoomLimit;
   onZoomIn: () => void;
@@ -34,7 +41,7 @@ function CameraButton(props: React.ComponentPropsWithRef<'button'>) {
 }
 
 /**
- * Desktop zoom and fit-map card, with the map options button under Fit Map.
+ * Desktop zoom and fit-map card.
  * - `top-left`: floats in the upper-left corner with the left sidebar's collapse/expand button,
  *   and moves onto the 44px left rail when collapsed.
  * - `top-right`: floats in the upper-right corner with the right sidebar's collapse/expand button,
@@ -47,22 +54,12 @@ export function MapCameraBar({
   position = 'top-left',
   collapsed = false,
   onToggleSidebar,
+  topTools,
   zoomLimit = null,
   onZoomIn,
   onZoomOut,
   onResetCamera,
 }: MapCameraBarProps) {
-  const mapOptions = useMapOptions();
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const optionsRootRef = useRef<HTMLDivElement>(null);
-  const optionsTriggerRef = useRef<HTMLButtonElement>(null);
-  useDismissableLayer({
-    open: optionsOpen,
-    rootRef: optionsRootRef,
-    onDismiss: () => setOptionsOpen(false),
-    restoreFocusRef: optionsTriggerRef,
-  });
-
   if (position === 'hidden') {
     return null;
   }
@@ -113,8 +110,6 @@ export function MapCameraBar({
       </CameraButton>
     ) : null;
 
-  const { onChange: onChangeMapOptions } = mapOptions;
-
   return (
     <div
       className={styles.mapCameraBar}
@@ -135,6 +130,25 @@ export function MapCameraBar({
             data-divider="sidebar"
             aria-hidden="true"
           />
+        </>
+      )}
+
+      {topTools && topTools.length > 0 && (
+        <>
+          {topTools.map((tool) => (
+            <CameraButton
+              key={tool.id}
+              data-testid={tool.testId}
+              onClick={tool.disabled ? undefined : tool.onSelect}
+              title={tool.label}
+              aria-label={tool.label}
+              aria-pressed={tool.active}
+              aria-disabled={tool.disabled || undefined}
+            >
+              {tool.icon}
+            </CameraButton>
+          ))}
+          <span className={styles.separator} aria-hidden="true" />
         </>
       )}
 
@@ -165,33 +179,6 @@ export function MapCameraBar({
       >
         <Maximize2 size={13} />
       </CameraButton>
-
-      {/* Left out where nothing can save the options (tests, previews without App). */}
-      {onChangeMapOptions && (
-        <>
-          <span className={styles.separator} aria-hidden="true" />
-          <div ref={optionsRootRef} className={styles.optionsRoot}>
-            <CameraButton
-              ref={optionsTriggerRef}
-              data-open={optionsOpen ? 'true' : undefined}
-              onClick={() => setOptionsOpen((prev) => !prev)}
-              title="Map options"
-              aria-label="Map options"
-              aria-expanded={optionsOpen}
-              aria-haspopup="dialog"
-              data-testid="map-options-btn"
-            >
-              <SlidersHorizontal size={13} />
-            </CameraButton>
-            {optionsOpen && (
-              <MapOptionsPanel
-                position={position}
-                options={{ ...mapOptions, onChange: onChangeMapOptions }}
-              />
-            )}
-          </div>
-        </>
-      )}
     </div>
   );
 }

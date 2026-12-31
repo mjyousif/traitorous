@@ -129,6 +129,7 @@ export const DEFAULT_BBOX: GeoBBox = {
 export interface RegionPreset {
   id: string;
   label: string;
+  description: string;
   bbox: GeoBBox;
 }
 
@@ -136,36 +137,43 @@ export const REGION_PRESETS: RegionPreset[] = [
   {
     id: 'europe',
     label: 'Europe (1901)',
+    description: 'Classic continental theater from Iberia to western Russia',
     bbox: { minLon: -12, minLat: 34, maxLon: 44, maxLat: 63 },
   },
   {
     id: 'mediterranean',
     label: 'Mediterranean',
+    description: 'Enclosed sea basin spanning Iberia, Italy, Greece, and the Levant',
     bbox: { minLon: -10, minLat: 30, maxLon: 40, maxLat: 48 },
   },
   {
     id: 'british-isles',
     label: 'British Isles',
+    description: 'Great Britain, Ireland, the North Sea, and Channel approaches',
     bbox: { minLon: -12, minLat: 49, maxLon: 4, maxLat: 61 },
   },
   {
     id: 'scandinavia',
     label: 'Scandinavia',
+    description: 'Nordic peninsulas, the Baltic coast, and northern fjords',
     bbox: { minLon: 2, minLat: 54, maxLon: 33, maxLat: 72 },
   },
   {
     id: 'japan',
     label: 'Japan',
+    description: 'Home islands, Sea of Japan, and the surrounding Pacific waters',
     bbox: { minLon: 127, minLat: 30, maxLon: 147, maxLat: 46 },
   },
   {
     id: 'caribbean',
     label: 'Caribbean',
+    description: 'Island chains, Gulf Coast, and Central & South American shores',
     bbox: { minLon: -88, minLat: 9, maxLon: -58, maxLat: 26 },
   },
   {
     id: 'great-lakes',
     label: 'North America East',
+    description: 'Great Lakes, eastern seaboard, and inland river corridors',
     bbox: { minLon: -95, minLat: 32, maxLon: -64, maxLat: 52 },
   },
 ];

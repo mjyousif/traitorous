@@ -39,13 +39,28 @@ export const DEFAULT_STUDIO_THEME: StyleLayer['theme'] = {
   impassableStripeOpacity: 0.14,
 };
 
-/** `world-crop` covers the Crop and Silhouette steps, `manual` every step after them. */
+/** `world-crop` covers the Crop step, `manual` every step after it. */
 export type StudioWorkspaceMode = 'manual' | 'world-crop';
 
-export type StudioStage = 'nodes' | 'borders' | 'style' | 'nations' | 'publish';
+export type StudioStage = 'provinces' | 'cartography' | 'nations' | 'publish';
 
 export type StudioTool =
-  'select' | 'add-land' | 'add-sea' | 'add-impassable' | 'draw-edge' | 'delete';
+  | 'select'
+  | 'draw-land'
+  | 'draw-sea'
+  | 'draw-impassable'
+  | 'split'
+  | 'draw-edge'
+  | 'delete';
+
+export type BorderOverlapMode = 'flush' | 'carve';
+
+export interface StudioReferenceUnderlayVisibility {
+  coastline: boolean;
+  rivers: boolean;
+  borders: boolean;
+  admin1: boolean;
+}
 
 export type StudioEdgeMode = 'army' | 'fleet' | 'both' | 'border';
 

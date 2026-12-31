@@ -1,6 +1,8 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, BoxSelect, Globe } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { MapCropSource } from '../../../types/mapPack';
+import type { CameraPosition } from '../../../utils/displayPrefs';
+import type { StudioMapPalette } from '../../../utils/studio/studioMapPalette';
 import { buildCropSource } from '../../../utils/studio/worldCrop/cropSource';
 import { loadNaturalEarthBundle } from '../../../utils/studio/worldCrop/naturalEarthLoader';
 import { buildCroppedSilhouette } from '../../../utils/studio/worldCrop/silhouetteGeometry';
@@ -8,20 +10,15 @@ import {
   type CroppedSilhouette,
   DEFAULT_BBOX,
   type GeoBBox,
-  type NaturalEarthResolution,
-  type SilhouetteNode,
+  type GeoJsonFeatureCollection,
 } from '../../../utils/studio/worldCrop/types';
-import { useConfirm } from '../../modal/ConfirmModal';
+import type { ScrollAction } from '../../../utils/wheelIntent';
 import { Button } from '../../ui/Button';
-import {
-  type ReferenceUnderlays,
-  SilhouetteAuthorCanvas,
-  type SilhouetteAuthorTool,
-} from './SilhouetteAuthorCanvas';
+import { SidebarResizeHandle } from '../../ui/SidebarResizeHandle';
+import { StudioRightSidebar } from '../StudioRightSidebar';
 import { useNaturalEarthData } from './useNaturalEarthData';
-import { useWorldCropAuthoring } from './useWorldCropAuthoring';
-import { WorldCropInspector } from './WorldCropInspector';
 import styles from './WorldCropWorkspace.module.css';
+import { WorldSelectInspector } from './WorldSelectInspector';
 import {
   type WorldInteractionMode,
   WorldSelectorCanvas,
@@ -29,14 +26,21 @@ import {
 
 export interface WorldCropHandoffPayload {
   silhouette: CroppedSilhouette;
-  nodes: SilhouetteNode[];
   crop: MapCropSource;
 }
 
 export interface WorldCropWorkspaceProps {
-  phase: 'select' | 'author';
-  onPhaseChange: (next: 'select' | 'author') => void;
-  onSilhouetteReadyChange: (ready: boolean) => void;
+  active?: boolean;
+  hasActiveDraft?: boolean;
+  compact?: boolean;
+  cameraPosition?: CameraPosition;
+  scrollAction?: ScrollAction;
+  palette?: StudioMapPalette;
+  rightSidebarCollapsed?: boolean;
+  onToggleRightSidebar?: () => void;
+  rightSidebarWidth?: number;
+  onChangeRightSidebarWidth?: (width: number) => void;
+  onReturnToDraft?: () => void;
   triggerToast: (msg: string) => void;
   onHandoffToStudio: (
     payload: WorldCropHandoffPayload,
@@ -44,266 +48,257 @@ export interface WorldCropWorkspaceProps {
   ) => void;
 }
 
+const DEFAULT_MAX_VERTICES = 3600;
+
 /**
- * The first two steps of making a map: crop a region of the world, then place provinces on its
- * coastline. The rest of Studio opens once these are handed over.
+ * Step 1 of Map Studio: pick a region of the world on the fast 1:50m preview,
+ * then hand its locked coastline and reference guides straight into `Provinces`.
  */
 export function WorldCropWorkspace({
-  phase,
-  onPhaseChange: setPhase,
-  onSilhouetteReadyChange,
+  active = true,
+  hasActiveDraft = false,
+  compact = false,
+  cameraPosition = 'top-left',
+  scrollAction = 'auto',
+  palette,
+  rightSidebarCollapsed = false,
+  onToggleRightSidebar = () => {},
+  rightSidebarWidth = 340,
+  onChangeRightSidebarWidth,
+  onReturnToDraft,
   triggerToast,
   onHandoffToStudio,
 }: WorldCropWorkspaceProps) {
-  const { confirm, confirmModal } = useConfirm();
   const [interactionMode, setInteractionMode] =
     useState<WorldInteractionMode>('pan');
-  const [resolution, setResolution] = useState<NaturalEarthResolution>('50m');
   const [bbox, setBBox] = useState<GeoBBox>(DEFAULT_BBOX);
-  const [maxVertices, setMaxVertices] = useState(3600);
-  const [silhouette, setSilhouette] = useState<CroppedSilhouette | null>(null);
-
-  const [tool, setTool] = useState<SilhouetteAuthorTool>('place-node');
-  const [underlays, setUnderlays] = useState<ReferenceUnderlays>({
-    rivers: true,
-    borders: true,
-    admin1: true,
-    glaciated: false,
-    voronoi: false,
-  });
+  const [focusRequest, setFocusRequest] = useState<{
+    bbox: GeoBBox;
+    seq: number;
+  } | null>(null);
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [highDetail, setHighDetail] = useState(false);
+  const [detailData, setDetailData] = useState<{
+    land: GeoJsonFeatureCollection;
+    lakes: GeoJsonFeatureCollection | null;
+  } | null>(null);
+  const [, setResizing] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const effectiveCameraPosition: CameraPosition =
+    cameraPosition === 'hidden' ? 'top-left' : cameraPosition;
 
-  // Keep the full-Earth selector on fast, honest 1:50m preview geometry;
-  // coastline resolution (1:110m / 1:50m / 1:10m) is switched live in author stage.
   const previewData = useNaturalEarthData({
-    resolution: '50m',
+    resolution: '110m',
     loadRivers: false,
     loadBorders: false,
     loadAdmin1: false,
     loadGlaciated: false,
   });
 
-  const authorData = useNaturalEarthData({
-    enabled: phase === 'author' && Boolean(silhouette),
-    resolution,
-    loadRivers: phase === 'author' && underlays.rivers,
-    loadBorders: phase === 'author' && underlays.borders,
-    loadAdmin1: phase === 'author' && underlays.admin1,
-    loadGlaciated: phase === 'author' && underlays.glaciated,
-  });
-
-  // Pure derivation so React StrictMode double-renders never drop late-arriving
-  // lakes, borders, rivers, admin1, or impassable hints, and switching resolution
-  // updates the cropped silhouette live without clearing placed nodes.
-  const activeSilhouette = useMemo(() => {
-    if (phase !== 'author' || !silhouette || !authorData.land) {
-      return silhouette;
-    }
-    return buildCroppedSilhouette({
-      bbox: silhouette.bbox,
-      projection: 'equirectangular',
-      resolution,
-      landData: authorData.land,
-      lakesData: authorData.lakes,
-      riversData: authorData.rivers,
-      bordersData: authorData.borders,
-      admin1Data: authorData.admin1,
-      glaciatedData: authorData.glaciated,
-      viewBox: silhouette.viewBox,
-      maxVertices,
-    });
-  }, [
-    phase,
-    silhouette,
-    resolution,
-    authorData.land,
-    authorData.lakes,
-    authorData.rivers,
-    authorData.borders,
-    authorData.admin1,
-    authorData.glaciated,
-    maxVertices,
-  ]);
-
-  const hasActiveSilhouette = Boolean(activeSilhouette);
+  // Lazily fetch 1:50m land & lakes once the user zooms in past the LOD threshold.
   useEffect(() => {
-    onSilhouetteReadyChange(hasActiveSilhouette);
-  }, [hasActiveSilhouette, onSilhouetteReadyChange]);
+    if (!highDetail || detailData) return;
+    let cancelled = false;
+    loadNaturalEarthBundle('50m', {
+      loadRivers: false,
+      loadBorders: false,
+      loadAdmin1: false,
+      loadGlaciated: false,
+    })
+      .then((bundle) => {
+        if (cancelled) return;
+        setDetailData({ land: bundle.land, lakes: bundle.lakes });
+      })
+      .catch(() => {
+        // Keep showing 1:110m if the higher-detail preview fails to load.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [highDetail, detailData]);
 
-  const authoring = useWorldCropAuthoring(activeSilhouette, triggerToast);
+  // Photoshop-style tool shortcuts: H = Pan Map, M / C = Select Map Region.
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === 'h') {
+        setInteractionMode('pan');
+      } else if (key === 'm' || key === 'c') {
+        setInteractionMode('select-region');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [active]);
 
-  const handleGenerateSilhouette = async () => {
+  const showHighDetail = highDetail && detailData !== null;
+
+  const handleContinueToProvinces = async (event: React.MouseEvent) => {
     if (bbox.maxLon <= bbox.minLon || bbox.maxLat <= bbox.minLat) {
       triggerToast('Bounding box max values must exceed min values.');
       return;
     }
-    if (authoring.nodes.length > 0) {
-      const ok = await confirm({
-        title: 'Replace Current Silhouette?',
-        message: `Generating a new silhouette will replace your ${authoring.nodes.length} placed node(s).`,
-        confirmLabel: 'Replace',
-      });
-      if (!ok) return;
-    }
     setGenerating(true);
     try {
-      const bundle = await loadNaturalEarthBundle(resolution, {
-        loadRivers: underlays.rivers,
-        loadBorders: underlays.borders,
-        loadAdmin1: underlays.admin1,
-        loadGlaciated: underlays.glaciated,
+      const bundle = await loadNaturalEarthBundle('50m', {
+        loadRivers: true,
+        loadBorders: true,
+        loadAdmin1: true,
+        loadGlaciated: false,
       });
       const built = buildCroppedSilhouette({
         bbox,
         projection: 'equirectangular',
-        resolution,
+        resolution: '50m',
         landData: bundle.land,
         lakesData: bundle.lakes,
         riversData: bundle.rivers,
         bordersData: bundle.borders,
         admin1Data: bundle.admin1,
         glaciatedData: bundle.glaciated,
-        maxVertices,
+        maxVertices: DEFAULT_MAX_VERTICES,
       });
-      setSilhouette(built);
-      authoring.resetAuthoring();
-      setPhase('author');
-      triggerToast(
-        `Generated ${built.vertexCount}-vertex coastline silhouette (${built.landPolygons.length} land polygons).`,
-      );
+      const crop = buildCropSource(built, DEFAULT_MAX_VERTICES, {
+        rivers: true,
+        borders: true,
+        admin1: true,
+        glaciated: false,
+      });
+      onHandoffToStudio({ silhouette: built, crop }, event);
     } catch (err) {
       triggerToast(
         err instanceof Error
           ? err.message
-          : 'Failed to load vector data for selected resolution.',
+          : 'Failed to load vector data for selected region.',
       );
     } finally {
       setGenerating(false);
     }
   };
 
-  const selectedNode =
-    authoring.nodes.find((n) => n.id === authoring.selectedNodeId) ?? null;
-
   return (
-    <div className={styles.workspace} data-testid="world-crop-workspace">
-      {phase === 'select' || !activeSilhouette ? (
-        <WorldSelectorCanvas
-          landData={previewData.land}
-          lakesData={previewData.lakes}
-          resolution="50m"
-          loading={previewData.loading || generating}
-          error={previewData.error}
-          interactionMode={interactionMode}
-          bbox={bbox}
-          onChangeBBox={setBBox}
-        />
-      ) : (
-        <SilhouetteAuthorCanvas
-          silhouette={activeSilhouette}
-          nodes={authoring.nodes}
-          tool={tool}
-          selectedNodeId={authoring.selectedNodeId}
-          underlays={underlays}
-          onSelectNode={authoring.setSelectedNodeId}
-          onPlaceNode={authoring.handlePlaceNode}
-          onMoveNode={authoring.handleMoveNode}
-          onDeleteNode={authoring.handleDeleteNode}
+    <div
+      ref={workspaceRef}
+      className={styles.workspace}
+      data-testid="world-crop-workspace"
+    >
+      <WorldSelectorCanvas
+        landData={showHighDetail ? detailData.land : previewData.land}
+        lakesData={showHighDetail ? detailData.lakes : previewData.lakes}
+        resolution={showHighDetail ? '50m' : '110m'}
+        loading={previewData.loading || generating}
+        error={previewData.error}
+        interactionMode={interactionMode}
+        onChangeInteractionMode={setInteractionMode}
+        compact={compact}
+        cameraPosition={effectiveCameraPosition}
+        scrollAction={scrollAction}
+        rightSidebarCollapsed={rightSidebarCollapsed}
+        onToggleRightSidebar={onToggleRightSidebar}
+        bbox={bbox}
+        onChangeBBox={setBBox}
+        focusRequest={focusRequest}
+        onDetailChange={setHighDetail}
+        palette={palette}
+      />
+
+      {!compact && !rightSidebarCollapsed && onChangeRightSidebarWidth && (
+        <SidebarResizeHandle
+          side="right"
+          width={rightSidebarWidth}
+          otherOccupiedWidth={0}
+          getWorkspaceWidth={() => workspaceRef.current?.clientWidth ?? 0}
+          onWidthChange={onChangeRightSidebarWidth}
+          onResizeStateChange={setResizing}
         />
       )}
 
-      <aside
-        className={styles.inspectorSidebar}
-        data-collapsed={mobileCollapsed}
-      >
-        <div className={styles.inspectorHeader}>
-          <span>
-            {phase === 'select' ? 'World Map Preview' : 'Silhouette Authoring'}
-          </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className={styles.mobileToggle}
-            onClick={() => setMobileCollapsed((v) => !v)}
-          >
-            {mobileCollapsed ? (
-              <ChevronUp size={14} />
-            ) : (
-              <ChevronDown size={14} />
+      <StudioRightSidebar
+        prefix="Step 1"
+        title="World Crop"
+        description={
+          <>
+            <span>Frame the part of the world your map will cover.</span>
+            <span>
+              Pick a region preset below, or click the{' '}
+              <strong>select tool</strong>{' '}
+              <BoxSelect
+                size={12}
+                aria-hidden="true"
+                style={{
+                  display: 'inline',
+                  verticalAlign: '-2px',
+                  margin: '0 2px',
+                }}
+              />{' '}
+              in the zoom bar to create custom bounds on the map.
+            </span>
+          </>
+        }
+        icon={<Globe size={13} />}
+        collapsed={rightSidebarCollapsed}
+        onToggleCollapse={onToggleRightSidebar}
+        mobileCollapsed={mobileCollapsed}
+        onToggleMobileCollapse={() => setMobileCollapsed((v) => !v)}
+        cameraPosition={effectiveCameraPosition}
+        compact={compact}
+        testId="world-crop-sidebar"
+        footer={
+          <>
+            <Button
+              variant="primary"
+              size="footer"
+              disabled={!previewData.land || generating || previewData.loading}
+              data-testid="world-generate-silhouette-btn"
+              onClick={(event) => void handleContinueToProvinces(event)}
+            >
+              <span>
+                {previewData.loading || generating
+                  ? 'Loading vector data…'
+                  : 'Next Step'}
+              </span>
+              {!previewData.loading && !generating && (
+                <ArrowRight size={15} aria-hidden="true" />
+              )}
+            </Button>
+            {hasActiveDraft && onReturnToDraft && (
+              <Button
+                size="sm"
+                variant="secondary"
+                fullWidth
+                data-testid="world-return-provinces-btn"
+                onClick={onReturnToDraft}
+              >
+                <span>Return to Current Draft</span>
+              </Button>
             )}
-          </Button>
-        </div>
-
-        {!mobileCollapsed && (
-          <WorldCropInspector
-            phase={phase}
-            interactionMode={interactionMode}
-            onChangeInteractionMode={setInteractionMode}
-            resolution={resolution}
-            onChangeResolution={setResolution}
-            bbox={bbox}
-            onChangeBBox={setBBox}
-            maxVertices={maxVertices}
-            onChangeMaxVertices={setMaxVertices}
-            canGenerate={Boolean(previewData.land) && !generating}
-            loading={previewData.loading || generating}
-            authorLoading={authorData.loading}
-            onGenerateSilhouette={() => void handleGenerateSilhouette()}
-            canReturnToSilhouette={Boolean(activeSilhouette)}
-            onReturnToSilhouette={() => setPhase('author')}
-            canUndo={authoring.canUndo}
-            canRedo={authoring.canRedo}
-            onUndo={authoring.undo}
-            onRedo={authoring.redo}
-            silhouette={activeSilhouette}
-            tool={tool}
-            onChangeTool={(next) => {
-              setTool(next);
-            }}
-            underlays={underlays}
-            onToggleUnderlay={(key) =>
-              setUnderlays((prev) => ({ ...prev, [key]: !prev[key] }))
-            }
-            onAcceptImpassableHints={authoring.handleAcceptImpassableHints}
-            nodes={authoring.nodes}
-            selectedNode={selectedNode}
-            onUpdateNodeType={authoring.handleUpdateNodeType}
-            onToggleSupplyCenter={authoring.handleToggleSupplyCenter}
-            onRenameNode={authoring.handleRenameNode}
-            onDeleteNode={authoring.handleDeleteNode}
-            onBackToWorldMap={() => setPhase('select')}
-            onDownloadJson={authoring.handleExportJson}
-            onDownloadSvg={authoring.handleExportSvg}
-            onCopyJson={authoring.handleCopyJson}
-            canSendToStudio={
-              // Lines still loading would be missing from the borders.
-              Boolean(activeSilhouette) &&
-              authoring.nodes.length >= 2 &&
-              !authorData.loading &&
-              Boolean(authorData.land)
-            }
-            onSendToStudio={
-              activeSilhouette
-                ? (event) =>
-                    onHandoffToStudio(
-                      {
-                        silhouette: activeSilhouette,
-                        nodes: authoring.nodes,
-                        crop: buildCropSource(
-                          activeSilhouette,
-                          maxVertices,
-                          underlays,
-                        ),
-                      },
-                      event,
-                    )
-                : undefined
-            }
-          />
-        )}
-      </aside>
-      {confirmModal}
+          </>
+        }
+      >
+        <WorldSelectInspector
+          bbox={bbox}
+          onSelectPreset={(nextBBox) => {
+            setBBox(nextBBox);
+            setFocusRequest((prev) => ({
+              bbox: nextBBox,
+              seq: (prev?.seq ?? 0) + 1,
+            }));
+          }}
+        />
+      </StudioRightSidebar>
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { BorderFidelityReport } from '../../../utils/studio/borderFidelity';
 import type { WorldLegalityIssue } from '../../../utils/studio/worldLegalityAudit';
+import historyStyles from '../../macro/HistoryTurnPanel.module.css';
 import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { CollapsibleSection } from '../../ui/CollapsibleSection';
 import styles from './StudioInspector.module.css';
 
 export interface BorderFidelityCardProps {
@@ -96,28 +99,35 @@ export function BorderFidelityCard({
   );
 
   return (
-    <div className={styles.sectionCard} data-testid="studio-border-fidelity">
-      <h3 className={styles.sectionTitle}>Canonical Border Fidelity</h3>
-      {diffCount === 0 && legalityIssues.length === 0 ? (
-        <div className={styles.validBanner}>
-          <CheckCircle2 size={15} />
-          <span>
-            100% Legal &amp; Faithful ({fidelity.matchedEdgeCount}/
-            {fidelity.canonicalEdgeCount} edges)
-          </span>
-        </div>
-      ) : hasLockedSilhouette ? (
-        <details>
-          <summary className={styles.mutedHint}>
-            {diffCount + legalityIssues.length} border difference
-            {diffCount + legalityIssues.length === 1 ? '' : 's'} (click to
-            inspect)
-          </summary>
-          {issueItems}
-        </details>
-      ) : (
-        issueItems
-      )}
-    </div>
+    <CollapsibleSection
+      title="Canonical Border Fidelity"
+      defaultOpen={false}
+      className={historyStyles.historyCollapsibleSection}
+      headerClassName={historyStyles.historySectionHeader}
+      data-testid="studio-border-fidelity"
+    >
+      <Card density="list" className={styles.sectionCardInner}>
+        {diffCount === 0 && legalityIssues.length === 0 ? (
+          <div className={styles.validBanner}>
+            <CheckCircle2 size={15} />
+            <span>
+              100% Legal &amp; Faithful ({fidelity.matchedEdgeCount}/
+              {fidelity.canonicalEdgeCount} edges)
+            </span>
+          </div>
+        ) : hasLockedSilhouette ? (
+          <details>
+            <summary className={styles.mutedHint}>
+              {diffCount + legalityIssues.length} border difference
+              {diffCount + legalityIssues.length === 1 ? '' : 's'} (click to
+              inspect)
+            </summary>
+            {issueItems}
+          </details>
+        ) : (
+          issueItems
+        )}
+      </Card>
+    </CollapsibleSection>
   );
 }

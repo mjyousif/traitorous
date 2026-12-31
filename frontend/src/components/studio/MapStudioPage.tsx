@@ -1,28 +1,54 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
-import type { AuthUser } from '../../types/diplomacy';
-import { cx } from '../../utils/cx';
+import { Eye, Layers, Palette, Pencil, ShieldCheck, Users } from 'lucide-react';
 import {
-  type BorderGenOptions,
-  DEFAULT_BORDER_OPTIONS,
-  type StudioLayerVisibility,
-  type StudioStage,
-  type StudioTool,
-  type StudioWorkspaceMode,
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { AuthUser } from '../../types/diplomacy';
+import type { Point } from '../../types/mapPack';
+import { cx } from '../../utils/cx';
+import type { DisplayPrefs } from '../../utils/displayPrefs';
+import { DEFAULT_SIDEBAR_WIDTH } from '../../utils/sidebarWidth';
+import {
+  resolveStudioMapPalette,
+  STUDIO_MAP_LOOK_OPTIONS,
+} from '../../utils/studio/studioMapPalette';
+import type {
+  StudioLayerVisibility,
+  StudioStage,
+  StudioTool,
+  StudioWorkspaceMode,
 } from '../../utils/studio/studioTypes';
 import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
-import { useStudioCanvas } from './hooks/useStudioCanvas';
+import { IconSelectDropdown } from '../ui/IconSelectDropdown';
+import { SidebarResizeHandle } from '../ui/SidebarResizeHandle';
+import { useAutoCoastlineLod } from './hooks/useAutoCoastlineLod';
+import { useMagneticBorderDraw } from './hooks/useMagneticBorderDraw';
+import {
+  type MagneticStrokeHandlers,
+  useStudioCanvas,
+} from './hooks/useStudioCanvas';
 import { useStudioDocument } from './hooks/useStudioDocument';
-import { BordersInspector } from './inspectors/BordersInspector';
-import { NationsInspector } from './inspectors/NationsInspector';
-import { NodesInspector } from './inspectors/NodesInspector';
-import { PublishInspector } from './inspectors/PublishInspector';
-import { StyleInspector } from './inspectors/StyleInspector';
+import { useStudioHeaderBridge } from './hooks/useStudioHeaderBridge';
 import styles from './MapStudioPage.module.css';
 import { StudioCanvas } from './StudioCanvas';
+import {
+  STUDIO_STAGE_DESCRIPTIONS,
+  STUDIO_STAGE_OPTIONS,
+  type StudioHeaderState,
+  type StudioToolbarStep,
+} from './studioHeaderTypes';
 import { StudioLibraryModal } from './StudioLibraryModal';
-import { STUDIO_STAGE_OPTIONS, StudioToolbar } from './StudioToolbar';
+import { StudioLivePreview } from './StudioLivePreview';
+import {
+  StudioNextStepButton,
+  StudioRightSidebar,
+} from './StudioRightSidebar';
+import { StudioStageInspector } from './StudioStageInspector';
 import type { WorldCropHandoffPayload } from './worldCrop/WorldCropWorkspace';
 
 const WorldCropWorkspace = lazy(() =>
@@ -34,6 +60,17 @@ const WorldCropWorkspace = lazy(() =>
 export interface MapStudioPageProps {
   initialMapId?: string | null;
   authUser: AuthUser | null;
+  isCompact?: boolean;
+  displayPrefs?: Pick<
+    DisplayPrefs,
+    'cameraPosition' | 'scrollAction' | 'theme' | 'mapLook' | 'unitMark'
+  >;
+  rightSidebarCollapsed?: boolean;
+  setRightSidebarCollapsed?: (next: boolean) => void;
+  rightSidebarWidth?: number;
+  setRightSidebarWidth?: (next: number) => void;
+  layoutShifting?: boolean;
+  onHeaderStateChange?: (state: StudioHeaderState | null) => void;
   onOpenAuth: (reason?: string, tab?: 'signin' | 'signup') => void;
   onPlaytestMap: (mapId: string) => Promise<void>;
   onHostWithMap: (mapId: string) => void;
@@ -41,9 +78,24 @@ export interface MapStudioPageProps {
   triggerToast: (msg: string) => void;
 }
 
+const STAGE_ICONS: Record<StudioStage, typeof Layers> = {
+  provinces: Layers,
+  cartography: Palette,
+  nations: Users,
+  publish: ShieldCheck,
+};
+
 export function MapStudioPage({
   initialMapId,
   authUser,
+  isCompact = false,
+  displayPrefs,
+  rightSidebarCollapsed: controlledCollapsed,
+  setRightSidebarCollapsed: setControlledCollapsed,
+  rightSidebarWidth: controlledWidth,
+  setRightSidebarWidth: setControlledWidth,
+  layoutShifting = false,
+  onHeaderStateChange,
   onOpenAuth,
   onPlaytestMap,
   onHostWithMap,
@@ -54,11 +106,7 @@ export function MapStudioPage({
     initialMapId ? 'manual' : 'world-crop',
   );
   const [worldCropMounted, setWorldCropMounted] = useState(!initialMapId);
-  const [worldCropPhase, setWorldCropPhase] = useState<'select' | 'author'>(
-    'select',
-  );
-  const [hasSilhouette, setHasSilhouette] = useState(false);
-  const [stage, setStage] = useState<StudioStage>('nodes');
+  const [stage, setStage] = useState<StudioStage>('provinces');
   const [tool, setTool] = useState<StudioTool>('select');
   const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(
     null,
@@ -66,12 +114,14 @@ export function MapStudioPage({
   const [highlightedProvinceIds, setHighlightedProvinceIds] = useState<
     string[]
   >([]);
-  const [lockedSettings, setLockedSettings] = useState<BorderGenOptions>(
-    DEFAULT_BORDER_OPTIONS,
-  );
+  const [previewMode, setPreviewMode] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mobileInspectorCollapsed, setMobileInspectorCollapsed] =
     useState(false);
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+  const [localWidth, setLocalWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+  const [resizing, setResizing] = useState(false);
+  const [canvasZoom, setCanvasZoom] = useState(1);
   const [layers, setLayers] = useState<StudioLayerVisibility>({
     graph: true,
     borders: true,
@@ -79,61 +129,86 @@ export function MapStudioPage({
     markers: true,
     labels: true,
   });
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
   const { confirm, confirmModal } = useConfirm();
+  const magneticStrokeRef = useRef<MagneticStrokeHandlers | null>(null);
+  const clientToBoardRef = useRef<
+    ((clientX: number, clientY: number) => Point) | null
+  >(null);
+
+  const rightCollapsed = controlledCollapsed ?? localCollapsed;
+  const setRightCollapsed = setControlledCollapsed ?? setLocalCollapsed;
+  const rightWidth = controlledWidth ?? localWidth;
+  const setRightWidth = setControlledWidth ?? setLocalWidth;
+  const cameraPosition =
+    !displayPrefs?.cameraPosition || displayPrefs.cameraPosition === 'hidden'
+      ? 'top-left'
+      : displayPrefs.cameraPosition;
+  const scrollAction = displayPrefs?.scrollAction ?? 'auto';
+  const [previewLook, setPreviewLook] = useState<string | null>(null);
+  const activeLookId =
+    previewLook ??
+    displayPrefs?.mapLook ??
+    (displayPrefs?.theme === '1901'
+      ? 'lamplit'
+      : displayPrefs?.theme === 'aero'
+        ? 'pearl'
+        : 'table');
+  const mapPalette = resolveStudioMapPalette(displayPrefs?.theme, activeLookId);
+
+  const selectProvince = (pid: string | null) => {
+    setHighlightedProvinceIds([]);
+    setSelectedProvinceId(pid);
+  };
+
+  const isMagneticTool =
+    tool === 'draw-land' ||
+    tool === 'draw-sea' ||
+    tool === 'draw-impassable' ||
+    tool === 'split';
 
   const doc = useStudioDocument({ initialMapId, onMapIdChange, triggerToast });
   const canvas = useStudioCanvas({
     draft: doc.draft,
     stage,
     tool,
+    isMagneticDrawing: stage === 'provinces' && isMagneticTool,
+    magneticStrokeRef,
+    clientToBoardRef,
     selectedProvinceId,
-    onSelectProvince: (pid) => {
-      setHighlightedProvinceIds([]);
-      setSelectedProvinceId(pid);
-    },
+    onSelectProvince: selectProvince,
     onCommitDraft: doc.commitDraft,
     triggerToast,
   });
-
-  // With no map made or opened, such as after a failed load, there is only the crop to show.
   const hasActiveDraft = doc.hasDocument || doc.loadingMap;
   const workspaceMode = hasActiveDraft ? requestedMode : 'world-crop';
-  const openWorldCrop = (phase: 'select' | 'author') => {
-    setWorldCropPhase(phase);
-    setWorkspaceMode('world-crop');
+  const coastlineLod = useAutoCoastlineLod({
+    draft: doc.draft,
+    stage,
+    active: workspaceMode !== 'world-crop',
+  });
+  const magnetic = useMagneticBorderDraw({
+    draft: coastlineLod.displayDraft,
+    stage,
+    tool,
+    zoom: canvasZoom,
+    pointerSvg: canvas.pointerSvg,
+    selectedProvinceId,
+    onSelectProvince: selectProvince,
+    onCommitDraft: doc.commitDraft,
+    triggerToast,
+  });
+  magneticStrokeRef.current = {
+    onStart: magnetic.startStroke,
+    onMove: magnetic.continueStroke,
+    onEnd: magnetic.endStroke,
   };
 
-  // Once opened, the crop stays mounted, so its region and nodes survive the later steps.
+  const openWorldCrop = () => setWorkspaceMode('world-crop');
+
   useEffect(() => {
     if (workspaceMode === 'world-crop') setWorldCropMounted(true);
   }, [workspaceMode]);
-
-  useEffect(() => {
-    if (workspaceMode !== 'manual') return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
-      if (key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        doc.undo();
-      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
-        e.preventDefault();
-        doc.redo();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [doc.redo, doc.undo, workspaceMode]);
 
   const isSignedIn = Boolean(authUser && authUser.id !== 'guest');
 
@@ -167,6 +242,50 @@ export function MapStudioPage({
     await onPlaytestMap(saved.manifest.id);
   };
 
+  const handleSelectStep = (next: StudioToolbarStep) => {
+    if (next === 'world-crop') {
+      openWorldCrop();
+      return;
+    }
+    setHighlightedProvinceIds([]);
+    setWorkspaceMode('manual');
+    setStage(next);
+  };
+
+  const activeStep: StudioToolbarStep =
+    workspaceMode === 'world-crop' ? 'world-crop' : stage;
+
+  useStudioHeaderBridge({
+    enabled: workspaceMode === 'manual',
+    onHeaderStateChange,
+    activeStep,
+    hasActiveDraft,
+    draftName: doc.draft.manifest.name,
+    isPublic: doc.draft.meta.isPublic,
+    dirty: doc.dirty,
+    loadingMap: doc.loadingMap,
+    saving: doc.saving,
+    rulesChanged: doc.rulesChanged,
+    canUndo: doc.canUndo,
+    canRedo: doc.canRedo,
+    clientValid: doc.clientReport.valid,
+    firstClientError: doc.clientReport.errors[0]?.message,
+    onSelectStep: handleSelectStep,
+    onUndo: doc.undo,
+    onRedo: doc.redo,
+    onSave: handleSave,
+    onPlaytest: handlePlaytest,
+    onOpenLibrary: () => {
+      void doc.fetchLibrary();
+      setLibraryOpen(true);
+    },
+    onEscape: () => {
+      if (magnetic.anchors.length === 0 && selectedProvinceId) {
+        selectProvince(null);
+      }
+    },
+  });
+
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete Custom Map',
@@ -174,11 +293,10 @@ export function MapStudioPage({
       confirmLabel: 'Delete Map',
     });
     if (ok) {
-      if (await doc.deleteCurrentMap()) openWorldCrop('select');
+      if (await doc.deleteCurrentMap()) openWorldCrop();
     }
   };
 
-  /** Asks before unsaved changes are lost to another map. */
   const confirmReplaceDraft = async (
     event?: React.MouseEvent,
   ): Promise<boolean> =>
@@ -192,36 +310,47 @@ export function MapStudioPage({
       event,
     );
 
-  const showNewDocument = () => {
-    setLockedSettings(DEFAULT_BORDER_OPTIONS);
+  const showNewDocument = (initialTool: StudioTool = 'select') => {
     setSelectedProvinceId(null);
     setHighlightedProvinceIds([]);
-    setTool('select');
-    setStage('nodes');
+    setTool(initialTool);
+    setStage('nations');
     setWorkspaceMode('manual');
-    canvas.fitView();
   };
 
   const handleOpenMap = async (mapId: string, event: React.MouseEvent) => {
     if (!(await confirmReplaceDraft(event))) return;
     setLibraryOpen(false);
-    showNewDocument();
+    showNewDocument('select');
     await doc.loadMapIntoStudio(mapId);
   };
 
   const handleHandoff = async (
-    { silhouette, nodes, crop }: WorldCropHandoffPayload,
+    { silhouette, crop }: WorldCropHandoffPayload,
     event: React.MouseEvent,
   ) => {
     if (!(await confirmReplaceDraft(event))) return;
     const { buildStudioHandoffDraft } = await import(
       '../../utils/studio/worldCrop/studioHandoff'
     );
-    const { draft, summary } = buildStudioHandoffDraft(silhouette, nodes, crop);
+    const { draft, summary } = buildStudioHandoffDraft(silhouette, [], crop);
     doc.openNewDraft(draft);
-    showNewDocument();
+    showNewDocument('select');
     triggerToast(summary);
   };
+
+  const StageIcon = STAGE_ICONS[stage];
+  const stageIndex = STUDIO_STAGE_OPTIONS.findIndex((s) => s.value === stage);
+  const stageLabel =
+    stageIndex >= 0 ? STUDIO_STAGE_OPTIONS[stageIndex].label : 'Provinces';
+  const stagePrefix = stageIndex >= 0 ? `Step ${stageIndex + 2}` : undefined;
+  const nextStage =
+    stageIndex >= 0 && stageIndex < STUDIO_STAGE_OPTIONS.length - 1
+      ? STUDIO_STAGE_OPTIONS[stageIndex + 1].value
+      : null;
+  const workspaceStyle = {
+    '--right-sidebar-width': `${rightWidth}px`,
+  } as CSSProperties;
 
   return (
     <div
@@ -230,45 +359,16 @@ export function MapStudioPage({
       data-map-id={doc.draft.manifest.id}
       data-loading={doc.loadingMap}
     >
-      <StudioToolbar
-        workspaceMode={workspaceMode}
-        worldCropPhase={worldCropPhase}
-        hasSilhouette={hasSilhouette}
-        hasActiveDraft={hasActiveDraft}
-        onOpenWorldCrop={() => openWorldCrop('select')}
-        onOpenSilhouette={() => openWorldCrop('author')}
-        stage={stage}
-        onSelectStage={(nextStage) => {
-          setHighlightedProvinceIds([]);
-          setWorkspaceMode('manual');
-          setStage(nextStage);
-        }}
-        draftName={doc.draft.manifest.name}
-        isPublic={doc.draft.meta.isPublic}
-        dirty={doc.dirty}
-        loadingMap={doc.loadingMap}
-        saving={doc.saving}
-        rulesChanged={doc.rulesChanged}
-        canUndo={doc.canUndo}
-        canRedo={doc.canRedo}
-        clientValid={doc.clientReport.valid}
-        firstClientError={doc.clientReport.errors[0]?.message}
-        onOpenLibrary={() => {
-          void doc.fetchLibrary();
-          setLibraryOpen(true);
-        }}
-        onUndo={doc.undo}
-        onRedo={doc.redo}
-        onSave={() => void handleSave()}
-        onPlaytest={() => void handlePlaytest()}
-      />
-
       {worldCropMounted && (
         <div
           className={cx(
             styles.workspaceBody,
             workspaceMode !== 'world-crop' && styles.workspaceHidden,
           )}
+          data-right-collapsed={rightCollapsed ? 'true' : undefined}
+          data-resizing={resizing ? 'true' : undefined}
+          data-layout-shift={layoutShifting ? 'true' : undefined}
+          style={workspaceStyle}
         >
           <Suspense
             fallback={
@@ -276,151 +376,233 @@ export function MapStudioPage({
             }
           >
             <WorldCropWorkspace
-              phase={worldCropPhase}
-              onPhaseChange={setWorldCropPhase}
-              onSilhouetteReadyChange={setHasSilhouette}
+              active={workspaceMode === 'world-crop'}
+              hasActiveDraft={hasActiveDraft}
+              compact={isCompact}
+              cameraPosition={cameraPosition}
+              scrollAction={scrollAction}
+              palette={mapPalette}
+              rightSidebarCollapsed={rightCollapsed}
+              onToggleRightSidebar={() => setRightCollapsed(!rightCollapsed)}
+              rightSidebarWidth={rightWidth}
+              onChangeRightSidebarWidth={setRightWidth}
+              onReturnToDraft={() => {
+                setWorkspaceMode('manual');
+                setStage('provinces');
+              }}
               triggerToast={triggerToast}
               onHandoffToStudio={handleHandoff}
             />
           </Suspense>
         </div>
       )}
+
       {workspaceMode === 'manual' && (
-        <div className={styles.workspaceBody}>
-          <StudioCanvas
-            draft={doc.draft}
-            liveMapPack={doc.liveMapPack}
-            stage={stage}
-            tool={tool}
-            selectedProvinceId={selectedProvinceId}
-            highlightedProvinceIds={highlightedProvinceIds}
-            layers={layers}
-            onToggleLayer={(key) =>
-              setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+        <div
+          ref={workspaceRef}
+          className={styles.workspaceBody}
+          data-right-collapsed={rightCollapsed ? 'true' : undefined}
+          data-resizing={resizing ? 'true' : undefined}
+          data-layout-shift={layoutShifting ? 'true' : undefined}
+          style={workspaceStyle}
+        >
+          {previewMode ? (
+            <StudioLivePreview
+              draft={coastlineLod.displayDraft}
+              liveMapPack={doc.liveMapPack}
+              palette={mapPalette}
+              compact={isCompact}
+              cameraPosition={cameraPosition}
+              scrollAction={scrollAction}
+              unitMark={displayPrefs?.unitMark}
+              rightSidebarCollapsed={rightCollapsed}
+              onToggleRightSidebar={() => setRightCollapsed(!rightCollapsed)}
+            />
+          ) : (
+            <StudioCanvas
+              draft={coastlineLod.displayDraft}
+              liveMapPack={doc.liveMapPack}
+              stage={stage}
+              tool={tool}
+              onChangeTool={setTool}
+              straightToggle={magnetic.straightToggle}
+              onSetStraight={magnetic.setStraightToggle}
+              magnetic={magnetic}
+              selectedProvinceId={selectedProvinceId}
+              highlightedProvinceIds={highlightedProvinceIds}
+              layers={layers}
+              onToggleLayer={(key) =>
+                setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+              }
+              svgRef={canvas.svgRef}
+              clientToBoardRef={clientToBoardRef}
+              onZoomChange={setCanvasZoom}
+              edgeSourceId={canvas.edgeSourceId}
+              pointerSvg={canvas.pointerSvg}
+              splitPoints={canvas.splitPoints}
+              compact={isCompact}
+              cameraPosition={cameraPosition}
+              scrollAction={scrollAction}
+              palette={mapPalette}
+              rightSidebarCollapsed={rightCollapsed}
+              onToggleRightSidebar={() => setRightCollapsed(!rightCollapsed)}
+              onSetDrag={canvas.setDrag}
+              onSvgPointerDown={canvas.handleSvgPointerDown}
+              onNodePointerDown={canvas.handleNodePointerDown}
+              onSvgPointerMove={canvas.handleSvgPointerMove}
+              onSvgPointerUp={canvas.handleSvgPointerUp}
+            />
+          )}
+
+          {!isCompact && !rightCollapsed && (
+            <SidebarResizeHandle
+              side="right"
+              width={rightWidth}
+              otherOccupiedWidth={0}
+              getWorkspaceWidth={() => workspaceRef.current?.clientWidth ?? 0}
+              onWidthChange={setRightWidth}
+              onResizeStateChange={setResizing}
+            />
+          )}
+
+          <StudioRightSidebar
+            prefix={stagePrefix}
+            title={stageLabel}
+            description={STUDIO_STAGE_DESCRIPTIONS[stage].map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+            icon={<StageIcon size={13} />}
+            collapsed={rightCollapsed}
+            onToggleCollapse={() => setRightCollapsed(!rightCollapsed)}
+            mobileCollapsed={mobileInspectorCollapsed}
+            onToggleMobileCollapse={() =>
+              setMobileInspectorCollapsed((v) => !v)
             }
-            svgRef={canvas.svgRef}
-            zoom={canvas.zoom}
-            pan={canvas.pan}
-            edgeSourceId={canvas.edgeSourceId}
-            pointerSvg={canvas.pointerSvg}
-            onSetDrag={canvas.setDrag}
-            onZoomBy={canvas.zoomBy}
-            onFitView={canvas.fitView}
-            onSvgPointerDown={canvas.handleSvgPointerDown}
-            onNodePointerDown={canvas.handleNodePointerDown}
-            onSvgPointerMove={canvas.handleSvgPointerMove}
-            onSvgPointerUp={canvas.handleSvgPointerUp}
-          />
-
-          <aside
-            className={styles.inspectorSidebar}
-            data-collapsed={mobileInspectorCollapsed}
-          >
-            <div className={styles.inspectorHeader}>
-              <span>
-                {`${STUDIO_STAGE_OPTIONS.find((s) => s.value === stage)?.label} Inspector`}
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                className={styles.mobileDrawerToggle}
-                onClick={() => setMobileInspectorCollapsed((v) => !v)}
+            cameraPosition={cameraPosition}
+            compact={isCompact}
+            footer={
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  width: '100%',
+                }}
               >
-                {mobileInspectorCollapsed ? (
-                  <ChevronUp size={14} />
-                ) : (
-                  <ChevronDown size={14} />
-                )}
-              </Button>
-            </div>
-
-            {!mobileInspectorCollapsed && (
-              <>
-                {stage === 'nodes' && (
-                  <NodesInspector
-                    draft={doc.draft}
-                    tool={tool}
-                    onChangeTool={setTool}
-                    selectedProvinceId={selectedProvinceId}
-                    onSelectProvince={setSelectedProvinceId}
-                    onCommitDraft={doc.commitDraft}
-                    onRemoveProvince={canvas.removeProvince}
-                    onConnectEdge={canvas.connectEdge}
-                    clientReport={doc.clientReport}
-                    rulesChanged={doc.rulesChanged}
-                    onForkVersion={doc.forkAsNewVersion}
-                    triggerToast={triggerToast}
-                  />
-                )}
-                {stage === 'borders' && (
-                  <BordersInspector
-                    draft={doc.draft}
-                    lockedSettings={lockedSettings}
-                    onChangeLockedSettings={(patch) =>
-                      setLockedSettings((prev) => ({ ...prev, ...patch }))
-                    }
-                    onCommitDraft={doc.commitDraft}
-                    rulesChanged={doc.rulesChanged}
-                    onForkVersion={doc.forkAsNewVersion}
-                    highlightedProvinceIds={highlightedProvinceIds}
-                    onHighlightProvinces={(ids) => {
-                      setHighlightedProvinceIds(ids);
-                      setSelectedProvinceId(ids[0] ?? null);
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(0, 1fr) auto',
+                    gap: '8px',
+                    alignItems: 'center',
+                  }}
+                >
+                  <IconSelectDropdown
+                    testId="studio-look-select"
+                    value={activeLookId}
+                    ariaLabel="Map appearance"
+                    options={STUDIO_MAP_LOOK_OPTIONS.map((o) => ({
+                      value: o.value,
+                      label: o.label,
+                    }))}
+                    onChange={(val) => {
+                      if (val) setPreviewLook(val);
                     }}
-                    triggerToast={triggerToast}
+                  />
+                  <Button
+                    size="sm"
+                    variant={previewMode ? 'primary' : 'secondary'}
+                    data-testid="studio-preview-toggle"
+                    aria-pressed={previewMode}
+                    onClick={() => setPreviewMode((v) => !v)}
+                  >
+                    {previewMode ? (
+                      <>
+                        <Pencil size={13} aria-hidden="true" />
+                        Edit
+                      </>
+                    ) : (
+                      <>
+                        <Eye size={13} aria-hidden="true" />
+                        Preview
+                      </>
+                    )}
+                  </Button>
+                </div>
+                {nextStage && (
+                  <StudioNextStepButton
+                    onClick={() => handleSelectStep(nextStage)}
                   />
                 )}
-                {stage === 'style' && (
-                  <StyleInspector
-                    draft={doc.draft}
-                    selectedProvinceId={selectedProvinceId}
-                    onCommitDraft={doc.commitDraft}
-                  />
-                )}
-                {stage === 'nations' && (
-                  <NationsInspector
-                    draft={doc.draft}
-                    liveMapPack={doc.liveMapPack}
-                    clientReport={doc.clientReport}
-                    selectedProvinceId={selectedProvinceId}
-                    onCommitDraft={doc.commitDraft}
-                    rulesChanged={doc.rulesChanged}
-                    onForkVersion={doc.forkAsNewVersion}
-                  />
-                )}
-                {stage === 'publish' && (
-                  <PublishInspector
-                    draft={doc.draft}
-                    clientReport={doc.clientReport}
-                    serverReport={doc.serverReport}
-                    validating={doc.validating}
-                    publishing={doc.publishing}
-                    loadingMap={doc.loadingMap}
-                    isSignedIn={isSignedIn}
-                    rulesChanged={doc.rulesChanged}
-                    onForkVersion={doc.forkAsNewVersion}
-                    onValidateServer={() => void doc.runServerValidation()}
-                    onPlaytest={() => void handlePlaytest()}
-                    onPublish={() => {
-                      if (!isSignedIn) {
-                        onOpenAuth('Sign in to publish custom maps.', 'signin');
-                        return;
-                      }
-                      void doc.publishMap();
-                    }}
-                    onUnpublish={() => void doc.unpublishMap()}
-                    onHostMatch={() => onHostWithMap(doc.draft.manifest.id)}
-                    onDelete={() => void handleDelete()}
-                    onSelectProvince={(pid) => {
-                      setSelectedProvinceId(pid);
-                      setStage('nodes');
-                    }}
-                    onNavigateStage={setStage}
-                  />
-                )}
-              </>
-            )}
-          </aside>
+              </div>
+            }
+          >
+            <StudioStageInspector
+              stage={stage}
+              draft={doc.draft}
+              liveMapPack={doc.liveMapPack}
+              clientReport={doc.clientReport}
+              serverReport={doc.serverReport}
+              validating={doc.validating}
+              publishing={doc.publishing}
+              loadingMap={doc.loadingMap}
+              isSignedIn={isSignedIn}
+              rulesChanged={doc.rulesChanged}
+              tool={tool}
+              onChangeTool={setTool}
+              overlapMode={magnetic.overlapMode}
+              onChangeOverlapMode={magnetic.setOverlapMode}
+              straightToggle={magnetic.straightToggle}
+              onToggleStraight={() => magnetic.setStraightToggle((v) => !v)}
+              anchorCount={magnetic.anchors.length}
+              onUndoPoint={magnetic.undoPoint}
+              onCloseLoop={() => magnetic.closeLoop()}
+              onCancelLoop={magnetic.cancelLoop}
+              underlays={magnetic.underlays}
+              onToggleUnderlay={magnetic.toggleUnderlay}
+              layers={layers}
+              onToggleLayer={(key) =>
+                setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+              }
+              selectedProvinceId={selectedProvinceId}
+              onSelectProvince={selectProvince}
+              highlightedProvinceIds={highlightedProvinceIds}
+              onHighlightProvinces={(ids) => {
+                setHighlightedProvinceIds(ids);
+                setSelectedProvinceId(ids[0] ?? null);
+              }}
+              onRemoveProvince={(pid) => {
+                const name = doc.draft.nodes.provinces[pid]?.name;
+                const label =
+                  name && name.trim() !== '' ? `${name} (${pid})` : pid;
+                void confirm({
+                  title: 'Delete Province',
+                  message: `Delete ${label} and any edges connected to it? You can undo this with Ctrl/Cmd+Z.`,
+                  confirmLabel: 'Delete Province',
+                }).then((ok) => {
+                  if (ok) canvas.removeProvince(pid);
+                });
+              }}
+              onConnectEdge={canvas.connectEdge}
+              onCommitDraft={doc.commitDraft}
+              onForkVersion={doc.forkAsNewVersion}
+              onValidateServer={() => void doc.runServerValidation()}
+              onPlaytest={() => void handlePlaytest()}
+              onPublish={() => {
+                if (!isSignedIn) {
+                  onOpenAuth('Sign in to publish custom maps.', 'signin');
+                  return;
+                }
+                void doc.publishMap();
+              }}
+              onUnpublish={() => void doc.unpublishMap()}
+              onHostMatch={() => onHostWithMap(doc.draft.manifest.id)}
+              onDelete={() => void handleDelete()}
+              onNavigateStage={setStage}
+              silhouetteOverride={coastlineLod.displayDraft.lockedSilhouette}
+              triggerToast={triggerToast}
+            />
+          </StudioRightSidebar>
         </div>
       )}
 
@@ -430,7 +612,7 @@ export function MapStudioPage({
         onClose={() => setLibraryOpen(false)}
         onOpenWorldCrop={() => {
           setLibraryOpen(false);
-          openWorldCrop('select');
+          openWorldCrop();
         }}
         onLoadMap={(mapId, event) => void handleOpenMap(mapId, event)}
       />

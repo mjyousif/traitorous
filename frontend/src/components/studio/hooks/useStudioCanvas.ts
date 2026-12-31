@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MapViewBox, Point } from '../../../types/mapPack';
-import { clampCamera } from '../../../utils/mapCameraHelpers';
+import type { Point } from '../../../types/mapPack';
 import {
   defaultEdgeModeFor,
   edgeMatchesPair,
 } from '../../../utils/studio/planarGraph';
 import {
-  addProvinceToDraft,
   applyMarkerPositionInDraft,
-  nextProvinceCode,
   removeProvinceFromDraft,
 } from '../../../utils/studio/studioDraftMutations';
+import { splitProvinceByPolyline } from '../../../utils/studio/splitProvinceByLine';
 import type {
   StudioDraft,
   StudioStage,
@@ -18,7 +16,6 @@ import type {
 } from '../../../utils/studio/studioTypes';
 
 export type DragTarget =
-  | { kind: 'pan'; startClientX: number; startClientY: number; startPan: Point }
   | { kind: 'node'; provinceId: string; origin: Point }
   | {
       kind: 'marker';
@@ -28,10 +25,21 @@ export type DragTarget =
   | { kind: 'coast-marker'; provinceId: string; coast: string }
   | { kind: 'label-angle'; provinceId: string; center: Point };
 
+export interface MagneticStrokeHandlers {
+  onStart: (pt: Point, altKey: boolean) => void;
+  onMove: (pt: Point, altKey: boolean) => void;
+  onEnd: (pt: Point | null, altKey: boolean) => void;
+}
+
 export interface UseStudioCanvasOptions {
   draft: StudioDraft;
   stage: StudioStage;
   tool: StudioTool;
+  isMagneticDrawing?: boolean;
+  magneticStrokeRef?: React.RefObject<MagneticStrokeHandlers | null>;
+  clientToBoardRef?: React.RefObject<
+    ((clientX: number, clientY: number) => Point) | null
+  >;
   selectedProvinceId: string | null;
   onSelectProvince: (provinceId: string | null) => void;
   onCommitDraft: (
@@ -41,25 +49,62 @@ export interface UseStudioCanvasOptions {
   triggerToast?: (msg: string) => void;
 }
 
-const DEFAULT_PAN: Point = { x: 0, y: 0 };
-
 export function useStudioCanvas({
   draft,
   stage,
   tool,
+  isMagneticDrawing = false,
+  magneticStrokeRef,
+  clientToBoardRef,
   selectedProvinceId,
   onSelectProvince,
   onCommitDraft,
   triggerToast,
 }: UseStudioCanvasOptions) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState<Point>(DEFAULT_PAN);
   const [drag, setDrag] = useState<DragTarget | null>(null);
   const [edgeSourceId, setEdgeSourceId] = useState<string | null>(null);
   const [pointerSvg, setPointerSvg] = useState<Point | null>(null);
+  const [splitPoints, setSplitPoints] = useState<Point[]>([]);
   // Whether the drag in progress has recorded its one undo step.
   const dragRecordedRef = useRef(false);
+  const activeMagneticPointerRef = useRef(false);
+  const bgPointerDownRef = useRef<Point | null>(null);
+  const splitPointsRef = useRef<Point[]>([]);
+  splitPointsRef.current = splitPoints;
+  const spaceHeldRef = useRef(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      spaceHeldRef.current = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') spaceHeldRef.current = false;
+    };
+    const onBlur = () => {
+      spaceHeldRef.current = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   const startDrag = useCallback((next: DragTarget | null) => {
     dragRecordedRef.current = false;
@@ -86,15 +131,11 @@ export function useStudioCanvas({
 
   const clientToSvg = useCallback(
     (clientX: number, clientY: number): Point => {
+      if (clientToBoardRef?.current) {
+        return clientToBoardRef.current(clientX, clientY);
+      }
       const svg = svgRef.current;
       if (!svg) return { x: 0, y: 0 };
-      const ctm = svg.getScreenCTM?.();
-      if (ctm) {
-        const pt = new DOMPoint(clientX, clientY).matrixTransform(
-          ctm.inverse(),
-        );
-        return { x: Math.round(pt.x), y: Math.round(pt.y) };
-      }
       const rect = svg.getBoundingClientRect();
       const vb = draft.manifest.viewBox;
       if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
@@ -106,54 +147,61 @@ export function useStudioCanvas({
         y: Math.round(vb.y + (clientY - oy) / scale),
       };
     },
-    [draft.manifest.viewBox],
+    [clientToBoardRef, draft.manifest.viewBox],
   );
 
-  const fitView = useCallback(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  }, []);
-
-  const zoomBy = useCallback(
-    (delta: number) => {
-      const vb: MapViewBox = draft.manifest.viewBox;
-      const bounds = {
-        viewBoxWidth: vb.width,
-        viewBoxHeight: vb.height,
-        centerX: vb.x + vb.width / 2,
-        centerY: vb.y + vb.height / 2,
-        minZoom: 0.4,
-        maxZoom: 4,
-      };
-      setZoom((prev) => {
-        const next = Math.max(
-          0.4,
-          Math.min(4, Number((prev + delta).toFixed(4))),
+  const commitSplit = useCallback(
+    (pts: Point[]) => {
+      if (pts.length < 2) {
+        setSplitPoints([]);
+        return;
+      }
+      const res = splitProvinceByPolyline(draft, pts, selectedProvinceId);
+      setSplitPoints([]);
+      if (res.ok) {
+        onCommitDraft(() => res.draft, { recordUndo: true, syncEdges: true });
+        onSelectProvince(res.createdId);
+        triggerToast?.(
+          `Split ${res.keptId} into ${res.keptId} & ${res.createdId}.`,
         );
-        setPan((p) => {
-          const clamped = clampCamera({ x: p.x, y: p.y, zoom: next }, bounds);
-          return { x: clamped.x, y: clamped.y };
-        });
-        return next;
-      });
+      } else {
+        triggerToast?.(res.reason);
+      }
     },
-    [draft.manifest.viewBox],
+    [draft, onCommitDraft, onSelectProvince, selectedProvinceId, triggerToast],
   );
 
-  const createProvinceAt = useCallback(
-    (pt: Point, type: 'LAND' | 'SEA' | 'IMPASSABLE') => {
-      const prefix = type === 'SEA' ? 'S' : type === 'IMPASSABLE' ? 'M' : 'L';
-      onCommitDraft(
-        (prev) => {
-          const id = nextProvinceCode(prev.nodes.provinces, prefix);
-          onSelectProvince(id);
-          return addProvinceToDraft(prev, id, pt, type);
-        },
-        { syncEdges: true },
-      );
-    },
-    [onCommitDraft, onSelectProvince],
-  );
+  useEffect(() => {
+    if (stage !== 'provinces' || tool !== 'split') {
+      if (splitPointsRef.current.length > 0) setSplitPoints([]);
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (splitPointsRef.current.length === 0) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitSplit(splitPointsRef.current);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        setSplitPoints((prev) => prev.slice(0, -1));
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setSplitPoints([]);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [stage, tool, commitSplit]);
 
   const removeProvince = useCallback(
     (provinceId: string) => {
@@ -189,47 +237,59 @@ export function useStudioCanvas({
     [draft.edges, draft.nodes.provinces, onCommitDraft, triggerToast],
   );
 
+  /**
+   * Returns true if Studio consumed the pointer press (magnetic stroke or edge cancel);
+   * returns false so `useMapGestures` can pan or pinch-zoom with the game camera.
+   */
   const handleSvgPointerDown = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      if (e.button === 1 || e.shiftKey) {
-        setDrag({
-          kind: 'pan',
-          startClientX: e.clientX,
-          startClientY: e.clientY,
-          startPan: pan,
-        });
-        return;
+    (e: React.PointerEvent<SVGSVGElement>): boolean => {
+      if (e.button === 1 || e.shiftKey || spaceHeldRef.current) {
+        return false;
       }
-      if (e.button !== 0) return;
+      if (e.button !== 0) return false;
       const pt = clientToSvg(e.clientX, e.clientY);
-      if (stage === 'nodes') {
-        if (tool === 'add-land') return createProvinceAt(pt, 'LAND');
-        if (tool === 'add-sea') return createProvinceAt(pt, 'SEA');
-        if (tool === 'add-impassable')
-          return createProvinceAt(pt, 'IMPASSABLE');
-        if (tool === 'draw-edge' && edgeSourceId) {
-          setEdgeSourceId(null);
-          return;
-        }
+      if (stage === 'provinces' && isMagneticDrawing) {
+        activeMagneticPointerRef.current = true;
+        magneticStrokeRef?.current?.onStart(pt, e.altKey);
+        return true;
       }
-      setDrag({
-        kind: 'pan',
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        startPan: pan,
-      });
+      if (stage === 'provinces' && tool === 'draw-edge' && edgeSourceId) {
+        setEdgeSourceId(null);
+        return true;
+      }
+      if (stage === 'provinces' && tool === 'select' && selectedProvinceId) {
+        bgPointerDownRef.current = { x: e.clientX, y: e.clientY };
+      } else {
+        bgPointerDownRef.current = null;
+      }
+      return false;
     },
-    [clientToSvg, createProvinceAt, edgeSourceId, pan, stage, tool],
+    [
+      clientToSvg,
+      edgeSourceId,
+      isMagneticDrawing,
+      magneticStrokeRef,
+      selectedProvinceId,
+      stage,
+      tool,
+    ],
   );
 
   const handleNodePointerDown = useCallback(
-    (provinceId: string, e: React.PointerEvent) => {
+    (
+      provinceId: string,
+      e: React.PointerEvent,
+      options?: { fromPolygon?: boolean },
+    ) => {
       e.stopPropagation();
-      if (stage === 'nodes' && tool === 'delete') {
+      if (stage === 'provinces' && tool === 'split') {
+        return;
+      }
+      if (stage === 'provinces' && tool === 'delete') {
         removeProvince(provinceId);
         return;
       }
-      if (stage === 'nodes' && tool === 'draw-edge') {
+      if (stage === 'provinces' && tool === 'draw-edge') {
         if (!edgeSourceId) {
           setEdgeSourceId(provinceId);
           onSelectProvince(provinceId);
@@ -242,7 +302,11 @@ export function useStudioCanvas({
         return;
       }
       onSelectProvince(provinceId);
-      if (stage === 'nodes' && tool === 'select') {
+      if (
+        stage === 'provinces' &&
+        tool === 'select' &&
+        !options?.fromPolygon
+      ) {
         const origin = draft.nodePositions[provinceId] ?? { x: 0, y: 0 };
         startDrag({ kind: 'node', provinceId, origin });
       }
@@ -260,48 +324,28 @@ export function useStudioCanvas({
   );
 
   const handleSvgPointerMove = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
+    (e: React.PointerEvent<SVGSVGElement>): boolean => {
       const pt = clientToSvg(e.clientX, e.clientY);
       setPointerSvg(pt);
-      if (!drag) return;
-
-      if (drag.kind === 'pan') {
-        const vb = draft.manifest.viewBox;
-        const rect = svgRef.current?.getBoundingClientRect();
-        const scale =
-          rect && rect.width > 0
-            ? Math.min(rect.width / vb.width, rect.height / vb.height)
-            : 1;
-        const dx = (e.clientX - drag.startClientX) / (scale * zoom);
-        const dy = (e.clientY - drag.startClientY) / (scale * zoom);
-        const clamped = clampCamera(
-          { x: drag.startPan.x - dx, y: drag.startPan.y - dy, zoom },
-          {
-            viewBoxWidth: vb.width,
-            viewBoxHeight: vb.height,
-            centerX: vb.x + vb.width / 2,
-            centerY: vb.y + vb.height / 2,
-            minZoom: 0.4,
-            maxZoom: 4,
-          },
-        );
-        setPan({ x: clamped.x, y: clamped.y });
-        return;
+      if (activeMagneticPointerRef.current) {
+        magneticStrokeRef?.current?.onMove(pt, e.altKey);
+        return true;
       }
+      if (!drag) return false;
 
       if (drag.kind === 'node') {
         commitDrag((prev) => ({
           ...prev,
           nodePositions: { ...prev.nodePositions, [drag.provinceId]: pt },
         }));
-        return;
+        return true;
       }
 
       if (drag.kind === 'marker') {
         commitDrag((prev) =>
           applyMarkerPositionInDraft(prev, drag.provinceId, drag.marker, pt),
         );
-        return;
+        return true;
       }
 
       if (drag.kind === 'coast-marker') {
@@ -325,7 +369,7 @@ export function useStudioCanvas({
             },
           };
         });
-        return;
+        return true;
       }
 
       if (drag.kind === 'label-angle') {
@@ -350,23 +394,47 @@ export function useStudioCanvas({
             },
           };
         });
+        return true;
       }
+      return false;
     },
-    [clientToSvg, drag, draft.manifest.viewBox, commitDrag, zoom],
+    [clientToSvg, drag, commitDrag, magneticStrokeRef],
   );
 
-  const handleSvgPointerUp = useCallback(() => setDrag(null), []);
+  const handleSvgPointerUp = useCallback(
+    (e?: React.PointerEvent<SVGSVGElement>) => {
+      setDrag(null);
+      if (activeMagneticPointerRef.current) {
+        activeMagneticPointerRef.current = false;
+        if (e?.type === 'pointercancel') {
+          magneticStrokeRef?.current?.onEnd(null, false);
+          return;
+        }
+        const pt = e ? clientToSvg(e.clientX, e.clientY) : null;
+        magneticStrokeRef?.current?.onEnd(pt, Boolean(e?.altKey));
+        return;
+      }
+      const down = bgPointerDownRef.current;
+      bgPointerDownRef.current = null;
+      if (down && e && e.type !== 'pointercancel') {
+        const dx = e.clientX - down.x;
+        const dy = e.clientY - down.y;
+        if (dx * dx + dy * dy < 25) {
+          onSelectProvince(null);
+        }
+      }
+    },
+    [clientToSvg, magneticStrokeRef, onSelectProvince],
+  );
 
   return {
     svgRef,
     clientToSvg,
-    zoom,
-    pan,
     edgeSourceId,
     pointerSvg,
+    splitPoints,
+    isDraggingItem: Boolean(drag),
     setDrag: startDrag,
-    zoomBy,
-    fitView,
     removeProvince,
     connectEdge,
     handleSvgPointerDown,

@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function renderStudio(stage: 'nodes' | 'style') {
+function renderStudio(stage: 'provinces' | 'cartography') {
   const hook = renderHook(
     () => {
       const doc = useStudioDocument({});
@@ -56,7 +56,7 @@ const press = { stopPropagation: () => {} } as React.PointerEvent;
 
 describe('useStudioCanvas drag undo', () => {
   it('undoes a whole node drag in one step', () => {
-    const { result } = renderStudio('nodes');
+    const { result } = renderStudio('provinces');
     const before = result.current.doc.draft;
     const [id, start] = Object.entries(before.nodePositions)[0];
 
@@ -78,7 +78,7 @@ describe('useStudioCanvas drag undo', () => {
   });
 
   it('adds no step for a click without movement', () => {
-    const { result } = renderStudio('nodes');
+    const { result } = renderStudio('provinces');
     const id = Object.keys(result.current.doc.draft.nodePositions)[0];
     act(() => result.current.canvas.handleNodePointerDown(id, press));
     act(() => result.current.canvas.handleSvgPointerUp());
@@ -86,7 +86,7 @@ describe('useStudioCanvas drag undo', () => {
   });
 
   it('undoes a whole marker drag in one step', () => {
-    const { result } = renderStudio('style');
+    const { result } = renderStudio('cartography');
     const { style } = result.current.doc.draft;
 
     act(() =>

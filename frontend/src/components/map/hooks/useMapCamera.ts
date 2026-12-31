@@ -7,9 +7,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useMapPack } from '../../../map/mapPackStore';
+import { useOptionalMapPack } from '../../../map/mapPackStore';
 import type { Power } from '../../../types/diplomacy';
-import type { Point } from '../../../types/mapPack';
+import type { MapViewBox, Point } from '../../../types/mapPack';
 import { prefersReducedMotion } from '../../../utils/cameraTween';
 import {
   type CameraBoundsOptions,
@@ -57,8 +57,14 @@ export interface UseMapCameraOptions {
   onCameraSync: () => void;
   /** What a two-finger scroll does (Display Settings). A pinch always zooms. */
   scrollAction?: ScrollAction;
-  /** Ease between zoom levels on the buttons (#678). Defaults to the player's map option. */
+  /** Smooth zoom option override; defaults to the player's map option. */
   smoothZoom?: boolean;
+  /** Optional board viewBox override for views outside `MapPackProvider` (such as Map Studio). */
+  viewBox?: MapViewBox;
+  /** Optional zoom ceiling override (e.g. World Cropper's full-earth selector). */
+  maxZoom?: number;
+  /** Optional zoom floor override. */
+  minZoom?: number;
 }
 
 export interface MapCamera {
@@ -81,6 +87,8 @@ export interface MapCamera {
   zoomAboutCenter: (newZoom: number) => void;
   /** Multiplies the zoom about the middle of the view, so every press feels the same size. */
   scaleZoom: (factor: number) => void;
+  /** Moves the camera to a target state (eased when smooth zoom is enabled). */
+  moveCamera: (next: CameraState) => void;
   /** The end of the zoom range the camera is at, where a zoom button has nothing left to do. */
   zoomLimit: ZoomLimit;
   resetCamera: () => void;
@@ -102,6 +110,9 @@ export function useMapCamera({
   onCameraSync,
   scrollAction = 'auto',
   smoothZoom,
+  viewBox: viewBoxOverride,
+  maxZoom: maxZoomOverride,
+  minZoom: minZoomOverride,
 }: UseMapCameraOptions): MapCamera {
   const mapOptions = useMapOptions();
   const smoothZoomRef = useRef(false);
@@ -112,20 +123,39 @@ export function useMapCamera({
   });
   const pinchingRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
-  const { manifest, centerX, centerY } = useMapPack();
-  const viewBoxWidth = manifest.viewBox.width;
-  const viewBoxHeight = manifest.viewBox.height;
+  const pack = useOptionalMapPack();
+  if (!pack && !viewBoxOverride) {
+    throw new Error('useMapCamera requires either MapPackProvider or viewBox.');
+  }
+  const viewBoxWidth = viewBoxOverride
+    ? viewBoxOverride.width
+    : pack!.manifest.viewBox.width;
+  const viewBoxHeight = viewBoxOverride
+    ? viewBoxOverride.height
+    : pack!.manifest.viewBox.height;
+  const centerX = viewBoxOverride ? viewBoxWidth / 2 : pack!.centerX;
+  const centerY = viewBoxOverride ? viewBoxHeight / 2 : pack!.centerY;
 
   // Read through refs so the wheel listener and the rAF callback always see the current values.
   const cameraOptions = useMemo<CameraBoundsOptions>(
     () => ({
       ...(compact ? { maxZoom: COMPACT_MAX_ZOOM } : WIDE_CAMERA_OPTIONS),
+      ...(minZoomOverride !== undefined ? { minZoom: minZoomOverride } : {}),
+      ...(maxZoomOverride !== undefined ? { maxZoom: maxZoomOverride } : {}),
       viewBoxWidth,
       viewBoxHeight,
       centerX,
       centerY,
     }),
-    [compact, viewBoxWidth, viewBoxHeight, centerX, centerY],
+    [
+      compact,
+      minZoomOverride,
+      maxZoomOverride,
+      viewBoxWidth,
+      viewBoxHeight,
+      centerX,
+      centerY,
+    ],
   );
   const cameraOptionsRef = useRef(cameraOptions);
   cameraOptionsRef.current = cameraOptions;
@@ -444,6 +474,7 @@ export function useMapCamera({
     clientToViewBox,
     zoomAboutCenter,
     scaleZoom,
+    moveCamera,
     zoomLimit,
     resetCamera,
   };

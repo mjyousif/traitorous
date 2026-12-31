@@ -16,6 +16,7 @@ import { LobbyNavTabs, type TopNavTab } from './header/LobbyNavTabs';
 import navTabStyles from './header/LobbyNavTabs.module.css';
 import type { TopBarTurnClockProps } from './header/TopBarTurnClock';
 import { TopHeader, type TopHeaderProps } from './header/TopHeader';
+import type { StudioHeaderState } from './studio/studioHeaderTypes';
 import { Toast } from './ui/Toast';
 
 export interface AppHeaderProps {
@@ -67,6 +68,7 @@ export interface AppHeaderProps {
   onOpenSearch?: () => void;
   onOpenProfile?: () => void;
   onOpenStudio?: () => void;
+  studioHeader?: StudioHeaderState | null;
   playtestReturnMapId?: string | null;
   onReturnToStudio?: () => void;
   turnClock?: TopBarTurnClockProps;
@@ -125,6 +127,7 @@ export function AppHeader({
   onOpenSearch,
   onOpenProfile,
   onOpenStudio,
+  studioHeader = null,
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
@@ -135,7 +138,10 @@ export function AppHeader({
   const myGames = filterAndSortMyGames(games, authUser);
   const sandboxCount = myGames.filter((g) => g.is_sandbox).length;
   const showCompactNavStrip =
-    isCompact && !isBoardView(viewMode) && Boolean(onSelectTopNavTab);
+    isCompact &&
+    !isBoardView(viewMode) &&
+    viewMode !== 'studio' &&
+    Boolean(onSelectTopNavTab);
   const isLockedPowerSurrendered = Boolean(
     lockedPower && gameState?.surrendered_powers?.includes(lockedPower),
   );
@@ -191,6 +197,7 @@ export function AppHeader({
     onOpenSearch,
     onOpenProfile,
     onOpenStudio,
+    studioHeader,
     playtestReturnMapId,
     onReturnToStudio,
     turnClock,

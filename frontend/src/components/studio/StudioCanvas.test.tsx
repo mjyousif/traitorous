@@ -13,7 +13,7 @@ function renderCanvas(overrides: Partial<StudioCanvasProps> = {}) {
   const props: StudioCanvasProps = {
     draft,
     liveMapPack: buildStudioPreviewPack(draft),
-    stage: 'nodes',
+    stage: 'provinces',
     tool: 'select',
     selectedProvinceId: null,
     layers: {
@@ -56,6 +56,19 @@ describe('StudioCanvas pointer drags', () => {
     const { props, svg } = renderCanvas();
     fireEvent.pointerCancel(svg);
     expect(props.onSvgPointerUp).toHaveBeenCalled();
+  });
+});
+
+describe('StudioCanvas labels', () => {
+  it('renders automatic two-line wraps in the preview', () => {
+    const draft = makeAegeanDraft();
+    draft.nodes.provinces.ATH.name = 'Alpha Beta';
+    draft.style.provinces.ATH.name!.wrap = { after: 1, leading: 12 };
+    const { svg } = renderCanvas({ draft });
+    const lines = [...svg.querySelectorAll('text tspan')];
+
+    expect(lines.map((line) => line.textContent)).toEqual(['Alpha', 'Beta']);
+    expect(lines.map((line) => line.getAttribute('dy'))).toEqual(['-6', '12']);
   });
 });
 

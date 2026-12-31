@@ -55,10 +55,9 @@ describe('MapStudioPage', () => {
       'aria-selected',
       'true',
     );
-    expect(screen.getByTestId('studio-step-silhouette')).toBeDisabled();
-    expect(within(tablist).getByRole('tab', { name: 'Nodes' })).toBeDisabled();
+    expect(within(tablist).getByRole('tab', { name: 'Provinces' })).toBeDisabled();
     expect(
-      within(tablist).getByRole('tab', { name: 'Borders' }),
+      within(tablist).getByRole('tab', { name: 'Cartography' }),
     ).toBeDisabled();
     expect(
       within(tablist).getByRole('tab', { name: 'Publish' }),
@@ -147,9 +146,9 @@ describe('MapStudioPage', () => {
     expect(
       svg.querySelector('[data-studio-underlay="ATH"]')?.getAttribute('fill'),
     ).toBe('#ffffff');
-    expect(screen.getByTestId('studio-nodes-inspector')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-provinces-inspector')).toBeInTheDocument();
 
-    // Generate Edges & Clear Edges in Manual -> Nodes are undoable
+    // Generate Edges & Clear Edges in Provinces are undoable
     await user.click(screen.getByTestId('studio-clear-edges-btn'));
     expect(
       screen.queryByTestId('studio-clear-edges-btn'),
@@ -163,23 +162,16 @@ describe('MapStudioPage', () => {
     await user.click(screen.getByRole('button', { name: 'Redo' }));
     expect(screen.getByTestId('studio-clear-edges-btn')).toBeInTheDocument();
 
-    // Switch through Borders, Art, Style, Nations, and Publish stages
+    // Switch through Cartography, Nations, and Publish stages
     const tablist = screen.getByRole('tablist', { name: 'Map Studio stages' });
-    await user.click(within(tablist).getByRole('tab', { name: 'Borders' }));
-    expect(screen.getByTestId('studio-borders-inspector')).toBeInTheDocument();
     expect(screen.getByTestId('studio-border-fidelity')).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('studio-border-style-select'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('studio-generate-borders-btn'),
-    ).not.toBeInTheDocument();
+    for (const gone of ['Nodes', 'Borders', 'Silhouette', 'Style']) {
+      expect(
+        within(tablist).queryByRole('tab', { name: gone }),
+      ).not.toBeInTheDocument();
+    }
 
-    expect(
-      within(tablist).queryByRole('tab', { name: 'Art' }),
-    ).not.toBeInTheDocument();
-
-    await user.click(within(tablist).getByRole('tab', { name: 'Style' }));
+    await user.click(within(tablist).getByRole('tab', { name: 'Cartography' }));
     expect(screen.getByTestId('studio-style-inspector')).toBeInTheDocument();
 
     await user.click(within(tablist).getByRole('tab', { name: 'Nations' }));
@@ -189,17 +181,12 @@ describe('MapStudioPage', () => {
     expect(screen.getByTestId('studio-publish-inspector')).toBeInTheDocument();
     expect(screen.getByTestId('studio-validation-ok')).toBeInTheDocument();
 
-    // Borders inspector keeps only fidelity and geometry summary on non-locked maps
-    await user.click(within(tablist).getByRole('tab', { name: 'Borders' }));
+    // Back on Provinces: a map with no world crop still offers drawing, edges and fidelity
+    await user.click(within(tablist).getByRole('tab', { name: 'Provinces' }));
     expect(
-      screen.queryByTestId('studio-border-mode-select'),
+      screen.queryByTestId('studio-coastline-detail-card'),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('studio-terrain-brush-card'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('studio-border-style-select'),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('studio-tool-draw-land')).toBeInTheDocument();
     expect(screen.getByTestId('studio-border-fidelity')).toBeInTheDocument();
 
     // World Map step lives right in the unified workflow tab bar
@@ -209,7 +196,7 @@ describe('MapStudioPage', () => {
       'true',
     );
     expect(screen.queryByTestId('studio-save-btn')).not.toBeInTheDocument();
-    await user.click(within(tablist).getByRole('tab', { name: 'Nodes' }));
+    await user.click(within(tablist).getByRole('tab', { name: 'Provinces' }));
     expect(screen.getByTestId('studio-save-btn')).toBeInTheDocument();
 
     // Also reachable from Maps modal ("New from World Map")
@@ -240,7 +227,10 @@ describe('MapStudioPage', () => {
     expect(within(homeScCard).getByText(/ATH — Attica/i)).toBeInTheDocument();
 
     // Selecting a province shows live inline errors, such as a name another one has
-    await user.click(within(manualTabs).getByRole('tab', { name: 'Nodes' }));
+    await user.click(
+      within(manualTabs).getByRole('tab', { name: 'Provinces' }),
+    );
+    await user.click(screen.getByTestId('studio-tool-select'));
     fireEvent.pointerDown(screen.getByTestId('studio-node-ATH'), {
       pointerId: 1,
     });
@@ -436,7 +426,7 @@ describe('MapStudioPage', () => {
       ),
     );
     expect(
-      screen.getByTestId('studio-nodes-global-errors'),
+      screen.getByTestId('studio-provinces-global-errors'),
     ).toBeInTheDocument();
 
     // Toolbar Playtest stays clickable and explains why the empty draft cannot playtest

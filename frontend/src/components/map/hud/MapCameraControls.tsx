@@ -1,7 +1,9 @@
 import type { CameraPosition } from '../../../utils/displayPrefs';
 import type { ZoomLimit } from '../../../utils/mapCameraHelpers';
-import { MapCameraBar } from './MapCameraBar';
+import { MapCameraBar, type MapCameraTool } from './MapCameraBar';
 import { MapZoomControls } from './MapZoomControls';
+
+export type { MapCameraTool };
 
 export interface MapCameraControlsProps {
   compact?: boolean;
@@ -10,6 +12,8 @@ export interface MapCameraControlsProps {
   rightSidebarCollapsed?: boolean;
   onToggleLeftSidebar?: () => void;
   onToggleRightSidebar?: () => void;
+  /** Optional mode/tool buttons shown at the top of the zoom controls (e.g. Map Studio). */
+  topTools?: MapCameraTool[];
   zoomLimit?: ZoomLimit;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -27,6 +31,7 @@ export function MapCameraControls({
   rightSidebarCollapsed,
   onToggleLeftSidebar,
   onToggleRightSidebar,
+  topTools,
   zoomLimit,
   onZoomIn,
   onZoomOut,
@@ -39,6 +44,7 @@ export function MapCameraControls({
   if (compact) {
     return (
       <MapZoomControls
+        topTools={topTools}
         zoomLimit={zoomLimit}
         onZoomIn={onZoomIn}
         onZoomOut={onZoomOut}
@@ -54,6 +60,7 @@ export function MapCameraControls({
       position={cameraPosition}
       collapsed={isLeft ? leftSidebarCollapsed : rightSidebarCollapsed}
       onToggleSidebar={isLeft ? onToggleLeftSidebar : onToggleRightSidebar}
+      topTools={topTools}
       zoomLimit={zoomLimit}
       onZoomIn={onZoomIn}
       onZoomOut={onZoomOut}

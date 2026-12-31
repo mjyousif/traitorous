@@ -5,6 +5,7 @@ import type { Power, ProvinceInfo } from '../../../types/diplomacy';
 import { displayedOwner } from '../../../utils/displayedOwner';
 import type { BoardPieceStyle } from '../../../utils/themePieces';
 import { getPieceStyleSpec, SupplyStar, usePieceScale } from '../../MapPiece';
+import { useZoomScale } from '../../pieces/pieceScale';
 import { SupplyPin } from '../../pieces/SupplyPin';
 
 export const SupplyCentersLayer = memo<{

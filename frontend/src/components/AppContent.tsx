@@ -26,6 +26,7 @@ import type { JoinMode, LobbyHomeTab } from './header/LobbyNavTabs';
 import { LobbyView } from './LobbyView';
 import { type MapOptions, MapOptionsContext } from './map/mapOptions';
 import { ThemePieceContext } from './pieces/themePieceContext';
+import type { StudioHeaderState } from './studio/studioHeaderTypes';
 
 const AccountSettingsPage = lazy(() =>
   import('./auth/AccountSettingsPage').then((m) => ({
@@ -139,6 +140,7 @@ export interface AppContentProps {
   clearRoutePasscodeRequest: () => void;
   studioNav: any;
   mapStudioEnabled: boolean;
+  onStudioHeaderChange?: (state: StudioHeaderState | null) => void;
   /** The registered DMCA agent the Terms of Service names, or null. */
   copyrightAgent: CopyrightAgent | null;
   triggerToast: (msg: string) => void;
@@ -193,6 +195,7 @@ export function AppContent({
   clearRoutePasscodeRequest,
   studioNav,
   mapStudioEnabled,
+  onStudioHeaderChange,
   copyrightAgent,
   triggerToast,
   lobbyTab,
@@ -203,15 +206,25 @@ export function AppContent({
   if (viewMode === 'studio' && mapStudioEnabled) {
     return (
       <Suspense fallback={<LoadingScreen />}>
-        <MapStudioPage
-          initialMapId={studioNav.studioMapId}
-          authUser={authUser}
-          onOpenAuth={openAuthPrompt}
-          onPlaytestMap={studioNav.handlePlaytestStudioMap}
-          onHostWithMap={studioNav.handleHostCustomMap}
-          onMapIdChange={studioNav.setStudioMapId}
-          triggerToast={triggerToast}
-        />
+        <MapOptionsContext.Provider value={mapOptions}>
+          <MapStudioPage
+            initialMapId={studioNav.studioMapId}
+            authUser={authUser}
+            isCompact={isCompact}
+            displayPrefs={displayPrefs}
+            rightSidebarCollapsed={layout.rightSidebarCollapsed}
+            setRightSidebarCollapsed={layout.setRightSidebarCollapsed}
+            rightSidebarWidth={layout.rightSidebarWidth}
+            setRightSidebarWidth={layout.setRightSidebarWidth}
+            layoutShifting={layout.layoutShifting}
+            onHeaderStateChange={onStudioHeaderChange}
+            onOpenAuth={openAuthPrompt}
+            onPlaytestMap={studioNav.handlePlaytestStudioMap}
+            onHostWithMap={studioNav.handleHostCustomMap}
+            onMapIdChange={studioNav.setStudioMapId}
+            triggerToast={triggerToast}
+          />
+        </MapOptionsContext.Provider>
       </Suspense>
     );
   }

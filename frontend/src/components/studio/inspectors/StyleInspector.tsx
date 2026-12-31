@@ -3,13 +3,15 @@ import { useState } from 'react';
 import type { ProvinceType } from '../../../types/diplomacy';
 import type { ProvinceStyle } from '../../../types/mapPack';
 import { cx } from '../../../utils/cx';
+import { autoLabelLayout } from '../../../utils/studio/autoLabelLayout';
+import { autoLabelFootprints } from '../../../utils/studio/labelCollision';
+import type { AutoLabelFootprint } from '../../../utils/studio/labelCollision';
 import type { StudioDraft } from '../../../utils/studio/studioTypes';
 import { Button } from '../../ui/Button';
 import fieldStyles from '../../ui/FormField.module.css';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
 import { NumberInput } from './NumberInput';
 import styles from './StudioInspector.module.css';
-import { ThemePaletteCard } from './ThemePaletteCard';
 
 export interface StyleInspectorProps {
   draft: StudioDraft;
@@ -64,11 +66,93 @@ export function StyleInspector({
     );
   };
 
+  const autoFitLabels = () =>
+    onCommitDraft((prev) => {
+      let changed = false;
+      const occupied: AutoLabelFootprint[] = [];
+      const orderedStyles = Object.entries(prev.style.provinces).sort(
+        ([firstId], [secondId]) =>
+          (prev.nodes.provinces[secondId]?.name.length ?? 0) -
+          (prev.nodes.provinces[firstId]?.name.length ?? 0),
+      );
+      const updated = new Map<string, ProvinceStyle>();
+      for (const [id, provinceStyle] of orderedStyles) {
+        const name = provinceStyle.name;
+        const territory = prev.nodes.provinces[id];
+        if (!name || !territory) continue;
+        const typography = prev.style.typography[territory.type];
+        const supplyCenter = territory.isSupplyCenter
+          ? typography.supplyCenter
+          : undefined;
+        const sizeScale = territory.isSupplyCenter
+          ? supplyCenter?.sizeScale ?? typography.sizeScale ?? 1
+          : typography.sizeScale ?? 1;
+        const uppercase = supplyCenter?.uppercase ?? typography.uppercase;
+        const letterSpacing =
+          supplyCenter?.letterSpacing ?? typography.letterSpacing;
+        const text = uppercase ? territory.name.toUpperCase() : territory.name;
+        const placement = {
+          ...name,
+          spacing: name.spacing ?? letterSpacing,
+        };
+        const path = prev.geometry.provinces[id]?.path;
+        const layout = path
+          ? autoLabelLayout(path, text, placement, sizeScale, occupied)
+          : null;
+        if (!layout) {
+          occupied.push(...autoLabelFootprints(text, name, placement, sizeScale));
+          continue;
+        }
+        occupied.push(...autoLabelFootprints(text, layout, placement, sizeScale));
+        const wrapChanged =
+          JSON.stringify(name.wrap) !== JSON.stringify(layout.wrap);
+        if (
+          layout.x !== name.x ||
+          layout.y !== name.y ||
+          layout.size !== name.size ||
+          layout.angle !== name.angle ||
+          layout.angle !== name.abbreviationAngle ||
+          wrapChanged
+        )
+          changed = true;
+        updated.set(id, {
+          ...provinceStyle,
+          name: {
+            ...name,
+            x: layout.x,
+            y: layout.y,
+            size: layout.size,
+            angle: layout.angle,
+            abbreviationAngle: layout.angle,
+            wrap: layout.wrap,
+          },
+        });
+      }
+      const provinces = Object.fromEntries(
+        Object.entries(prev.style.provinces).map(([id, provinceStyle]) => [
+          id,
+          updated.get(id) ?? provinceStyle,
+        ]),
+      );
+      return changed ? { ...prev, style: { ...prev.style, provinces } } : prev;
+    });
+
   return (
     <div
       className={cx(styles.inspectorBody, scrollbarStyles.thin)}
       data-testid="studio-style-inspector"
     >
+      <div className={styles.sectionCard}>
+        <h3 className={styles.sectionTitle}>Label Layout</h3>
+        <p className={styles.mutedHint}>
+          Center, size, angle, and wrap labels to fit each territory without
+          overlapping other labels. Names may extend across territory borders.
+          Auto-fit keeps label sizes between 13 and 16.
+        </p>
+        <Button size="sm" variant="secondary" onClick={autoFitLabels}>
+          Auto-fit labels
+        </Button>
+      </div>
       {selectedProvinceId && prov && pStyle ? (
         <div key={selectedProvinceId} className={styles.sectionCard}>
           <h3 className={styles.sectionTitle}>
@@ -267,8 +351,6 @@ export function StyleInspector({
           </p>
         </div>
       )}
-
-      <ThemePaletteCard draft={draft} onCommitDraft={onCommitDraft} />
 
       <div className={styles.sectionCard}>
         <h3 className={styles.sectionTitle}>Typography</h3>

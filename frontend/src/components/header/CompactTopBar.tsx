@@ -3,7 +3,9 @@ import {
   BarChart3,
   Map as MapIcon,
   Menu,
+  Redo2,
   Search,
+  Undo2,
 } from 'lucide-react';
 import type React from 'react';
 import { getPowerMeta } from '../../map/mapPackStore';
@@ -14,6 +16,8 @@ import { IconButton } from '../ui/IconButton';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import styles from './CompactTopBar.module.css';
 import { GameSettingsMenu } from './GameSettingsMenu';
+import { StudioSettingsMenu } from './StudioSettingsMenu';
+import { StudioStepDropdown } from './StudioStepDropdown';
 import { TopBarTurnClock } from './TopBarTurnClock';
 import type { TopHeaderProps } from './TopHeader';
 import { TurnChronicle } from './TurnChronicle';
@@ -70,6 +74,7 @@ export function CompactTopBar({
   onOpenGameOverModal,
   onOpenSearch,
   onOpenProfile,
+  studioHeader = null,
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
@@ -151,6 +156,19 @@ export function CompactTopBar({
             </IconButton>
           )}
         </>
+      ) : inStudio && studioHeader ? (
+        <>
+          <IconButton
+            emphasis="ghost"
+            className={styles.compactNavBtn}
+            data-testid="compact-back-lobby-btn"
+            onClick={onBackToLobby}
+            aria-label="Back to lobby"
+          >
+            <ArrowLeft size={20} />
+          </IconButton>
+          <StudioStepDropdown studio={studioHeader} />
+        </>
       ) : inProfile ||
         inSettings ||
         inNotifications ||
@@ -223,6 +241,33 @@ export function CompactTopBar({
           >
             <Search size={17} />
           </IconButton>
+        )}
+        {inStudio && studioHeader && (
+          <>
+            <IconButton
+              size="sm"
+              emphasis="ghost"
+              className={styles.compactNavBtn}
+              aria-label="Undo"
+              title="Undo"
+              disabled={!studioHeader.canUndo || studioHeader.activeStep === 'world-crop'}
+              onClick={studioHeader.onUndo}
+            >
+              <Undo2 size={16} />
+            </IconButton>
+            <IconButton
+              size="sm"
+              emphasis="ghost"
+              className={styles.compactNavBtn}
+              aria-label="Redo"
+              title="Redo"
+              disabled={!studioHeader.canRedo || studioHeader.activeStep === 'world-crop'}
+              onClick={studioHeader.onRedo}
+            >
+              <Redo2 size={16} />
+            </IconButton>
+            <StudioSettingsMenu studio={studioHeader} />
+          </>
         )}
         {inGame && (
           <GameSettingsMenu

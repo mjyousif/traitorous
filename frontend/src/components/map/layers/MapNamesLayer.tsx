@@ -5,6 +5,7 @@ import { useMapPack } from '../../../map/mapPackStore';
 import type { ProvinceInfo } from '../../../types/diplomacy';
 import type { NameTypography } from '../../../types/mapLook';
 import type { MapNamePlacement } from '../../../types/mapPack';
+import { useZoomScale } from '../../pieces/pieceScale';
 import { InlineSvg } from '../../ui/InlineSvg';
 import styles from './MapNamesLayer.module.css';
 
@@ -18,6 +19,14 @@ interface NameLine {
 
 /** A line this long takes the whole of its placement's `bend`; a shorter one bends less. */
 const FULL_BEND_LENGTH = 180;
+const LABEL_ZOOM_EXPONENT = 0.4;
+
+/** Counter-scales label text in map units as the camera zooms in. */
+function labelScale(zoomScale: number): number {
+  if (zoomScale >= 1) return 1;
+  const zoom = zoomScale ** (-1 / 0.35);
+  return zoom ** -LABEL_ZOOM_EXPONENT;
+}
 
 /** The curve a line is set along: its ends stay put while its middle moves by about `bend`. */
 function curvePath({ text, size, spacing, dy }: NameLine, bend: number) {
@@ -107,6 +116,7 @@ export const MapNamesLayer = memo<{
   const coastTagsSvg = style.coastTags.map((tag) => tag.svg).join('');
   const abbreviated = showsAbbreviations(provinces);
   const curveId = useId().replace(/:/g, '');
+  const textScale = labelScale(useZoomScale());
 
   return (
     <g className="authentic-names-layer" pointerEvents="none">
@@ -155,7 +165,7 @@ export const MapNamesLayer = memo<{
         return (
           <g
             key={`name_${geom.id}`}
-            transform={`translate(${placement.x + dx}, ${placement.y + dy}) rotate(${angle})`}
+            transform={`translate(${placement.x + dx}, ${placement.y + dy}) rotate(${angle})${textScale === 1 ? '' : ` scale(${textScale})`}`}
           >
             {bend !== 0 && (
               <defs>

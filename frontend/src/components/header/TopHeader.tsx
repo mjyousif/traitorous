@@ -1,4 +1,4 @@
-import { BarChart3, Map as MapIcon, Search } from 'lucide-react';
+import { BarChart3, Map as MapIcon, Redo2, Search, Undo2 } from 'lucide-react';
 import { getPowerMeta } from '../../map/mapPackStore';
 import type {
   AuthUser,
@@ -7,11 +7,15 @@ import type {
   TurnHistoryEntry,
 } from '../../types/diplomacy';
 import { isBoardView, type ViewMode } from '../../utils/viewMode';
+import type { StudioHeaderState } from '../studio/studioHeaderTypes';
 import { BrandEmblem } from '../ui/BrandEmblem';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
 import { AccountDropdownMenu } from './AccountDropdownMenu';
 import { GameSettingsMenu } from './GameSettingsMenu';
 import { LobbyNavTabs, type TopNavTab } from './LobbyNavTabs';
+import { StudioSettingsMenu } from './StudioSettingsMenu';
+import { StudioStepDropdown } from './StudioStepDropdown';
 import { TopBarTurnClock, type TopBarTurnClockProps } from './TopBarTurnClock';
 import styles from './TopHeader.module.css';
 import { TurnChronicle } from './TurnChronicle';
@@ -66,6 +70,7 @@ export interface TopHeaderProps {
   onOpenSearch?: () => void;
   onOpenProfile?: () => void;
   onOpenStudio?: () => void;
+  studioHeader?: StudioHeaderState | null;
   playtestReturnMapId?: string | null;
   onReturnToStudio?: () => void;
   /** Live turn clock shown beside the season/year readout while on a board. */
@@ -122,6 +127,7 @@ export function TopHeader({
   onOpenSearch,
   onOpenProfile,
   onOpenStudio,
+  studioHeader = null,
   playtestReturnMapId,
   onReturnToStudio,
   turnClock,
@@ -131,6 +137,7 @@ export function TopHeader({
   onSelectTopNavTab,
 }: TopHeaderProps) {
   const inGame = isBoardView(viewMode) && !inWaitingRoom;
+  const inStudio = viewMode === 'studio' && Boolean(studioHeader);
   const gameOver = Boolean(winner) || drawPowers.length > 0;
 
   return (
@@ -190,6 +197,10 @@ export function TopHeader({
             </div>
           )}
         </div>
+      ) : inStudio && studioHeader ? (
+        <div className={styles.headerCenterTelemetry}>
+          <StudioStepDropdown studio={studioHeader} />
+        </div>
       ) : (
         onSelectTopNavTab && (
           <div className={styles.headerCenterTelemetry}>
@@ -231,6 +242,31 @@ export function TopHeader({
             <Search size={14} aria-hidden="true" />
             <span className={styles.searchTriggerLabel}>Search…</span>
           </button>
+        )}
+        {inStudio && studioHeader && (
+          <>
+            <IconButton
+              size="sm"
+              emphasis="ghost"
+              aria-label="Undo"
+              title="Undo (Ctrl+Z)"
+              disabled={!studioHeader.canUndo || studioHeader.activeStep === 'world-crop'}
+              onClick={studioHeader.onUndo}
+            >
+              <Undo2 size={15} />
+            </IconButton>
+            <IconButton
+              size="sm"
+              emphasis="ghost"
+              aria-label="Redo"
+              title="Redo (Ctrl+Y)"
+              disabled={!studioHeader.canRedo || studioHeader.activeStep === 'world-crop'}
+              onClick={studioHeader.onRedo}
+            >
+              <Redo2 size={15} />
+            </IconButton>
+            <StudioSettingsMenu studio={studioHeader} />
+          </>
         )}
         {inGame && (
           <GameSettingsMenu

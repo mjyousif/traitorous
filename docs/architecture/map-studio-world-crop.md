@@ -1,13 +1,13 @@
 # Map Studio: Cropping a Map from the World
 
-Every new map in Map Creator Studio (`/studio`) starts the same way: pick a region of the real world, place provinces on its coastline, then let Studio draw the borders. This page covers how the crop works, what a saved map keeps of it, and why it all runs in the browser. For the author's view of each stage see [Custom Maps](../guides/custom-maps.md#6-interactive-map--nation-creator-studio-482); for the flag see [Runtime Feature Flags](feature-flags.md).
+Every new map in Map Creator Studio (`/studio`) starts the same way: pick a region of the real world, set its coastline detail, then draw provinces magnetically along rivers, borders, and coastlines (or optionally seed and auto-divide them). This page covers how the crop works, what a saved map keeps of it, and why it all runs in the browser. For the author's view of each stage see [Custom Maps](../guides/custom-maps.md#6-interactive-map--nation-creator-studio-482); for the flag see [Runtime Feature Flags](feature-flags.md).
 
 ## Contents
 - [1. The Flow](#1-the-flow)
 - [2. Why It Runs in the Browser](#2-why-it-runs-in-the-browser)
 - [3. World Data & Bundle Isolation](#3-world-data--bundle-isolation)
 - [4. From Crop to Coastline](#4-from-crop-to-coastline)
-- [5. From Provinces to Borders](#5-from-provinces-to-borders)
+- [5. From Coastline to Provinces & Borders](#5-from-coastline-to-provinces--borders)
 - [6. What a Saved Map Keeps](#6-what-a-saved-map-keeps)
 - [7. Invariants](#7-invariants)
 - [8. Refreshing the World Data](#8-refreshing-the-world-data)
@@ -18,9 +18,10 @@ Every new map in Map Creator Studio (`/studio`) starts the same way: pick a regi
 
 ```mermaid
 flowchart LR
-    Crop["Crop<br/>pick a region"] --> Sil["Silhouette<br/>coastline detail, place provinces"]
-    Sil -->|"Continue to Studio"| Nodes["Nodes"]
-    Nodes --> Borders["Borders"] --> Style["Style"] --> Nations["Nations"] --> Publish["Publish"]
+    Crop["Crop<br/>pick a region"] --> Sil["Silhouette<br/>coastline detail & optional seeds"]
+    Sil -->|"0 seeds: Continue to Studio"| Borders
+    Sil -->|"seeded: Continue to Studio"| Nodes["Nodes"]
+    Nodes --> Borders["Borders<br/>magnetic draw & auto-helper"] --> Style["Style"] --> Nations["Nations"] --> Publish["Publish"]
     Library["Maps: open a saved map"] --> Nodes
     Nations -->|"Playtest"| Sandbox["Solo sandbox"] -->|"Back to Studio"| Nodes
 ```
@@ -62,15 +63,15 @@ Clipping, projection, link generation and border drawing are pure TypeScript in 
 
 ---
 
-## 5. From Provinces to Borders
+## 5. From Coastline to Provinces & Borders
 
-- Clicking in **Add Node** tests the point against the land polygons to choose `land` or `sea`. The author can override the terrain and mark supply centers.
-- **Land** is divided by a weighted flood (Fast Marching) from each province over land cells only. Country borders, state borders, rivers and barriers cost more to cross, so province borders settle along them. The Borders stage's sliders set those weights.
-- Each province's area is then cut against the exact vector coastline, so redrawing borders never moves the coast.
-- **Sea** provinces are plain Voronoi cells drawn beneath the land.
-- Islets close to a province's shore join it. Land with no province on it, across open water, becomes impassable scenery.
-- **Links** between land provinces come from which areas touch. Sea links come from lines of sight over water and which sea a coast faces.
-- When the author links two land provinces that do not touch, the borders are nudged so that they do, provided the land route between them is short. A link over a strait keeps its line on the graph and gets no corridor: otherwise Iberia to Numidia would paint a strip of land right around the Mediterranean.
+- **Magnetic border drawing (primary)**: Continuing from **Silhouette** with zero pre-placed nodes opens **Borders** directly with `Draw Land` active over the locked coastline and reference guides (rivers, country borders, state/province borders). As the author clicks anchor points—or clicks and holds to drag a continuous trail of points along their pointer path—an indexed vector graph (`utils/studio/magneticGraph.ts`, `magneticLasso.ts`) snaps the pointer and live-routes segments along nearby existing province borders, coastlines, country/state lines, rivers, and map edges (`Alt` or `Straight` forces straight segments; `Space`, `Shift`, or switching to `Select` pans while preserving placed points). Connecting back to the first point (or releasing a drag on it) clips land/impassable shapes to `landPolygons` (and sea shapes outside `landPolygons`), packs flush against existing provinces (`Flush`) or cuts into them (`Carve`), places markers at `computePolylabel`, and updates touching adjacency links.
+- **Optional seed-and-flood helper**: Clicking in **Add Node** during Silhouette (or placing nodes in **Nodes**) tests the point against the land polygons to choose `land` or `sea`.
+- **Auto-Generate Helper**: Divides seeded **land** nodes by a weighted flood (Fast Marching) over land cells only, where country borders, state borders, rivers and barriers cost more to cross, then clips each province's area against the exact vector coastline so redrawing borders never moves the coast.
+- **Sea** provinces drawn magnetically follow the exact coastline and share water borders directly; auto-generated sea provinces are Voronoi cells drawn beneath the land.
+- Islets close to an auto-generated province's shore join it. Land with no province on it, across open water, becomes impassable scenery (trimmed automatically if a land province is later drawn over it).
+- **Links** between land provinces come from which areas touch. Sea links come from touching water borders and which sea polygon covers a province's shoreline.
+- When the author links two land provinces that do not touch and runs Auto-Generate, the borders are nudged so that they do, provided the land route between them is short. A link over a strait keeps its line on the graph and gets no corridor: otherwise Iberia to Numidia would paint a strip of land right around the Mediterranean.
 
 ---
 

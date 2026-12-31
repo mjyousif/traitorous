@@ -127,7 +127,7 @@ export function buildCroppedSilhouette({
     );
     const lakes = enforceVertexBudget(
       rawLakes,
-      Math.max(800, Math.round(maxVertices * 0.25)),
+      Math.max(2400, maxVertices),
     );
     for (const lake of lakes) {
       const sample = polygonCentroid(lake.outer);

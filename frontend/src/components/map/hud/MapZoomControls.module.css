@@ -23,4 +23,11 @@
   :global([data-layout="compact"]) .map-zoom-btn[aria-disabled="true"] {
     opacity: var(--button-disabled-opacity);
   }
+
+  :global([data-layout="compact"]) .separator {
+    width: 22px;
+    height: 1px;
+    align-self: center;
+    background: var(--hud-separator);
+  }
 }
