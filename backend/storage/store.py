@@ -18,8 +18,14 @@ from engine.game_over import is_game_over
 from engine.order_utils import get_required_finalizing_powers
 from engine.reachability import compute_unit_options
 from engine.topology.registry import find_topology
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from storage import supabase
+from storage.capacity import (
+    GAME_LAST_ACCESS,
+    has_active_connections,
+    raise_game_capacity_exceeded,
+    touch_game,
+)
 from storage.game_results import (
     flush_result_mutation,
     forget_game_result,
@@ -202,6 +208,7 @@ def _drop_game_runtime_caches(game_id: str) -> None:
     GAMES.pop(game_id, None)
     GAME_PASSCODES.pop(game_id, None)
     _LAST_PARTICIPANTS_SIG.pop(game_id, None)
+    GAME_LAST_ACCESS.pop(game_id, None)
     SANDBOX_CHECKPOINTS.pop(game_id, None)
     SANDBOX_HISTORY_CHECKPOINTS.pop(game_id, None)
     SANDBOX_BRANCHES.pop(game_id, None)
@@ -387,12 +394,14 @@ def cache_loaded_game(game_id: str, loaded: LoadedGame) -> GameState:
     if passcode:
         GAME_PASSCODES[game_id] = passcode
     SANDBOX_CHECKPOINTS[game_id] = None
+    touch_game(game_id)
     return state
 
 
 async def ensure_game_loaded(game_id: str) -> GameState | None:
     """Return `GAMES[game_id]`, loading from Supabase on a cold miss, or None if not found."""
     if game_id in GAMES:
+        touch_game(game_id)
         return GAMES[game_id]
     if supabase.is_persistence_enabled():
         loaded = await load_saved_game(game_id)
@@ -457,20 +466,25 @@ async def delete_game_everywhere(game_id: str) -> bool:
 
 
 def check_game_capacity() -> None:
-    """Protect against resource exhaustion and unbounded room creation."""
+    """Protect against resource exhaustion by LRU-unloading idle games before returning 429."""
+    if len(GAMES) < MAX_ACTIVE_GAMES:
+        return
+    persisted = supabase.is_persistence_enabled()
+    candidates = sorted(
+        (GAME_LAST_ACCESS.get(gid, 0.0), gid)
+        for gid in list(GAMES.keys())
+        if gid not in PRIVATE_SANDBOXES
+        and (s := GAME_SUMMARIES.get(gid)) is not None
+        and not has_unsaved_work(gid)
+        and not has_active_connections(gid)
+        and (persisted or s.is_draft or s.status == "completed")
+    )
+    for _, gid in candidates:
+        if len(GAMES) < MAX_ACTIVE_GAMES:
+            return
+        unload_game_state(gid) if persisted else evict_game(gid)
     if len(GAMES) >= MAX_ACTIVE_GAMES:
         for sbx_id in list(PRIVATE_SANDBOXES.keys()):
             evict_game(sbx_id)
-        if len(GAMES) >= MAX_ACTIVE_GAMES:
-            for gid, s in list(GAME_SUMMARIES.items()):
-                if s.is_draft:
-                    evict_game(gid)
-        if len(GAMES) >= MAX_ACTIVE_GAMES:
-            for gid, s in list(GAME_SUMMARIES.items()):
-                if s.status == "completed" and not has_unsaved_work(gid):
-                    evict_game(gid)
-        if len(GAMES) >= MAX_ACTIVE_GAMES:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Server game capacity reached. Please try again later.",
-            )
+    if len(GAMES) >= MAX_ACTIVE_GAMES:
+        raise_game_capacity_exceeded()

@@ -159,7 +159,7 @@ Add the following optional **Repository Variables** under **Settings > Secrets a
 - `PUBLIC_APP_URL`: The site's public URL (e.g. `https://traitoro.us`), used for the links in turn emails. Turn emails stay off without it.
 - `TURN_EMAIL_FROM`: *(Optional)* Sender of turn emails; unset means `Traitorous <turns@mail.traitoro.us>`.
 - `AUTH_EMAIL_SENDER`: *(Optional)* From address of Supabase Auth emails; unset means `noreply@mail.traitoro.us` (sender name `Traitorous`).
-- `AUTH_EMAILS_PER_HOUR`: *(Optional)* Project-wide limit on Supabase Auth emails per hour; unset means 30.
+- `AUTH_EMAILS_PER_HOUR`: *(Optional)* Project-wide limit on Supabase Auth emails per hour; unset means 150.
 - `ENABLE_MAP_STUDIO`: Set to `true` or `false` to control the Map & Nation Creator Studio across CI deployments. Leave unset to preserve whatever value is configured directly on the Cloud Run service (`--update-env-vars` omits empty variables).
 - `ENABLE_AERO_THEME`: The same, for the Frutiger Aero theme.
 
@@ -238,7 +238,7 @@ Supabase Auth's built-in mailer is for testing: it sends only a couple of auth e
    | `smtp_host` / `smtp_port` / `smtp_user` | `smtp.resend.com` / `465` / `resend` |
    | `smtp_pass` | `RESEND_AUTH_SMTP_KEY` (read from the environment only, never printed) |
    | `smtp_admin_email` / `smtp_sender_name` | `noreply@mail.traitoro.us` (`AUTH_EMAIL_SENDER`) / `Traitorous` |
-   | `rate_limit_email_sent` | **30 auth emails per hour** for the project (`AUTH_EMAILS_PER_HOUR`); Supabase lets you change it only once custom SMTP is on. It stays well under Resend's own sending quota. |
+   | `rate_limit_email_sent` | **150 auth emails per hour** for the project (`AUTH_EMAILS_PER_HOUR`); Supabase lets you change it only once custom SMTP is on. Raise or lower it to match your Resend plan quota. |
    | `smtp_max_frequency` | 60 s between auth emails to one address |
 
    To run it once from your machine:

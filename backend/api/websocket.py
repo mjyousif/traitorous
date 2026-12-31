@@ -19,6 +19,11 @@ from security.secrecy import (
     viewer_ack_ids,
     viewer_power_for,
 )
+from security.ws_limits import (
+    CLOSE_TRY_AGAIN_LATER,
+    WS_CONNECTION_TRACKER,
+    SocketMessageRateLimiter,
+)
 from services import turn_service
 from storage.store import (
     GAME_SUMMARIES,
@@ -108,136 +113,164 @@ async def ws_game_endpoint(
     power: str | None = Query(default=None),
     handshake: bool = Query(default=False),
 ):
+    ip = client_address(websocket)
+    if not WS_CONNECTION_TRACKER.try_acquire(ip):
+        await websocket.close(code=CLOSE_TRY_AGAIN_LATER)
+        return
     try:
-        await ensure_game_loaded(game_id)
-    except (SupabaseUnavailable, HTTPException):
-        await websocket.close(code=1013)
-        return
-
-    if game_id not in GAMES:
-        await websocket.close(code=CLOSE_NOT_FOUND)
-        return
-
-    await websocket.accept()
-    current_user, passcode = await receive_socket_identity(websocket) if handshake else (None, None)
-
-    requested: PowerId | None = None
-    if power:
         try:
-            cand = validate_power_id(power)
-            if cand in get_topology(GAMES[game_id].map_id).power_set:
-                requested = cand
-        except ValueError:
-            pass
-    power_enum = viewer_power_for(game_id, current_user, requested)
-
-    if game_id in PRIVATE_SANDBOXES:
-        match_id, seat_power = PRIVATE_SANDBOXES[game_id]
-        if not caller_holds_seat(GAME_SUMMARIES.get(match_id), seat_power, current_user):
-            await websocket.close(code=CLOSE_FORBIDDEN)
+            await ensure_game_loaded(game_id)
+        except (SupabaseUnavailable, HTTPException):
+            await websocket.close(code=1013)
             return
 
-    if lacks_summary(game_id):
-        await websocket.close(code=CLOSE_FORBIDDEN)
-        return
-
-    summary = GAME_SUMMARIES.get(game_id)
-    if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
-        await websocket.close(code=CLOSE_FORBIDDEN)
-        return
-    passcode_verified = False
-    if summary and summary.has_passcode and is_multiplayer_match(game_id):
-        if has_active_host_ban(summary, current_user):
-            await websocket.close(code=CLOSE_FORBIDDEN)
+        if game_id not in GAMES:
+            await websocket.close(code=CLOSE_NOT_FOUND)
             return
-        if power_enum is None and not seated_or_host(summary, current_user):
+
+        await websocket.accept()
+        current_user, passcode = (
+            await receive_socket_identity(websocket) if handshake else (None, None)
+        )
+
+        requested: PowerId | None = None
+        if power:
             try:
-                allowed = check_passcode(game_id, passcode, client_address(websocket))
-            except PasscodeRateLimited:
-                await websocket.close(code=CLOSE_TOO_MANY_PASSCODES)
-                return
-            if not allowed:
+                cand = validate_power_id(power)
+                if cand in get_topology(GAMES[game_id].map_id).power_set:
+                    requested = cand
+            except ValueError:
+                pass
+        power_enum = viewer_power_for(game_id, current_user, requested)
+
+        if game_id in PRIVATE_SANDBOXES:
+            match_id, seat_power = PRIVATE_SANDBOXES[game_id]
+            if not caller_holds_seat(GAME_SUMMARIES.get(match_id), seat_power, current_user):
                 await websocket.close(code=CLOSE_FORBIDDEN)
                 return
-            passcode_verified = True
 
-    viewer_ids = viewer_ack_ids(current_user)
-    manager.register_game(
-        game_id,
-        websocket,
-        power=power_enum,
-        viewer_ids=viewer_ids,
-        current_user=current_user,
-        requested_power=requested,
-        dynamic_seat=True,
-        passcode_verified=passcode_verified,
-    )
-    sync_summary(game_id)
-    try:
-        if not await _push_game_snapshot(game_id, websocket, current_user, requested, viewer_ids):
+        if lacks_summary(game_id):
+            await websocket.close(code=CLOSE_FORBIDDEN)
             return
-        last_refresh_at: float | None = None
-        while True:
-            data = await websocket.receive_json()
-            if isinstance(data, dict):
-                msg_type = data.get("type")
-                if msg_type == "ping":
-                    await websocket.send_json({"type": "pong"})
-                elif msg_type == "refresh":
-                    if not manager.socket_has_access(
-                        game_id, websocket, GAME_SUMMARIES.get(game_id)
-                    ):
-                        manager.disconnect_game(game_id, websocket)
-                        with contextlib.suppress(Exception):
-                            await websocket.close(code=CLOSE_FORBIDDEN)
-                        return
-                    now = time.monotonic()
-                    if (
-                        last_refresh_at is not None
-                        and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
-                    ):
-                        continue
-                    last_refresh_at = now
-                    if game_id in GAMES and not await _push_game_snapshot(
-                        game_id, websocket, current_user, requested, viewer_ids
-                    ):
-                        return
-    except WebSocketDisconnect:
+
+        summary = GAME_SUMMARIES.get(game_id)
+        if summary and summary.is_sandbox and not caller_owns_saved_sandbox(summary, current_user):
+            await websocket.close(code=CLOSE_FORBIDDEN)
+            return
+        passcode_verified = False
+        if summary and summary.has_passcode and is_multiplayer_match(game_id):
+            if has_active_host_ban(summary, current_user):
+                await websocket.close(code=CLOSE_FORBIDDEN)
+                return
+            if power_enum is None and not seated_or_host(summary, current_user):
+                try:
+                    allowed = check_passcode(game_id, passcode, ip)
+                except PasscodeRateLimited:
+                    await websocket.close(code=CLOSE_TOO_MANY_PASSCODES)
+                    return
+                if not allowed:
+                    await websocket.close(code=CLOSE_FORBIDDEN)
+                    return
+                passcode_verified = True
+
+        viewer_ids = viewer_ack_ids(current_user)
+        manager.register_game(
+            game_id,
+            websocket,
+            power=power_enum,
+            viewer_ids=viewer_ids,
+            current_user=current_user,
+            requested_power=requested,
+            dynamic_seat=True,
+            passcode_verified=passcode_verified,
+        )
+        sync_summary(game_id)
+        try:
+            if not await _push_game_snapshot(
+                game_id, websocket, current_user, requested, viewer_ids
+            ):
+                return
+            last_refresh_at: float | None = None
+            msg_limiter = SocketMessageRateLimiter()
+            while True:
+                data = await websocket.receive_json()
+                if not msg_limiter.allow():
+                    await websocket.close(code=1008)
+                    return
+                if isinstance(data, dict):
+                    msg_type = data.get("type")
+                    if msg_type == "ping":
+                        await websocket.send_json({"type": "pong"})
+                    elif msg_type == "refresh":
+                        if not manager.socket_has_access(
+                            game_id, websocket, GAME_SUMMARIES.get(game_id)
+                        ):
+                            manager.disconnect_game(game_id, websocket)
+                            with contextlib.suppress(Exception):
+                                await websocket.close(code=CLOSE_FORBIDDEN)
+                            return
+                        now = time.monotonic()
+                        if (
+                            last_refresh_at is not None
+                            and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
+                        ):
+                            continue
+                        last_refresh_at = now
+                        if game_id in GAMES and not await _push_game_snapshot(
+                            game_id, websocket, current_user, requested, viewer_ids
+                        ):
+                            return
+        except WebSocketDisconnect:
+            manager.disconnect_game(game_id, websocket)
+        except Exception:
+            # A socket that closed is routine (above). Anything else is a bug the client would only
+            # see as updates that stop, so it is logged with its traceback.
+            logger.exception("Game socket for '%s' failed unexpectedly.", game_id)
+            manager.disconnect_game(game_id, websocket)
+            with contextlib.suppress(Exception):
+                await websocket.close(code=1011)
+    finally:
         manager.disconnect_game(game_id, websocket)
-    except Exception:
-        # A socket that closed is routine (above). Anything else is a bug the client would only
-        # see as updates that stop, so it is logged with its traceback.
-        logger.exception("Game socket for '%s' failed unexpectedly.", game_id)
-        manager.disconnect_game(game_id, websocket)
-        with contextlib.suppress(Exception):
-            await websocket.close(code=1011)
+        WS_CONNECTION_TRACKER.release(ip)
 
 
 @router.websocket("/ws/lobby")
 async def ws_lobby_endpoint(websocket: WebSocket):
-    await manager.connect_lobby(websocket)
+    ip = client_address(websocket)
+    if not WS_CONNECTION_TRACKER.try_acquire(ip):
+        await websocket.close(code=CLOSE_TRY_AGAIN_LATER)
+        return
     try:
-        await websocket.send_json(build_lobby_update_payload())
-        last_refresh_at: float | None = None
-        while True:
-            data = await websocket.receive_json()
-            if isinstance(data, dict):
-                msg_type = data.get("type")
-                if msg_type == "ping":
-                    await websocket.send_json({"type": "pong"})
-                elif msg_type == "refresh":
-                    now = time.monotonic()
-                    if (
-                        last_refresh_at is not None
-                        and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
-                    ):
-                        continue
-                    last_refresh_at = now
-                    await websocket.send_json(build_lobby_update_payload())
-    except WebSocketDisconnect:
+        await manager.connect_lobby(websocket)
+        try:
+            await websocket.send_json(build_lobby_update_payload(use_cache=True))
+            last_refresh_at: float | None = None
+            msg_limiter = SocketMessageRateLimiter()
+            while True:
+                data = await websocket.receive_json()
+                if not msg_limiter.allow():
+                    await websocket.close(code=1008)
+                    return
+                if isinstance(data, dict):
+                    msg_type = data.get("type")
+                    if msg_type == "ping":
+                        await websocket.send_json({"type": "pong"})
+                    elif msg_type == "refresh":
+                        now = time.monotonic()
+                        if (
+                            last_refresh_at is not None
+                            and now - last_refresh_at < REFRESH_COOLDOWN_SECONDS
+                        ):
+                            continue
+                        last_refresh_at = now
+                        await websocket.send_json(build_lobby_update_payload(use_cache=True))
+        except WebSocketDisconnect:
+            manager.disconnect_lobby(websocket)
+        except Exception:
+            logger.exception("Lobby socket failed unexpectedly.")
+            manager.disconnect_lobby(websocket)
+            with contextlib.suppress(Exception):
+                await websocket.close(code=1011)
+    finally:
         manager.disconnect_lobby(websocket)
-    except Exception:
-        logger.exception("Lobby socket failed unexpectedly.")
-        manager.disconnect_lobby(websocket)
-        with contextlib.suppress(Exception):
-            await websocket.close(code=1011)
+        WS_CONNECTION_TRACKER.release(ip)

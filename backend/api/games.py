@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from runtime_mode import guest_seats_allowed
 from security.auth import AuthUser, get_current_user
 from security.deps import require_authenticated_user, require_game_viewer
+from security.game_limits import check_create_game_limits
 from security.passcode import client_address, require_passcode
 from security.secrecy import (
     has_active_host_ban,
@@ -295,6 +296,7 @@ async def create_multiplayer_game(
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     effective_user_id = resolve_seat_user(current_user, req.user_id)
+    check_create_game_limits(effective_user_id, GAME_SUMMARIES.values())
     await ensure_profile_loaded(effective_user_id)
     check_game_capacity()
     topo = game_setup.topology_for_new_game((req.map_id or DEFAULT_MAP_ID).strip())

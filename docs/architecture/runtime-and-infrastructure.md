@@ -20,7 +20,7 @@ Google Cloud Run provisions the unified container with `min_instance_count = 0` 
 
 - **Zero idle spend (`min_instance_count = 0`, `cpu_idle = true`)**: When no HTTP requests or WebSocket connections are active, Cloud Run scales the service down to zero containers and bills nothing. CPU is allocated only during active requests or open connections.
 - **Single active instance (`max_instance_count = 1`)**: Active `GameState` objects, turn history, passcodes, and WebSocket room subscriptions live in process memory (`GAMES`, `GAME_HISTORY`, `ConnectionManager`). Running multiple concurrent containers against one Supabase database would let two instances mutate and overwrite the same game's JSONB row without seeing each other's in-memory state or WebSocket broadcasts.
-- **Capacity guard**: To keep memory bounded inside the 512 MiB container (`memory = "512Mi"`), the in-memory store caps active games (`MAX_ACTIVE_GAMES = 250`) and evicts ephemeral private sandboxes, draft lobbies, and persisted completed games before rejecting new creations with HTTP 429.
+- **Capacity guard**: To keep memory bounded inside the 512 MiB container (`memory = "512Mi"`), the in-memory store caps loaded games (`MAX_ACTIVE_GAMES = 250`). When persistence is enabled, `check_game_capacity()` LRU-unloads idle persisted games with zero open WebSockets and no unsaved writes via `unload_game_state()` (keeping `GAME_SUMMARIES` intact for the lobby); it only evicts ephemeral private sandboxes and returns HTTP 429 if every loaded slot is actively connected or unsaved. Per-user creation limits (`backend/security/game_limits.py`) and WebSocket connection/message limits (`backend/security/ws_limits.py`) prevent one account or IP from exhausting capacity.
 
 ---
 

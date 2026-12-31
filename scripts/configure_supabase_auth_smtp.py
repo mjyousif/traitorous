@@ -34,7 +34,7 @@ SMTP_USER = "resend"
 DEFAULT_SENDER_EMAIL = "noreply@mail.traitoro.us"
 DEFAULT_SENDER_NAME = "Traitorous"
 # Auth emails (magic link, reset, confirm, email change) the whole project may send per hour.
-DEFAULT_EMAILS_PER_HOUR = 30
+DEFAULT_EMAILS_PER_HOUR = 150
 # Seconds one address must wait before Supabase sends it another auth email.
 PER_ADDRESS_COOLDOWN_SECONDS = 60
 KEY_ENV = "RESEND_AUTH_SMTP_KEY"

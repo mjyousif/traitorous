@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from collections import defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -22,6 +23,7 @@ from security.secrecy import (
     viewer_power_for,
 )
 from starlette.websockets import WebSocketDisconnect
+from storage.capacity import set_active_connection_check
 from storage.lobby import public_summaries
 from storage.store import (
     GAME_SUMMARIES,
@@ -99,11 +101,29 @@ def build_game_update_payload(
     }
 
 
-def build_lobby_update_payload() -> dict:
+LOBBY_PAYLOAD_TTL_SECONDS = 2.0
+_lobby_payload_cache: tuple[float, dict] | None = None
+
+
+def invalidate_lobby_payload_cache() -> None:
+    """Drop the cached `lobby_update` snapshot so the next read rebuilds it."""
+    global _lobby_payload_cache
+    _lobby_payload_cache = None
+
+
+def build_lobby_update_payload(*, use_cache: bool = False) -> dict:
     """Sync summaries and build the public `lobby_update` WebSocket payload."""
+    global _lobby_payload_cache
+    now = time.monotonic()
+    if (
+        use_cache
+        and _lobby_payload_cache is not None
+        and now - _lobby_payload_cache[0] < LOBBY_PAYLOAD_TTL_SECONDS
+    ):
+        return _lobby_payload_cache[1]
     for gid in list(GAME_SUMMARIES.keys()):
         sync_summary(gid)
-    return {
+    payload = {
         "type": "lobby_update",
         # One payload goes to every socket, so it holds public matches only.
         "games": [
@@ -111,6 +131,8 @@ def build_lobby_update_payload() -> dict:
             for s in public_summaries()
         ],
     }
+    _lobby_payload_cache = (now, payload)
+    return payload
 
 
 @dataclass(slots=True)
@@ -422,6 +444,7 @@ class ConnectionManager:
             self.disconnect_game(owners[ws], ws)
 
     async def broadcast_lobby(self) -> None:
+        invalidate_lobby_payload_cache()
         if not self.lobby_connections:
             return
 
@@ -432,6 +455,7 @@ class ConnectionManager:
 
 
 manager = ConnectionManager()
+set_active_connection_check(manager.has_game_connections)
 
 
 async def broadcast_game_update(
