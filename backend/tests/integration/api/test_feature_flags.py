@@ -204,6 +204,41 @@ def test_ephemeral_playtest_never_evicts_other_users_and_cleans_guest_sandboxes(
         STUDIO_PLAYTEST_LIMITER.reset()
 
 
+def test_guest_ephemeral_quota_reserves_slots_for_signed_in_users(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Guests hitting MAX_GUEST_EPHEMERAL_MAPS get 503 while signed-in users can still playtest."""
+    from api.studio_guards import reset_ephemeral_sandbox_tracker
+    from storage import ephemeral_maps
+
+    clear_ephemeral_maps()
+    reset_ephemeral_sandbox_tracker()
+    STUDIO_PLAYTEST_LIMITER.reset()
+    monkeypatch.delenv("ENABLE_MAP_STUDIO", raising=False)
+    monkeypatch.setattr(ephemeral_maps, "MAX_EPHEMERAL_MAPS", 2)
+    monkeypatch.setattr(ephemeral_maps, "MAX_GUEST_EPHEMERAL_MAPS", 1)
+    try:
+        bundle = _sample_studio_bundle("guest_quota_test")
+        g1 = client.post("/api/studio/maps/playtest", json=bundle)
+        assert g1.status_code == 200
+
+        # A different guest (separate IP key) is blocked by the shared guest quota.
+        with pytest.raises(ephemeral_maps.EphemeralMapCapacityError):
+            ephemeral_maps.register_ephemeral_map(
+                ephemeral_maps.StudioMapBundle.model_validate(bundle),
+                author_id=None,
+                owner_key="ip:203.0.113.10",
+            )
+
+        # A signed-in user can still claim the reserved slot.
+        alice_res = client.post("/api/studio/maps/playtest", json=bundle, headers=alice_headers())
+        assert alice_res.status_code == 200
+    finally:
+        clear_ephemeral_maps()
+        reset_ephemeral_sandbox_tracker()
+        STUDIO_PLAYTEST_LIMITER.reset()
+
+
 @pytest.mark.parametrize("raw_value", ["1", "true", "TRUE", "yes", "on", " True "])
 def test_studio_flag_truthy_values_enable_publish(monkeypatch: pytest.MonkeyPatch, raw_value: str):
     monkeypatch.setenv("ENABLE_MAP_STUDIO", raw_value)

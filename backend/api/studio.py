@@ -10,8 +10,8 @@ from api.studio_guards import (
     enforce_update_guards,
     enforce_user_map_cap,
     load_studio_layers,
+    parse_studio_bundle,
     require_map_usage,
-    require_studio_bundle_size,
     require_studio_write_enabled,
     track_ephemeral_sandbox,
     validate_for_playtest,
@@ -217,10 +217,9 @@ def get_studio_map(
     "",
     response_model=StudioMapDetailResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_studio_bundle_size)],
 )
 def create_studio_map(
-    bundle: StudioMapBundle,
+    bundle: StudioMapBundle = Depends(parse_studio_bundle),
     user: AuthUser = Depends(require_authenticated_user),
 ):
     require_studio_write_enabled()
@@ -275,14 +274,10 @@ def create_studio_map(
     )
 
 
-@router.put(
-    "/{map_id}",
-    response_model=StudioMapDetailResponse,
-    dependencies=[Depends(require_studio_bundle_size)],
-)
+@router.put("/{map_id}", response_model=StudioMapDetailResponse)
 def update_studio_map(
     map_id: str,
-    bundle: StudioMapBundle,
+    bundle: StudioMapBundle = Depends(parse_studio_bundle),
     user: AuthUser = Depends(require_authenticated_user),
 ):
     require_studio_write_enabled()
@@ -328,14 +323,10 @@ def update_studio_map(
     )
 
 
-@router.post(
-    "/validate",
-    response_model=MapValidationReport,
-    dependencies=[Depends(require_studio_bundle_size)],
-)
+@router.post("/validate", response_model=MapValidationReport)
 def validate_studio_map(
-    bundle: StudioMapBundle,
     request: Request,
+    bundle: StudioMapBundle = Depends(parse_studio_bundle),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     if current_user is None:
@@ -402,14 +393,10 @@ def delete_studio_map(
     return {"status": "deleted", "id": map_id}
 
 
-@router.post(
-    "/playtest",
-    response_model=GameBootstrapResponse,
-    dependencies=[Depends(require_studio_bundle_size)],
-)
+@router.post("/playtest", response_model=GameBootstrapResponse)
 async def playtest_ephemeral_studio_map(
-    bundle: StudioMapBundle,
     request: Request,
+    bundle: StudioMapBundle = Depends(parse_studio_bundle),
     current_user: AuthUser | None = Depends(get_current_user),
 ):
     client = client_address(request)

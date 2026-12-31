@@ -23,8 +23,10 @@ from storage.map_store import MapNotFoundError, MapStore
 
 EPHEMERAL_MAP_PREFIX = "playtest_"
 MAX_EPHEMERAL_MAPS = 64
+MAX_GUEST_EPHEMERAL_MAPS = 32
 MAX_EPHEMERAL_MAPS_PER_OWNER = 2
 EPHEMERAL_TTL_SECONDS = 7200.0
+EPHEMERAL_MAX_LIFETIME_SECONDS = 86400.0
 
 
 class EphemeralMapCapacityError(RuntimeError):
@@ -42,6 +44,7 @@ class _EphemeralEntry:
     version: str
     owner_key: str
     expires_at: float
+    max_expires_at: float
 
 
 _EPHEMERAL_MAPS: OrderedDict[str, _EphemeralEntry] = OrderedDict()
@@ -86,6 +89,13 @@ def register_ephemeral_map(
         oldest_owned = owner_ids.pop(0)
         _EPHEMERAL_MAPS.pop(oldest_owned, None)
 
+    if author_id is None:
+        guest_count = sum(1 for entry in _EPHEMERAL_MAPS.values() if entry.meta.author_id is None)
+        if guest_count >= MAX_GUEST_EPHEMERAL_MAPS:
+            raise EphemeralMapCapacityError(
+                "Too many active guest playtests right now. Sign in or try again shortly."
+            )
+
     if len(_EPHEMERAL_MAPS) >= MAX_EPHEMERAL_MAPS:
         raise EphemeralMapCapacityError(
             "Too many active playtest maps right now. Try again shortly."
@@ -126,6 +136,7 @@ def register_ephemeral_map(
         version=version,
         owner_key=resolved_owner,
         expires_at=now + EPHEMERAL_TTL_SECONDS,
+        max_expires_at=now + EPHEMERAL_MAX_LIFETIME_SECONDS,
     )
     return map_id
 
@@ -136,8 +147,8 @@ def _get_ephemeral_entry(map_id: str) -> _EphemeralEntry:
     entry = _EPHEMERAL_MAPS.get(map_id)
     if entry is None:
         raise MapNotFoundError(f"Map pack '{map_id}' not found.")
-    # Sliding TTL so an active playtest sandbox never expires mid-session.
-    entry.expires_at = now + EPHEMERAL_TTL_SECONDS
+    # Sliding TTL capped at a hard maximum lifetime so entries cannot be held indefinitely.
+    entry.expires_at = min(now + EPHEMERAL_TTL_SECONDS, entry.max_expires_at)
     _EPHEMERAL_MAPS.move_to_end(map_id)
     return entry
 

@@ -13,7 +13,9 @@ from domain.map_pack import (
 from domain.map_rules_hash import compute_map_rules_hash
 from domain.studio import MapPackMeta, StudioMapBundle
 from fastapi import HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from features import is_map_studio_publish_enabled
+from pydantic import ValidationError
 from security.auth import AuthUser
 from security.auth_rate_limit import AuthRateLimited
 from security.map_access import handle_map_store_error
@@ -100,8 +102,8 @@ async def validate_for_playtest(
         )
 
 
-async def require_studio_bundle_size(request: Request) -> None:
-    """Reject oversized Studio map pack payloads before JSON parsing / validation."""
+async def parse_studio_bundle(request: Request) -> StudioMapBundle:
+    """Stream-limit incoming Studio bundles to 2 MB before buffering or JSON/Pydantic parsing."""
     raw_len = request.headers.get("content-length")
     if raw_len:
         try:
@@ -112,11 +114,18 @@ async def require_studio_bundle_size(request: Request) -> None:
                 )
         except ValueError:
             pass
-    if len(await request.body()) > MAX_STUDIO_BUNDLE_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail="Map pack bundle exceeds the 2 MB size limit.",
-        )
+    buf = bytearray()
+    async for chunk in request.stream():
+        if len(buf) + len(chunk) > MAX_STUDIO_BUNDLE_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail="Map pack bundle exceeds the 2 MB size limit.",
+            )
+        buf.extend(chunk)
+    try:
+        return StudioMapBundle.model_validate_json(bytes(buf))
+    except ValidationError as ex:
+        raise RequestValidationError(ex.errors()) from ex
 
 
 def enforce_studio_rate_limit(
