@@ -1,5 +1,4 @@
-import { Globe, Sparkles } from 'lucide-react';
-import { findRegionStarterKit } from '../../../utils/studio/worldCrop/regionStarterPresets';
+import { Globe } from 'lucide-react';
 import {
   type GeoBBox,
   REGION_PRESETS,
@@ -14,12 +13,9 @@ import styles from './WorldCropWorkspace.module.css';
 export interface WorldSelectInspectorProps {
   bbox: GeoBBox;
   onChangeBBox: (bbox: GeoBBox) => void;
-  useStarterKit: boolean;
-  onChangeUseStarterKit: (next: boolean) => void;
   canGenerate: boolean;
   loading: boolean;
   onGenerateSilhouette: () => void;
-  onQuickStartPreset: (event: React.MouseEvent) => void;
   canReturnToSilhouette?: boolean;
   onReturnToSilhouette?: () => void;
 }
@@ -27,29 +23,12 @@ export interface WorldSelectInspectorProps {
 export function WorldSelectInspector({
   bbox,
   onChangeBBox,
-  useStarterKit,
-  onChangeUseStarterKit,
   canGenerate,
   loading,
   onGenerateSilhouette,
-  onQuickStartPreset,
   canReturnToSilhouette = false,
   onReturnToSilhouette,
 }: WorldSelectInspectorProps) {
-  const activePreset = REGION_PRESETS.find(
-    (p) =>
-      p.bbox.minLon === bbox.minLon &&
-      p.bbox.minLat === bbox.minLat &&
-      p.bbox.maxLon === bbox.maxLon &&
-      p.bbox.maxLat === bbox.maxLat,
-  );
-  const starterKit = activePreset
-    ? findRegionStarterKit(activePreset.id)
-    : undefined;
-  const starterLandCount =
-    starterKit?.provinces.filter((p) => p.type === 'land').length ?? 0;
-  const starterSeaCount =
-    starterKit?.provinces.filter((p) => p.type === 'sea').length ?? 0;
   const updateBBoxField = (key: keyof GeoBBox, next: number) =>
     onChangeBBox({ ...bbox, [key]: next });
 
@@ -136,20 +115,6 @@ export function WorldSelectInspector({
           (1:110m / 1:50m / 1:10m) and vertex budget after generating the
           silhouette.
         </p>
-        {starterKit && (
-          <label className={styles.toggleRow}>
-            <input
-              type="checkbox"
-              checked={useStarterKit}
-              data-testid="world-use-starter-kit"
-              onChange={(e) => onChangeUseStarterKit(e.target.checked)}
-            />
-            <span>
-              Pre-fill starter map ({starterLandCount} provinces,{' '}
-              {starterSeaCount} seas, {starterKit.powers.length} nations)
-            </span>
-          </label>
-        )}
         <Button
           variant="primary"
           fullWidth
@@ -162,19 +127,6 @@ export function WorldSelectInspector({
             {loading ? 'Loading vector data…' : 'Generate Silhouette'}
           </span>
         </Button>
-        {starterKit && useStarterKit && (
-          <Button
-            size="sm"
-            variant="secondary"
-            fullWidth
-            disabled={!canGenerate || loading}
-            data-testid="world-quick-start-btn"
-            onClick={onQuickStartPreset}
-          >
-            <Sparkles size={14} />
-            <span>Quick Start in Studio</span>
-          </Button>
-        )}
         {canReturnToSilhouette && onReturnToSilhouette && (
           <Button
             size="sm"

@@ -34,15 +34,12 @@ export interface WorldCropInspectorProps {
   onChangeResolution: (res: NaturalEarthResolution) => void;
   bbox: GeoBBox;
   onChangeBBox: (bbox: GeoBBox) => void;
-  useStarterKit: boolean;
-  onChangeUseStarterKit: (next: boolean) => void;
   maxVertices: number;
   onChangeMaxVertices: (maxVertices: number) => void;
   canGenerate: boolean;
   loading: boolean;
   authorLoading?: boolean;
   onGenerateSilhouette: () => void;
-  onQuickStartPreset: (event: React.MouseEvent) => void;
   canReturnToSilhouette?: boolean;
   onReturnToSilhouette?: () => void;
   // Phase: author
@@ -86,15 +83,12 @@ export function WorldCropInspector({
   onChangeResolution,
   bbox,
   onChangeBBox,
-  useStarterKit,
-  onChangeUseStarterKit,
   maxVertices,
   onChangeMaxVertices,
   canGenerate,
   loading,
   authorLoading = false,
   onGenerateSilhouette,
-  onQuickStartPreset,
   canReturnToSilhouette,
   onReturnToSilhouette,
   canUndo = false,
@@ -130,12 +124,9 @@ export function WorldCropInspector({
       <WorldSelectInspector
         bbox={bbox}
         onChangeBBox={onChangeBBox}
-        useStarterKit={useStarterKit}
-        onChangeUseStarterKit={onChangeUseStarterKit}
         canGenerate={canGenerate}
         loading={loading}
         onGenerateSilhouette={onGenerateSilhouette}
-        onQuickStartPreset={onQuickStartPreset}
         canReturnToSilhouette={canReturnToSilhouette}
         onReturnToSilhouette={onReturnToSilhouette}
       />

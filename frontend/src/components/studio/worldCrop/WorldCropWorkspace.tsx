@@ -3,17 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MapCropSource } from '../../../types/mapPack';
 import { buildCropSource } from '../../../utils/studio/worldCrop/cropSource';
 import { loadNaturalEarthBundle } from '../../../utils/studio/worldCrop/naturalEarthLoader';
-import {
-  buildStarterNodesForPreset,
-  findRegionStarterKit,
-} from '../../../utils/studio/worldCrop/regionStarterPresets';
 import { buildCroppedSilhouette } from '../../../utils/studio/worldCrop/silhouetteGeometry';
 import {
   type CroppedSilhouette,
   DEFAULT_BBOX,
   type GeoBBox,
   type NaturalEarthResolution,
-  REGION_PRESETS,
   type SilhouetteNode,
 } from '../../../utils/studio/worldCrop/types';
 import { useConfirm } from '../../modal/ConfirmModal';
@@ -62,7 +57,6 @@ export function WorldCropWorkspace({
   const { confirm, confirmModal } = useConfirm();
   const [resolution, setResolution] = useState<NaturalEarthResolution>('50m');
   const [bbox, setBBox] = useState<GeoBBox>(DEFAULT_BBOX);
-  const [useStarterKit, setUseStarterKit] = useState(true);
   const [maxVertices, setMaxVertices] = useState(3600);
   const [silhouette, setSilhouette] = useState<CroppedSilhouette | null>(null);
 
@@ -136,14 +130,12 @@ export function WorldCropWorkspace({
 
   const authoring = useWorldCropAuthoring(activeSilhouette, triggerToast);
 
-  const handleGenerateSilhouette = async (
-    quickStartEvent?: React.MouseEvent,
-  ) => {
+  const handleGenerateSilhouette = async () => {
     if (bbox.maxLon <= bbox.minLon || bbox.maxLat <= bbox.minLat) {
       triggerToast('Bounding box max values must exceed min values.');
       return;
     }
-    if (!quickStartEvent && authoring.nodes.length > 0) {
+    if (authoring.nodes.length > 0) {
       const ok = await confirm({
         title: 'Replace Current Silhouette?',
         message: `Generating a new silhouette will replace your ${authoring.nodes.length} placed node(s).`,
@@ -171,47 +163,12 @@ export function WorldCropWorkspace({
         glaciatedData: bundle.glaciated,
         maxVertices,
       });
-      const matchedPreset = REGION_PRESETS.find(
-        (p) =>
-          p.bbox.minLon === bbox.minLon &&
-          p.bbox.minLat === bbox.minLat &&
-          p.bbox.maxLon === bbox.maxLon &&
-          p.bbox.maxLat === bbox.maxLat,
-      );
-      const starterKit =
-        useStarterKit && matchedPreset
-          ? findRegionStarterKit(matchedPreset.id)
-          : undefined;
-      const starterNodes =
-        starterKit && matchedPreset
-          ? buildStarterNodesForPreset(matchedPreset.id, built)
-          : [];
-
       setSilhouette(built);
-      if (starterNodes.length > 0 && starterKit && matchedPreset) {
-        authoring.replaceNodes(starterNodes);
-        if (quickStartEvent) {
-          onHandoffToStudio(
-            {
-              silhouette: built,
-              nodes: starterNodes,
-              crop: buildCropSource(built, maxVertices, underlays),
-            },
-            quickStartEvent,
-          );
-          return;
-        }
-        setPhase('author');
-        triggerToast(
-          `Loaded ${matchedPreset.label} starter (${starterNodes.length} provinces, ${starterKit.powers.length} nations). Click Continue to Studio or edit nodes.`,
-        );
-      } else {
-        authoring.resetAuthoring();
-        setPhase('author');
-        triggerToast(
-          `Generated ${built.vertexCount}-vertex coastline silhouette (${built.landPolygons.length} land polygons).`,
-        );
-      }
+      authoring.resetAuthoring();
+      setPhase('author');
+      triggerToast(
+        `Generated ${built.vertexCount}-vertex coastline silhouette (${built.landPolygons.length} land polygons).`,
+      );
     } catch (err) {
       triggerToast(
         err instanceof Error
@@ -283,15 +240,12 @@ export function WorldCropWorkspace({
             onChangeResolution={setResolution}
             bbox={bbox}
             onChangeBBox={setBBox}
-            useStarterKit={useStarterKit}
-            onChangeUseStarterKit={setUseStarterKit}
             maxVertices={maxVertices}
             onChangeMaxVertices={setMaxVertices}
             canGenerate={Boolean(previewData.land) && !generating}
             loading={previewData.loading || generating}
             authorLoading={authorData.loading}
             onGenerateSilhouette={() => void handleGenerateSilhouette()}
-            onQuickStartPreset={(event) => void handleGenerateSilhouette(event)}
             canReturnToSilhouette={Boolean(activeSilhouette)}
             onReturnToSilhouette={() => setPhase('author')}
             canUndo={authoring.canUndo}

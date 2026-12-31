@@ -74,10 +74,6 @@ async function swipeSideways(page: Page, canvasTestId: string) {
 /** Crops the default region and places `provinces` on it. */
 async function cropAndPlace(page: Page, provinces: typeof PROVINCES) {
   await expect(page.getByTestId('world-crop-workspace')).toBeVisible();
-  const starterToggle = page.getByTestId('world-use-starter-kit');
-  if ((await starterToggle.isVisible()) && (await starterToggle.isChecked())) {
-    await starterToggle.uncheck();
-  }
   const generate = page.getByTestId('world-generate-silhouette-btn');
   await expect(generate).toBeEnabled({ timeout: 15000 });
   await generate.click();
