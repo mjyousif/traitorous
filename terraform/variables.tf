@@ -73,11 +73,24 @@ variable "internal_tick_secret" {
   sensitive   = true
 }
 
-variable "resend_api_key" {
-  description = "Resend API key for turn emails (#494). Empty leaves turn emails off."
+variable "aws_access_key_id" {
+  description = "AWS IAM access key ID for Amazon SES turn emails (#494). Empty leaves turn emails off."
   type        = string
   default     = ""
   sensitive   = true
+}
+
+variable "aws_secret_access_key" {
+  description = "AWS IAM secret access key for Amazon SES turn emails (#494). Empty leaves turn emails off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "aws_ses_region" {
+  description = "AWS region for Amazon SES (default us-east-1)."
+  type        = string
+  default     = "us-east-1"
 }
 
 variable "public_app_url" {

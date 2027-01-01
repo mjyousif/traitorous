@@ -405,17 +405,19 @@ jobs:
           uv run --locked --no-dev python scripts/seed_maps.py
 
       # Before the template sync: hosted Supabase refuses custom templates until custom SMTP is on.
-      - name: Send Supabase Auth Emails Through Resend SMTP
+      - name: Send Supabase Auth Emails Through Amazon SES SMTP
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          RESEND_AUTH_SMTP_KEY: ${{ secrets.RESEND_AUTH_SMTP_KEY }}
+          SES_SMTP_USER: ${{ secrets.SES_SMTP_USER }}
+          SES_SMTP_PASS: ${{ secrets.SES_SMTP_PASS }}
+          AWS_SES_REGION: ${{ secrets.AWS_SES_REGION }}
           AUTH_EMAIL_SENDER: ${{ vars.AUTH_EMAIL_SENDER }}
           AUTH_EMAILS_PER_HOUR: ${{ vars.AUTH_EMAILS_PER_HOUR }}
         run: |
-          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$RESEND_AUTH_SMTP_KEY" ]; then
-            echo "SUPABASE_ACCESS_TOKEN or RESEND_AUTH_SMTP_KEY not configured. Skipping Auth SMTP setup."
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SES_SMTP_USER" ] || [ -z "$SES_SMTP_PASS" ]; then
+            echo "SUPABASE_ACCESS_TOKEN, SES_SMTP_USER, or SES_SMTP_PASS not configured. Skipping Auth SMTP setup."
             exit 0
           fi
           if [ -z "$SUPABASE_PROJECT_REF" ] && [ -z "$SUPABASE_URL" ]; then
@@ -465,7 +467,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET }}
           INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SES_REGION: ${{ secrets.AWS_SES_REGION }}
           PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
           TURN_EMAIL_FROM: ${{ vars.TURN_EMAIL_FROM }}
           ENABLE_MAP_STUDIO: ${{ vars.ENABLE_MAP_STUDIO }}
@@ -495,7 +499,9 @@ jobs:
           add_env SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
           add_env SUPABASE_JWT_SECRET "$SUPABASE_JWT_SECRET"
           add_env INTERNAL_TICK_SECRET "$INTERNAL_TICK_SECRET"
-          add_env RESEND_API_KEY "$RESEND_API_KEY"
+          add_env AWS_ACCESS_KEY_ID "$AWS_ACCESS_KEY_ID"
+          add_env AWS_SECRET_ACCESS_KEY "$AWS_SECRET_ACCESS_KEY"
+          add_env AWS_SES_REGION "$AWS_SES_REGION"
           add_env PUBLIC_APP_URL "$PUBLIC_APP_URL"
           add_env TURN_EMAIL_FROM "$TURN_EMAIL_FROM"
           add_env ENABLE_MAP_STUDIO "$ENABLE_MAP_STUDIO"

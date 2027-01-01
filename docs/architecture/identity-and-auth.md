@@ -80,7 +80,7 @@ On top of that, the Vite dev server (and only it, never a production build or Vi
 
 With Supabase configured, sign-in is real Supabase Auth (email/password, magic link, OAuth, passkeys), and the session's access token becomes the Bearer token.
 
-Hosted Supabase Auth sends its emails (magic link, password reset, confirmation, email change) through Resend SMTP from `mail.traitoro.us`, never the built-in testing mailer, whose project-wide hourly cap would refuse real players with 429. The deploy job sets this from `scripts/configure_supabase_auth_smtp.py`, along with the project-wide hourly limit and the per-address cooldown (values in the [deployment guide](../guides/google-cloud-deployment.md#auth-emails-through-resend-smtp)). Local `--full` runs send them to Mailpit instead (`[local_smtp]` in `supabase/config.toml`).
+Hosted Supabase Auth sends its emails (magic link, password reset, confirmation, email change) through Amazon SES SMTP from `mail.traitoro.us`, never the built-in testing mailer, whose project-wide hourly cap would refuse real players with 429. The deploy job sets this from `scripts/configure_supabase_auth_smtp.py`, along with the project-wide hourly limit and the per-address cooldown (values in the [deployment guide](../guides/google-cloud-deployment.md#auth-emails-through-amazon-ses-smtp)). Local `--full` runs send them to Mailpit instead (`[local_smtp]` in `supabase/config.toml`).
 
 ## Passkeys
 
@@ -153,7 +153,7 @@ User emails are never stored in game or admin blobs and never returned to any cl
 - `created_by` is never persisted (`save_game_to_db` has no column for it), and UUID `display_name` / `admin_log.actor` values are stripped from persisted state/history (`_serialize_state_for_db`).
 - `sanitize_summary_for_viewer` resolves participant `display_name` (`resolve_participant_name`) and `created_by` (`resolve_host_name`) from `PROFILE_NAMES` by UUID (falling back to `"Envoy"` or `"Unknown host"`), and drops `board` except in `GET /api/games/mine`.
 - `sanitize_admin_log` resolves `actor` from `actor_id` via `PROFILE_NAMES` (stripping `actor_id` and scrubbing legacy email actors to `"Envoy"`), and filters `acknowledged_by` to the viewer's own `user_id` and nameless tokens. Passcodes are never serialized to clients, only `has_passcode`.
-- Turn emails (`storage/notifications.load_confirmed_email`) read the address with the service role key just before sending, hand it to Resend and keep it nowhere: not in `profiles` (readable by everyone), not in game JSON, not in logs. The unsubscribe link carries a random `notification_settings.unsubscribe_token`, never a user id ([Turn Emails](../features/notifications-and-sound.md#turn-emails)).
+- Turn emails (`storage/notifications.load_confirmed_email`) read the address with the service role key just before sending, hand it to Amazon SES and keep it nowhere: not in `profiles` (readable by everyone), not in game JSON, not in logs. The unsubscribe link carries a random `notification_settings.unsubscribe_token`, never a user id ([Turn Emails](../features/notifications-and-sound.md#turn-emails)).
 
 ## Deleted accounts
 

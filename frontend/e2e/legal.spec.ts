@@ -43,14 +43,16 @@ async function expectLinks(
   }
 }
 
-/** Scrolls the Privacy Policy's processor list into view and checks Resend's entry. */
+/** Scrolls the Privacy Policy's processor list into view and checks Amazon SES's entry. */
 async function showProcessors(page: Page) {
   await page
     .getByRole('heading', { level: 2, name: 'Who processes your data' })
     .scrollIntoViewIfNeeded();
-  const resend = page.getByRole('listitem').filter({ hasText: 'Resend' });
-  await expect(resend).toContainText('sign-in links');
-  await expect(resend).toContainText('turn emails');
+  const ses = page
+    .getByRole('listitem')
+    .filter({ hasText: 'Amazon Web Services (Amazon SES)' });
+  await expect(ses).toContainText('sign-in links');
+  await expect(ses).toContainText('turn emails');
 }
 
 test.describe('Scenario: Legal pages', () => {
@@ -107,7 +109,7 @@ test.describe('Scenario: Legal pages', () => {
         await recorder.recordStep(page, `desktop_${key}_top`);
 
         if (key === 'privacy') {
-          // Resend is named for sign-in emails (Supabase Auth SMTP) as well as turn emails.
+          // Amazon SES is named for sign-in emails (Supabase Auth SMTP) as well as turn emails.
           await showProcessors(page);
           await recorder.recordStep(page, 'desktop_privacy_processors');
         }

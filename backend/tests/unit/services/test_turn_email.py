@@ -1,14 +1,16 @@
-"""What a turn email says, and how it reaches Resend (#494)."""
+"""What a turn email says, and how it reaches Amazon SES (#494)."""
 
 import asyncio
+import base64
+import json
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 import pytest
-from services.notifications import resend
-from services.notifications.resend import EmailConfig, send_batch
+from services.notifications import ses
+from services.notifications.ses import EmailConfig, send_batch
 from services.notifications.turn_email import (
     CONTACT_EMAIL,
     TurnEmail,
@@ -16,7 +18,13 @@ from services.notifications.turn_email import (
     format_deadline,
 )
 
-CONFIG = EmailConfig(api_key="re_test", app_url="https://traitoro.us", sender="T <t@example.com>")
+CONFIG = EmailConfig(
+    access_key_id="AKIA_TEST",
+    secret_access_key="secret_test",
+    region="us-east-1",
+    app_url="https://traitoro.us",
+    sender="T <t@example.com>",
+)
 
 
 def _email(**overrides):
@@ -210,15 +218,15 @@ def test_the_contact_address_matches_the_legal_pages():
 
 def _transport(monkeypatch, handler):
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr(resend, "get_http_client", lambda: client)
+    monkeypatch.setattr(ses, "get_http_client", lambda: client)
 
 
-def test_send_batch_posts_with_the_key_and_an_idempotency_key(monkeypatch):
+def test_send_batch_posts_sigv4_raw_mime_with_unsubscribe_headers(monkeypatch):
     seen: list[httpx.Request] = []
 
     def handler(request):
         seen.append(request)
-        return httpx.Response(200, json={"data": [{"id": "1"}]})
+        return httpx.Response(200, json={"MessageId": "msg-1"})
 
     _transport(monkeypatch, handler)
     msg = build_message(_email(), CONFIG.sender, "a@example.com")
@@ -226,23 +234,28 @@ def test_send_batch_posts_with_the_key_and_an_idempotency_key(monkeypatch):
     sent = asyncio.run(send_batch(CONFIG, [msg], "adj-mp_abc-Spring-1901-Movement"))
 
     assert sent == 1
-    assert str(seen[0].url) == "https://api.resend.com/emails/batch"
-    assert seen[0].headers["Authorization"] == "Bearer re_test"
-    assert seen[0].headers["Idempotency-Key"] == "adj-mp_abc-Spring-1901-Movement"
+    assert str(seen[0].url) == "https://email.us-east-1.amazonaws.com/v2/email/outbound-emails"
+    assert seen[0].headers["Authorization"].startswith("AWS4-HMAC-SHA256 Credential=AKIA_TEST/")
+    assert "X-Amz-Date" in seen[0].headers
+    payload = json.loads(seen[0].content)
+    assert payload["Destination"]["ToAddresses"] == ["a@example.com"]
+    raw_mime = base64.b64decode(payload["Content"]["Raw"]["Data"]).decode("utf-8")
+    assert "List-Unsubscribe: <https://traitoro.us/api/notifications/unsubscribe/tok>" in raw_mime
+    assert "List-Unsubscribe-Post: List-Unsubscribe=One-Click" in raw_mime
 
 
-def test_a_large_batch_is_split_with_one_key_per_chunk(monkeypatch):
-    keys: list[str] = []
+def test_send_batch_sends_one_ses_request_per_recipient(monkeypatch):
+    seen: list[httpx.Request] = []
 
     def handler(request):
-        keys.append(request.headers["Idempotency-Key"])
-        return httpx.Response(200, json={"data": []})
+        seen.append(request)
+        return httpx.Response(200, json={"MessageId": "msg"})
 
     _transport(monkeypatch, handler)
     msg = build_message(_email(), CONFIG.sender, "a@example.com")
 
-    assert asyncio.run(send_batch(CONFIG, [msg] * 101, "k")) == 101
-    assert keys == ["k", "k-1"]
+    assert asyncio.run(send_batch(CONFIG, [msg] * 3, "k")) == 3
+    assert len(seen) == 3
 
 
 @pytest.mark.parametrize("failure", ["status", "network"])
@@ -260,17 +273,20 @@ def test_a_failed_send_returns_zero_and_logs_no_address(monkeypatch, caplog, fai
     assert "a@example.com" not in caplog.text
 
 
-def test_turn_emails_need_the_key_the_site_url_and_supabase(monkeypatch):
-    monkeypatch.setattr(resend, "is_persistence_enabled", lambda: True)
-    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+def test_turn_emails_need_aws_creds_the_site_url_and_supabase(monkeypatch):
+    monkeypatch.setattr(ses, "is_persistence_enabled", lambda: True)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIA_TEST")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secret_test")
+    monkeypatch.setenv("AWS_SES_REGION", "us-east-2")
     monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us/")
-    config = resend.email_config()
+    config = ses.email_config()
     assert config is not None
     assert config.app_url == "https://traitoro.us"
-    assert config.sender == resend.DEFAULT_FROM
+    assert config.region == "us-east-2"
+    assert config.sender == ses.DEFAULT_FROM
 
     monkeypatch.delenv("PUBLIC_APP_URL")
-    assert resend.email_config() is None
+    assert ses.email_config() is None
     monkeypatch.setenv("PUBLIC_APP_URL", "https://traitoro.us")
-    monkeypatch.setattr(resend, "is_persistence_enabled", lambda: False)
-    assert resend.email_config() is None
+    monkeypatch.setattr(ses, "is_persistence_enabled", lambda: False)
+    assert ses.email_config() is None

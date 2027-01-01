@@ -128,7 +128,7 @@ async function exerciseEmailCard(
   ).toBeVisible();
   const toggle = page.getByTestId('email-on-adjudication-toggle');
   await expect(toggle).toBeChecked();
-  // The dev server has no Resend key, so the card says no emails go out yet.
+  // The dev server has no Amazon SES credentials, so the card says no emails go out yet.
   await expect(page.getByTestId('email-delivery-off')).toBeVisible();
   await rec.recordStep(page, `${prefix}_email_card_on`);
 
