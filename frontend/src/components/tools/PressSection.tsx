@@ -25,7 +25,6 @@ import styles from './PressSection.module.css';
 import { PressChannelTabs } from './press/PressChannelTabs';
 import { PressComposer } from './press/PressComposer';
 import type { PressDrawContext } from './press/PressDrawCard';
-import type { PressAdminContext } from './press/PressEventCard';
 import {
   type PendingPressMessage,
   PressMessageList,
@@ -68,8 +67,6 @@ export interface PressSectionProps {
   variant?: 'section' | 'sheet';
   /** Active draw proposal actions for private draw-proposal threads. */
   draw?: PressDrawContext;
-  /** Host-only navigation for administrative press event cards. */
-  admin?: PressAdminContext;
   /** Opens a passed turn so a suggestion made for it can be looked at; absent while the board is taken. */
   pastTurns?: PastTurnOpener;
 }
@@ -112,7 +109,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
   variant = 'section',
   draw,
   pastTurns,
-  admin,
 }) => {
   const press = usePressState();
   const { draft, viewing } = useSuggestionState();
@@ -396,7 +392,6 @@ const PlayerPressSection: React.FC<PressSectionProps & { power: Power }> = ({
           pastTurns,
         }}
         draw={draw}
-        admin={admin}
       />
       {rule.anyAllowed && (
         <PressComposer

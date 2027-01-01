@@ -25,7 +25,7 @@ import {
   PressDrawCard,
   type PressDrawContext,
 } from './PressDrawCard';
-import { type PressAdminContext, PressEventCard } from './PressEventCard';
+import { PressEventCard } from './PressEventCard';
 import { formatPressTime, PressBody } from './PressMessageBody';
 import { formatReplyLabel, PressMessageHeader } from './PressMessageHeader';
 import {
@@ -67,8 +67,6 @@ export interface PressMessageListProps {
   suggestions: PressSuggestionContext;
   /** For messages announcing a draw proposal. */
   draw?: PressDrawContext;
-  /** For host-only links on administrative event cards. */
-  admin?: PressAdminContext;
 }
 
 /** The messages of one channel, oldest first, with a divider wherever the turn changes. */
@@ -86,7 +84,6 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
   listRef,
   suggestions,
   draw,
-  admin,
 }) => {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const messageRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -220,7 +217,6 @@ export const PressMessageList: React.FC<PressMessageListProps> = ({
                 message={message}
                 timeLabel={formatPressTime(message.sent_at)}
                 participants={participants}
-                admin={admin}
                 pastTurns={suggestions.pastTurns}
                 onAction={onProvincePicked}
               />

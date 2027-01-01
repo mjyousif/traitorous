@@ -95,6 +95,4 @@ export interface GameWorkspaceProps {
   directEdit?: DirectEditMapHandlers;
   turnClockSettings?: AdminTurnClockSettings;
   playerManagementSettings?: AdminParticipantsSettings;
-  /** Opens the Admin Turn & Clock sidebar (`TurnControlTab`). */
-  onOpenAdminTools?: () => void;
 }

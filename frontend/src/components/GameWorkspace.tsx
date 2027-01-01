@@ -106,7 +106,6 @@ export function GameWorkspace({
   directEdit,
   turnClockSettings,
   playerManagementSettings,
-  onOpenAdminTools,
 }: GameWorkspaceProps) {
   const viewingHistory = historyTurn !== null;
   const ignore = () => {};
@@ -215,10 +214,6 @@ export function GameWorkspace({
     onHighlightProvinces: setHighlightedProvinces,
     onProvincePicked: isCompact ? closePressSheet : undefined,
     draw: pressDraw,
-    admin:
-      turnClockSettings && onOpenAdminTools
-        ? { isHost: true, onOpenTurnControls: onOpenAdminTools }
-        : undefined,
     pastTurns,
   });
 

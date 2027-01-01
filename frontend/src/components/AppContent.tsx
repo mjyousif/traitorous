@@ -484,7 +484,6 @@ export function AppContent({
               directEdit={directEdit}
               turnClockSettings={adminActions.turnClockSettings}
               playerManagementSettings={adminActions.playerManagementSettings}
-              onOpenAdminTools={adminActions.openAdminTools}
             />
           </ThemePieceContext.Provider>
         </MapOptionsContext.Provider>
