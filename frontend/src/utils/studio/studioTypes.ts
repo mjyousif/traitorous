@@ -49,7 +49,9 @@ export type StudioTool =
   | 'draw-land'
   | 'draw-sea'
   | 'draw-impassable'
+  | 'magic-wand'
   | 'split'
+  | 'erase-island'
   | 'draw-edge'
   | 'delete';
 

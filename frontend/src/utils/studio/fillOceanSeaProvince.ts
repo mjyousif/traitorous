@@ -68,11 +68,9 @@ export function fillOceanSeaProvince(
   const landPolys: PcPolygon[] = [];
   for (const poly of sil.landPolygons) {
     if (poly.outer.length < 3) continue;
-    const rings: PcRing[] = [toClosedPcRing(poly.outer)];
-    for (const hole of poly.holes) {
-      if (hole.length >= 3) rings.push(toClosedPcRing(hole));
-    }
-    landPolys.push(rings);
+    // Omit inland lake holes so the premade ocean province covers only open ocean
+    // and never traps stale lake subpaths above the coastline backdrop.
+    landPolys.push([toClosedPcRing(poly.outer)]);
   }
 
   try {

@@ -1,7 +1,7 @@
-import { List, Star, Waves } from 'lucide-react';
+import { List, Merge, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { cx } from '../../../utils/cx';
-import { fillOceanSeaProvince } from '../../../utils/studio/fillOceanSeaProvince';
+import { mergeProvincesInDraft } from '../../../utils/studio/mergeProvinces';
 import type {
   BorderOverlapMode,
   MapValidationReport,
@@ -51,6 +51,11 @@ export interface ProvincesInspectorProps {
   onToggleUnderlay: (key: keyof StudioReferenceUnderlayVisibility) => void;
   layers?: StudioLayerVisibility;
   onToggleLayer?: (key: keyof StudioLayerVisibility) => void;
+  hideSmallIslands?: boolean;
+  onToggleHideSmallIslands?: () => void;
+  hasReferenceImage?: boolean;
+  showReferenceImage?: boolean;
+  onToggleReferenceImage?: () => void;
   selectedProvinceId: string | null;
   onSelectProvince: (id: string | null) => void;
   onRemoveProvince: (id: string) => void;
@@ -78,6 +83,11 @@ export function ProvincesInspector({
   onToggleUnderlay,
   layers,
   onToggleLayer,
+  hideSmallIslands,
+  onToggleHideSmallIslands,
+  hasReferenceImage,
+  showReferenceImage,
+  onToggleReferenceImage,
   selectedProvinceId,
   onSelectProvince,
   onRemoveProvince,
@@ -86,6 +96,8 @@ export function ProvincesInspector({
   onCommitDraft,
   rulesChanged,
   onForkVersion,
+  highlightedProvinceIds = [],
+  onHighlightProvinces,
   silhouetteOverride,
   triggerToast,
 }: ProvincesInspectorProps) {
@@ -126,6 +138,11 @@ export function ProvincesInspector({
         onToggleUnderlay={onToggleUnderlay}
         layers={layers}
         onToggleLayer={onToggleLayer}
+        hideSmallIslands={hideSmallIslands}
+        onToggleHideSmallIslands={onToggleHideSmallIslands}
+        hasReferenceImage={hasReferenceImage}
+        showReferenceImage={showReferenceImage}
+        onToggleReferenceImage={onToggleReferenceImage}
         onCommitDraft={onCommitDraft}
         triggerToast={triggerToast}
       />
@@ -149,7 +166,84 @@ export function ProvincesInspector({
         )}
         data-testid="studio-provinces-list"
       >
-        {hasSelection && selectedProvinceId ? (
+        {highlightedProvinceIds.length >= 2 ? (
+          <div
+            className={styles.sectionCardInner}
+            data-testid="studio-merge-provinces-card"
+          >
+            <p className={styles.mutedHint}>
+              {highlightedProvinceIds.length} provinces selected. Merging keeps{' '}
+              <strong>{highlightedProvinceIds[0]}</strong>&rsquo;s name, type,
+              and nation.
+            </p>
+            <div className={historyStyles.historyEntries}>
+              {highlightedProvinceIds
+                .filter((pid) => Boolean(draft.nodes.provinces[pid]))
+                .map((pid) => {
+                  const p = draft.nodes.provinces[pid];
+                  return (
+                    <Card key={pid} density="list">
+                      <div className={historyStyles.historyEntryBtn}>
+                        <div className={historyStyles.historyEntryTop}>
+                          <span className={historyStyles.historyEntryUnit}>
+                            <span
+                              className={styles.provinceDot}
+                              style={{
+                                background: TERRAIN_DOT_COLOR[p.type],
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {p.name ? `${p.name} (${pid})` : pid}
+                            </span>
+                          </span>
+                          <span className={styles.provinceRowMeta}>
+                            {TERRAIN_LABEL[p.type] ?? p.type}
+                          </span>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Button
+                size="sm"
+                variant="primary"
+                data-testid="studio-merge-provinces-btn"
+                onClick={() => {
+                  const res = mergeProvincesInDraft(
+                    draft,
+                    highlightedProvinceIds,
+                  );
+                  if (!res.ok) {
+                    triggerToast?.(res.reason);
+                    return;
+                  }
+                  onCommitDraft(() => res.draft, {
+                    recordUndo: true,
+                    syncEdges: true,
+                  });
+                  onHighlightProvinces?.([]);
+                  onSelectProvince(res.keptId);
+                  triggerToast?.(
+                    `Merged ${res.mergedCount} provinces into ${res.keptId}.`,
+                  );
+                }}
+              >
+                <Merge size={14} aria-hidden="true" />
+                Merge ({highlightedProvinceIds.length})
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onHighlightProvinces?.([])}
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
+        ) : hasSelection && selectedProvinceId ? (
           <ProvinceDetailsCard
             draft={draft}
             selectedProvinceId={selectedProvinceId}
@@ -161,32 +255,6 @@ export function ProvincesInspector({
           />
         ) : (
           <div className={styles.sectionCardInner}>
-            {(silhouetteOverride ?? draft.lockedSilhouette)?.landPolygons
-              .length ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                data-testid="studio-fill-ocean-btn"
-                onClick={() => {
-                  const res = fillOceanSeaProvince(draft, silhouetteOverride);
-                  if (!res.ok) {
-                    triggerToast?.(res.reason);
-                    return;
-                  }
-                  onCommitDraft(() => res.draft, {
-                    recordUndo: true,
-                    syncEdges: true,
-                  });
-                  onSelectProvince(res.provinceId);
-                  triggerToast?.(
-                    `Created ${res.provinceId} covering all open ocean — use Split to carve sea zones.`,
-                  );
-                }}
-              >
-                <Waves size={14} aria-hidden="true" />
-                Fill Ocean as Sea Province
-              </Button>
-            ) : null}
             {allProvinces.length >= 8 && (
               <input
                 type="search"
@@ -212,7 +280,23 @@ export function ProvincesInspector({
                       type="button"
                       className={historyStyles.historyEntryBtn}
                       data-testid={`studio-province-row-${pid}`}
-                      onClick={() => onSelectProvince(pid)}
+                      onClick={(e) => {
+                        if (e.shiftKey && onHighlightProvinces) {
+                          const base =
+                            highlightedProvinceIds.length > 0
+                              ? highlightedProvinceIds
+                              : selectedProvinceId
+                                ? [selectedProvinceId]
+                                : [];
+                          const next = base.includes(pid)
+                            ? base.filter((id) => id !== pid)
+                            : [...base, pid];
+                          onHighlightProvinces(next);
+                          return;
+                        }
+                        onHighlightProvinces?.([]);
+                        onSelectProvince(pid);
+                      }}
                     >
                       <div className={historyStyles.historyEntryTop}>
                         <span className={historyStyles.historyEntryUnit}>

@@ -71,7 +71,7 @@ export interface StudioHandoffResult {
 export function buildStudioHandoffDraft(
   silhouette: CroppedSilhouette,
   nodes: SilhouetteNode[] = [],
-  crop: MapCropSource,
+  crop?: MapCropSource,
 ): StudioHandoffResult {
   const usedIds = new Set<string>();
   const provinces: Record<string, ProvinceNodeDef> = {};

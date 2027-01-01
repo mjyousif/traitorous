@@ -1,4 +1,13 @@
-import { GitBranch, Hand, Lasso, Pentagon, Scissors, Trash2 } from 'lucide-react';
+import {
+  Eraser,
+  GitBranch,
+  Hand,
+  Lasso,
+  Pentagon,
+  Scissors,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import type { StudioTool } from '../../utils/studio/studioTypes';
 import type { MapCameraTool } from '../map/hud/MapCameraControls';
 
@@ -17,6 +26,7 @@ export function buildProvinceCameraTools(
   straightToggle = false,
   onSetStraight?: (straight: boolean) => void,
   hasSelectedProvince = false,
+  hasReferenceImage = false,
 ): MapCameraTool[] {
   if (DRAW_TOOLS.has(activeTool)) {
     lastDrawTool = activeTool;
@@ -54,6 +64,18 @@ export function buildProvinceCameraTools(
         onChangeTool(lastDrawTool);
       },
     },
+    ...(hasReferenceImage
+      ? [
+          {
+            id: 'magic-wand',
+            label: 'Magic Wand (1-click province fill)',
+            icon: <Wand2 size={size} />,
+            active: activeTool === 'magic-wand',
+            testId: 'studio-tool-magic-wand',
+            onSelect: () => onChangeTool('magic-wand'),
+          },
+        ]
+      : []),
     {
       id: 'split',
       label: hasSelectedProvince
@@ -64,6 +86,14 @@ export function buildProvinceCameraTools(
       disabled: !hasSelectedProvince,
       testId: 'studio-tool-split',
       onSelect: () => onChangeTool('split'),
+    },
+    {
+      id: 'erase-island',
+      label: 'Erase Islands',
+      icon: <Eraser size={size} />,
+      active: activeTool === 'erase-island',
+      testId: 'studio-tool-erase-island',
+      onSelect: () => onChangeTool('erase-island'),
     },
     {
       id: 'draw-edge',

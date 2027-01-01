@@ -42,6 +42,7 @@ export interface UseStudioCanvasOptions {
   >;
   selectedProvinceId: string | null;
   onSelectProvince: (provinceId: string | null) => void;
+  onToggleMultiSelect?: (provinceId: string) => void;
   onCommitDraft: (
     updater: (prev: StudioDraft) => StudioDraft,
     options?: { recordUndo?: boolean; syncEdges?: boolean },
@@ -58,6 +59,7 @@ export function useStudioCanvas({
   clientToBoardRef,
   selectedProvinceId,
   onSelectProvince,
+  onToggleMultiSelect,
   onCommitDraft,
   triggerToast,
 }: UseStudioCanvasOptions) {
@@ -299,6 +301,15 @@ export function useStudioCanvas({
           connectEdge(edgeSourceId, provinceId);
           setEdgeSourceId(null);
         }
+        return;
+      }
+      if (
+        stage === 'provinces' &&
+        tool === 'select' &&
+        e.shiftKey &&
+        onToggleMultiSelect
+      ) {
+        onToggleMultiSelect(provinceId);
         return;
       }
       onSelectProvince(provinceId);

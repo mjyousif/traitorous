@@ -72,6 +72,11 @@ export interface StudioCanvasProps {
   rightSidebarCollapsed?: boolean;
   onToggleRightSidebar?: () => void;
   palette?: StudioMapPalette;
+  referenceImageUrl?: string | null;
+  hasReferenceRaster?: boolean;
+  onMagicWandPreview?: (pt: Point, tolerance: number) => Point[] | null;
+  onMagicWandCommit?: (ring: Point[]) => void;
+  onEraseIslandAt?: (pt: Point) => void;
   onSetDrag: (drag: DragTarget | null) => void;
   onSvgPointerDown: (e: React.PointerEvent<SVGSVGElement>) => boolean;
   onNodePointerDown: (
@@ -114,6 +119,11 @@ export function StudioCanvas({
   rightSidebarCollapsed = false,
   onToggleRightSidebar,
   palette,
+  referenceImageUrl,
+  hasReferenceRaster = false,
+  onMagicWandPreview,
+  onMagicWandCommit,
+  onEraseIslandAt,
   onSetDrag,
   onSvgPointerDown,
   onNodePointerDown,
@@ -123,6 +133,18 @@ export function StudioCanvas({
   const stripeId = useId();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const cameraGroupRef = useRef<SVGGElement | null>(null);
+  const erasingRef = useRef(false);
+  const wandDragRef = useRef<{
+    pt: Point;
+    startY: number;
+    tolerance: number;
+    ring: Point[] | null;
+  } | null>(null);
+  const [wandPreview, setWandPreview] = useState<{
+    ring: Point[];
+    tolerance: number;
+    anchor: Point;
+  } | null>(null);
   const vb = draft.manifest.viewBox;
   const centerX = vb.x + vb.width / 2;
   const centerY = vb.y + vb.height / 2;
@@ -173,6 +195,8 @@ export function StudioCanvas({
       tool === 'draw-impassable' ||
       tool === 'split');
   const isSplitMode = stage === 'provinces' && tool === 'split';
+  const isEraseMode = stage === 'provinces' && tool === 'erase-island';
+  const isMagicWandMode = stage === 'provinces' && tool === 'magic-wand';
   const effectiveTool = stage === 'provinces' ? tool : 'select';
 
   const capturePointer = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -191,6 +215,23 @@ export function StudioCanvas({
   };
 
   const handleSvgDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (isMagicWandMode && e.button === 0 && !e.shiftKey) {
+      const pt = clientToBoardRef.current!(e.clientX, e.clientY);
+      const tolerance = 36;
+      const ring = onMagicWandPreview?.(pt, tolerance) ?? null;
+      wandDragRef.current = { pt, startY: e.clientY, tolerance, ring };
+      setWandPreview(ring ? { ring, tolerance, anchor: pt } : null);
+      e.stopPropagation();
+      capturePointer(e);
+      return;
+    }
+    if (isEraseMode && e.button === 0 && !e.shiftKey) {
+      erasingRef.current = true;
+      onEraseIslandAt?.(clientToBoardRef.current!(e.clientX, e.clientY));
+      e.stopPropagation();
+      capturePointer(e);
+      return;
+    }
     const consumed = onSvgPointerDown(e);
     if (consumed) {
       e.stopPropagation();
@@ -199,6 +240,30 @@ export function StudioCanvas({
   };
 
   const handleSvgMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (isMagicWandMode && wandDragRef.current) {
+      const drag = wandDragRef.current;
+      // Dragging up increases tolerance; dragging down decreases tolerance.
+      const deltaY = drag.startY - e.clientY;
+      const nextTol = Math.max(
+        5,
+        Math.min(110, Math.round(36 + deltaY * 0.35)),
+      );
+      if (nextTol !== drag.tolerance) {
+        drag.tolerance = nextTol;
+        const ring = onMagicWandPreview?.(drag.pt, nextTol) ?? null;
+        drag.ring = ring;
+        setWandPreview(
+          ring ? { ring, tolerance: nextTol, anchor: drag.pt } : null,
+        );
+      }
+      e.stopPropagation();
+      return;
+    }
+    if (isEraseMode && erasingRef.current) {
+      onEraseIslandAt?.(clientToBoardRef.current!(e.clientX, e.clientY));
+      e.stopPropagation();
+      return;
+    }
     const consumed = onSvgPointerMove(e);
     if (consumed) {
       e.stopPropagation();
@@ -206,6 +271,16 @@ export function StudioCanvas({
   };
 
   const handleSvgUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (wandDragRef.current) {
+      const { ring } = wandDragRef.current;
+      wandDragRef.current = null;
+      setWandPreview(null);
+      if (ring && ring.length >= 3) {
+        onMagicWandCommit?.(ring);
+      }
+      return;
+    }
+    erasingRef.current = false;
     onSvgPointerUp(e);
   };
 
@@ -291,6 +366,19 @@ export function StudioCanvas({
                     (magnetic?.underlays.coastline ?? true)
                   }
                 />
+                {referenceImageUrl && (
+                  <image
+                    href={referenceImageUrl}
+                    x={vb.x}
+                    y={vb.y}
+                    width={vb.width}
+                    height={vb.height}
+                    preserveAspectRatio="none"
+                    opacity={0.42}
+                    pointerEvents="none"
+                    data-testid="studio-reference-image-overlay"
+                  />
+                )}
               </>
             )}
 
@@ -368,7 +456,12 @@ export function StudioCanvas({
                           : undefined
                       }
                       onPointerDown={(e) => {
-                        if (!isMagneticDrawing && !isSplitMode) {
+                        if (
+                          !isMagneticDrawing &&
+                          !isSplitMode &&
+                          !isEraseMode &&
+                          !isMagicWandMode
+                        ) {
                           if (stage === 'provinces' && tool === 'select') {
                             onNodePointerDown(pid, e, { fromPolygon: true });
                             return;
@@ -456,6 +549,32 @@ export function StudioCanvas({
               onNodePointerDown={onNodePointerDown}
             />
 
+            {wandPreview && wandPreview.ring.length >= 3 && (
+              <g pointerEvents="none" data-testid="studio-magic-wand-preview">
+                <polygon
+                  points={wandPreview.ring.map((p) => `${p.x},${p.y}`).join(' ')}
+                  fill="#facc15"
+                  fillOpacity={0.28}
+                  stroke="#facc15"
+                  strokeWidth={2 / Math.max(1, zoomValue)}
+                  strokeLinejoin="round"
+                />
+                <text
+                  x={wandPreview.anchor.x}
+                  y={wandPreview.anchor.y - 10 / Math.max(1, zoomValue)}
+                  textAnchor="middle"
+                  fill="#fef08a"
+                  stroke="#0f172a"
+                  strokeWidth={3 / Math.max(1, zoomValue)}
+                  paintOrder="stroke"
+                  fontSize={12 / Math.max(1, zoomValue)}
+                  fontWeight={700}
+                >
+                  Tolerance: {wandPreview.tolerance}
+                </text>
+              </g>
+            )}
+
             {magnetic && (
               <MagneticLassoOverlay
                 active={
@@ -537,6 +656,7 @@ export function StudioCanvas({
                   selectedProvinceId &&
                     draft.nodes.provinces[selectedProvinceId],
                 ),
+                hasReferenceRaster,
               )
             : undefined
         }

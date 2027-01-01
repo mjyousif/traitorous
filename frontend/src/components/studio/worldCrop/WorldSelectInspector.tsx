@@ -1,8 +1,10 @@
+import { Upload } from 'lucide-react';
 import {
   type GeoBBox,
   REGION_PRESETS,
 } from '../../../utils/studio/worldCrop/types';
 import historyStyles from '../../macro/HistoryTurnPanel.module.css';
+import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { CollapsibleSection } from '../../ui/CollapsibleSection';
 import scrollbarStyles from '../../ui/Scrollbars.module.css';
@@ -11,11 +13,13 @@ import styles from './WorldCropWorkspace.module.css';
 export interface WorldSelectInspectorProps {
   bbox: GeoBBox;
   onSelectPreset: (bbox: GeoBBox) => void;
+  onUploadImage?: () => void;
 }
 
 export function WorldSelectInspector({
   bbox,
   onSelectPreset,
+  onUploadImage,
 }: WorldSelectInspectorProps) {
   const selectedPresetId =
     REGION_PRESETS.find(
@@ -31,6 +35,25 @@ export function WorldSelectInspector({
       className={`${historyStyles.historyScrollPanel} ${scrollbarStyles.thin}`}
       data-testid="world-crop-select-inspector"
     >
+      {onUploadImage && (
+        <CollapsibleSection
+          title="Custom Map Image"
+          collapsible={false}
+          className={`${historyStyles.historyCollapsibleSection} ${styles.presetSection}`}
+          headerClassName={historyStyles.historySectionHeader}
+        >
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth
+            data-testid="world-upload-image-btn"
+            onClick={onUploadImage}
+          >
+            <Upload size={13} aria-hidden="true" />
+            Upload PNG / JPEG
+          </Button>
+        </CollapsibleSection>
+      )}
       <CollapsibleSection
         title="Region Presets"
         collapsible={false}

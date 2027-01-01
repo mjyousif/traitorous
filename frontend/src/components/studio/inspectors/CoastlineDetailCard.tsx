@@ -16,6 +16,11 @@ export interface CoastlineDetailCardProps {
   onToggleUnderlay: (key: keyof StudioReferenceUnderlayVisibility) => void;
   layers?: StudioLayerVisibility;
   onToggleLayer?: (key: keyof StudioLayerVisibility) => void;
+  hideSmallIslands?: boolean;
+  onToggleHideSmallIslands?: () => void;
+  hasReferenceImage?: boolean;
+  showReferenceImage?: boolean;
+  onToggleReferenceImage?: () => void;
   onCommitDraft?: (
     updater: (prev: StudioDraft) => StudioDraft,
     options?: {
@@ -34,6 +39,11 @@ export function CoastlineDetailCard({
   onToggleUnderlay,
   layers,
   onToggleLayer,
+  hideSmallIslands = false,
+  onToggleHideSmallIslands,
+  hasReferenceImage = false,
+  showReferenceImage = true,
+  onToggleReferenceImage,
   isLast = false,
 }: CoastlineDetailCardProps) {
   const hasLockedSilhouette = Boolean(
@@ -89,6 +99,38 @@ export function CoastlineDetailCard({
                   </span>
                 </label>
               ))}
+              {onToggleHideSmallIslands && (
+                <label className={displayStyles.nativeControlRow}>
+                  <input
+                    type="checkbox"
+                    className={displayStyles.nativeControlInput}
+                    checked={hideSmallIslands}
+                    data-testid="studio-hide-small-islands"
+                    onChange={onToggleHideSmallIslands}
+                  />
+                  <span className={displayStyles.displayOptionText}>
+                    <span className={displayStyles.displayOptionName}>
+                      Hide small islands &amp; lakes
+                    </span>
+                  </span>
+                </label>
+              )}
+              {hasReferenceImage && onToggleReferenceImage && (
+                <label className={displayStyles.nativeControlRow}>
+                  <input
+                    type="checkbox"
+                    className={displayStyles.nativeControlInput}
+                    checked={showReferenceImage}
+                    data-testid="studio-reference-image-toggle"
+                    onChange={onToggleReferenceImage}
+                  />
+                  <span className={displayStyles.displayOptionText}>
+                    <span className={displayStyles.displayOptionName}>
+                      Reference image
+                    </span>
+                  </span>
+                </label>
+              )}
             </div>
           )}
           {layers && onToggleLayer && (

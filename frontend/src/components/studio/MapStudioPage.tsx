@@ -12,10 +12,14 @@ import type { Point } from '../../types/mapPack';
 import { cx } from '../../utils/cx';
 import type { DisplayPrefs } from '../../utils/displayPrefs';
 import { DEFAULT_SIDEBAR_WIDTH } from '../../utils/sidebarWidth';
+import { applyDrawnProvinceToDraft } from '../../utils/studio/applyDrawnProvince';
+import { fillOceanSeaProvince } from '../../utils/studio/fillOceanSeaProvince';
+import { traceMagicWandRing } from '../../utils/studio/magicWandProvince';
 import {
   resolveStudioMapPalette,
   STUDIO_MAP_LOOK_OPTIONS,
 } from '../../utils/studio/studioMapPalette';
+import type { RasterImageBuffer } from '../../utils/studio/traceImageCoastline';
 import type {
   StudioLayerVisibility,
   StudioStage,
@@ -26,7 +30,10 @@ import { useConfirm } from '../modal/ConfirmModal';
 import { Button } from '../ui/Button';
 import { IconSelectDropdown } from '../ui/IconSelectDropdown';
 import { SidebarResizeHandle } from '../ui/SidebarResizeHandle';
-import { useAutoCoastlineLod } from './hooks/useAutoCoastlineLod';
+import {
+  findErasableIslandKeyAtPoint,
+  useAutoCoastlineLod,
+} from './hooks/useAutoCoastlineLod';
 import { useMagneticBorderDraw } from './hooks/useMagneticBorderDraw';
 import {
   type MagneticStrokeHandlers,
@@ -115,6 +122,22 @@ export function MapStudioPage({
     string[]
   >([]);
   const [previewMode, setPreviewMode] = useState(false);
+  const [hideSmallIslands, setHideSmallIslands] = useState(false);
+  const [erasedIslandKeys, setErasedIslandKeys] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(
+    null,
+  );
+  const [referenceRaster, setReferenceRaster] =
+    useState<RasterImageBuffer | null>(null);
+  const [showReferenceImage, setShowReferenceImage] = useState(true);
+
+  useEffect(() => {
+    return () => {
+      if (referenceImageUrl) URL.revokeObjectURL(referenceImageUrl);
+    };
+  }, [referenceImageUrl]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mobileInspectorCollapsed, setMobileInspectorCollapsed] =
     useState(false);
@@ -177,6 +200,19 @@ export function MapStudioPage({
     clientToBoardRef,
     selectedProvinceId,
     onSelectProvince: selectProvince,
+    onToggleMultiSelect: (pid: string) => {
+      setHighlightedProvinceIds((prev) => {
+        const base =
+          prev.length > 0
+            ? prev
+            : selectedProvinceId
+              ? [selectedProvinceId]
+              : [];
+        return base.includes(pid)
+          ? base.filter((id) => id !== pid)
+          : [...base, pid];
+      });
+    },
     onCommitDraft: doc.commitDraft,
     triggerToast,
   });
@@ -186,6 +222,8 @@ export function MapStudioPage({
     draft: doc.draft,
     stage,
     active: workspaceMode !== 'world-crop',
+    hideSmallIslands,
+    erasedIslandKeys,
   });
   const magnetic = useMagneticBorderDraw({
     draft: coastlineLod.displayDraft,
@@ -326,15 +364,27 @@ export function MapStudioPage({
   };
 
   const handleHandoff = async (
-    { silhouette, crop }: WorldCropHandoffPayload,
+    {
+      silhouette,
+      crop,
+      referenceImageUrl: nextRefUrl,
+      referenceRaster: nextRaster,
+    }: WorldCropHandoffPayload,
     event: React.MouseEvent,
   ) => {
     if (!(await confirmReplaceDraft(event))) return;
+    setReferenceImageUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return nextRefUrl ?? null;
+    });
+    setReferenceRaster(nextRaster ?? null);
+    setShowReferenceImage(Boolean(nextRefUrl));
     const { buildStudioHandoffDraft } = await import(
       '../../utils/studio/worldCrop/studioHandoff'
     );
     const { draft, summary } = buildStudioHandoffDraft(silhouette, [], crop);
-    doc.openNewDraft(draft);
+    const withOcean = fillOceanSeaProvince(draft);
+    doc.openNewDraft(withOcean.ok ? withOcean.draft : draft);
     showNewDocument('select');
     triggerToast(summary);
   };
@@ -444,6 +494,51 @@ export function MapStudioPage({
               cameraPosition={cameraPosition}
               scrollAction={scrollAction}
               palette={mapPalette}
+              referenceImageUrl={
+                stage === 'provinces' && showReferenceImage
+                  ? referenceImageUrl
+                  : null
+              }
+              hasReferenceRaster={Boolean(referenceRaster)}
+              onMagicWandPreview={(pt, tolerance) => {
+                if (!referenceRaster) return null;
+                return traceMagicWandRing(
+                  referenceRaster,
+                  doc.draft.manifest.viewBox,
+                  pt,
+                  tolerance,
+                );
+              }}
+              onMagicWandCommit={(ring) => {
+                const res = applyDrawnProvinceToDraft(
+                  coastlineLod.displayDraft,
+                  ring,
+                  { terrain: 'LAND', overlapMode: 'flush' },
+                );
+                if (!res.ok) {
+                  triggerToast(res.reason);
+                  return;
+                }
+                doc.commitDraft(() => res.draft, {
+                  recordUndo: true,
+                  syncEdges: true,
+                });
+                selectProvince(res.provinceId);
+                triggerToast(`Created ${res.provinceId} via Magic Wand.`);
+              }}
+              onEraseIslandAt={(pt) => {
+                const polys =
+                  coastlineLod.displayDraft.lockedSilhouette?.landPolygons;
+                if (!polys) return;
+                const key = findErasableIslandKeyAtPoint(polys, pt);
+                if (!key) return;
+                setErasedIslandKeys((prev) => {
+                  if (prev.has(key)) return prev;
+                  const next = new Set(prev);
+                  next.add(key);
+                  return next;
+                });
+              }}
               rightSidebarCollapsed={rightCollapsed}
               onToggleRightSidebar={() => setRightCollapsed(!rightCollapsed)}
               onSetDrag={canvas.setDrag}
@@ -564,6 +659,11 @@ export function MapStudioPage({
               onToggleLayer={(key) =>
                 setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
               }
+              hideSmallIslands={hideSmallIslands}
+              onToggleHideSmallIslands={() => setHideSmallIslands((v) => !v)}
+              hasReferenceImage={Boolean(referenceImageUrl)}
+              showReferenceImage={showReferenceImage}
+              onToggleReferenceImage={() => setShowReferenceImage((v) => !v)}
               selectedProvinceId={selectedProvinceId}
               onSelectProvince={selectProvince}
               highlightedProvinceIds={highlightedProvinceIds}

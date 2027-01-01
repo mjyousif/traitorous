@@ -39,6 +39,11 @@ export interface StudioStageInspectorProps {
   onToggleUnderlay: (key: keyof StudioReferenceUnderlayVisibility) => void;
   layers?: StudioLayerVisibility;
   onToggleLayer?: (key: keyof StudioLayerVisibility) => void;
+  hideSmallIslands?: boolean;
+  onToggleHideSmallIslands?: () => void;
+  hasReferenceImage?: boolean;
+  showReferenceImage?: boolean;
+  onToggleReferenceImage?: () => void;
   selectedProvinceId: string | null;
   onSelectProvince: (id: string | null) => void;
   highlightedProvinceIds: string[];
@@ -85,6 +90,11 @@ export function StudioStageInspector(props: StudioStageInspectorProps) {
           onToggleUnderlay={props.onToggleUnderlay}
           layers={props.layers}
           onToggleLayer={props.onToggleLayer}
+          hideSmallIslands={props.hideSmallIslands}
+          onToggleHideSmallIslands={props.onToggleHideSmallIslands}
+          hasReferenceImage={props.hasReferenceImage}
+          showReferenceImage={props.showReferenceImage}
+          onToggleReferenceImage={props.onToggleReferenceImage}
           selectedProvinceId={props.selectedProvinceId}
           onSelectProvince={props.onSelectProvince}
           onRemoveProvince={props.onRemoveProvince}
