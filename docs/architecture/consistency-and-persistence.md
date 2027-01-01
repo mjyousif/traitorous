@@ -92,12 +92,12 @@ sequenceDiagram
 
 ## One Resolver per Turn
 
-Resolving a phase persists and broadcasts, so it awaits, and a second caller (a last finalize, a clock deadline seen by a poll, an admin force-resolve) can arrive meanwhile. `execute_adjudication` ([`backend/api/turns.py`](../../backend/api/turns.py)) guards against that explicitly rather than relying on it mutating before its first `await`:
+Resolving a phase persists and broadcasts, so it awaits, and a second caller (a last finalize, a clock deadline seen by a poll, an admin force-resolve) can arrive meanwhile. `execute_adjudication` ([`backend/services/turn_service.py`](../../backend/services/turn_service.py)) guards against that explicitly rather than relying on it mutating before its first `await`:
 
 - **Per-game lock** (`adjudication_lock(game_id)` in `storage/store.py`): one resolver at a time. A phase nobody is left to wait for plays out in a loop *inside* the held lock, so chained phases never re-enter it and cannot deadlock.
 - **Expected turn**: the caller names the turn label it decided to resolve (default: the one on the board when it called). A caller that waited for the lock while another resolved that turn finds the board has moved on and returns without resolving the next turn too. A caller that awaits anything between deciding and calling passes the label it decided on.
 
-Eviction forgets a game's lock. Rollback, set-turn and board edits mutate the board before their first `await` and do not take it.
+Eviction forgets a game's lock. Rollback (`POST /api/admin/rollback`), set-turn (`POST /api/admin/set-turn`), board edits (`POST /api/admin/board-edit`), and admin clock overrides (`backend/api/admin_timer.py`) all do their work inside `host.locked()`, which holds `adjudication_lock` and re-verifies host authority on entry (likewise `orders`, `draws`, `turns`, `sandbox`, and `delete_game` serialize under `adjudication_lock`). The lock is not re-entrant: do not acquire it again or call `execute_adjudication` from inside a locked block, and keep `publish_game_state` and press-event broadcasts outside it.
 
 ```mermaid
 sequenceDiagram

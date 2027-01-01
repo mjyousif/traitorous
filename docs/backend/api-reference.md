@@ -85,6 +85,7 @@ flowchart LR
 | `GET` | `/api/games/browse` | Page through public matches with seat, country and turn filters; no emails or user ids | Query: `seats`, `countries`, `turn_op`, `season`, `year`, `page`, `page_size` | `LobbyBrowsePage` |
 | `GET` | `/api/games/mine` | The signed-in caller's own games, private campaigns and saved sandboxes included (`401` without a token) | *None* | `List[MultiplayerGameSummary]` |
 | `GET` | `/api/games/{game_id}` | Fetch summary metadata, participants, and status for a game room | *None* | `MultiplayerGameSummary` |
+| `POST` | `/api/games/{game_id}/unlock` | Verify a private match's `X-Passcode` header (no host/seat bypass) and return its summary (`403` wrong/missing passcode or host ban, `429` rate limited) | *None* | `MultiplayerGameSummary` |
 | `POST` | `/api/games` | Create a new multiplayer room (public or private with passcode) | `CreateGameRequest` | `MultiplayerGameSummary` |
 | `DELETE` | `/api/games/{game_id}` | Delete a match lobby and remove its state from Supabase | *None* | `Dict[str, str]` |
 | `POST` | `/api/games/{game_id}/join` | Claim a sovereign Great Power seat (validating passcode if private) | `JoinGameRequest` | `GameBootstrapResponse` |
@@ -105,6 +106,8 @@ flowchart LR
 | `POST` | `/api/account/login` | Sign in with email or username and password (unauthenticated; `401` on invalid credentials, `429` past per-pair or per-IP failure limit) | `LoginRequest` | `LoginResponse` |
 | `POST` | `/api/account/password-reset` | Send a Supabase password recovery link by email or username without revealing the email or whether the account exists (unauthenticated; `400` on disallowed `redirect_to` origin, `429` past the per-address rate limit or inside Supabase's per-email cooldown) | `PasswordResetRequest` | `PasswordResetResponse` |
 | `PATCH` | `/api/account/profile` | Update the signed-in caller's public username across `profiles` and all active games (`401` without a token, `409` if the username is taken) | `UpdateProfileRequest` | `UpdateProfileResponse` |
+| `GET` | `/api/account/name` | Read the signed-in caller's private full name (`401` without a token) | *None* | `UpdateFullNameResponse` |
+| `PUT` | `/api/account/name` | Update or clear the signed-in caller's private full name (`401` without a token, `422` > 80 chars, `503` DB failure) | `UpdateFullNameRequest` | `UpdateFullNameResponse` |
 | `DELETE` | `/api/account` | Delete the signed-in caller's account: live seats fall into civil disorder, finished seats stay under a deleted-account id, owned sandboxes are deleted (`401` without a token or for a deleted account, `503` when the account's games cannot be read, `502` when Supabase Auth refuses; nothing changes on an error) | — | `DeleteAccountResponse` |
 | `PUT` | `/api/account/portrait` | Set or clear the signed-in caller's WWI leader profile portrait (`401` without a token, `422` on invalid `portrait_id`) | `UpdatePortraitRequest` | `UpdatePortraitResponse` |
 | `GET` | `/api/notifications/settings` | The signed-in caller's turn-email setting and whether this server sends turn emails (`401` without an account, `503` when Supabase does not answer) | *None* | `NotificationSettingsResponse` |
@@ -345,6 +348,21 @@ Returns details and participant metadata for a specific multiplayer match lobby.
 
 ---
 
+### 2a. `POST /api/games/{game_id}/unlock`
+Checks a private match's passcode from the `X-Passcode` header and returns its sanitized `MultiplayerGameSummary`. Unlike `GET /api/games/{game_id}`, this check never bypasses for hosts or seated players.
+
+- **Headers**: `X-Passcode` *(required when `has_passcode` is `true`)*, `Authorization: Bearer <token>` *(optional, used to check active host bans)*.
+- **Non-passcoded matches**: if `has_passcode` is `false`, returns the sanitized summary directly.
+
+| Status | When |
+| :--- | :--- |
+| `403` | Missing/wrong passcode, or the signed-in caller has an active host ban on the passcoded match. |
+| `404` | Game does not exist. |
+| `429` | Client exceeded the [passcode limit](#passcode-limit) (10 wrong tries in 10 minutes). |
+| `503` | Game is not in memory and Supabase cannot be read. |
+
+---
+
 ### 3. `POST /api/games`
 Creates a new multiplayer game room (public or private) and automatically assigns the creator's power seat.
 
@@ -375,6 +393,7 @@ The match is created with status `pregame`: it waits in its [waiting room](../fe
 | :--- | :--- |
 | `404` / `400` | `map_id` names no map, or a broken one. |
 | `422` | `creator_power` is not on the map; a private game has no passcode; `name` is over 80 characters or `passcode` over 64; a rule has an unknown value; the map cannot play a Setup turn (`starting_forces` `choose`). |
+| `429` | Per-user burst limit (5 creations per 60 s), open hosted match cap (15 unfinished `pregame`/`waiting`/`active` games), or server game capacity (`MAX_ACTIVE_GAMES`) reached with no idle persisted game to unload. |
 
 ---
 
@@ -497,7 +516,7 @@ Saves a board to the caller's account as a sandbox. `game_id` (required) names t
 The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server (Spring 1901, France active, default orders, no history, no clock) and saves it as a `saved_<8-hex>` sandbox owned by the caller, exactly as `save-sandbox` files a copy.
 
 - **Auth**: signed in only. `401` without a token; the owner is the token's user, never a body field.
-- **Capacity**: `503` when the server holds `MAX_ACTIVE_GAMES`, like any new game.
+- **Capacity**: `429` when the server holds `MAX_ACTIVE_GAMES` and no idle persisted game can be LRU-unloaded (see [Runtime & Infrastructure Model](../architecture/runtime-and-infrastructure.md#single-instance-scale-to-zero-model)).
 - **Response**: the new sandbox's summary, through `sanitize_summary_for_viewer`. The app then opens it.
 
 #### Request (`NewSandboxRequest`):
@@ -508,11 +527,12 @@ The lobby's **New Sandbox**. Builds a fresh `standard_1901` board on the server 
 }
 ```
 
-### `POST /api/account/magic-link` and `POST /api/account/login`
+### `POST /api/account/magic-link`, `POST /api/account/password-reset`, and `POST /api/account/login`
 Unauthenticated sign-in routes using either an email address or a username (`identifier`). Rate-limited (`429` when exceeded):
 
 - **`magic-link`** (`MagicLinkRequest`: `{ "identifier", "redirect_to"? }`): validates `redirect_to` against `FRONTEND_ORIGIN` / `PUBLIC_APP_URL` and their HTTPS `www`/apex sibling (falling back to the request's own `https` `Host` origin only when both env vars are unset in single-container deploys; `400` on disallowed origin) and sends a Supabase magic link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
-- **`login`** (`LoginRequest`: `{ "identifier", "password" }`): enforces per-`(IP, identifier)` and un-cleared per-IP failure buckets, returning `LoginResponse` (`{ "access_token", "refresh_token" }`), `401` on invalid credentials, and `503` if Auth is unavailable.
+- **`password-reset`** (`PasswordResetRequest`: `{ "identifier", "redirect_to"? }`): uses the same `redirect_to` validation (`400` on disallowed origin), per-IP sliding window (`10` / `10 min`), and Supabase email cooldown handling (`429`) to send a recovery link without disclosing whether the account exists or its email (`503` if Auth is unavailable).
+- **`login`** (`LoginRequest`: `{ "identifier", "password" }`): enforces per-`(IP, identifier)` (`10` failures / `10 min`) and un-cleared per-IP (`25` failures / `10 min`) failure buckets, returning `LoginResponse` (`{ "access_token", "refresh_token" }`), `401` on invalid credentials, and `503` if Auth is unavailable.
 
 ### `PATCH /api/account/profile`
 Updates the signed-in caller's public `display_name` (2–24 characters, `@` rejected with `422`). Requires a valid Bearer token (`401` otherwise). Persists to `public.profiles` in Supabase **before** updating the in-memory `PROFILE_NAMES` cache (`409` when another account has the name, ignoring case and spacing; `503` on DB failure), syncs the caller's `display_name` across all loaded games they participate in, created, or acted on as admin, and broadcasts masked per-viewer game updates and lobby updates.
@@ -530,6 +550,24 @@ Updates the signed-in caller's public `display_name` (2–24 characters, `@` rej
   "status": "ok",
   "display_name": "Metternich",
   "updated_games": 2
+}
+```
+
+### `GET` / `PUT /api/account/name`
+Reads or updates the signed-in caller's private `full_name` in `public.profiles` (never exposed on public profiles or game summaries). Requires a valid Bearer token (`401` otherwise). `PUT` trims and collapses whitespace; an empty/whitespace-only string or `null` clears it to `null`, and values over 80 characters return `422` (`503` on DB failure).
+
+#### Request (`UpdateFullNameRequest`, `PUT` only):
+```json
+{
+  "full_name": "Klemens von Metternich"
+}
+```
+
+#### Response (`UpdateFullNameResponse`):
+```json
+{
+  "status": "ok",
+  "full_name": "Klemens von Metternich"
 }
 ```
 
@@ -967,6 +1005,7 @@ Strictly restricted to the creator/host of the room in multiplayer matches. Auth
 - **Cryptographic JWT Verification**: In multiplayer matches, requests must supply a valid Supabase JWT signed with `SUPABASE_JWT_SECRET` (HS256) or ES256. Claims (`exp`, `sub`, `aud`) are validated before trusting identity.
 - **Identity is the token alone**: no `X-User-Id` / `X-User-Email` header and no `user_id` / `email` request field is read. The admin log records `actor_id` (the token's `sub`) and resolves `actor` dynamically from `PROFILE_NAMES` (`"Envoy"` if missing).
 - **No summary, no access**: a game held in memory without a summary (other than a private `sbx_` copy) answers `403` to every admin action, `/api/adjudicate` included.
+- **Per-game lock**: Rollback, set-turn, board-edit, and admin clock overrides (`admin_timer.py`) all execute inside `host.locked()`, which holds the non-reentrant `adjudication_lock` and re-verifies host authority on entry (see [One Resolver per Turn](../architecture/consistency-and-persistence.md#one-resolver-per-turn)).
 - **Error Codes**:
   - `401 Unauthorized`: Token missing, expired, or invalid signature when accessing multiplayer admin actions.
   - `403 Forbidden`: Authenticated caller's `sub` does not match the room creator (`creator_id`).
@@ -1132,8 +1171,12 @@ Advances the caller's per-channel read cursor (`public`, `backchannel`, or canon
 
 | Status | When |
 | :--- | :--- |
+| `401` | Unauthenticated caller on a hosted/account seat. |
 | `403` | The caller does not hold `power`'s seat (spectators included). Surrendered seats are allowed to mark press read. |
 | `404` | The game is a private sandbox (`sbx_*`) or does not exist. |
+| `409` | The game is a solo or saved sandbox. |
+| `422` | `channel` is malformed or names a thread `power` does not belong to, or `seq < 0`. |
+| `503` | Press or cursor loading from Supabase failed. |
 
 ### `POST /api/press/{message_id}/decline`
 
@@ -1151,12 +1194,12 @@ Returns the declining seat's view of the new response message (also broadcast vi
 | Status | When |
 | :--- | :--- |
 | `401` | Unauthenticated caller on a hosted/account seat. |
-| `403` | Caller does not hold the seat. |
-| `404` | Game is a sandbox, message does not exist, caller cannot read it, or the message has no `orders`. |
-| `422` | Caller tries to decline their own suggestion. |
-| `409` | The game is a solo or saved sandbox. |
-| `422` | `channel` is malformed or names a thread `power` does not belong to, or `seq < 0`. |
-| `503` | Press or cursor loading from Supabase failed. |
+| `403` | Caller does not hold the seat, has surrendered, or the match's press rule forbids replying. |
+| `404` | Private sandbox (`sbx_*`), game or message does not exist, caller cannot read it, or the message has no `orders`. |
+| `409` | The game is a solo or saved sandbox, or the caller has already declined this suggestion. |
+| `422` | Caller tries to decline their own suggestion or an anonymous suggestion. |
+| `429` | The seat sent more than 8 messages within 10 seconds. |
+| `503` | Press loading from Supabase failed. |
 
 ### Press on the game socket (`WebSocketPressUpdate` & `WebSocketPressReadUpdate`)
 
@@ -1193,7 +1236,7 @@ Establishes a persistent, low-latency WebSocket connection scoped to a specific 
 - **Client Heartbeats & Refresh**:
   - Send `{"type": "ping"}` -> Server replies `{"type": "pong"}` to maintain Cloud Run & proxy connections.
   - Send `{"type": "refresh"}` -> Server re-checks `socket_has_access` (closing revoked sockets with `4403`), enforces a per-socket cooldown (`REFRESH_COOLDOWN_SECONDS = 1.0`, first refresh immediate; same cooldown on `/ws/lobby`), runs `tick_timer` (resolving a deadline that has passed), then resends the latest authoritative `game_update`. The client sends this when its countdown reaches zero; `ping` does not run the clock.
-- **Close codes**: `4004` (no such game), `4403` (passcode refused or access revoked mid-connection—kicked, host-banned on a private match, or deleted account) and `4429` (too many wrong passcodes) are permanent, and the client does not reconnect. `1013` means try again later (the database could not be read).
+- **Close codes & limits** (`backend/security/ws_limits.py`, shared with `/ws/lobby`): `4004` (no such game), `4403` (passcode refused or access revoked mid-connection—kicked, host-banned on a private match, or deleted account) and `4429` (too many wrong passcodes) are permanent, and the client does not reconnect. `1013` means try again later (the database could not be read, or connection caps reached: `15` per IP collapsed to `/64` for IPv6, `900` global). `1008` closes a socket exceeding `30` inbound messages per `10 s`, and `1001` closes a socket idle for `90 s`.
 
 ```mermaid
 sequenceDiagram
@@ -1261,7 +1304,8 @@ sequenceDiagram
 Establishes a persistent WebSocket feed for the multiplayer match browser.
 
 - **Connection Handshake**:
-  - Immediately transmits a `lobby_update` payload containing the public matches (the same list as `GET /api/games`) and their live participant statuses. Every socket gets the same payload, so it never lists a private campaign, a sandbox or a draft; clients re-read `GET /api/games/mine` for their own.
+  - Immediately transmits a `lobby_update` payload containing the public matches (the same list as `GET /api/games`) and their live participant statuses (served from a short TTL cache on connects and `refresh`, invalidated on `broadcast_lobby()`). Every socket gets the same payload, so it never lists a private campaign, a sandbox or a draft; clients re-read `GET /api/games/mine` for their own.
+  - Shares the same connection, message, and idle limits as `/ws/games/{game_id}` (`15` per IP / `/64` IPv6, `900` global → `1013`; `30` inbound messages per `10 s` → `1008`; `90 s` idle → `1001`).
 - **Automatic Broadcast Triggers**:
   - Whenever any multiplayer game is created, joined, left, surrendered, or adjudicated.
 
