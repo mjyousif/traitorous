@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -13,7 +15,11 @@ from security.game_limits import (
     check_create_game_limits,
     reset_create_game_limits,
 )
-from security.ws_limits import SocketConnectionTracker, SocketMessageRateLimiter
+from security.ws_limits import (
+    MAX_WS_CONNECTIONS_GLOBAL,
+    SocketConnectionTracker,
+    SocketMessageRateLimiter,
+)
 from storage import store
 from ws import connection_manager as cm
 
@@ -68,14 +74,16 @@ def test_create_game_burst_rate_limit():
         reset_create_game_limits()
 
 
-def test_create_game_open_hosted_cap(monkeypatch):
+@pytest.mark.parametrize("open_status", ["pregame", "waiting", "active"])
+def test_create_game_open_hosted_cap(monkeypatch, open_status):
     import security.game_limits as game_limits
 
     reset_create_game_limits()
     monkeypatch.setattr(game_limits, "MAX_HOSTED_GAMES_PER_USER", MAX_HOSTED_GAMES_PER_USER)
     try:
         summaries = [
-            _summary(f"g{i}", creator_id="user_cap") for i in range(MAX_HOSTED_GAMES_PER_USER)
+            _summary(f"g{i}", creator_id="user_cap", status=open_status)
+            for i in range(MAX_HOSTED_GAMES_PER_USER)
         ]
         with pytest.raises(HTTPException) as exc:
             check_create_game_limits("user_cap", summaries)
@@ -104,6 +112,17 @@ def test_socket_connection_tracker_caps_and_release():
     tracker.release("2.2.2.2")
     assert tracker.total == 0
     assert tracker.by_ip == {}
+
+
+def test_socket_cap_leaves_cloud_run_slots_for_http():
+    root = Path(__file__).resolve().parents[4]
+    terraform = (root / "terraform/main.tf").read_text(encoding="utf-8")
+    workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    in_terraform = re.search(r"max_instance_request_concurrency\s*=\s*(\d+)", terraform)
+    in_workflow = re.search(r"^\s*--concurrency (\d+)", workflow, re.MULTILINE)
+    assert in_terraform and in_workflow
+    assert in_terraform[1] == in_workflow[1]
+    assert int(in_workflow[1]) - MAX_WS_CONNECTIONS_GLOBAL >= 100
 
 
 def test_socket_connection_tracker_groups_ipv6_by_64():

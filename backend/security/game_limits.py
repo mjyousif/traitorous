@@ -12,7 +12,8 @@ from security.rate_limit import SlidingWindowLimiter
 MAX_HOSTED_GAMES_PER_USER = 15
 CREATE_GAME_RATE_LIMIT = 5
 CREATE_GAME_WINDOW_SECONDS = 60.0
-OPEN_HOSTED_STATUSES = frozenset({"pregame", "active"})
+# Every status but "completed". "waiting" is a started match with fewer than two players.
+OPEN_HOSTED_STATUSES = frozenset({"pregame", "waiting", "active"})
 
 
 class CreateGameRateLimited(Exception):
