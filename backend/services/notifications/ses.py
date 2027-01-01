@@ -119,14 +119,19 @@ def sign_ses_request(
     return url, headers
 
 
+def _sanitize_header_value(value: str) -> str:
+    """Collapse ASCII control characters so user-controlled text cannot break MIME headers."""
+    return " ".join("".join(" " if ord(ch) < 32 or ord(ch) == 127 else ch for ch in value).split())
+
+
 def build_raw_mime(message: dict[str, Any]) -> bytes:
     """Serialize a turn email dict into RFC 5322 MIME bytes preserving custom headers."""
     mime = EmailMessage()
-    mime["From"] = message["from"]
-    mime["To"] = ", ".join(message["to"])
-    mime["Subject"] = message["subject"]
+    mime["From"] = _sanitize_header_value(message["from"])
+    mime["To"] = ", ".join(_sanitize_header_value(addr) for addr in message["to"])
+    mime["Subject"] = _sanitize_header_value(message["subject"])
     for header_name, header_value in (message.get("headers") or {}).items():
-        mime[header_name] = header_value
+        mime[header_name] = _sanitize_header_value(header_value)
     mime.set_content(message["text"])
     mime.add_alternative(message["html"], subtype="html")
     return mime.as_bytes()
@@ -137,21 +142,21 @@ def _record(outcome: str, status_code: int, count: int, start: float) -> None:
 
 
 async def _send_one(config: EmailConfig, message: dict[str, Any]) -> tuple[bool, int]:
-    raw_bytes = build_raw_mime(message)
-    body = json.dumps(
-        {
-            "FromEmailAddress": message["from"],
-            "Destination": {"ToAddresses": list(message["to"])},
-            "Content": {
-                "Raw": {
-                    "Data": base64.b64encode(raw_bytes).decode("ascii"),
-                }
-            },
-        }
-    ).encode("utf-8")
-    url, headers = sign_ses_request(config, body)
     status = 0
     try:
+        raw_bytes = build_raw_mime(message)
+        body = json.dumps(
+            {
+                "FromEmailAddress": message["from"],
+                "Destination": {"ToAddresses": list(message["to"])},
+                "Content": {
+                    "Raw": {
+                        "Data": base64.b64encode(raw_bytes).decode("ascii"),
+                    }
+                },
+            }
+        ).encode("utf-8")
+        url, headers = sign_ses_request(config, body)
         resp = await get_http_client().post(url, content=body, headers=headers, timeout=10.0)
         status = resp.status_code
         if 200 <= status < 300:
@@ -159,7 +164,7 @@ async def _send_one(config: EmailConfig, message: dict[str, Any]) -> tuple[bool,
         logger.warning("Amazon SES refused a turn email: HTTP %d", status)
         return False, status
     except Exception as ex:
-        logger.warning("Could not reach Amazon SES for a turn email: %s", type(ex).__name__)
+        logger.warning("Could not send turn email through Amazon SES: %s", type(ex).__name__)
         return False, status
 
 

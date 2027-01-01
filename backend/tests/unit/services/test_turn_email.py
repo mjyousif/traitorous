@@ -273,6 +273,24 @@ def test_a_failed_send_returns_zero_and_logs_no_address(monkeypatch, caplog, fai
     assert "a@example.com" not in caplog.text
 
 
+def test_send_batch_strips_control_chars_from_subject_and_survives_mime_errors(monkeypatch):
+    seen: list[httpx.Request] = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json={"MessageId": "msg"})
+
+    _transport(monkeypatch, handler)
+    msg = build_message(_email(game_name="x\r\nBcc: y@example.com"), CONFIG.sender, "a@example.com")
+    assert asyncio.run(send_batch(CONFIG, [msg], "k")) == 1
+    raw_mime = base64.b64decode(json.loads(seen[0].content)["Content"]["Raw"]["Data"]).decode()
+    assert "Subject: x Bcc: y@example.com: Fall 1901 orders due Sat 12 Dec" in raw_mime
+    assert "\r\nBcc:" not in raw_mime
+
+    monkeypatch.setattr(ses, "build_raw_mime", lambda _m: (_ for _ in ()).throw(ValueError("bad")))
+    assert asyncio.run(send_batch(CONFIG, [msg], "k")) == 0
+
+
 def test_turn_emails_need_aws_creds_the_site_url_and_supabase(monkeypatch):
     monkeypatch.setattr(ses, "is_persistence_enabled", lambda: True)
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIA_TEST")
