@@ -8,8 +8,10 @@
 
   .macro-list-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 4px 8px;
     font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -34,7 +36,6 @@
 
   .macro-counts {
     margin-left: auto;
-    margin-right: 10px;
     font-weight: 500;
     letter-spacing: 0;
     color: var(--text-dim);
@@ -153,11 +154,6 @@
   :global([data-layout="compact"]) .unit-search-clear {
     width: 28px;
     height: 28px;
-  }
-
-  :global([data-layout="compact"]) .macro-list-header {
-    flex-wrap: wrap;
-    gap: 4px 8px;
   }
 
   /* In the phone sheet, .bottom-sheet-body is the scrollport (with 0 padding). */
