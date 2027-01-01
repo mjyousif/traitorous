@@ -95,6 +95,11 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
     # WebSockets count as one request, so this is how long one can stay open (the default is 300s).
     timeout = "3600s"
 
+    # Open WebSockets and HTTP requests share these slots on the one instance (the default is 80).
+    # Keep it above MAX_WS_CONNECTIONS_GLOBAL (backend/security/ws_limits.py) and equal to
+    # --concurrency in .github/workflows/ci.yml. 1000 is Cloud Run's maximum.
+    max_instance_request_concurrency = 1000
+
     scaling {
       min_instance_count = 0 # Scales to zero when idle ($0 idle cost)
       max_instance_count = 1 # Games live in this one process: a second instance would overwrite them

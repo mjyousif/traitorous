@@ -7,7 +7,9 @@ import time
 from collections import Counter, deque
 
 MAX_WS_CONNECTIONS_PER_IP = 15
-MAX_WS_CONNECTIONS_GLOBAL = 1500
+# An open socket holds one of the container's Cloud Run request slots, so this stays below the
+# concurrency set in terraform/main.tf and .github/workflows/ci.yml to leave room for HTTP requests.
+MAX_WS_CONNECTIONS_GLOBAL = 900
 WS_MESSAGE_LIMIT = 30
 WS_MESSAGE_WINDOW_SECONDS = 10.0
 # Clients ping every 25s; a socket silent for 90s is treated as idle/dead.

@@ -509,6 +509,8 @@ jobs:
           fi
 
           # --max-instances 1 is required: games live in one process.
+          # --concurrency 1000 (the default is 80) is shared by open WebSockets and HTTP requests. Keep
+          # it above MAX_WS_CONNECTIONS_GLOBAL and equal to the value in terraform/main.tf.
           # --timeout 3600 lets a WebSocket stay open for an hour instead of 5 minutes.
           # --cpu-throttling ensures compute charges apply only during active request processing.
           # --cpu-boost temporarily allocates extra CPU during cold-start boot.
@@ -522,6 +524,7 @@ jobs:
             --no-default-url \
             --min-instances 0 \
             --max-instances 1 \
+            --concurrency 1000 \
             --cpu 1 \
             --memory 512Mi \
             --cpu-throttling \
