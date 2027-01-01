@@ -113,8 +113,7 @@ describe('PressEventCard', () => {
     expect(showAdmin).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps non-board-edit admin and clock cards non-clickable even for the host', () => {
-    const onOpenTurnControls = vi.fn();
+  it('keeps non-board-edit admin and clock cards non-clickable', () => {
     const { rerender } = render(
       <PressEventCard
         message={makeEvent({
@@ -123,7 +122,6 @@ describe('PressEventCard', () => {
           event_data: { by_host: true },
         })}
         timeLabel="5:00 PM"
-        admin={{ isHost: true, onOpenTurnControls }}
       />,
     );
 
@@ -135,7 +133,6 @@ describe('PressEventCard', () => {
       <PressEventCard
         message={makeEvent({ event_data: { action: 'clock_lengths' } })}
         timeLabel="5:00 PM"
-        admin={{ isHost: true, onOpenTurnControls }}
         pastTurns={{
           has: () => false,
           show: vi.fn(),
@@ -147,7 +144,6 @@ describe('PressEventCard', () => {
     const settingsCard = screen.getByTestId('press-event-card');
     expect(settingsCard.tagName).toBe('ARTICLE');
     expect(settingsCard.getAttribute('data-clickable')).toBeNull();
-    expect(onOpenTurnControls).not.toHaveBeenCalled();
   });
 
   it('renders join, surrender, claim, kick, ban, and game over events', () => {

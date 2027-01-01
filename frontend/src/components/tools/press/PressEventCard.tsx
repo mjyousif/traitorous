@@ -26,18 +26,10 @@ import {
 } from './PressCard';
 import type { PastTurnOpener } from './PressSuggestionCard';
 
-export interface PressAdminContext {
-  /** True when the current viewer is the match host/creator and can open turn controls. */
-  isHost: boolean;
-  /** Opens the Admin Turn & Clock sidebar (`TurnControlTab`). */
-  onOpenTurnControls: () => void;
-}
-
 export interface PressEventCardProps {
   message: PressMessage;
   timeLabel: string;
   participants?: Record<string, GameParticipant>;
-  admin?: PressAdminContext;
   pastTurns?: PastTurnOpener;
   onAction?: () => void;
 }
