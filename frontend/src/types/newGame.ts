@@ -1,7 +1,7 @@
 import type { Power, TimerSettings } from './diplomacy';
 
 /** Which press players may send while the match is in play (`GameRules.press`). */
-export type PressRule = 'full' | 'public' | 'none';
+export type PressRule = 'full' | 'public' | 'none' | 'quiet';
 
 /** When the host's Start button in the waiting room unlocks (`GameRules.start_unlock`). */
 export type StartUnlock = 'two_players' | 'full';
@@ -32,6 +32,11 @@ export interface GameRules {
    * map's start), where each player builds an army or fleet in each home center or waives it.
    */
   starting_forces: StartingForces;
+  /**
+   * The last year played, or null to play until someone wins. The game ends after that year's
+   * Fall turn and retreats: the most centers win, and a tie is a shared draw.
+   */
+  end_year: number | null;
 }
 
 /** `POST /api/games` (`CreateGameRequest` in `backend/domain/requests.py`). */

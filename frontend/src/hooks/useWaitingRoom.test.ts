@@ -207,6 +207,7 @@ describe('useWaitingRoom', () => {
       inactive_powers: [],
       assignment: 'random' as const,
       starting_forces: 'standard' as const,
+      end_year: null,
     };
     const pool = { ...seated, rules };
     const o = options({ summary: pool });

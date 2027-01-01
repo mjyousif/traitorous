@@ -106,3 +106,47 @@ def test_a_board_reset_does_not_lift_the_rule():
     )
     # The host picked the rule and is held to it like everyone else.
     assert send(gid, alice_headers(), "FRANCE").status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("season", "phase"),
+    [("Spring", "Retreats"), ("Fall", "Retreats"), ("Winter", "Adjustments")],
+)
+def test_quiet_phases_refuse_all_press_outside_the_order_turns(season, phase):
+    gid = match_with_press("quiet")
+    assert send(gid, alice_headers(), "FRANCE").status_code == 200
+    assert send(gid, bob_headers(), "GERMANY", ["FRANCE"]).status_code == 200
+
+    game = GAMES[gid]
+    game.season, game.phase = season, phase
+    for recipients, anonymous in (((), False), ((), True), (("GERMANY",), False)):
+        res = send(gid, alice_headers(), "FRANCE", recipients, anonymous=anonymous)
+        assert res.status_code == 403
+        assert "retreats and builds" in res.json()["detail"]
+    # Orders suggested with no text are press too, and the host is held to the rule as well.
+    assert send(gid, bob_headers(), "GERMANY", orders=[HOLD_PARIS]).status_code == 403
+    assert len(GAME_PRESS[gid]) == 2
+
+    game.season, game.phase = "Spring", "Movement"
+    assert send(gid, alice_headers(), "FRANCE", ["GERMANY"]).status_code == 200
+
+
+def test_quiet_phases_open_public_and_private_press_once_the_game_is_over():
+    gid = match_with_press("quiet")
+    GAMES[gid].season, GAMES[gid].phase = "Fall", "Retreats"
+    GAMES[gid].winner = "FRANCE"
+
+    assert send(gid, bob_headers(), "GERMANY").status_code == 200
+    assert send(gid, bob_headers(), "GERMANY", ["FRANCE"]).status_code == 200
+
+
+def test_a_phase_that_turns_quiet_while_a_message_is_checked_refuses_it(monkeypatch):
+    """The rule is read again after the awaits, on the phase the message would land in."""
+    gid = match_with_press("quiet")
+
+    async def resolves_meanwhile(_body):
+        GAMES[gid].phase = "Retreats"
+
+    monkeypatch.setattr("api.press.moderate_message", resolves_meanwhile)
+    assert send(gid, alice_headers(), "FRANCE").status_code == 403
+    assert not GAME_PRESS.get(gid)

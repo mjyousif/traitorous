@@ -21,6 +21,7 @@ def test_the_defaults_are_a_classic_game():
     assert rules.start_unlock == StartUnlock.TWO_PLAYERS
     assert rules.private_press_allowed()
     assert rules.any_press_allowed()
+    assert rules.end_year is None
 
 
 def test_a_saved_game_without_rules_loads_as_a_classic_game():
@@ -53,12 +54,21 @@ def test_an_unknown_press_rule_is_refused():
 
 @pytest.mark.parametrize(
     ("press", "private", "any_press"),
-    [("full", True, True), ("public", False, True), ("none", False, False)],
+    [("full", True, True), ("public", False, True), ("none", False, False), ("quiet", True, True)],
 )
 def test_press_rule_helpers(press, private, any_press):
     rules = GameRules(press=press)
     assert rules.private_press_allowed() is private
     assert rules.any_press_allowed() is any_press
+
+
+def test_only_quiet_phases_pause_press_and_only_outside_order_turns():
+    quiet = GameRules(press="quiet")
+    assert not quiet.press_paused_in("Movement")
+    assert quiet.press_paused_in("Retreats")
+    assert quiet.press_paused_in("Adjustments")
+    for press in ("full", "public", "none"):
+        assert not GameRules(press=press).press_paused_in("Retreats")
 
 
 def test_a_create_request_without_rules_is_a_classic_game():

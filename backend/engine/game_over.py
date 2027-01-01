@@ -1,7 +1,8 @@
-"""Whether a game is over: a solo winner, or a draw its members agreed to.
+"""Whether a game is over: a winner, or a shared draw.
 
-A game ends one of two ways. `winner` names the power that reached the victory centers;
-`draw_powers` names the powers that agreed to share a draw. Either way no further turn resolves,
+A game ends one of two ways. `winner` names the power that reached the victory centers, or had
+the most when the end year ran out; `draw_powers` names the powers that share a draw, by agreement
+or tied at the end year (`GameState.end_year_reached` tells them apart). Either way no further turn resolves,
 orders are refused, the clock stops and the game is recorded. Anything that means "the game is
 finished" asks `is_game_over`; anything that means "who won" reads `winner` and `draw_powers`.
 """
@@ -17,7 +18,7 @@ class _HasResult(Protocol):
 
 
 def is_game_over(game: _HasResult) -> bool:
-    """True once `game` (a `GameState` or its summary) has a winner or an agreed draw."""
+    """True once `game` (a `GameState` or its summary) has a winner or a shared draw."""
     return bool(game.winner or game.draw_powers)
 
 

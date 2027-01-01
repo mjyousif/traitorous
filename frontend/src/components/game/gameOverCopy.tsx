@@ -4,7 +4,7 @@ import type { Power } from '../../types/diplomacy';
 
 export interface GameOverCopyInput {
   winner: Power | null;
-  /** The powers sharing an agreed draw; empty for a solo win. */
+  /** The powers sharing a draw; empty for a win. */
   drawPowers: Power[];
   /** The viewer's own seat in a multiplayer match, else null. */
   viewerPower: Power | null;
@@ -13,6 +13,8 @@ export interface GameOverCopyInput {
   seasonYear: string;
   /** Supply centers the winner ended on. */
   winnerCenters: number;
+  /** The end year that ended the game, or null when it ended any other way. */
+  endYear?: number | null;
 }
 
 export interface GameOverCopy {
@@ -42,6 +44,7 @@ export function gameOverCopy({
   multiplayer,
   seasonYear,
   winnerCenters,
+  endYear = null,
 }: GameOverCopyInput): GameOverCopy {
   const isDraw = !winner && drawPowers.length > 0;
   const victors = winner ? [winner] : drawPowers;
@@ -59,7 +62,12 @@ export function gameOverCopy({
       inspectLabel,
       badgeText: `Draw · ${seasonYear}`,
       title: isVictory ? 'Draw' : `Draw: ${shared}`,
-      body: isVictory ? (
+      body: endYear ? (
+        <>
+          The game reached its end year, {endYear}. <strong>{shared}</strong>{' '}
+          tied for the most supply centers and share the draw.
+        </>
+      ) : isVictory ? (
         <>
           Shared draw between <strong>{shared}</strong> in {seasonYear}.
         </>
@@ -87,7 +95,13 @@ export function gameOverCopy({
       : isParticipantDefeat
         ? 'Defeat!'
         : `${winnerName} wins`,
-    body: isVictory ? (
+    body: endYear ? (
+      <>
+        The game reached its end year, {endYear}.{' '}
+        {isVictory ? 'You' : <strong>{winnerName}</strong>} had the most, with{' '}
+        <strong>{winnerCenters} supply centers</strong>.
+      </>
+    ) : isVictory ? (
       <>
         You finished with <strong>{winnerCenters} supply centers</strong> in{' '}
         {seasonYear}.

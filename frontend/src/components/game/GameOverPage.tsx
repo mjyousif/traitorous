@@ -116,6 +116,7 @@ export const GameOverPage: React.FC<GameOverPageProps> = ({
     viewMode === 'multiplayer' ? getMyParticipant(summary, authUser) : null;
   const viewerPower: Power | null = myParticipant?.power ?? null;
   const seasonYear = `${gameState.season} ${gameState.year}`;
+  const victors = winner ? [winner] : drawPowers;
   const copy = gameOverCopy({
     winner,
     drawPowers,
@@ -124,13 +125,15 @@ export const GameOverPage: React.FC<GameOverPageProps> = ({
     displayName:
       myParticipant?.display_name || authUser?.displayName || 'Envoy',
     seasonYear,
+    endYear: gameState.end_year_reached
+      ? (gameState.rules?.end_year ?? null)
+      : null,
     winnerCenters:
       standings.find((s) => s.power === winner)?.count ??
       pack?.manifest.victoryCenters ??
       18,
   });
   const { isVictory, title, inspectLabel } = copy;
-  const crestPowers = winner ? [winner] : drawPowers;
 
   return (
     <Modal
@@ -156,12 +159,12 @@ export const GameOverPage: React.FC<GameOverPageProps> = ({
         subtitle={
           <span className={styles.hero}>
             <span className={styles.crest}>
-              {crestPowers.map((p) => (
+              {victors.map((p) => (
                 <PowerFlag
                   key={p}
                   power={p}
-                  width={crestPowers.length > 1 ? 22 : 24}
-                  height={crestPowers.length > 1 ? 15 : 16}
+                  width={victors.length > 1 ? 22 : 24}
+                  height={victors.length > 1 ? 15 : 16}
                 />
               ))}
             </span>

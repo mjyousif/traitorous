@@ -78,7 +78,12 @@ describe('PhaseContext', () => {
   it('names the Setup turn of a game whose players pick their starting units', () => {
     const { container } = render(
       <MatchRulesContext.Provider
-        value={{ inactive: [], customStart: true, setupTurn: true }}
+        value={{
+          inactive: [],
+          customStart: true,
+          setupTurn: true,
+          endYear: null,
+        }}
       >
         <PhaseContext
           activePower="FRANCE"

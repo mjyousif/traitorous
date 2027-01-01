@@ -85,6 +85,7 @@ async def _notify(config: EmailConfig, game: GameState, resolved: str, inserted:
             winner_name=snap.winner_name,
             is_draw=snap.is_draw,
             draw_powers=snap.draw_powers,
+            end_year=snap.end_year,
             timezone=settings[uid].timezone,
         )
         messages.append(build_message(email, config.sender, address))

@@ -44,8 +44,9 @@ class TurnEmail:
     next_turn: str | None = None  # The phase now waiting on the reader
     deadline: float | None = None  # Unix time that phase's clock ends
     winner_name: str | None = None  # Set when the resolution ended the match
-    is_draw: bool = False  # Set when an agreed draw ended the match
+    is_draw: bool = False  # Set when a draw ended the match
     draw_powers: tuple[str, ...] = ()  # Display names of the powers sharing the draw
+    end_year: int | None = None  # Set when the match ended because its end year ran out
     timezone: str | None = None  # Reader's chosen IANA timezone; None falls back to UTC
 
 
@@ -82,7 +83,10 @@ def _lines(email: TurnEmail) -> tuple[str, list[str], str]:
     if email.winner_name:
         subject = f"{email.game_name}: {email.winner_name} has won"
         body = [
-            f"{email.resolved} has resolved in {email.game_name}, and {email.winner_name} has "
+            f"{email.game_name} reached its end year, {email.end_year}, and {email.winner_name} "
+            "has won the game with the most supply centers."
+            if email.end_year is not None
+            else f"{email.resolved} has resolved in {email.game_name}, and {email.winner_name} has "
             "won the game."
         ]
         return subject, body, "See the final board"
@@ -90,7 +94,10 @@ def _lines(email: TurnEmail) -> tuple[str, list[str], str]:
         subject = f"{email.game_name}: Game ended in a draw"
         shared = f", shared by {format_power_list(email.draw_powers)}" if email.draw_powers else ""
         body = [
-            f"The game ended in an agreed draw in {email.game_name} during {email.resolved}{shared}."
+            f"{email.game_name} reached its end year, {email.end_year}, and ended in a draw{shared}, "
+            "tied for the most supply centers."
+            if email.end_year is not None
+            else f"The game ended in an agreed draw in {email.game_name} during {email.resolved}{shared}."
         ]
         return subject, body, "See the final board"
     due = f"{email.next_turn} orders for {email.power_name} are due"

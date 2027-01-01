@@ -43,6 +43,7 @@ In a fresh worktree run `npm ci` in `frontend/`, `uv sync` and `python scripts/b
 - turn selector, past turns on the map, `/api/history` → `history`
 - convoy reachability, fleet chains, green/blue convoy highlights → `convoy_scenarios`
 - Game Over modal, victory conclusion, winner pill → `game_over`
+- the end year (`GameRules.end_year`, `engine/end_year.py`) and quiet phases (press rule `quiet`) → `end_year`
 - keyboard focus: `Modal`, `useDismissableLayer`, `IconSelectDropdown`, `useFocusHandoff`, the phone overlays → `keyboard`
 - press (chat), its section in the tools sidebar, `/api/press` → `press`
 - Spring 1901 openings (a map pack's `openings.json`, `macro/OpeningsList.tsx`, the opening preview in `suggestionStore`) → `openings`

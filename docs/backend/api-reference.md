@@ -297,7 +297,8 @@ Games with an open seat come first, then the most recently played (`last_moved_a
       "last_moved_at": "2026-11-10T21:12:40+00:00",
       "claimed_powers": ["FRANCE", "RUSSIA", "TURKEY"],
       "open_powers": ["AUSTRIA", "ENGLAND", "GERMANY", "ITALY"],
-      "draw_pending": false
+      "draw_pending": false,
+      "end_year": null
     }
   ],
   "total": 14,
@@ -365,7 +366,7 @@ Creates a new multiplayer game room (public or private) and automatically assign
 
 `clock` is the match's pace (`TimerSettings`, see [Turn Clock](../features/turn-clock.md#pace-live-long-term-or-no-clock)). Left out, the match has no clock (`mode: "off"`). It takes only what the new game page offers, else `422`: a live clock needs exactly three `vote_minutes` from 10 to 60 in steps of 5 and Retreats and Builds of 5 to 30 minutes in steps of 5; a long-term clock needs Orders, Retreats and Builds of 1 to 7 whole days. The clock starts at `POST /api/games/{game_id}/start`.
 
-`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centers, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play. `rules.starting_forces` `choose` starts the match on a Setup turn with an empty board (see [Starting forces](../features/new-game.md#starting-forces)); it answers `422` on a map whose starting units do not all stand in their own home centers.
+`rules` holds the game options the host picked on the new game page (`GameRules`, see [New Game Page & Game Options](../features/new-game.md#game-options)). Every field is optional and defaults to a classic game, so leaving `rules` out creates the game every earlier client created. The rules are fixed from then on, recorded on `GameState.rules` and on the returned summary. `rules.inactive_powers` leaves countries out: they start with no units and neutral home centers, and `POST /api/games/{game_id}/join` refuses their seat with `409`. It answers `422` for a country not on the map, a repeat, the host's own country (when one is named), or fewer than two countries left to play. `rules.starting_forces` `choose` starts the match on a Setup turn with an empty board (see [Starting forces](../features/new-game.md#starting-forces)); it answers `422` on a map whose starting units do not all stand in their own home centers. `rules.end_year` ends the game after that year's Fall (see [End year](../features/new-game.md#end-year)); it answers `422` for a year before the map's first or more than 30 years after it.
 
 `creator_power` is optional. Left out (as the new game page sends it), the host has no seat and claims one in the waiting room ([The host's seat](../features/new-game.md#the-hosts-seat)); named, the host is seated there at once. `rules.assignment: "random"` draws the countries at Start ([Random draw](../features/new-game.md#random-draw)): `creator_power` is then ignored, the host signs up to the pool like anyone else, and `start_unlock` is stored as `full`.
 
@@ -1106,7 +1107,7 @@ The sender is `power`, which must be the caller's own seat. The sender is droppe
 
 | Status | When |
 | :--- | :--- |
-| `403` | The caller does not hold `power`'s seat, or that power has surrendered. Before Start: recipients or `anonymous`. The match's press rule forbids the message: recipients under `public` or `none`, or anything under `none` before the game is over. |
+| `403` | The caller does not hold `power`'s seat, or that power has surrendered. Before Start: recipients or `anonymous`. The match's press rule forbids the message: recipients under `public` or `none`, or, before the game is over, anything under `none` and anything during Retreats or Adjustments under `quiet`. |
 | `400` | A suggested order names a province or coast that does not exist. |
 | `409` | The game is a sandbox, or `orders` are attached before Start, when the game is over or in an unsupported phase. |
 | `422` | `reply_to_id` names a message that does not exist or that some reader of this message cannot read. The body is empty (with no `orders`), longer than 1000 characters, contains a non-`traitoro.us` URL/web link, or is flagged for hate by OpenAI Moderation (when `OPENAI_API_KEY` is configured), the only recipient is the sender, or a recipient's seat is empty. With `orders`: the message is an anonymous group thread (2+ recipients), a unit or build slot does not exist or belongs to a disallowed power (outside the thread, or not the recipient in a 1-to-1 backchannel), an order type does not fit the current phase or target (e.g., non-dislodged unit in Retreats, `RETREAT` without target, `BUILD_` slot outside Adjustments, inland fleet build), or a unit/slot has two orders. |

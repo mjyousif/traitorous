@@ -15,6 +15,7 @@ Hosting a match happens on its own page at `/new` (issue #292). A new match then
 - [Random draw](#random-draw)
 - [Starting forces](#starting-forces)
 - [Press rules](#press-rules)
+- [End year](#end-year)
 - [Remembered settings and drafts](#remembered-settings-and-drafts)
 - [Adding an option](#adding-an-option)
 - [Invariants](#invariants)
@@ -134,7 +135,8 @@ The waiting room's chat (`WaitingRoomChat`, under Start) is the match's public p
 | Countries in play | `inactive_powers` | the map's countries left out | `[]` (every country plays) |
 | Starting forces | `starting_forces` | `standard`, `choose` | `standard` (the map's usual units) |
 | Start | `start_unlock` | `two_players`, `full` | `two_players` |
-| Press | `press` | `full`, `public`, `none` | `full` |
+| Press | `press` | `full`, `quiet`, `public`, `none` | `full` |
+| End year | `end_year` | `null`, or a year from the map's first to 30 years on | `null` (play until someone wins) |
 
 **Where the rules live.** `GameState.rules` holds them for the whole game. They are saved in the game's JSON and in the `multiplayer_games.rules` column (a JSON object, `{}` for a game from before the column), which the lobby reads. A rollback and a scenario reset keep the current rules, since they are match settings, not turn state.
 
@@ -211,12 +213,36 @@ flowchart LR
 | Rule | During the game | Once the game is over |
 | :--- | :--- | :--- |
 | `full` | Public box and private threads | Unchanged |
+| `quiet` | As `full` in Movement; nothing in Retreats and Adjustments (a Setup turn included) | As `full` |
 | `public` | Public box only, signed or anonymous | Unchanged |
 | `none` | Nothing | The public box opens |
 
 The server holds the rule (`api/press.py`, `_refuse_by_press_rule`): a message to any recipient under `public` or `none` is refused with `403`, and so is any message under `none` until the game is over. Private threads stay closed after the game under both rules. A move suggestion rides on a message, so the same rule applies to it.
 
-The client mirrors it (`pressRuleNote` in `components/tools/PressSection.tsx`). The Press section shows a one-line note, hides the composer under `none` until the game ends, and hides the recipient bar. The standings' letter buttons, which pick a private recipient, appear only under `full`.
+The client mirrors it (`pressRuleNote` in `components/tools/PressSection.tsx`). The Press section shows a one-line note, hides the composer under `none` until the game ends, and hides the recipient bar. The standings' letter buttons, which pick a private recipient, appear only under `full` and `quiet`.
+
+Under `quiet` the phase is checked again after the last `await`, so a message still being checked when the turn resolves is refused. The composer stays in place but disabled, keeps the draft, and says when press reopens (`pressReopens` in `utils/quietPhases.ts`). Draw proposals and answers still post their notices, since they are not messages a player writes.
+
+## End year
+
+A host may give the game a last year (`GameRules.end_year`; *End year* in Variants). The rules are in `engine/end_year.py`, applied by `services/turn_service._resolve_phase`.
+
+```mermaid
+flowchart LR
+    F["Fall of the end year resolves"] --> W{"Outright win?"}
+    W -->|yes| O["winner"]
+    W -->|no| R{"Retreats due?"}
+    R -->|yes| P["Play the retreats"] --> C
+    R -->|no| C["Count the centers"]
+    C -->|one leader| V["winner + end_year_reached"]
+    C -->|tie| T["draw_powers + end_year_reached"]
+```
+
+- **No winter.** The game stops on the turn just played, so nobody builds or disbands that year.
+- **Who can win.** The countries somebody is still playing: seated and not surrendered, as with an agreed draw. A country with no player keeps its centers but is passed over. If nobody is left playing, the board alone decides.
+- **It counts as a win.** The result is an ordinary `winner` or `draw_powers`, so profiles, statistics and the lobby treat it like any other. `GameState.end_year_reached` only changes the words, so a tie is never called an agreed draw.
+- **Where it shows.** At a glance on `/new` and in the waiting room, the player's own game cards and the public games list (`LobbyGameRow.end_year`), and above the standings during the game.
+- **The map must reach it.** `check_new_game` answers `422` for a year before the map's first or more than 30 years after it. The page drops an end year that does not fit when the map changes.
 
 ## Remembered settings and drafts
 

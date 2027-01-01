@@ -470,7 +470,12 @@ describe('ProvincesLayer', () => {
     ) => {
       const { container } = render(
         <MatchRulesContext.Provider
-          value={{ inactive, customStart: false, setupTurn: false }}
+          value={{
+            inactive,
+            customStart: false,
+            setupTurn: false,
+            endYear: null,
+          }}
         >
           <svg>
             <ProvincesLayer

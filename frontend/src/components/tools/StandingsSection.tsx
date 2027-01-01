@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Flag, Mail } from 'lucide-react';
 import type React from 'react';
 import { useMemo } from 'react';
+import { useMatchRules } from '../../hooks/useMatchRules';
 import { usePressState } from '../../hooks/usePress';
 import { pressStore } from '../../lib/pressStore';
 import { getPowerMeta } from '../../map/mapPackStore';
@@ -57,6 +58,7 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
   onPressPick,
   bare = false,
 }) => {
+  const { endYear } = useMatchRules();
   const { displayedPowers } = useStandingsSort(ownership, units, standingsSort);
 
   // Press: each other country's row has a letter button that picks it as a recipient, with
@@ -206,6 +208,11 @@ export const StandingsSection: React.FC<StandingsSectionProps> = ({
 
   return (
     <CollapsibleSection title="Diplomatic Standing" collapsible={false}>
+      {endYear !== null && (
+        <p className={styles.endYearNote} data-testid="end-year-note">
+          Final year: {endYear}. Most centers wins.
+        </p>
+      )}
       {list}
     </CollapsibleSection>
   );

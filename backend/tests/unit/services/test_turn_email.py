@@ -117,6 +117,29 @@ def test_every_footer_gives_a_contact_address(winner):
     assert ">privacy@traitoro.us</a>" in msg["html"]
 
 
+def test_a_game_its_end_year_ended_says_so():
+    won = build_message(
+        _email(next_turn=None, deadline=None, winner_name="French Republic", end_year=1907),
+        "from@test",
+        "to@test",
+    )
+    assert "reached its end year, 1907" in won["text"]
+    assert "French Republic has won the game with the most supply centers." in won["text"]
+    tied = build_message(
+        _email(
+            next_turn=None,
+            deadline=None,
+            is_draw=True,
+            draw_powers=("French Republic", "German Empire"),
+            end_year=1907,
+        ),
+        "from@test",
+        "to@test",
+    )
+    assert "shared by French Republic and German Empire, tied for the most" in tied["text"]
+    assert "agreed" not in tied["text"]
+
+
 def test_the_draw_email_names_shared_powers_and_is_stamped():
     two = build_message(
         _email(

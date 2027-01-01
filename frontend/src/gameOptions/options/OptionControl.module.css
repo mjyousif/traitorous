@@ -5,6 +5,18 @@
     align-items: flex-start;
     gap: 6px;
   }
+
+  .select {
+    max-width: 190px;
+    margin: 4px 0 8px 26px;
+  }
+
+  .select-trigger {
+    width: 100%;
+    min-height: 41px;
+    padding: 9px 12px;
+    font-size: 0.96rem;
+  }
 }
 
 @layer compact {

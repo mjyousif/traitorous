@@ -63,7 +63,11 @@ export const StartPanel: React.FC<StartPanelProps> = ({
   const draws = drawPending(summary);
   const pace = timerSettings ? describePace(timerSettings) : null;
   const context = useMemo(
-    () => ({ mapId, powers: pack?.allPowers ?? [] }),
+    () => ({
+      mapId,
+      powers: pack?.allPowers ?? [],
+      startYear: pack?.manifest.startYear,
+    }),
     [mapId, pack],
   );
 

@@ -123,9 +123,15 @@ export const GameBrowserRow: React.FC<GameBrowserRowProps> = ({
                 <span>
                   {row.status === 'pregame' ? 'Not started' : turnLabel(row)}
                 </span>
+                {row.end_year && (
+                  <>
+                    <span className={historyStyles.metaDot}>·</span>
+                    <span>Ends in {row.end_year}</span>
+                  </>
+                )}
               </>
             ) : (
-              `by ${row.host_name} · ${relativeTime(row.last_moved_at, now)}`
+              `by ${row.host_name} · ${relativeTime(row.last_moved_at, now)}${row.end_year ? ` · Ends in ${row.end_year}` : ''}`
             )}
           </span>
         </div>

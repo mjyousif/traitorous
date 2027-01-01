@@ -397,6 +397,7 @@ def test_save_writes_the_rules_column():
             "inactive_powers": [],
             "assignment": "choose",
             "starting_forces": "standard",
+            "end_year": None,
         }
         assert payload["rules"] == rules
         assert payload["game_state"]["rules"] == rules

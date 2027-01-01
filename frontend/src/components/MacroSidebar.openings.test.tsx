@@ -57,7 +57,12 @@ describe('MacroSidebar openings', () => {
   it('hides them in a game whose players picked their own starting units', () => {
     render(
       <MatchRulesContext.Provider
-        value={{ inactive: [], customStart: true, setupTurn: false }}
+        value={{
+          inactive: [],
+          customStart: true,
+          setupTurn: false,
+          endYear: null,
+        }}
       >
         <MacroSidebar {...props()} />
       </MatchRulesContext.Provider>,

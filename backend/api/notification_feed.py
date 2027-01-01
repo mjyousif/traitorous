@@ -35,6 +35,7 @@ def _to_notice(row: dict[str, Any]) -> Notification | None:
         payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
         deadline = payload.get("deadline")
         winner = payload.get("winner_name")
+        end_year = payload.get("end_year")
         raw_draw = payload.get("draw_powers")
         draw_powers = (
             [p for p in raw_draw if isinstance(p, str)] if isinstance(raw_draw, list) else None
@@ -49,6 +50,7 @@ def _to_notice(row: dict[str, Any]) -> Notification | None:
             deadline=float(deadline) if isinstance(deadline, int | float) else None,
             winner_name=str(winner) if isinstance(winner, str) else None,
             draw_powers=draw_powers,
+            end_year=end_year if isinstance(end_year, int) else None,
             created_at=str(row["created_at"]),
             read=row.get("read_at") is not None,
         )

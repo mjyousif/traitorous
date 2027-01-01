@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { fitsMap } from '../../../gameOptions/options/endYear';
 import type { GameOptionContext } from '../../../gameOptions/types';
 import { DEFAULT_MAP_ID, fetchMapManifests } from '../../../map/mapPackLoader';
 import { useMapPackById } from '../../../map/mapPackStore';
@@ -91,10 +92,11 @@ export function useNewGameDraft({
   const pack = useMapPackById(mapId);
   const powers = pack?.allPowers ?? [];
   const context: GameOptionContext = useMemo(
-    () => ({ mapId, powers }),
-    [mapId, powers],
+    () => ({ mapId, powers, startYear: pack?.manifest.startYear }),
+    [mapId, powers, pack],
   );
-  // Countries left out on another map (before the map changed) are not this map's to leave out.
+  // Countries left out and an end year picked for another map (before the map changed) are not
+  // this map's.
   const rules = useMemo(
     () =>
       powers.length === 0
@@ -104,8 +106,13 @@ export function useNewGameDraft({
             inactive_powers: draft.rules.inactive_powers.filter((p) =>
               powers.includes(p),
             ),
+            end_year:
+              draft.rules.end_year !== null &&
+              fitsMap(draft.rules.end_year, context)
+                ? draft.rules.end_year
+                : null,
           },
-    [draft.rules, powers],
+    [draft.rules, powers, context],
   );
   const effective: NewGameDraft = { ...draft, mapId, rules };
   const problem = draftProblem(effective, context);

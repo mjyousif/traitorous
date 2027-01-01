@@ -60,6 +60,7 @@ class TurnOutcomeSnapshot:
     winner_name: str | None
     is_draw: bool
     draw_powers: tuple[str, ...]
+    end_year: int | None  # Set when the match ended because its end year ran out
 
 
 def build_turn_snapshot(game: GameState) -> TurnOutcomeSnapshot:
@@ -80,4 +81,5 @@ def build_turn_snapshot(game: GameState) -> TurnOutcomeSnapshot:
         winner_name=winner_name,
         is_draw=is_draw,
         draw_powers=draw_powers,
+        end_year=game.rules.end_year if game.end_year_reached else None,
     )

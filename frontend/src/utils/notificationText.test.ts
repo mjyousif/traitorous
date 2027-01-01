@@ -40,6 +40,19 @@ describe('notificationText', () => {
     ).toBe('Friday Night: Spring 1902 retreats due');
   });
 
+  it('says when the end year ended a match, and never calls its tie agreed', () => {
+    const over = { ...BASE, kind: 'game_over', end_year: 1907 } as const;
+    expect(
+      notificationText({ ...over, winner_name: 'German Empire' }).detail,
+    ).toBe('German Empire has won: the most centers at the end year, 1907.');
+    const tie = notificationText({
+      ...over,
+      draw_powers: ['French Republic', 'German Empire'],
+    });
+    expect(tie.title).toBe('Friday Night: the game is over');
+    expect(tie.detail).toContain('tied for the most centers');
+  });
+
   it('says how a match ended', () => {
     expect(
       notificationText({

@@ -5,6 +5,8 @@ import type { GameRules, Power } from '../types/diplomacy';
 export interface GameOptionContext {
   mapId: string;
   powers: readonly Power[];
+  /** The map's first year; absent until the map has loaded. */
+  startYear?: number;
 }
 
 /** One of a match's rules as a summary shows it, e.g. "Public press only". */
