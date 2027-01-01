@@ -162,10 +162,20 @@ resource "google_cloud_run_v2_service" "diplomacy_service" {
         value = var.internal_tick_secret
       }
 
-      # Turn emails (#494) stay off until both the Resend key and the public site URL are set.
+      # Turn emails (#494) stay off until AWS SES credentials and the public site URL are set.
       env {
-        name  = "RESEND_API_KEY"
-        value = var.resend_api_key
+        name  = "AWS_ACCESS_KEY_ID"
+        value = var.aws_access_key_id
+      }
+
+      env {
+        name  = "AWS_SECRET_ACCESS_KEY"
+        value = var.aws_secret_access_key
+      }
+
+      env {
+        name  = "AWS_SES_REGION"
+        value = var.aws_ses_region
       }
 
       env {

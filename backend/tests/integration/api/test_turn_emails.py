@@ -7,7 +7,7 @@ import pytest
 from domain.game_state import ClockMode
 from engine.order_utils import turn_label
 from services.notifications import adjudication, feed
-from services.notifications.resend import EmailConfig
+from services.notifications.ses import EmailConfig
 from services.turn_service import execute_adjudication
 from storage import notification_feed
 from storage.notifications import EmailSetting
@@ -18,7 +18,13 @@ pytestmark = pytest.mark.usefixtures("forget_games_made_by_test")
 
 HOST = str(uuid.UUID(int=1))
 BOB = str(uuid.UUID(int=2))
-CONFIG = EmailConfig(api_key="re_test", app_url="https://traitoro.us", sender="T <t@example.com>")
+CONFIG = EmailConfig(
+    access_key_id="AKIA_TEST",
+    secret_access_key="secret_test",
+    region="us-east-1",
+    app_url="https://traitoro.us",
+    sender="T <t@example.com>",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -29,7 +35,7 @@ def _empty_feed():
 
 
 class FakeMail:
-    """Stands in for Supabase (settings, addresses) and Resend."""
+    """Stands in for Supabase (settings, addresses) and Amazon SES."""
 
     def __init__(self, monkeypatch):
         self.opted_out: set[str] = set()
@@ -48,7 +54,7 @@ class FakeMail:
 
     async def send(self, config, messages, key):
         if self.fail_send:
-            raise RuntimeError("Resend is down")
+            raise RuntimeError("Amazon SES is down")
         self.batches.append((messages, key))
         return len(messages)
 
@@ -190,7 +196,7 @@ def test_sandboxes_and_draft_games_never_email(mail):
 
 def test_turn_emails_are_off_without_configuration(monkeypatch):
     game_id = _long_match()
-    for name in ("RESEND_API_KEY", "PUBLIC_APP_URL"):
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "PUBLIC_APP_URL"):
         monkeypatch.delenv(name, raising=False)
     sent = asyncio.run(
         adjudication.notify_turn_resolved(GAMES[game_id], "Spring 1901 Movement", {HOST, BOB})

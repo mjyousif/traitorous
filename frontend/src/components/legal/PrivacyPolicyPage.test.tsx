@@ -25,12 +25,14 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText('Google Cloud')).toBeInTheDocument();
   });
 
-  it('names Resend as the sender of sign-in emails as well as turn emails', () => {
+  it('names Amazon SES as the sender of sign-in emails as well as turn emails', () => {
     render(<PrivacyPolicyPage onBackToLobby={() => {}} />);
-    const resend = screen.getByText('Resend').closest('li');
-    expect(resend).toHaveTextContent(/sign-in links/);
-    expect(resend).toHaveTextContent(/password resets/);
-    expect(resend).toHaveTextContent(/turn emails/);
+    const ses = screen
+      .getByText('Amazon Web Services (Amazon SES)')
+      .closest('li');
+    expect(ses).toHaveTextContent(/sign-in links/);
+    expect(ses).toHaveTextContent(/password resets/);
+    expect(ses).toHaveTextContent(/turn emails/);
   });
 
   it('gives a working contact address', () => {

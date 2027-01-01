@@ -23,7 +23,7 @@ from services.notifications.common import (
     is_notifiable_match,
 )
 from services.notifications.common import turn_recipients as turn_recipients
-from services.notifications.resend import EmailConfig, email_config, send_batch
+from services.notifications.ses import EmailConfig, email_config, send_batch
 from services.notifications.turn_email import TurnEmail, build_message
 from storage.notifications import load_confirmed_email, load_email_settings
 
@@ -38,7 +38,7 @@ def emails_turns(game: GameState) -> bool:
 async def notify_turn_resolved(
     game: GameState, resolved: str, recipient_ids: Collection[str]
 ) -> int:
-    """Email the newly notified accounts in `recipient_ids`; returns how many Resend accepted.
+    """Email the newly notified accounts in `recipient_ids`; returns how many SES accepted.
 
     `recipient_ids` comes from `record_turn_notices` (`public.notifications`): a retried resolution
     inserts no new rows and therefore sends no second email.

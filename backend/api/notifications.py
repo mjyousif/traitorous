@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from security.auth import AuthUser
 from security.deps import require_account_user
-from services.notifications.resend import email_config
+from services.notifications.ses import email_config
 from storage.notifications import (
     UNSET,
     load_email_settings,

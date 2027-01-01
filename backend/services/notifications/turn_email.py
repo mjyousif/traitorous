@@ -176,7 +176,7 @@ def _telegram(email: TurnEmail, paragraphs: list[str], link_label: str) -> str:
 
 
 def build_message(email: TurnEmail, sender: str, to: str) -> dict[str, Any]:
-    """The Resend email object for one reader, with one-click unsubscribe headers (RFC 8058)."""
+    """The email object for one reader, with one-click unsubscribe headers (RFC 8058)."""
     subject, paragraphs, link_label = _lines(email)
     text = "\n\n".join(
         [

@@ -140,10 +140,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = () => (
         <strong>Google Cloud</strong> runs our servers and keeps their logs.
       </li>
       <li>
-        <strong>Resend</strong> delivers our emails: sign-in links, password
-        resets and account confirmations, and turn emails. It receives your
-        email address and the email's text (for a turn email, the match name,
-        the turn and its deadline), never your orders or messages.
+        <strong>Amazon Web Services (Amazon SES)</strong> delivers our emails:
+        sign-in links, password resets and account confirmations, and turn
+        emails. It receives your email address and the email's text (for a turn
+        email, the match name, the turn and its deadline), never your orders or
+        messages.
       </li>
       <li>
         <strong>Google</strong> or <strong>Discord</strong>, only if you choose
