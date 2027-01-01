@@ -85,9 +85,6 @@ export interface LandPaintDef {
   /** How far the color at the edge reaches in, in map units. */
   washWidth?: number;
   washOpacity?: number;
-  /** Ink of each country's name, laid across its land; absent leaves the names out. */
-  nameInk?: string | null;
-  nameOpacity?: number;
   /** The shadow of the groove two powers' border is laid in; absent leaves it out. */
   grooveInk?: string | null;
   grooveOpacity?: number;
@@ -165,14 +162,6 @@ export interface ArrowStyleDef {
   supportDasharray?: string | null;
 }
 
-/** How the names of supply centers differ from the other names of their type. */
-export interface SupplyNameStyle {
-  fontWeight?: number | null;
-  uppercase?: boolean | null;
-  sizeScale?: number | null;
-  letterSpacing?: number | null;
-}
-
 export interface NameTypography {
   fontStyle: 'normal' | 'italic';
   fontWeight: number;
@@ -194,8 +183,6 @@ export interface NameTypography {
   sizeScale?: number | null;
   /** Letter spacing for names whose placement sets none. */
   letterSpacing?: number | null;
-  /** Supply centers, set apart from their neighbors; absent draws them like the rest. */
-  supplyCenter?: SupplyNameStyle | null;
   /** Sets each name along its placement's `bend`, spread by its `bendSpacing`. */
   curved?: boolean;
 }

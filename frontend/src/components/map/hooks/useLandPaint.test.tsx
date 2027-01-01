@@ -91,10 +91,9 @@ describe('useLandPaint', () => {
     await waitFor(() => expect(result.current.coming).toHaveLength(1));
     const [{ lands, fronts, background }] = open.mock.calls[0];
     expect(background).toBe(`background-${looks}.webp`);
-    const france = lands.find((land) => land.name === 'FRANCE')!;
+    const france = lands.find((land) => land.wash === '#123456')!;
     expect(france.wash).toBe('#123456');
     expect(france.paths.length).toBeGreaterThanOrEqual(2);
-    expect(france.homePaths?.length).toBeGreaterThan(0);
     // Only the border where two powers meet is a front
     expect(fronts).toEqual(['M2 2L3 3']);
     // Its canvas and pictures are let go once the board is painted

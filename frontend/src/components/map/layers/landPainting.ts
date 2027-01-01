@@ -1,4 +1,3 @@
-import { MAP_NAME_FONT } from '../../../data/mapTextMetrics';
 import type { Power, ProvinceInfo } from '../../../types/diplomacy';
 import type { LoadedMapPack } from '../../../types/mapPack';
 import { parseLandBorders } from './landBorders';
@@ -33,13 +32,10 @@ function bareLands(
 /** Each power's land, in its colors and with its name. */
 function powerLands(
   { allProvinceGeometries, powerMeta }: LoadedMapPack,
-  provinces: Record<string, ProvinceInfo>,
+  _provinces: Record<string, ProvinceInfo>,
   owners: Owners,
 ): PaintedLand[] {
-  const lands = new Map<
-    Power,
-    PaintedLand & Required<Pick<PaintedLand, 'homePaths'>>
-  >();
+  const lands = new Map<Power, PaintedLand>();
   for (const { id, path } of allProvinceGeometries) {
     const owner = owners[id];
     const fill = owner && powerMeta[owner]?.fillColor;
@@ -47,12 +43,9 @@ function powerLands(
     const land = lands.get(owner) ?? {
       fill,
       wash: powerMeta[owner].edgeColor,
-      name: (powerMeta[owner].shortName ?? owner).toUpperCase(),
       paths: [],
-      homePaths: [],
     };
     land.paths.push(path);
-    if (provinces[id]?.home_power === owner) land.homePaths.push(path);
     lands.set(owner, land);
   }
   return [...lands.values()];
@@ -116,6 +109,5 @@ export function describePainting(
       .filter(({ between: [a, b] }) => owners[a] !== owners[b])
       .map(({ d }) => d),
     paint,
-    fontFamily: style.typography.LAND?.fontFamily ?? MAP_NAME_FONT,
   };
 }
