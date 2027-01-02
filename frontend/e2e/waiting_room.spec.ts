@@ -132,6 +132,49 @@ test.describe('Scenario: Host kick, ban, and unban in the waiting room', () => {
       await expect(seat).toContainText(RIVAL.name);
       await rec.recordStep(rival, '09_phone_player_rejoined_after_unban');
 
+      // 6. On upright tablet widths (where the desktop layout starts), seat names, Host badge,
+      // "Open", and host Kick/Ban buttons must stay visible without overlapping or overflowing (#954).
+      await host.setViewportSize({ width: 768, height: 1024 });
+      await host.getByTestId('waiting-room-seats').scrollIntoViewIfNeeded();
+      await rec.recordStep(host, '10_tablet_host_seats');
+      for (const [power, text] of [
+        ['RUSSIA', RIVAL.name],
+        ['ENGLAND', HOST.name],
+        ['FRANCE', 'Open'],
+      ] as const) {
+        const row = host.getByTestId(`waiting-room-seat-${power}`);
+        const rowBox = await row.boundingBox();
+        expect(rowBox, `${power} row box`).not.toBeNull();
+        const label = row.getByText(text, { exact: true });
+        const labelBox = await label.boundingBox();
+        expect(labelBox, `${power} label box`).not.toBeNull();
+        const overflow = await label.evaluate(
+          (el) => el.scrollWidth - el.clientWidth,
+        );
+        expect(
+          overflow,
+          `${power} "${text}" should not be clipped at 768px`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          labelBox!.width,
+          `${power} "${text}" should be visible at 768px`,
+        ).toBeGreaterThan(20);
+        const buttons = row.getByRole('button');
+        const count = await buttons.count();
+        for (let i = 0; i < count; i++) {
+          const btnBox = await buttons.nth(i).boundingBox();
+          expect(btnBox, `${power} button ${i} box`).not.toBeNull();
+          expect(
+            btnBox!.x + btnBox!.width,
+            `${power} button ${i} should fit inside row at 768px`,
+          ).toBeLessThanOrEqual(rowBox!.x + rowBox!.width + 1);
+          expect(
+            btnBox!.x,
+            `${power} button ${i} should not cover "${text}" at 768px`,
+          ).toBeGreaterThanOrEqual(labelBox!.x + labelBox!.width - 1);
+        }
+      }
+
       rec.finalize('PASSED');
     } catch (err) {
       rec.finalize('FAILED');
