@@ -50,7 +50,7 @@ export function App() {
   const { flags: featureFlags, ready: featuresReady } = useFeatureFlags();
   const { prefs: displayPrefs, updatePrefs: updateDisplayPrefs } =
     useDisplayPrefs(featureFlags.aeroTheme);
-  const mapOptions = useMapOptionsValue(displayPrefs, updateDisplayPrefs);
+  const mapOptions = useMapOptionsValue(displayPrefs);
   // Names as this player wants them shown (full or abbreviated). Game logic keeps `provinces`.
   const shownProvinces = withTerritoryNames(
     session.provinces,

@@ -53,7 +53,7 @@ docs/
 │   ├── notifications-and-sound.md         # Tab title, match sounds, turn emails & notification bell
 │   ├── display-settings.md                # Every Display Settings option & how choices are saved
 │   ├── map-looks.md                       # Per-player choice among a map's looks (skins)
-│   ├── map-options.md                     # Map options panel: smooth zoom
+│   ├── map-options.md                     # Display Settings Map group: smooth zoom
 │   ├── territory-names.md                 # Full or abbreviated territory names on map, orders & press
 │   └── themes.md                          # Default, Aero & 1901 themes: packages, components & surfaces
 ├── backend/
@@ -134,7 +134,7 @@ flowchart TD
 - [Terms of Service & Copyright Takedowns](features/terms-of-service.md): The public `/terms` page (acceptable use, age, content license, removal, disclaimers), the DMCA notice-and-takedown process, and why Map Studio takes no uploads.
 - [Global Search & User Profiles](features/search-and-profiles.md): Unified `Cmd+K` search across Games and Users, privacy guarantees, career stats, and `/profile` / `/users/:username` pages.
 - [Notifications & Sound Effects](features/notifications-and-sound.md): Tab title attention indicators, distinct chimes for press, turns, clock votes and host actions, turn emails, and the notification bell.
-- [Map Options](features/map-options.md): The panel under Fit Map and the Display Settings Map group, starting with Smooth zoom, which eases the zoom buttons between levels.
+- [Map Options](features/map-options.md): Smooth zoom in the Display Settings Map group, easing the zoom buttons between levels.
 - [Territory Names](features/territory-names.md): Per-player choice of full names or upper-case three-letter abbreviations across the map, order panel and press links.
 - [Interface Themes](features/themes.md): Default, Frutiger Aero and 1901 themes for the app around the map, built from theme packages, shared components and surfaces (dialogs as letters, press as telegrams).
 

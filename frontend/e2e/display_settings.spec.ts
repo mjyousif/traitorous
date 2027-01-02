@@ -1,5 +1,5 @@
 // @scenario display_settings
-// @description Display Settings, every section once on desktop and phone: the map options button under Fit Map with smooth zoom easing the zoom buttons (#678) and the choice kept after a reload, Spacing, the Notifications tab's sound switches (#552), the army and fleet mark tiles beside the piece preview (#521), territory names as abbreviations, and the unit size slider resizing pieces and orders with Reset.
+// @description Display Settings, every section once on desktop and phone: smooth zoom easing the zoom buttons (#678) and the choice kept after a reload, Spacing, the Notifications tab's sound switches (#552), the army and fleet mark tiles beside the piece preview (#521), territory names as abbreviations, and the unit size slider resizing pieces and orders with Reset.
 // @alias unit_size
 // @alias map_options
 import { expect, type Page, test } from './fixtures';
@@ -126,13 +126,11 @@ test.describe('Display Settings', () => {
     try {
       const board = await openBoardWithOrder(page);
 
-      // 1. Map options under Fit Map. Smooth zoom is on by default: one click passes through
+      // 1. Camera bar and Smooth zoom. Smooth zoom is on by default: one click passes through
       //    in-between zooms.
       const bar = page.getByTestId('map-camera-bar');
-      await expect(
-        bar.getByRole('button', { name: 'Map options' }),
-      ).toBeVisible();
-      await rec.recordStep(page, 'camera_bar_with_map_options');
+      await expect(bar.getByRole('button', { name: 'Fit Map' })).toBeVisible();
+      await rec.recordStep(page, 'camera_bar');
       const before = await cameraZoom(page);
       await bar.getByRole('button', { name: 'Zoom In' }).click();
       const eased = await sampleZoom(page, 400);
@@ -151,16 +149,13 @@ test.describe('Display Settings', () => {
       }
       await rec.recordStep(page, 'zoomed_in_smoothly');
 
-      // The panel opens beside the bar with the option on; off, the next click jumps.
-      await bar.getByRole('button', { name: 'Map options' }).click();
-      const panel = page.getByRole('dialog', { name: 'Map options' });
-      const toggle = panel.getByRole('checkbox', { name: /Smooth zoom/ });
+      // Display Settings shows Smooth zoom on; turning it off makes the next click jump.
+      let modal = await openDisplaySettings(page);
+      const toggle = modal.getByRole('checkbox', { name: /Smooth zoom/ });
       await expect(toggle).toBeChecked();
-      await rec.recordStep(page, 'map_options_panel_open');
       await toggle.click();
       await expect(toggle).not.toBeChecked();
-      await page.keyboard.press('Escape');
-      await expect(panel).toHaveCount(0);
+      await page.getByTestId('display-settings-done').click();
       const fromZoom = await cameraZoom(page);
       await bar.getByRole('button', { name: 'Zoom Out' }).click();
       expect(await cameraZoom(page)).toBeCloseTo(fromZoom / 1.5, 2);
@@ -172,13 +167,13 @@ test.describe('Display Settings', () => {
       await rec.recordStep(page, 'fit_map_home');
 
       // The choice is saved: after a reload Display Settings shows it off, and turning it
-      // on there turns it on in the panel too.
+      // back on keeps it enabled.
       await page.reload();
       await openSandbox(page, board);
       await page.waitForSelector('[data-testid="unit-token"]', {
         timeout: 15000,
       });
-      let modal = await openDisplaySettings(page);
+      modal = await openDisplaySettings(page);
       const modalToggle = modal.getByRole('checkbox', { name: /Smooth zoom/ });
       await expect(modalToggle).not.toBeChecked();
       await modalToggle.click();
@@ -194,9 +189,6 @@ test.describe('Display Settings', () => {
       await expect(modal.getByTestId('scroll-action-auto')).toBeChecked();
       await rec.recordStep(page, 'display_settings_scroll_action');
       await page.getByTestId('display-settings-done').click();
-      await bar.getByRole('button', { name: 'Map options' }).click();
-      await expect(toggle).toBeChecked();
-      await page.keyboard.press('Escape');
 
       // 2. Spacing: Compact tightens the unit rows.
       modal = await openDisplaySettings(page);

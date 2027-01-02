@@ -1,6 +1,6 @@
 # Map Options (Smooth Zoom)
 
-Each player can change how their own map behaves from a small **Map options** panel beside the zoom controls. The first option is **Smooth zoom** (#678): the zoom buttons and Fit Map ease the map between zoom levels instead of jumping. More map options (such as the color scheme, #677) join the same panel.
+Each player can change how their own map behaves from the **Map** group of **Display Settings → Interface**. The **Smooth zoom** option (#678) makes the zoom buttons and Fit Map ease the map between zoom levels instead of jumping.
 
 ## Contents
 
@@ -14,8 +14,7 @@ Each player can change how their own map behaves from a small **Map options** pa
 
 ## User-facing behavior
 
-- On a wide screen the camera bar (`MapCameraBar`) has a **Map options** button (sliders icon) under **Fit Map**. It opens a small panel beside the bar, toward the map, from whichever corner the bar sits in. The panel closes on `Escape` or a click outside it.
-- The same options are the **Map** group of **Display Settings → Interface**, which is the only place to reach them on a phone or when the zoom controls are hidden.
+- **Smooth zoom** lives in the **Map** group of **Display Settings → Interface** on both desktop and phone.
 - **Smooth zoom** is on by default. With it on, `+`, `-`, Fit Map and a phone's zoom buttons ease the map over about a fifth of a second. With it off, they jump, as before.
 - While the system asks for reduced motion (`prefers-reduced-motion: reduce`) the buttons always jump, whatever the setting.
 - The mouse wheel and a pinch already move continuously and are not affected.
@@ -45,7 +44,7 @@ flowchart LR
 ## Where the choice lives
 
 - The choice is the `smoothZoom` display preference, saved like every other one: in this browser only (see [Display Preferences](../frontend/state-management.md#display-preferences-usedisplayprefs)). It never reaches the game state or the backend.
-- App turns the player's preferences into `MapOptionsContext` (`components/map/mapOptions.ts`, provided by `AppContent` around the game workspace), which the camera (`useMapCamera`) and the camera bar read without props through every layer between. `MapOptionsFields` draws the list once for both the panel and Display Settings.
+- App turns the player's preferences into `MapOptionsContext` (`components/map/mapOptions.ts`, provided by `AppContent` around the game workspace), which the camera (`useMapCamera`) reads without props through every layer between. `MapOptionsFields` draws the list inside Display Settings.
 
 ---
 
@@ -55,7 +54,7 @@ flowchart LR
 - Only the buttons ease. Anything continuous (wheel, drag, pinch) writes the camera directly and stops an animation under way.
 - A smooth zoom reports the zoom figure once, when it settles.
 - Reduced motion always wins over the setting.
-- A new map option goes in `MapOptionPrefs` and `MapOptionsFields`, so the panel and Display Settings stay the same list.
+- A new map option goes in `MapOptionPrefs` and `MapOptionsFields`, inside Display Settings' Map group.
 
 ---
 

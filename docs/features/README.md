@@ -93,7 +93,7 @@ These preferences change only one player's view. They never enter `GameState` or
 - [Display Settings](display-settings.md): The whole Display Settings dialog and how choices are saved.
 - [Interface Themes](themes.md): Default, Frutiger Aero and 1901 for the app around the map.
 - [Map Looks](map-looks.md): A map's art and colors, chosen by the player's theme.
-- [Map Options](map-options.md): The panel under Fit Map, starting with Smooth zoom.
+- [Map Options](map-options.md): Smooth zoom in Display Settings' Map group.
 - [Territory Names](territory-names.md): Full names or three-letter codes on the map, orders and press.
 
 ## Legal Pages
