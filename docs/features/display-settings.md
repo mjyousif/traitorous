@@ -28,7 +28,7 @@ Every change applies to the board behind the dialog at once. A status line says 
 | Spacing | Normal, Compact | Sidebar padding; Compact draws order cards and past-turn rows as one-line rows | [Orders](orders-and-finalizing.md) |
 | Order buttons | Symbols, Letters | The order-type buttons on Compact rows (shield, arrow… or `H`, `M`, `S`, `C`) | Shown only under Compact |
 | Zoom controls | Top left, Top right, Bottom left, Bottom right, Hidden | Where the zoom and Fit Map buttons sit on a wide screen; Hidden removes them (phones too) | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
-| Map | Smooth zoom on/off | The map options, the same list as the panel under Fit Map | [Map Options](map-options.md) |
+| Map | Smooth zoom on/off | Eases zoom buttons and Fit Map between zoom levels | [Map Options](map-options.md) |
 | Scrolling on the map | Automatic, Zoom, Move the map | Whether scrolling pans (trackpad) or zooms (mouse wheel); pinch always zooms | [Map Renderer](../frontend/map-renderer.md#pan--zoom-engine) |
 | Standings order | By Score, Default | Standings sorted by centers and units with ranks, or in the standard order of the Great Powers | |
 | Theme | 1901, Slate, and Frutiger Aero while `ENABLE_AERO_THEME` is on | The app's look and the pieces, never the map | [Themes](themes.md) |

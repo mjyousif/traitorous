@@ -11,8 +11,7 @@ interface MapOptionsFieldsProps {
 }
 
 /**
- * The map's own options: the Display settings' Map group and the panel beside the zoom
- * controls draw this one list, so a new map option is added in one place.
+ * The map's own options rendered inside Display Settings' Map group.
  */
 export function MapOptionsFields({
   prefs,

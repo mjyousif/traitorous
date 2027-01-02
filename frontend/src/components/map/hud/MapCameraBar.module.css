@@ -102,8 +102,7 @@
     transition: var(--transition-fast);
   }
 
-  .camera-btn:hover:not([aria-disabled="true"]),
-  .camera-btn[data-open="true"] {
+  .camera-btn:hover:not([aria-disabled="true"]) {
     background: var(--hud-control-hover-bg);
     color: var(--hud-control-hover-ink);
     border-color: var(--hud-control-hover-border);
@@ -121,12 +120,6 @@
   .camera-btn:focus-visible {
     outline: 2px solid var(--info-sky);
     outline-offset: -2px;
-  }
-
-  /* The map options button and the panel it opens beside the bar. */
-  .options-root {
-    position: relative;
-    display: flex;
   }
 
   .separator {
