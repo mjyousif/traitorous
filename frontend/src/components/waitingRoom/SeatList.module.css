@@ -5,6 +5,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    container-type: inline-size;
   }
 
   .row {
@@ -81,6 +82,43 @@
     display: inline-flex;
     justify-content: flex-end;
     gap: 6px;
+  }
+
+  /* When the list is narrow (e.g. an upright tablet, #954), use the same two-line seat row as
+     phone so the country, player name and host Kick/Ban buttons never collide. */
+  @container (max-width: 500px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "country action"
+        "player action";
+      row-gap: 2px;
+      padding: 6px 4px;
+    }
+
+    .country {
+      grid-area: country;
+    }
+
+    .player {
+      grid-area: player;
+      padding-left: 32px;
+    }
+
+    .action {
+      grid-area: action;
+    }
+
+    /* A pool's place stays on one line: its number, the player and the button. */
+    .row[data-variant="pool"] {
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      grid-template-areas: "country player action";
+      gap: 8px;
+    }
+
+    .row[data-variant="pool"] .player {
+      padding-left: 0;
+    }
   }
 }
 
