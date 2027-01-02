@@ -29,11 +29,11 @@ describe('describePainting', () => {
   it('paints open and closed land first and the powers over it', () => {
     const { lands } = describeTable(HELD)!;
     const { neutralFill, impassableFill } = table.style.theme;
-    expect(lands.map((land) => land.name ?? land.fill)).toEqual([
+    expect(lands.map((land) => land.fill)).toEqual([
       neutralFill,
       impassableFill,
-      'FRANCE',
-      'GERMANY',
+      '#24536e',
+      '#4d4945',
     ]);
     const [open, closed, france] = lands;
     expect(open.paths).toContain(pathOf('SPA'));
@@ -43,7 +43,7 @@ describe('describePainting', () => {
     expect(france.paths).toEqual(
       expect.arrayContaining([pathOf('PAR'), pathOf('BUR')]),
     );
-    expect(open.name ?? open.wash).toBeUndefined();
+    expect(open.wash).toBeUndefined();
   });
 
   it('grooves only the borders where the holder changes', () => {

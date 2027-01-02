@@ -1,6 +1,5 @@
 import { parsePath } from '../../../map/splitLongStrokes';
 import type { MapViewBox } from '../../../types/mapPack';
-import { fitCountryName, type NameFit } from './countryNames';
 
 /** One power's land, or land nobody holds: its color and the outlines of its provinces. */
 export interface PaintedLand {
@@ -8,10 +7,6 @@ export interface PaintedLand {
   /** The color along the edge of its land. Land nobody holds has none. */
   wash?: string;
   paths: string[];
-  /** The ones among them that are the power's home land, where its name reads best. */
-  homePaths?: string[];
-  /** The country's name, laid across its land when the look asks for names. */
-  name?: string;
 }
 
 /** A soft band of color along the edge of one power's land, and where on the map it lies. */
@@ -29,11 +24,6 @@ export type Ctx = CanvasRenderingContext2D;
 const WASH_BLURS = [3.67, 1.67, 0.67];
 /** Pixels per map unit of the wash. It is soft, so it needs no more, even in a close-up. */
 const WASH_SCALE = 1;
-
-/** Map units per cell of the grid a name is fitted on. */
-const NAME_CELL = 4;
-/** The smallest name worth drawing and the largest that stays quiet, in map units. */
-const NAME_SIZES = { min: 17, max: 100 };
 
 export function makeCanvas(width: number, height: number): Ctx {
   const canvas = document.createElement('canvas');
@@ -98,43 +88,6 @@ function boxCanvas(box: MapViewBox, scale: number): Ctx {
   // Closes the hairline seams between neighboring provinces.
   ctx.lineWidth = 1;
   return ctx;
-}
-
-/** Where a country's name goes on its land, in map units, or null when none fits. */
-export function placeName(
-  { paths, homePaths = [], name }: PaintedLand,
-  shapes: readonly Path2D[],
-  bounds: MapViewBox,
-): NameFit | null {
-  if (!name) return null;
-  const box = outlineBox(paths, NAME_CELL, bounds);
-  const ctx = boxCanvas(box, 1 / NAME_CELL);
-  for (const shape of shapes) {
-    ctx.fill(shape);
-    ctx.stroke(shape);
-  }
-  ctx.fillStyle = '#ffffff';
-  for (const d of homePaths) ctx.fill(new Path2D(d));
-  const { width, height } = ctx.canvas;
-  const { data } = ctx.getImageData(0, 0, width, height);
-  const cells = new Uint8Array(width * height);
-  // Home land is drawn in white, so the red channel tells it apart.
-  for (let i = 0; i < cells.length; i++) {
-    if (data[i * 4 + 3] > 127) cells[i] = data[i * 4] > 127 ? 2 : 1;
-  }
-  const fit = fitCountryName({ cells, width, height }, name.length, {
-    min: NAME_SIZES.min / NAME_CELL,
-    max: NAME_SIZES.max / NAME_CELL,
-  });
-  if (!fit) return null;
-  const toMap = ([x, y]: NameFit['start']) =>
-    [(x + 0.5) * NAME_CELL + box.x, (y + 0.5) * NAME_CELL + box.y] as const;
-  return {
-    start: toMap(fit.start),
-    control: toMap(fit.control),
-    end: toMap(fit.end),
-    size: fit.size * NAME_CELL,
-  };
 }
 
 /**

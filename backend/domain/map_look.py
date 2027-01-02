@@ -71,9 +71,6 @@ class LandPaintDef(CamelModel):
     # How far the color at the edge reaches in, in map units.
     wash_width: float = Field(default=12.0, gt=0, le=64)
     wash_opacity: float = Field(default=1.0, gt=0, le=1)
-    # Each country's name, laid across its land under the light. None leaves the names out.
-    name_ink: str | None = None
-    name_opacity: float = Field(default=0.16, gt=0, le=1)
     # The shadow of the groove two powers' border is laid in. None leaves it out.
     groove_ink: str | None = None
     groove_opacity: float = Field(default=0.3, gt=0, le=1)
@@ -178,15 +175,6 @@ class MapThemeDef(CamelModel):
     supply_pin: SupplyPinDef | None = None
 
 
-class SupplyNameDef(CamelModel):
-    """How the names of supply centers differ from the other names of their type."""
-
-    font_weight: int | None = None
-    uppercase: bool | None = None
-    size_scale: float | None = Field(default=None, ge=0.5, le=2)
-    letter_spacing: float | None = Field(default=None, ge=0, le=10)
-
-
 class NameTypographyDef(CamelModel):
     font_style: Literal["normal", "italic"]
     font_weight: int
@@ -208,7 +196,5 @@ class NameTypographyDef(CamelModel):
     size_scale: float | None = Field(default=None, ge=0.5, le=2)
     # Letter spacing for names whose placement sets none.
     letter_spacing: float | None = Field(default=None, ge=0, le=10)
-    # Supply centers, set apart from their neighbors. None draws them like the rest.
-    supply_center: SupplyNameDef | None = None
     # Sets each name along its placement's `bend`, spread by its `bendSpacing`.
     curved: bool = False

@@ -1,7 +1,6 @@
 import type { LandPaintDef } from '../../../types/mapLook';
 import type { MapViewBox } from '../../../types/mapPack';
 import { hexToLab } from '../../../utils/colorDifference';
-import { drawCountryName, type NameFit } from './countryNames';
 import {
   type Ctx,
   drawInMapUnits,
@@ -10,7 +9,6 @@ import {
   outlineBox,
   type PaintedLand,
   paintWash,
-  placeName,
   type Wash,
 } from './landShapes';
 
@@ -27,8 +25,6 @@ export interface LandPainting {
   /** Borders where two owners meet (or an owner and unowned land), sunk into the ground. */
   fronts: string[];
   paint: LandPaintDef;
-  /** The names' CSS font family. */
-  fontFamily: string;
 }
 
 /** A painting with its slow parts done, ready to draw the board or any close-up of it. */
@@ -46,7 +42,6 @@ const PICTURE_TYPE = 'image/jpeg';
 const PICTURE_QUALITY = 0.92;
 
 export const DEFAULT_WASH_WIDTH = 12;
-const DEFAULT_NAME_OPACITY = 0.16;
 const DEFAULT_SNOW_OPACITY = 0.8;
 /** How much of the snow lies over the wash, so a power's color still shows along its border. */
 const SNOW_OVER_WASH = 0.28;
@@ -64,7 +59,6 @@ interface PreparedLand {
   shapes: { path: Path2D; box: MapViewBox }[];
   whole: Path2D;
   wash: Wash | null;
-  name: { text: string; fit: NameFit } | null;
 }
 
 async function loadPicture(url: string, signal: AbortSignal) {
@@ -127,7 +121,6 @@ function prepareLand(
   const paths = land.paths.map((d) => new Path2D(d));
   const whole = new Path2D();
   for (const path of paths) whole.addPath(path);
-  const fit = paint.nameInk ? placeName(land, paths, bounds) : null;
   return {
     fill: land.fill,
     shapes: paths.map((path, i) => ({
@@ -144,7 +137,6 @@ function prepareLand(
           bounds,
         )
       : null,
-    name: fit && land.name ? { text: land.name, fit } : null,
   };
 }
 
@@ -182,12 +174,6 @@ export async function openLandPainter(
   const all = new Path2D();
   for (const { whole } of lands) all.addPath(whole);
   const grooves = new Path2D(painting.fronts.join(''));
-  const font = (size: number) => `500 ${size}px ${painting.fontFamily}`;
-  if (paint.nameInk) {
-    // The canvas would fall back to another font without waiting for this one.
-    await document.fonts?.load(font(48)).catch(() => []);
-    signal.throwIfAborted();
-  }
 
   const fillLands = (board: Ctx, box: MapViewBox) => {
     board.lineWidth = 0.6;
@@ -226,15 +212,6 @@ export async function openLandPainter(
     board.globalAlpha = 1;
   };
 
-  const layNames = (board: Ctx) => {
-    if (!paint.nameInk) return;
-    board.fillStyle = paint.nameInk;
-    board.globalAlpha = paint.nameOpacity ?? DEFAULT_NAME_OPACITY;
-    for (const { name } of lands)
-      if (name) drawCountryName(board, name.text, name.fit, font);
-    board.globalAlpha = 1;
-  };
-
   const cutGrooves = (board: Ctx) => {
     if (!paint.grooveInk) return;
     board.strokeStyle = paint.grooveInk;
@@ -261,7 +238,6 @@ export async function openLandPainter(
     layWashes(board, box);
     laySnow(board, true);
     await breathe(signal);
-    layNames(board);
 
     board.globalCompositeOperation = 'hard-light';
     board.drawImage(light, box.x, box.y, box.width, box.height);

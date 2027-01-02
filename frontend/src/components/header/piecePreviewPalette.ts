@@ -76,7 +76,7 @@ export function previewPalette(
     },
     seaLabel: { fill: seaNames?.color ?? '#1f4a5c', stroke: sea },
     fontFamily: names.fontFamily ?? undefined,
-    uppercase: names.supplyCenter?.uppercase ?? names.uppercase ?? false,
+    uppercase: names.uppercase ?? false,
     pin: theme.supplyPin,
   };
 }

@@ -28,21 +28,6 @@ function curvePath({ text, size, spacing, dy }: NameLine, bend: number) {
   return `M${(-half).toFixed(1)} ${end}Q0 ${middle} ${half.toFixed(1)} ${end}`;
 }
 
-/** A type's typography with its own setting for supply centers laid over it. */
-function typographyFor(
-  { supplyCenter, ...typography }: NameTypography,
-  isSupplyCenter: boolean,
-): NameTypography {
-  if (!supplyCenter || !isSupplyCenter) return typography;
-  return {
-    ...typography,
-    fontWeight: supplyCenter.fontWeight ?? typography.fontWeight,
-    uppercase: supplyCenter.uppercase ?? typography.uppercase,
-    sizeScale: supplyCenter.sizeScale ?? typography.sizeScale,
-    letterSpacing: supplyCenter.letterSpacing ?? typography.letterSpacing,
-  };
-}
-
 /** Where a name is set in this typography: at the look's scale, on a curve if it asks for one. */
 function placementFor(
   placement: MapNamePlacement,
@@ -123,10 +108,7 @@ export const MapNamesLayer = memo<{
         const set = layout[geom.id]?.name;
         const pInfo = provinces[geom.id];
         if (!set || !pInfo) return null;
-        const typography = typographyFor(
-          style.typography[pInfo.type],
-          pInfo.is_supply_center,
-        );
+        const typography = style.typography[pInfo.type];
         const placement = placementFor(set, typography);
         // A code is too short to curve.
         const bend = (typography.curved && !abbreviated && placement.bend) || 0;

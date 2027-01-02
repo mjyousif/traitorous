@@ -84,8 +84,6 @@
           },
           "landPaint": {
             "washWidth": 12,
-            "nameInk": "#fff1d0",
-            "nameOpacity": 0.09,
             "grooveInk": "#080403",
             "grooveOpacity": 0.3,
             "snowInk": "#9fb0b9",
@@ -172,34 +170,18 @@
         "typography": {
           "LAND": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "fontWeight": 600,
+            "fontWeight": 700,
             "uppercase": false,
-            "sizeScale": 1.08,
-            "letterSpacing": 0.3,
             "color": "#f1e4c8",
             "haloColor": "rgba(18, 10, 6, 0.86)",
-            "supplyCenter": {
-              "fontWeight": 700,
-              "uppercase": true,
-              "sizeScale": 0.86,
-              "letterSpacing": 0.9
-            },
             "haloWidth": 3.4
           },
           "COAST": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "fontWeight": 600,
+            "fontWeight": 700,
             "uppercase": false,
-            "sizeScale": 1.08,
-            "letterSpacing": 0.3,
             "color": "#f1e4c8",
             "haloColor": "rgba(18, 10, 6, 0.86)",
-            "supplyCenter": {
-              "fontWeight": 700,
-              "uppercase": true,
-              "sizeScale": 0.86,
-              "letterSpacing": 0.9
-            },
             "haloWidth": 3.4
           },
           "SEA": {
@@ -207,16 +189,12 @@
             "uppercase": true,
             "fontStyle": "italic",
             "fontWeight": 400,
-            "sizeScale": 1.12,
-            "curved": true,
             "color": "#a9c6cc"
           },
           "IMPASSABLE": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "fontWeight": 600,
+            "fontWeight": 700,
             "uppercase": false,
-            "sizeScale": 1.08,
-            "letterSpacing": 0.3,
             "color": "#f1e4c8",
             "haloColor": "rgba(18, 10, 6, 0.86)",
             "haloWidth": 3.4
@@ -279,8 +257,6 @@
           },
           "landPaint": {
             "washWidth": 11,
-            "nameInk": "#2b1b10",
-            "nameOpacity": 0.1,
             "grooveInk": "#4a3524",
             "grooveOpacity": 0.12,
             "snowInk": "#fbfdfd",
@@ -359,34 +335,18 @@
         "typography": {
           "LAND": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "fontWeight": 600,
+            "fontWeight": 700,
             "uppercase": false,
-            "sizeScale": 1.08,
-            "letterSpacing": 0.3,
             "color": "#2b1b10",
             "haloColor": "rgba(253, 247, 232, 0.9)",
-            "supplyCenter": {
-              "fontWeight": 700,
-              "uppercase": true,
-              "sizeScale": 0.86,
-              "letterSpacing": 0.9
-            },
             "haloWidth": 3.4
           },
           "COAST": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "fontWeight": 600,
+            "fontWeight": 700,
             "uppercase": false,
-            "sizeScale": 1.08,
-            "letterSpacing": 0.3,
             "color": "#2b1b10",
             "haloColor": "rgba(253, 247, 232, 0.9)",
-            "supplyCenter": {
-              "fontWeight": 700,
-              "uppercase": true,
-              "sizeScale": 0.86,
-              "letterSpacing": 0.9
-            },
             "haloWidth": 3.4
           },
           "SEA": {
@@ -394,16 +354,12 @@
             "uppercase": true,
             "fontStyle": "italic",
             "fontWeight": 400,
-            "sizeScale": 1.12,
-            "curved": true,
             "color": "#f3f5ec"
           },
           "IMPASSABLE": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "fontWeight": 600,
+            "fontWeight": 700,
             "uppercase": false,
-            "sizeScale": 1.08,
-            "letterSpacing": 0.3,
             "color": "#2b1b10",
             "haloColor": "rgba(253, 247, 232, 0.9)",
             "haloWidth": 3.4
@@ -472,17 +428,17 @@
         "typography": {
           "LAND": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "uppercase": true,
+            "uppercase": false,
             "color": "#efe2c4",
             "haloColor": "rgba(26, 17, 10, 0.75)",
-            "fontWeight": 600
+            "fontWeight": 700
           },
           "COAST": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "uppercase": true,
+            "uppercase": false,
             "color": "#efe2c4",
             "haloColor": "rgba(26, 17, 10, 0.75)",
-            "fontWeight": 600
+            "fontWeight": 700
           },
           "SEA": {
             "fontFamily": "'EB Garamond', Georgia, serif",
@@ -493,10 +449,10 @@
           },
           "IMPASSABLE": {
             "fontFamily": "'EB Garamond', Georgia, serif",
-            "uppercase": true,
+            "uppercase": false,
             "color": "#efe2c4",
             "haloColor": "rgba(26, 17, 10, 0.75)",
-            "fontWeight": 600
+            "fontWeight": 700
           }
         }
       }

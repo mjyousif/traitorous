@@ -286,23 +286,22 @@ describe('map look renderer options', () => {
     ).container;
   }
 
-  it("sets supply centers apart from their neighbors, at the look's size", () => {
+  it('scales land names uniformly regardless of supply center status', () => {
     useLook((pack) => {
       pack.style.typography.LAND = {
         ...pack.style.typography.LAND,
         fontWeight: 500,
         sizeScale: 0.5,
-        supplyCenter: { fontWeight: 700, uppercase: true, sizeScale: 2 },
       };
       return pack;
     });
     const texts = [...drawNames().querySelectorAll('text')];
-    const paris = texts.find((t) => t.textContent === 'PARIS');
+    const paris = texts.find((t) => t.textContent === 'Paris');
     const burgundy = texts.find((t) => t.textContent === 'Burgundy');
-    expect(paris).toHaveAttribute('font-weight', '700');
+    expect(paris).toHaveAttribute('font-weight', '500');
     expect(burgundy).toHaveAttribute('font-weight', '500');
     const size = (id: string) => BASE.style.provinces[id].name!.size;
-    expect(Number(paris?.getAttribute('font-size'))).toBe(size('PAR') * 2);
+    expect(Number(paris?.getAttribute('font-size'))).toBe(size('PAR') / 2);
     expect(Number(burgundy?.getAttribute('font-size'))).toBe(size('BUR') / 2);
   });
 
